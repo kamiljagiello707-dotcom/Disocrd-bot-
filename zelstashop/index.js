@@ -66,9 +66,17 @@ const config = {
   // Ile spacji przed tekstem w dużych nagłówkach (jak na wzorze)
   headerPad: 10,
 
-  // Baner pod panelami: link https://... albo '' żeby użyć pliku banner.jpg (obok index.js)
-  bannerUrl: '',
-  bannerFile: 'banner.jpg',
+  // Banery pod panelami: nazwa pliku obok index.js albo link https://...
+  banners: {
+    domyslny: 'banner.jpg',
+    tickety: 'banner-tickety.jpg',
+    witamy: 'banner-witamy.jpg',
+    cennik: 'banner-cennik.jpg',
+    kalkulator: 'banner-kalkulator.jpg',
+    klient: 'banner-klient.jpg',
+    podsumowanie: 'banner-podsumowanie.jpg',
+    opinie: 'banner-opinie.jpg',
+  },
 
   // Kanały (PPM na kanał → Kopiuj ID)
   channels: {
@@ -299,13 +307,26 @@ const btn = (id, label, emoji, style = ButtonStyle.Secondary) => {
 };
 const row = (...c) => new ActionRowBuilder().addComponents(...c);
 
-const BANNER_PATH = path.join(__dirname, config.bannerFile || '');
-const BANNER_NAME = path.basename(config.bannerFile || 'banner.jpg');
-const hasBannerFile = () => !config.bannerUrl && config.bannerFile && fs.existsSync(BANNER_PATH);
-const bannerFiles = () => (hasBannerFile() ? [new AttachmentBuilder(BANNER_PATH, { name: BANNER_NAME })] : []);
-const bannerSrc = () => config.bannerUrl || (hasBannerFile() ? `attachment://${BANNER_NAME}` : null);
-function addBanner(c) {
-  const src = bannerSrc();
+// baner danego panelu (gdy brak pliku – baner domyślny)
+function bannerOf(key = 'domyslny') {
+  for (const v of [config.banners[key], config.banners.domyslny]) {
+    if (!v) continue;
+    if (/^https?:\/\//.test(v)) return { url: v };
+    const file = path.join(__dirname, v);
+    if (fs.existsSync(file)) return { file, name: path.basename(v) };
+  }
+  return null;
+}
+const bannerFiles = (key) => {
+  const b = bannerOf(key);
+  return b?.file ? [new AttachmentBuilder(b.file, { name: b.name })] : [];
+};
+const bannerSrc = (key) => {
+  const b = bannerOf(key);
+  return b ? b.url || `attachment://${b.name}` : null;
+};
+function addBanner(c, key) {
+  const src = bannerSrc(key);
   if (!src) return false;
   c.addSeparatorComponents(sep());
   c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(src)));
@@ -500,7 +521,9 @@ function buildPaymentsPanel() {
 }
 
 function buildPricePanel() {
-  return simplePanel(`📁${S}${SHOP} × Cennik`, [`${E.e2}${S}Obecny cennik na ${config.price.server} wynosi **${priceLabel()}**`]);
+  const p = simplePanel(`📁${S}${SHOP} × Cennik`, [`${E.e2}${S}Obecny cennik na ${config.price.server} wynosi **${priceLabel()}**`]);
+  addBanner(p.components[0], 'cennik');
+  return { ...p, files: bannerFiles('cennik') };
 }
 
 function buildCalcPanel() {
@@ -515,9 +538,10 @@ function buildCalcPanel() {
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(row(btn('calc:zl', `${S}Mam złotówki`, '💸'), btn('calc:k', `${S}Chcę walutę`, '💰')));
+  addBanner(c, 'kalkulator');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Kalkulator'));
-  return { components: [c], flags: V2 };
+  return { components: [c], files: bannerFiles('kalkulator'), flags: V2 };
 }
 function buildCalcModal(mode) {
   return new ModalBuilder()
@@ -575,13 +599,13 @@ function buildWelcome(member) {
       ),
     );
   }
-  addBanner(c);
+  addBanner(c, 'witamy');
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     row(btn('welcome_count', `ヽJesteś naszym ${member.guild.memberCount} użytkownikiem`, E.e2).setDisabled(true)),
   );
   c.addSeparatorComponents(sep());
-  return { components: [c], files: bannerFiles(), flags: V2, allowedMentions: { users: [member.id] } };
+  return { components: [c], files: bannerFiles('witamy'), flags: V2, allowedMentions: { users: [member.id] } };
 }
 
 // ╭──────────────────────────────────────────────╮
@@ -603,7 +627,8 @@ function buildPanel() {
         ),
     ),
   );
-  return { components: [c], flags: V2 };
+  addBanner(c, 'klient');
+  return { components: [c], files: bannerFiles('klient'), flags: V2 };
 }
 
 function buildSpent(userId, guildId) {
@@ -672,10 +697,10 @@ function buildTicketPanel() {
         ),
     ),
   );
-  addBanner(c);
+  addBanner(c, 'tickety');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(text(`-# 🔍${S}Panel Tickets`));
-  return { components: [c], files: bannerFiles(), flags: V2 };
+  return { components: [c], files: bannerFiles('tickety'), flags: V2 };
 }
 
 function buildTicketModal(catId) {
@@ -761,10 +786,10 @@ function buildSummary(t) {
     row(btn('vs_claim', `${S}Przejmij Ticketa`, E.e4)),
     row(btn('vs_settings', `${S}Ustawienia Ticketa`, E.e24)),
   );
-  addBanner(c);
+  addBanner(c, 'podsumowanie');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Podsumowanie Ticketa'));
-  return { components: [c], files: bannerFiles(), flags: V2 };
+  return { components: [c], files: bannerFiles('podsumowanie'), flags: V2 };
 }
 
 function buildClaimNotice(t, sellerId) {
@@ -1383,9 +1408,10 @@ function buildOpinionPanel() {
   c.addTextDisplayComponents(text(`${E.e4}${S}Siemka! Chcesz ocenić nasz serwis lub po prostu ocenić zakup?`));
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(row(btn('op_open', `${S}Wystaw opinię`, E.e23)));
+  addBanner(c, 'opinie');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(text(`-# ⭐${S}Wystaw opinię × ${SHOP}`));
-  return { components: [c], flags: V2 };
+  return { components: [c], files: bannerFiles('opinie'), flags: V2 };
 }
 function buildOpinionModal() {
   const starSelect = (id) =>
@@ -1424,9 +1450,9 @@ function buildOpinion(userId, o) {
         `> • ${E.e2}${S}**Jakość produktu:** ${stars(o.jakosc)}`,
     ),
   );
-  addBanner(c);
+  addBanner(c, 'opinie');
   c.addSeparatorComponents(sep());
-  return { components: [c], files: bannerFiles(), flags: V2, allowedMentions: { parse: [] } };
+  return { components: [c], files: bannerFiles('opinie'), flags: V2, allowedMentions: { parse: [] } };
 }
 // panel z przyciskiem zawsze na dole kanału opinii
 const stickyTimers = {};
@@ -1795,7 +1821,7 @@ async function handle(interaction) {
   if (id === 'vs_panel') {
     const payload = interaction.values[0] === 'wydane' ? buildSpent(interaction.user.id, interaction.guildId) : buildHistory(interaction.user.id, interaction.guildId);
     await interaction.reply(payload);
-    return interaction.message.edit(buildPanel()).catch(() => {});
+    return interaction.message.edit({ ...buildPanel(), attachments: [] }).catch(() => {});
   }
 
   // ── kalkulator ──

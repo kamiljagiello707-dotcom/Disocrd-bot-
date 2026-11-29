@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150">
+  <!-- MewaStudio – biała chmurka z literą M -->
+  <g fill="#ffffff">
+    <circle cx="60" cy="96" r="34"/>
+    <circle cx="102" cy="66" r="46"/>
+    <circle cx="144" cy="94" r="36"/>
+    <rect x="60" y="80" width="84" height="50"/>
+  </g>
+  <path d="M74 116 V74 L100 102 L126 74 V116" fill="none" stroke="#0b1a2e" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

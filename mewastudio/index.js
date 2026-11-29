@@ -91,6 +91,8 @@ const config = {
     t_strona: 'banner-t-strona.jpg',
     t_design: 'banner-t-design.jpg',
     t_pomoc: 'banner-t-pomoc.jpg',
+    t_reklamacja: 'banner-t-reklamacja.jpg',
+    t_profil: 'banner-t-profil.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -125,14 +127,20 @@ const config = {
     logChannelId: '1576629105858707607', // logi z transkryptami – puste = bot sam utworzy „📁︲logi-ticketów”
     remindAfterMinutes: 30, // po ilu min bez odpowiedzi pojawia się „Zespół nie odpisuje?”
     categories: {
-      montaz: { label: 'Montaż', description: 'Montaż filmów, shorty, intro', emoji: 'pos_capcut', prefix: '🔒', slug: 'montaz', dept: 'Montażysta', banner: 't_montaz', service: true },
-      grafika: { label: 'Grafika', description: 'Logo, banery, miniaturki', emoji: 'pos_adobe', prefix: '🔒', slug: 'grafika', dept: 'Grafik', banner: 't_grafika', service: true },
-      bot: { label: 'Bot Discord', description: 'Bot na Twój serwer', emoji: 'pos_bot', prefix: '🔒', slug: 'bot', dept: 'Bot Developer', banner: 't_bot', service: true },
-      strona: { label: 'Strona WWW', description: 'Strony i landing page', emoji: 'pos_komputer', prefix: '🔒', slug: 'strona', dept: 'Web Developer', banner: 't_strona', service: true },
-      design: { label: 'Server Design', description: 'Kanały, role, uprawnienia', emoji: 'pos_discord', prefix: '🔒', slug: 'design', dept: 'Server Design', banner: 't_design', service: true },
-      pomoc: { label: 'Pomoc', description: 'Pytanie lub problem', emoji: 'pos_support', prefix: '❓', slug: 'pomoc', dept: 'Support', banner: 't_pomoc', service: false },
-      rekrutacja: { label: 'Rekrutacja', description: 'Dołącz do naszego zespołu', emoji: 'osoba', recruit: true },
+      zakup: { label: 'Zakup', description: 'Zamów montaż, grafikę, bota, stronę…', emoji: 'koszyk', prefix: '🛒', service: true },
+      reklamacja: { label: 'Reklamacja', description: 'Problem z zamówieniem', emoji: 'ostrzezenie', prefix: '⚠️', slug: 'reklamacja', dept: 'Support', banner: 't_reklamacja' },
+      pomoc: { label: 'Pomoc', description: 'Pytanie lub problem', emoji: 'pos_support', prefix: '❓', slug: 'pomoc', dept: 'Support', banner: 't_pomoc' },
     },
+    // co można kupić w kategorii „Zakup” (dept = stanowisko, którego rola dostaje ping)
+    services: [
+      { id: 'montaz', label: 'Montaż', description: 'Filmy, shorty, intro', emoji: 'pos_capcut', dept: 'Montażysta', banner: 't_montaz' },
+      { id: 'grafika', label: 'Grafika', description: 'Logo, banery, miniaturki', emoji: 'pos_adobe', dept: 'Grafik', banner: 't_grafika' },
+      { id: 'bot', label: 'Bot Discord', description: 'Bot na Twój serwer', emoji: 'pos_bot', dept: 'Bot Developer', banner: 't_bot' },
+      { id: 'strona', label: 'Strona WWW', description: 'Strony i landing page', emoji: 'pos_komputer', dept: 'Web Developer', banner: 't_strona' },
+      { id: 'design', label: 'Server Design', description: 'Kanały, role, uprawnienia', emoji: 'pos_discord', dept: 'Server Design', banner: 't_design' },
+      { id: 'profil', label: 'Profil Design', description: 'Avatar, banner profilu', emoji: 'osoba', dept: 'Profil Design', banner: 't_profil' },
+      { id: 'inne', label: 'Inne', description: 'Coś innego? Opisz w tickecie', emoji: 'pos_plus', dept: '', banner: 'tickety' },
+    ],
   },
 
   // Regulamin (przycisk „Kliknij, aby zapoznać się z regulaminem”)
@@ -1216,7 +1224,9 @@ function bumpCounter(channel, key) {
 // ╭──────────────────────────────────────────────╮
 // │                   TICKETY                     │
 // ╰──────────────────────────────────────────────╯
-const deptRoleOf = (t) => config.recruit.positions.find((p) => p.name === TK().categories[t.cat]?.dept)?.roleId;
+const serviceOf = (t) => TK().services.find((x) => x.id === t.service);
+const ticketLabel = (t) => serviceOf(t)?.label || TK().categories[t.cat]?.label || t.cat;
+const deptRoleOf = (t) => config.recruit.positions.find((p) => p.name === (serviceOf(t)?.dept ?? TK().categories[t.cat]?.dept))?.roleId;
 const ticketStaffRoles = (t) => [...new Set([...TK().staffRoleIds, deptRoleOf(t)].filter(isId))];
 const canHandleTicket = (member, t) =>
   member?.permissions?.has(PermissionFlagsBits.Administrator) || ticketStaffRoles(t).some((r) => member?.roles?.cache?.has(r));
@@ -1227,7 +1237,7 @@ function buildTicketPanel() {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.koszyk}${S}**Chcesz zamówić usługę** – __montaż__, __grafikę__, __bota__ czy __stronę__? Potrzebujesz **pomocy** od __administracji__? A może chcesz **dołączyć** do __naszego zespołu__?\n\n` +
+      `> ${OE.koszyk}${S}**Chcesz zamówić usługę** – __montaż__, __grafikę__, __bota__ czy __stronę__? Masz **problem** z zamówieniem albo potrzebujesz **pomocy** od __administracji__?\n\n` +
         `> ${OE.arrow}${S}**Skorzystaj** z menu __poniżej__ i wybierz odpowiednią kategorię, a my **zajmiemy się** resztą!`,
     ),
   );
@@ -1258,8 +1268,16 @@ function buildTicketModal(catId) {
   const modal = new ModalBuilder().setCustomId(`mst_m:${catId}`).setTitle(cat.label.slice(0, 45));
   const input = (id, style, placeholder, required = true, max = 1000) =>
     new TextInputBuilder().setCustomId(id).setStyle(style).setPlaceholder(placeholder).setRequired(required).setMaxLength(max);
-  if (cat.service) {
+  if (catId === 'zakup') {
     modal.addLabelComponents(
+      new LabelBuilder()
+        .setLabel('Co chcesz kupić?')
+        .setStringSelectMenuComponent(
+          new StringSelectMenuBuilder()
+            .setCustomId('usluga')
+            .setPlaceholder('Wybierz usługę')
+            .addOptions(TK().services.map((x) => ({ label: `${S}${x.label}`, value: x.id, description: x.description?.slice(0, 100), emoji: ce(OE[x.emoji] || OE.koszyk) }))),
+        ),
       new LabelBuilder().setLabel('Opisz, czego potrzebujesz').setTextInputComponent(input('opis', TextInputStyle.Paragraph, 'Im dokładniej, tym szybciej wycenimy')),
       new LabelBuilder()
         .setLabel('Jakiej metody płatności użyjesz?')
@@ -1270,6 +1288,11 @@ function buildTicketModal(catId) {
             .addOptions(config.payments.map((p) => ({ label: `${S}${p.name}`, value: p.name, description: `${p.fee} prowizji`, emoji: ce(p.emoji) }))),
         ),
       new LabelBuilder().setLabel('Budżet (PLN)').setTextInputComponent(input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20)),
+    );
+  } else if (catId === 'reklamacja') {
+    modal.addLabelComponents(
+      new LabelBuilder().setLabel('Czego dotyczy reklamacja?').setTextInputComponent(input('dotyczy', TextInputStyle.Short, 'ID zlecenia albo co zamawiałeś, np. #I6MZPT0B', true, 100)),
+      new LabelBuilder().setLabel('Opisz problem').setTextInputComponent(input('opis', TextInputStyle.Paragraph, 'Co jest nie tak?')),
     );
   } else {
     modal.addLabelComponents(new LabelBuilder().setLabel('Opisz swój problem').setTextInputComponent(input('opis', TextInputStyle.Paragraph, 'W czym możemy pomóc?')));
@@ -1296,8 +1319,10 @@ function buildTicketSummary(t) {
     `### ${OE.info}${S}Informacje o ${cat.service ? 'Zleceniu' : 'Zgłoszeniu'}:`,
     `> - ${OE.arrow}${S}**ID ${cat.service ? 'Zlecenia' : 'Ticketa'}:** \`${t.id}\``,
     `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`${cat.label}\``,
-    `> - ${OE.arrow}${S}**${cat.service ? 'Opisz, czego potrzebujesz' : 'Problem'}:** \`${clean(a.opis).replace(/\n+/g, ' ').slice(0, 900)}\``,
   ];
+  if (cat.service) lines.push(`> - ${OE.arrow}${S}**Usługa:** \`${ticketLabel(t)}\``);
+  if (a.dotyczy) lines.push(`> - ${OE.arrow}${S}**Czego dotyczy:** \`${clean(a.dotyczy)}\``);
+  lines.push(`> - ${OE.arrow}${S}**${cat.service ? 'Opisz, czego potrzebujesz' : t.cat === 'reklamacja' ? 'Opis problemu' : 'Problem'}:** \`${clean(a.opis).replace(/\n+/g, ' ').slice(0, 900)}\``);
   if (cat.service) {
     lines.push(`> - ${OE.arrow}${S}**Jakiej metody płatności użyjesz?** \`${clean(a.platnosc)}\``);
     if (a.budzet) lines.push(`> - ${OE.arrow}${S}**Budżet:** \`${clean(a.budzet)} PLN\``);
@@ -1310,7 +1335,7 @@ function buildTicketSummary(t) {
     stackBtn('mst_set', 'Ustawienia Ticketa', OE.ustawienia),
     t.claimedBy ? stackBtn('mst_unclaim', 'Odprzejmij Ticketa', OE.klodka_otwarta) : stackBtn('mst_claim', 'Przejmij Ticketa', OE.klodka),
   );
-  const files = addBanner(c, cat.banner || 'tickety');
+  const files = addBanner(c, serviceOf(t)?.banner || cat.banner || 'tickety');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Podsumowanie Ticketa'));
   return { components: [c], files, flags: V2 };
@@ -1328,13 +1353,17 @@ async function createTicket(interaction, catId) {
   const open = Object.values(sys.tickets).find((x) => !x.closed && x.ownerId === interaction.user.id && x.guildId === guild.id);
   if (open && (await guild.channels.fetch(open.channelId).catch(() => null))) return interaction.editReply(notice(`Masz już otwarty ticket: <#${open.channelId}>`));
   const answers = { opis: interaction.fields.getTextInputValue('opis') };
+  let service = null;
   if (cat.service) {
+    service = interaction.fields.getStringSelectValues('usluga')[0];
     answers.platnosc = interaction.fields.getStringSelectValues('platnosc')[0];
     answers.budzet = (interaction.fields.getTextInputValue('budzet') || '').replace(/[^\d.,]/g, '');
   }
+  if (catId === 'reklamacja') answers.dotyczy = interaction.fields.getTextInputValue('dotyczy');
   const t = {
     id: randomTicketId(),
     cat: catId,
+    service,
     guildId: guild.id,
     ownerId: interaction.user.id,
     ownerTag: interaction.user.username,
@@ -1349,10 +1378,10 @@ async function createTicket(interaction, catId) {
   const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
   const staff = ticketStaffRoles(t);
   const channel = await guild.channels.create({
-    name: `${cat.prefix}︲${cat.slug || catId}-${slug}`,
+    name: `${cat.prefix}︲${service || cat.slug || catId}-${slug}`,
     type: ChannelType.GuildText,
     ...(parent ? { parent: parent.id } : {}),
-    topic: `${cat.label} • ${interaction.user.username} (${interaction.user.id}) • #${t.id}`,
+    topic: `${ticketLabel(t)} • ${interaction.user.username} (${interaction.user.id}) • #${t.id}`,
     permissionOverwrites: [
       { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
       { id: guild.members.me.id, type: OverwriteType.Member, allow: [...RK_VIEW, PermissionFlagsBits.ManageChannels] },
@@ -1372,7 +1401,7 @@ async function createTicket(interaction, catId) {
       .then((m) => setTimeout(() => m.delete().catch(() => {}), 1500))
       .catch(() => {});
   }
-  console.log(`🎫 Ticket ${t.id} (${cat.label}) od ${t.ownerTag}`);
+  console.log(`🎫 Ticket ${t.id} (${ticketLabel(t)}) od ${t.ownerTag}`);
   return interaction.editReply({
     components: [newContainer().addTextDisplayComponents(text(`${OE.check}${S}Ticket został utworzony: <#${channel.id}>`))],
     flags: EPH,
@@ -1397,7 +1426,7 @@ function buildTicketSettings(t) {
 }
 
 const repTemplate = (t, sellerName, amount) =>
-  `+rep @${sellerName} ${TK().categories[t.cat].label} [${(amount || t.price || 0).toFixed(2).replace(/\.00$/, '')} PLN] [${t.answers.platnosc || 'BLIK'}]`;
+  `+rep @${sellerName} ${ticketLabel(t)} [${(amount || t.price || 0).toFixed(2).replace(/\.00$/, '')} PLN] [${t.answers.platnosc || 'BLIK'}]`;
 
 function buildDoneDm(t, sellerName, amount) {
   const c = newContainer();
@@ -1405,7 +1434,7 @@ function buildDoneDm(t, sellerName, amount) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.check}${S}Twoje zlecenie \`#${t.id}\` (**${TK().categories[t.cat].label}**) zostało **zrealizowane**!\n` +
+      `> ${OE.check}${S}Twoje zlecenie \`#${t.id}\` (**${ticketLabel(t)}**) zostało **zrealizowane**!\n` +
         `> ${OE.arrow}${S}Wystaw **Legit Checka**${isId(config.channels.legit) ? ` na <#${config.channels.legit}>` : ''} – wzór poniżej, wystarczy skopiować.\n` +
           `> ${OE.zegar}${S}Po wystawieniu legit checka ticket **zamknie się sam**.`,
     ),
@@ -1441,7 +1470,7 @@ function buildSummonDm(t, staffId) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.dzwonek}${S}**Zostałeś wezwany** do swojego __ticketa__!\n\n` +
-        `> - ${OE.arrow}${S}**Wezwał Cię:** <@${staffId}> \`${TK().categories[t.cat].label}\`\n` +
+        `> - ${OE.arrow}${S}**Wezwał Cię:** <@${staffId}> \`${ticketLabel(t)}\`\n` +
         `> - ${OE.arrow}${S}**Kliknij** przycisk poniżej, aby __przejść__ do ticketa.`,
     ),
   );
@@ -1605,7 +1634,7 @@ blockquote{margin:2px 0;border-left:4px solid #4e5058;padding-left:12px;line-hei
 footer{max-width:980px;margin:0 auto;padding:16px 20px 30px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
 </style></head><body><header><div class="hw"><div class="id">${icon ? `<img class="logo" src="${esc(icon)}" alt="">` : ''}<div>
 <div class="brand">${esc(SHOP.toUpperCase())} × TRANSKRYPT</div><h1>Ticket ${esc(t.id)} <small>#${esc(channel.name)}</small></h1></div></div>
-<div class="stats">${stat('Kategoria', cat?.label || '—')}${stat('Klient', t.ownerTag)}${stat('Przejął', t.claimedBy ? names.get(t.claimedBy) || t.claimedBy : 'Nikt')}${stat('Zrealizowane', t.completed ? `${(t.amount || 0).toFixed(2)} PLN` : 'Nie')}${stat('Wiadomości', String(messages.length))}</div></div></header>
+<div class="stats">${stat('Kategoria', ticketLabel(t))}${stat('Klient', t.ownerTag)}${stat('Przejął', t.claimedBy ? names.get(t.claimedBy) || t.claimedBy : 'Nikt')}${stat('Zrealizowane', t.completed ? `${(t.amount || 0).toFixed(2)} PLN` : 'Nie')}${stat('Wiadomości', String(messages.length))}</div></div></header>
 <main>${rows.join('\n')}</main><footer>© ${new Date().getFullYear()} ${esc(SHOP)} × Otwarty ${fmtDate(new Date(t.createdAt * 1000))} × Zamknięty ${fmtDate(new Date((t.closedAt || now()) * 1000))} × Powód: ${esc(t.closeReason || 'Brak')}</footer></body></html>`;
 }
 async function fetchAllMessages(channel, max = 2000) {
@@ -1634,7 +1663,7 @@ function buildClosedDm(t, guild, fileName, buffer) {
     text(
       `### ${OE.info}${S}Informacje o Tickecie:\n` +
         `> - ${OE.arrow}${S}**ID Ticketa:** \`${t.id}\`\n` +
-        `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`${cat?.label || t.cat}\`\n` +
+        `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`${cat?.label || t.cat}${t.service ? ` • ${ticketLabel(t)}` : ''}\`\n` +
         `> - ${OE.arrow}${S}**Zamknięto Ticketa:** <t:${t.closedAt}:F>\n` +
         `> - ${OE.arrow}${S}**Zamknięto Przez:** <@${t.closedBy}>\n` +
         `> - ${OE.arrow}${S}**Powód:** \`${clean(t.closeReason)}\``,
@@ -1677,7 +1706,6 @@ async function autoCloseAfterLegit(msg) {
   const channel = await msg.guild.channels.fetch(t.channelId).catch(() => null);
   if (!channel) return;
   t.legitUrl = msg.url;
-  msg.react('✅').catch(() => {});
   await channel
     .send(
       msPanel(
@@ -2169,10 +2197,7 @@ async function handle(interaction) {
       opdb.sticky[ch.id] = msg.id;
       saveOpinie();
     }
-    if (key === 'legit') {
-      sys.sticky[ch.id] = msg.id;
-      saveSys();
-    }
+    if (key === 'legit') msg.pin().catch(() => {});
     return interaction.editReply(notice(`Wysłano **${PANELS[key].name}** na <#${ch.id}>!`, true));
   }
 
@@ -2212,7 +2237,7 @@ async function handle(interaction) {
     const cat = TK().categories[catId];
     if (!cat) return;
     if (blOf(interaction.guildId, interaction.user.id)) await interaction.reply(notice('Jesteś na blackliście – nie możesz otwierać ticketów.'));
-    else await interaction.showModal(cat.recruit ? buildRecruitModal() : buildTicketModal(catId));
+    else await interaction.showModal(buildTicketModal(catId));
     return interaction.message.edit({ ...buildTicketPanel(), attachments: [] }).catch(() => {});
   }
   if (interaction.isModalSubmit() && tKey === 'mst_m' && TK().categories[tArg]) return createTicket(interaction, tArg);
@@ -2355,7 +2380,7 @@ async function handle(interaction) {
           modal.addLabelComponents(
             new LabelBuilder()
               .setLabel('Opis usługi')
-              .setTextInputComponent(new TextInputBuilder().setCustomId('opis').setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(100).setValue(cat.label)),
+              .setTextInputComponent(new TextInputBuilder().setCustomId('opis').setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(100).setValue(ticketLabel(t))),
           );
         }
         return interaction.showModal(modal);
@@ -2402,7 +2427,7 @@ async function handle(interaction) {
       t.amount = amount;
       t.price = t.price || amount;
       saveSys();
-      addPurchaseMs({ guildId: t.guildId, clientId: t.ownerId, sellerId, amount, note: interaction.fields.getTextInputValue('opis') || cat.label });
+      addPurchaseMs({ guildId: t.guildId, clientId: t.ownerId, sellerId, amount, note: interaction.fields.getTextInputValue('opis') || ticketLabel(t) });
       if (isId(config.roles.client)) {
         const cm = await interaction.guild.members.fetch(t.ownerId).catch(() => null);
         if (cm) await cm.roles.add(config.roles.client).catch(() => {});
@@ -2886,14 +2911,23 @@ client.on('channelDelete', (ch) => {
 
 client.on('messageCreate', (msg) => {
   if (msg.author.bot) return;
-  // panel opinii zawsze na dole kanału opinii
-  if (opdb.sticky[msg.channelId]) repostSticky(msg.channel);
-  // kanał legit checków: licznik w nazwie + panel ze wzorem na dole
+  // kanał legit checków: tylko „+rep …” (inne wiadomości znikają), ✅ + licznik + auto-zamknięcie ticketu
   if (isId(config.channels.legit) && msg.channelId === config.channels.legit) {
-    bumpCounter(msg.channel, 'legit');
-    repostLegit(msg.channel);
-    autoCloseAfterLegit(msg).catch((e) => console.error('Auto-zamknięcie:', e.message));
-  } else if (sys.sticky[msg.channelId]) repostLegit(msg.channel);
+    const staff = msg.member?.permissions?.has(PermissionFlagsBits.ManageMessages);
+    if (msg.content && !/^\s*\+\s*rep\b/i.test(msg.content) && !staff) {
+      msg.delete().catch(() => {});
+      msg.channel
+        .send({ content: `<@${msg.author.id}> na tym kanale wystawiasz tylko **legit checki** – wzór: \`+rep @realizator Usługa [Kwota PLN] [Metoda]\``, allowedMentions: { users: [msg.author.id] } })
+        .then((m) => setTimeout(() => m.delete().catch(() => {}), 8000))
+        .catch(() => {});
+      return;
+    }
+    if (!staff || /^\s*\+\s*rep\b/i.test(msg.content || '')) {
+      msg.react('✅').catch(() => {});
+      bumpCounter(msg.channel, 'legit');
+      autoCloseAfterLegit(msg).catch((e) => console.error('Auto-zamknięcie:', e.message));
+    }
+  }
   // odpowiedź zespołu w tickecie (wyłącza „Zespół nie odpisuje?”)
   const t = sys.tickets[msg.channelId];
   if (t && !t.closed && msg.author.id !== t.ownerId && canHandleTicket(msg.member, t)) {

@@ -1,0 +1,80 @@
+// ☁️ MewaStudio ︲ emotki bota (srebrne, wgrywane jako emotki aplikacji)
+// (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
+
+// Emotki do opinii – bot sam wgra je jako swoje (emotki aplikacji) z folderu „emotki”.
+// Dopóki się nie wgrają (albo gdyby się nie udało), używane są zwykłe emoji.
+const OE = {
+  gwiazda: '⭐',
+  opinie: '📝',
+  olowek: '✏️',
+  osoba: '👤',
+  members: '👥',
+  paczka: '📦',
+  czat: '💬',
+  pomysl: '💡',
+  serce: '🤍',
+  dziekujemy: '💙',
+  medal: '🏅',
+  kalendarz: '📅',
+  statystyki: '📊',
+  like: '👍',
+  zakaz: '⛔',
+  // blacklista – szare emotki, arrow = animowana srebrna strzałka (GIF)
+  arrow: '»',
+  x: '✖️',
+  check: '✔️',
+  info: 'ℹ️',
+  pytajnik: '❔',
+  // rekrutacja
+  ustawienia: '⚙️',
+  klodka: '🔒',
+  konfetti: '🎉',
+  ticket: '🎫',
+  pos_capcut: '🎬',
+  pos_adobe: '🎨',
+  pos_bot: '🤖',
+  pos_komputer: '💻',
+  pos_discord: '🖥️',
+  pos_support: '🎧',
+  pos_plus: '➕',
+  // tickety, konkursy, regulamin, legit
+  koszyk: '🛒',
+  klodka_otwarta: '🔓',
+  prezent: '🎁',
+  zwoj: '📜',
+  dzwonek: '🔔',
+  zegar: '🕒',
+  legit: '✅',
+  mlotek: '🔨',
+  lupa: '🔎',
+  tarcza: '🛡️',
+  ostrzezenie: '⚠️',
+};
+async function syncAppEmojis() {
+  const dir = path.join(ROOT, 'emotki');
+  try {
+    // 1) emotki już wgrane na konto bota (działa nawet bez folderu „emotki” na hostingu)
+    const existing = await client.application.emojis.fetch();
+    let added = 0;
+    for (const key of Object.keys(OE)) {
+      const name = `ms_${key}`;
+      let emoji = existing.find((e) => e.name === name);
+      // 2) brakujące – dogrywamy z folderu „emotki”, jeśli jest
+      if (!emoji) {
+        const file = [`${key}.gif`, `${key}.png`].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
+        if (file) {
+          emoji = await client.application.emojis.create({ attachment: file, name });
+          added += 1;
+        }
+      }
+      if (emoji) OE[key] = `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`;
+    }
+    const custom = Object.values(OE).filter((v) => String(v).startsWith('<')).length;
+    console.log(`✅ Emotki bota: ${custom}/${Object.keys(OE).length} srebrnych${added ? ` (wgrano ${added} nowych)` : ''}`);
+    if (custom < Object.keys(OE).length) console.log('⚠️ Część emotek to zwykłe emoji – wgraj folder „emotki” obok index.js i zrestartuj bota.');
+  } catch (e) {
+    console.error('⚠️ Nie udało się pobrać emotek bota – używam zwykłych emoji:', e.message);
+  }
+}
+
+Object.assign(global, { OE, syncAppEmojis });

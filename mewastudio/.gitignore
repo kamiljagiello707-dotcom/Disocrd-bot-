@@ -6,3 +6,6 @@ opinie.json
 blacklista.json
 rekrutacja.json
 dane.json
+*.tmp
+*.uszkodzony-*
+dane-startowe/

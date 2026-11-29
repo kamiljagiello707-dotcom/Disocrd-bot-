@@ -1,11 +1,29 @@
 # ☁️︲MewaStudio
 
-Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
+Bot Discord MewaStudio (Components V2): tickety, opinie, legit checki, blacklista, rekrutacja, konkursy, kadra, Panel Klienta.
 
-## Start
-1. Token: w `.env` wpisz `TOKEN=...` albo wklej go w `token: ''` na górze `index.js`.
-2. Bot musi być na serwerze, z którego są emotki (`emoji_3`, `emoji_12`, `emoji_22`, `emoji_29`).
-3. Plik startowy: `index.js`.
+## Start (hosting Pterodactyl / NestHost)
+1. Wgraj **cały folder** (razem z `src/`, `emotki/`, banerami i `package.json`) do głównego katalogu serwera.
+2. Startup: **MAIN_FILE = `index.js`**, „Additional Node packages” – **puste**, Node 18 lub nowszy.
+3. Token: plik `.env` obok `index.js` → `TOKEN=...` (albo `token: '...'` w `config.js`).
+4. Plików `*.json` z danymi nie usuwaj – tam są tickety, opinie, zakupy itd.
+
+Jeśli coś jest nie tak, bot pisze w konsoli dokładnie co (zły token, brak paczek, za stary Node, brak pliku, wyłączone intenty).
+
+## Pliki
+| Gdzie | Co |
+|---|---|
+| `index.js` | plik startowy – kontrola środowiska i ładowanie modułów po kolei |
+| `config.js` | **ustawienia**: ID kanałów i ról, banery, płatności, usługi w ticketach, rekrutacja |
+| `src/core/` | biblioteki, emotki bota, klient Discord, funkcje pomocnicze, zapis danych (`*.json`) |
+| `src/systemy/` | wygląd i logika systemów: tickety, opinie, legit, blacklista, rekrutacja, konkursy, kadra… |
+| `src/komendy/` | komendy slash i lista paneli dla `/panel` |
+| `src/interakcje/` | przyciski / menu / formularze – każdy system ma swój plik, `router.js` je rozdziela |
+| `src/zdarzenia/` | zdarzenia Discorda: start, nowa osoba, wiadomości, usunięty kanał, błędy |
+| `src/start.js` | logowanie (sprawdza token, intenty, ponawia przy braku internetu) |
+| `dane-startowe/` | (tylko w paczce na hosting) ID paneli – używane, gdy na hostingu nie ma jeszcze plików `*.json` |
+
+Dane zapisują się atomowo (najpierw `.tmp`, potem podmiana), więc restart hostingu w trakcie zapisu ich nie psuje.
 
 ## Komendy
 - `/panel typ:Panel Klienta` – Panel Klienta (menu: **Sprawdź ile wydałeś** / **Historia zakupów**)
@@ -30,7 +48,7 @@ Zakupy dodają administratorzy albo role z `sellerRoleIds`. Dane w `zakupy.json`
 Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie (liczba + średnia) pokazują się na karcie twórcy.
 
 ## Tickety
-Ticket `🔒︲design-nick` z podsumowaniem (avatar, zlecenie, metoda płatności, budżet, **Do zapłaty**) i przyciskami
+Ticket `🛒︲montaz-nick` / `⚠️︲reklamacja-nick` / `❓︲pomoc-nick` z podsumowaniem (avatar, zlecenie, metoda płatności, budżet, **Do zapłaty**) i przyciskami
 **Zamknij** (powód → PV z transkryptem HTML + log) / **Ustawienia** / **Przejmij ↔ Odprzejmij**.
 Ustawienia: dodaj / usuń osobę, wezwij klienta (PV), **ustaw cenę**, **oznacz jako zrealizowane** →
 zakup trafia do Panelu Klienta i realizacji twórcy, klient dostaje PV z wzorem legit checka.

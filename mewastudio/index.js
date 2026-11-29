@@ -22,6 +22,7 @@ const {
   REST,
   Routes,
   AttachmentBuilder,
+  FileBuilder,
   ContainerBuilder,
   TextDisplayBuilder,
   SeparatorBuilder,
@@ -78,6 +79,16 @@ const config = {
     opinie: 'banner-opinie.jpg',
     blacklista: 'banner-blacklista.jpg',
     rekrutacja: 'banner-rekrutacja.jpg',
+    tickety: 'banner-tickety.jpg',
+    konkurs: 'banner-konkurs.jpg',
+    regulamin: 'banner-regulamin.jpg',
+    legit: 'banner-legit.jpg',
+    t_montaz: 'banner-t-montaz.jpg',
+    t_grafika: 'banner-t-grafika.jpg',
+    t_bot: 'banner-t-bot.jpg',
+    t_strona: 'banner-t-strona.jpg',
+    t_design: 'banner-t-design.jpg',
+    t_pomoc: 'banner-t-pomoc.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -89,8 +100,37 @@ const config = {
     blacklista: '', // kanał blacklisty – puste = wpis trafi na kanał, na którym wpiszesz /wystaw_bl
     odwolania: '', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „⚖️︲odwołania-bl”
     rekrutacja: '', // kanał z panelem „Dołącz do zespołu”
+    tickety: '', // kanał z panelem ticketów
+    konkursy: '', // kanał konkursów – puste = konkurs wyśle się na kanale, gdzie wpiszesz /konkurs
+    regulamin: '',
+    legit: '', // kanał legit checków – panel ze wzorem zawsze na dole + licznik w nazwie (np. legit-checki→0)
     dowody: '', // prywatny kanał, gdzie bot przechowuje screeny z dowodami – puste = bot sam utworzy „📁︲dowody-bl”
   },
+
+  // Tickety (zamówienia i pomoc). dept = stanowisko z rekrutacji – jego rola dostaje ping
+  tickets: {
+    parentId: '', // kategoria na tickety – puste = bot sam utworzy „🎫︲Tickety”
+    staffRoleIds: [], // role, które widzą wszystkie tickety (np. Zarząd, Support)
+    logChannelId: '', // logi z transkryptami – puste = bot sam utworzy „📁︲logi-ticketów”
+    remindAfterMinutes: 30, // po ilu min bez odpowiedzi pojawia się „Zespół nie odpisuje?”
+    categories: {
+      montaz: { label: 'Montaż', description: 'Montaż filmów, shorty, intro', emoji: 'pos_capcut', prefix: '🔒', slug: 'montaz', dept: 'Montażysta', banner: 't_montaz', service: true },
+      grafika: { label: 'Grafika', description: 'Logo, banery, miniaturki', emoji: 'pos_adobe', prefix: '🔒', slug: 'grafika', dept: 'Grafik', banner: 't_grafika', service: true },
+      bot: { label: 'Bot Discord', description: 'Bot na Twój serwer', emoji: 'pos_bot', prefix: '🔒', slug: 'bot', dept: 'Bot Developer', banner: 't_bot', service: true },
+      strona: { label: 'Strona WWW', description: 'Strony i landing page', emoji: 'pos_komputer', prefix: '🔒', slug: 'strona', dept: 'Web Developer', banner: 't_strona', service: true },
+      design: { label: 'Server Design', description: 'Kanały, role, uprawnienia', emoji: 'pos_discord', prefix: '🔒', slug: 'design', dept: 'Server Design', banner: 't_design', service: true },
+      pomoc: { label: 'Pomoc', description: 'Pytanie lub problem', emoji: 'pos_support', prefix: '❓', slug: 'pomoc', dept: 'Support', banner: 't_pomoc', service: false },
+      rekrutacja: { label: 'Rekrutacja', description: 'Dołącz do naszego zespołu', emoji: 'osoba', recruit: true },
+    },
+  },
+
+  // Regulamin (przycisk „Kliknij, aby zapoznać się z regulaminem”)
+  rules: [
+    { title: 'Postanowienia ogólne', rules: ['Bycie na serwerze oznacza akceptację regulaminu.', 'Nieznajomość regulaminu nie zwalnia z jego przestrzegania.', 'Administracja może zmienić regulamin w każdej chwili.'] },
+    { title: 'Zamówienia', rules: ['Zamówienia składasz **tylko przez Ticket**.', 'Cenę ustala realizator po zapoznaniu się z opisem.', 'Prace startują po akceptacji wyceny i płatności (lub zaliczki).'] },
+    { title: 'Płatności i zwroty', rules: ['Akceptujemy metody z kanału metod płatności (prowizje według cennika).', 'Zwrot możliwy, jeśli praca nie została rozpoczęta.', 'Chargeback / cofnięcie płatności = **blacklista**.'] },
+    { title: 'Zachowanie', rules: ['Szanuj innych – zakaz obrażania, spamu i reklam.', 'Zakaz podszywania się pod zespół MewaStudio.', 'Próba oszustwa kończy się **blacklistą**.'] },
+  ],
 
   // Rekrutacja
   recruit: {
@@ -176,6 +216,14 @@ const OE = {
   pos_discord: '🖥️',
   pos_support: '🎧',
   pos_plus: '➕',
+  // tickety, konkursy, regulamin, legit
+  koszyk: '🛒',
+  klodka_otwarta: '🔓',
+  prezent: '🎁',
+  zwoj: '📜',
+  dzwonek: '🔔',
+  zegar: '🕒',
+  legit: '✅',
   mlotek: '🔨',
   lupa: '🔎',
   tarcza: '🛡️',
@@ -503,15 +551,15 @@ function buildOpinionPanel(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.opinie}${S}Hejka! Robiłeś coś u nas? Daj znać, jak było i **oceń twórcę**!\n` +
-        `> ${OE.serce}${S}Każda opinia baaardzo nam pomaga – dzięki! 🤍` +
+      `> ${OE.serce}${S}**Wystawiając** nam __opinię__ dajesz **innym** znać, co Cię u nas __**zadowoliło**__! Będziemy **super** __wdzięczni__ za każdą __**wystawioną**__ opinię – to buduje __zaufanie__ do **${SHOP}**!\n\n` +
+        `> ${OE.arrow}${S}**Kliknij** przycisk __poniżej__, aby **wystawić** opinię!` +
         (all.length ? `\n> ${OE.statystyki}${S}Średnia ocena studia: ${'⭐'.repeat(Math.round(avg))} \`${avg.toFixed(1)}/5\` • opinii: \`${all.length}\`` : ''),
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('ms_op').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`${S}Wystaw opinię`),
+      new ButtonBuilder().setCustomId('ms_op').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`${S}Kliknij, aby wystawić opinię!`),
     ),
   );
   const files = addBanner(c, 'opinie');
@@ -1054,12 +1102,715 @@ async function acceptRecruit(interaction, t, position) {
   if (user) await user.send(buildNewPosition(t, position)).catch(() => {});
 }
 
+// ╭──────────────────────────────────────────────╮
+// │      DANE: tickety, konkursy, liczniki        │
+// ╰──────────────────────────────────────────────╯
+const SYS_FILE = path.join(__dirname, 'dane.json');
+let sys;
+try {
+  sys = { ticketCounter: 0, tickets: {}, giveaways: {}, counters: {}, sticky: {}, ...JSON.parse(fs.readFileSync(SYS_FILE, 'utf8')) };
+} catch {
+  sys = { ticketCounter: 0, tickets: {}, giveaways: {}, counters: {}, sticky: {} };
+}
+const saveSys = () => {
+  try {
+    fs.writeFileSync(SYS_FILE, JSON.stringify(sys, null, 2));
+  } catch (e) {
+    console.error('❌ Nie udało się zapisać dane.json:', e.message);
+  }
+};
+const TK = () => config.tickets;
+const randomTicketId = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+const msPanel = (title, blocks, footer, color) => {
+  const c = newContainer(color);
+  c.addTextDisplayComponents(head(title));
+  for (const b of blocks) {
+    c.addSeparatorComponents(sep());
+    c.addTextDisplayComponents(text(Array.isArray(b) ? b.join('\n') : b));
+  }
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot(footer));
+  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+};
+function addPurchaseMs({ guildId, clientId, sellerId, amount, note }) {
+  db.counter += 1;
+  const p = { number: db.counter, guildId, clientId, sellerId, amount, note: note || '', createdAt: now() };
+  db.purchases.push(p);
+  saveDb();
+  return p;
+}
+
+// czas Europe/Warsaw + „1d 12h” / „30.11.2026 20:00”
+function warsawOffsetMs(utcMs) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Warsaw', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      .formatToParts(new Date(utcMs))
+      .map((x) => [x.type, x.value]),
+  );
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - utcMs;
+}
+function parseEnd(input) {
+  const s = String(input || '').trim().toLowerCase();
+  const d = /^(\d{1,2})[.\-/](\d{1,2})(?:[.\-/](\d{2,4}))?(?:\s+(\d{1,2})[:.](\d{2}))?$/.exec(s);
+  if (d) {
+    let year = d[3] ? +d[3] : new Date().getFullYear();
+    if (year < 100) year += 2000;
+    const guess = Date.UTC(year, +d[2] - 1, +d[1], d[4] ? +d[4] : 20, d[5] ? +d[5] : 0);
+    return guess - warsawOffsetMs(guess);
+  }
+  const units = { d: 86400000, dni: 86400000, dzien: 86400000, dzień: 86400000, h: 3600000, g: 3600000, godz: 3600000, m: 60000, min: 60000 };
+  let total = 0;
+  for (const [, n, u] of s.matchAll(/(\d+)\s*(dni|dzień|dzien|d|godz|h|g|min|m)/g)) total += +n * units[u];
+  return total ? Date.now() + total : null;
+}
+
+// prywatny kanał tworzony, gdy brak w configu
+async function privateChannel(guild, id, name, type = ChannelType.GuildText, extra = {}) {
+  if (isId(id)) {
+    const ch = await guild.channels.fetch(id).catch(() => null);
+    if (ch) return ch;
+  }
+  const all = await guild.channels.fetch();
+  const found = all.find((c) => c && c.type === type && c.name === name);
+  if (found) return found;
+  return guild.channels.create({
+    name,
+    type,
+    permissionOverwrites: [
+      { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: guild.members.me.id, type: OverwriteType.Member, allow: [...RK_VIEW, PermissionFlagsBits.ManageChannels] },
+      ...TK().staffRoleIds.filter(isId).map((r) => ({ id: r, type: OverwriteType.Role, allow: [PermissionFlagsBits.ViewChannel] })),
+    ],
+    ...extra,
+  });
+}
+
+// liczniki w nazwach kanałów (np. „legit-checki→1010”) – Discord pozwala zmienić nazwę 2× / 10 min
+const renameState = {};
+function bumpCounter(channel, key) {
+  sys.counters[key] = (sys.counters[key] || 0) + 1;
+  saveSys();
+  const st = (renameState[channel.id] ||= { last: 0 });
+  if (st.timer) return;
+  st.timer = setTimeout(async () => {
+    st.timer = null;
+    st.last = Date.now();
+    const ch = await client.channels.fetch(channel.id).catch(() => null);
+    if (!ch || !/\d+$/.test(ch.name)) return;
+    const name = ch.name.replace(/\d+$/, String(sys.counters[key]));
+    if (name !== ch.name) await ch.setName(name).catch((e) => console.error('Licznik kanału:', e.message));
+  }, Math.max(0, st.last + 5 * 60000 - Date.now()));
+}
+
+// ╭──────────────────────────────────────────────╮
+// │                   TICKETY                     │
+// ╰──────────────────────────────────────────────╯
+const deptRoleOf = (t) => config.recruit.positions.find((p) => p.name === TK().categories[t.cat]?.dept)?.roleId;
+const ticketStaffRoles = (t) => [...new Set([...TK().staffRoleIds, deptRoleOf(t)].filter(isId))];
+const canHandleTicket = (member, t) =>
+  member?.permissions?.has(PermissionFlagsBits.Administrator) || ticketStaffRoles(t).some((r) => member?.roles?.cache?.has(r));
+
+function buildTicketPanel() {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Tickety`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.koszyk}${S}**Chcesz zamówić usługę** – __montaż__, __grafikę__, __bota__ czy __stronę__? Potrzebujesz **pomocy** od __administracji__? A może chcesz **dołączyć** do __naszego zespołu__?\n\n` +
+        `> ${OE.arrow}${S}**Skorzystaj** z menu __poniżej__ i wybierz odpowiednią kategorię, a my **zajmiemy się** resztą!`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder()
+        .setCustomId('mst_cat')
+        .setPlaceholder(`🔍${S}Kliknij, aby wybrać, w czym możemy pomóc`)
+        .addOptions(
+          Object.entries(TK().categories).map(([id, cat]) => ({
+            label: `${S}${cat.label}`,
+            value: id,
+            description: cat.description?.slice(0, 100),
+            emoji: ce(OE[cat.emoji] || OE.ticket),
+          })),
+        ),
+    ),
+  );
+  const files = addBanner(c, 'tickety');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Panel Ticketów'));
+  return { components: [c], files, flags: V2 };
+}
+
+function buildTicketModal(catId) {
+  const cat = TK().categories[catId];
+  const modal = new ModalBuilder().setCustomId(`mst_m:${catId}`).setTitle(cat.label.slice(0, 45));
+  const input = (id, style, placeholder, required = true, max = 1000) =>
+    new TextInputBuilder().setCustomId(id).setStyle(style).setPlaceholder(placeholder).setRequired(required).setMaxLength(max);
+  if (cat.service) {
+    modal.addLabelComponents(
+      new LabelBuilder().setLabel('Opisz, czego potrzebujesz').setTextInputComponent(input('opis', TextInputStyle.Paragraph, 'Im dokładniej, tym szybciej wycenimy')),
+      new LabelBuilder()
+        .setLabel('Jakiej metody płatności użyjesz?')
+        .setStringSelectMenuComponent(
+          new StringSelectMenuBuilder()
+            .setCustomId('platnosc')
+            .setPlaceholder('Wybierz metodę płatności')
+            .addOptions(config.payments.map((p) => ({ label: `${S}${p.name}`, value: p.name, description: `${p.fee} prowizji`, emoji: ce(p.emoji) }))),
+        ),
+      new LabelBuilder().setLabel('Budżet (PLN)').setTextInputComponent(input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20)),
+    );
+  } else {
+    modal.addLabelComponents(new LabelBuilder().setLabel('Opisz swój problem').setTextInputComponent(input('opis', TextInputStyle.Paragraph, 'W czym możemy pomóc?')));
+  }
+  return modal;
+}
+
+function buildTicketSummary(t) {
+  const cat = TK().categories[t.cat];
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Podsumowanie Ticketa`));
+  c.addSeparatorComponents(sep());
+  const userInfo = text(
+    `### ${OE.osoba}${S}Informacje o Użytkowniku:\n` +
+      `> - ${OE.arrow}${S}**Ping:** <@${t.ownerId}>\n` +
+      `> - ${OE.arrow}${S}**TAG:** \`${clean(t.ownerTag)}\`\n` +
+      `> - ${OE.arrow}${S}**ID Użytkownika:** \`${t.ownerId}\``,
+  );
+  if (t.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(userInfo).setThumbnailAccessory(new ThumbnailBuilder().setURL(t.avatar)));
+  else c.addTextDisplayComponents(userInfo);
+  c.addSeparatorComponents(sep());
+  const a = t.answers;
+  const lines = [
+    `### ${OE.info}${S}Informacje o ${cat.service ? 'Zleceniu' : 'Zgłoszeniu'}:`,
+    `> - ${OE.arrow}${S}**ID ${cat.service ? 'Zlecenia' : 'Ticketa'}:** \`${t.id}\``,
+    `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`${cat.label}\``,
+    `> - ${OE.arrow}${S}**${cat.service ? 'Opisz, czego potrzebujesz' : 'Problem'}:** \`${clean(a.opis).replace(/\n+/g, ' ').slice(0, 900)}\``,
+  ];
+  if (cat.service) {
+    lines.push(`> - ${OE.arrow}${S}**Jakiej metody płatności użyjesz?** \`${clean(a.platnosc)}\``);
+    if (a.budzet) lines.push(`> - ${OE.arrow}${S}**Budżet:** \`${clean(a.budzet)} PLN\``);
+    lines.push(`> - ${OE.arrow}${S}**Do zapłaty:** \`${t.price ? `${t.price.toFixed(2)} PLN` : 'Do ustalenia'}\``);
+  }
+  c.addTextDisplayComponents(text(lines.join('\n')));
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(
+    stackBtn('mst_close', 'Zamknij Ticketa', OE.x),
+    stackBtn('mst_set', 'Ustawienia Ticketa', OE.ustawienia),
+    t.claimedBy ? stackBtn('mst_unclaim', 'Odprzejmij Ticketa', OE.klodka_otwarta) : stackBtn('mst_claim', 'Przejmij Ticketa', OE.klodka),
+  );
+  const files = addBanner(c, cat.banner || 'tickety');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Podsumowanie Ticketa'));
+  return { components: [c], files, flags: V2 };
+}
+
+async function refreshSummary(channel, t) {
+  const msg = t.summaryId && (await channel.messages.fetch(t.summaryId).catch(() => null));
+  if (msg) await msg.edit({ ...buildTicketSummary(t), attachments: [] }).catch((e) => console.error('Podsumowanie:', e.message));
+}
+
+async function createTicket(interaction, catId) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const guild = interaction.guild;
+  const cat = TK().categories[catId];
+  const open = Object.values(sys.tickets).find((x) => !x.closed && x.ownerId === interaction.user.id && x.guildId === guild.id);
+  if (open && (await guild.channels.fetch(open.channelId).catch(() => null))) return interaction.editReply(notice(`Masz już otwarty ticket: <#${open.channelId}>`));
+  const answers = { opis: interaction.fields.getTextInputValue('opis') };
+  if (cat.service) {
+    answers.platnosc = interaction.fields.getStringSelectValues('platnosc')[0];
+    answers.budzet = (interaction.fields.getTextInputValue('budzet') || '').replace(/[^\d.,]/g, '');
+  }
+  const t = {
+    id: randomTicketId(),
+    cat: catId,
+    guildId: guild.id,
+    ownerId: interaction.user.id,
+    ownerTag: interaction.user.username,
+    ownerName: interaction.member?.displayName || interaction.user.globalName || interaction.user.username,
+    avatar: interaction.member?.displayAvatarURL?.({ size: 256, extension: 'png' }) || interaction.user.displayAvatarURL({ size: 256, extension: 'png' }),
+    answers,
+    price: null,
+    createdAt: now(),
+    claimedBy: null,
+  };
+  const parent = await privateChannel(guild, TK().parentId, '🎫︲Tickety', ChannelType.GuildCategory).catch((e) => console.error('Kategoria ticketów:', e.message));
+  const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
+  const staff = ticketStaffRoles(t);
+  const channel = await guild.channels.create({
+    name: `${cat.prefix}︲${cat.slug || catId}-${slug}`,
+    type: ChannelType.GuildText,
+    ...(parent ? { parent: parent.id } : {}),
+    topic: `${cat.label} • ${interaction.user.username} (${interaction.user.id}) • #${t.id}`,
+    permissionOverwrites: [
+      { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: guild.members.me.id, type: OverwriteType.Member, allow: [...RK_VIEW, PermissionFlagsBits.ManageChannels] },
+      { id: interaction.user.id, type: OverwriteType.Member, allow: RK_VIEW },
+      ...staff.map((r) => ({ id: r, type: OverwriteType.Role, allow: RK_VIEW })),
+    ],
+  });
+  t.channelId = channel.id;
+  const msg = await channel.send({ ...buildTicketSummary(t), allowedMentions: { users: [t.ownerId] } });
+  t.summaryId = msg.id;
+  msg.pin().catch(() => {});
+  sys.tickets[channel.id] = t;
+  saveSys();
+  if (staff.length) {
+    channel
+      .send({ content: staff.map((r) => `<@&${r}>`).join(' '), allowedMentions: { roles: staff } })
+      .then((m) => setTimeout(() => m.delete().catch(() => {}), 1500))
+      .catch(() => {});
+  }
+  console.log(`🎫 Ticket ${t.id} (${cat.label}) od ${t.ownerTag}`);
+  return interaction.editReply({
+    components: [newContainer().addTextDisplayComponents(text(`${OE.check}${S}Ticket został utworzony: <#${channel.id}>`))],
+    flags: EPH,
+  });
+}
+
+function buildTicketSettings(t) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Ustawienia Ticketa`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(text(`${OE.ustawienia}${S}Co chcesz zrobić z ticketem? Wybierz akcję poniżej.`));
+  const opts = [
+    { label: `${S}Dodaj do ticketa`, value: 'add', emoji: ce(OE.osoba) },
+    { label: `${S}Usuń z ticketa`, value: 'remove', emoji: ce(OE.x) },
+    { label: `${S}Wezwij klienta`, value: 'summon', emoji: ce(OE.dzwonek) },
+  ];
+  if (TK().categories[t.cat].service) {
+    opts.push({ label: `${S}Ustaw cenę`, value: 'price', emoji: ce(OE.paczka) }, { label: `${S}Oznacz jako zrealizowane`, value: 'done', emoji: ce(OE.check) });
+  }
+  c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('mst_setsel').setPlaceholder(`🔍${S}Wybierz akcję`).addOptions(opts)));
+  return { components: [c], flags: EPH };
+}
+
+const repTemplate = (t, sellerName, amount) =>
+  `+rep @${sellerName} ${TK().categories[t.cat].label} [${(amount || t.price || 0).toFixed(2).replace(/\.00$/, '')} PLN] [${t.answers.platnosc || 'BLIK'}]`;
+
+function buildDoneDm(t, sellerName, amount) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Zlecenie Zrealizowane`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.check}${S}Twoje zlecenie \`#${t.id}\` (**${TK().categories[t.cat].label}**) zostało **zrealizowane**!\n` +
+        `> ${OE.arrow}${S}Wystaw **Legit Checka**${isId(config.channels.legit) ? ` na <#${config.channels.legit}>` : ''} – wzór poniżej, wystarczy skopiować.`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(text(`### ${OE.olowek}${S}Wzór:\n\`\`\`\n${repTemplate(t, sellerName, amount)}\n\`\`\``));
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${t.guildId}/${t.channelId}`).setEmoji(ce(OE.klodka)).setLabel(`${S}Przejdź do ticketa`),
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Wystaw Legit Checka'));
+  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+}
+
+function buildDoneInTicket(t, sellerName, amount) {
+  return msPanel(
+    `☁️${S}${SHOP} × Legit Check`,
+    [
+      [`> ${OE.serce}${S}**Dziękujemy** <@${t.ownerId}> za korzystanie **z naszych usług**.`, `> ${OE.serce}${S}Prosimy o **wystawienie legit checka**.`],
+      [`${OE.olowek}${S}**Wzór:**`, '```', repTemplate(t, sellerName, amount), '```', `> ${OE.zegar}${S}Ticket **nie zostanie zamknięty** po wystawieniu legit checka${isId(config.channels.legit) ? ` na <#${config.channels.legit}>` : ''}.`],
+    ],
+    'Wystaw Legit Checka',
+  );
+}
+
+function buildSummonDm(t, staffId) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Wezwanie`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.dzwonek}${S}**Zostałeś wezwany** do swojego __ticketa__!\n\n` +
+        `> - ${OE.arrow}${S}**Wezwał Cię:** <@${staffId}> \`${TK().categories[t.cat].label}\`\n` +
+        `> - ${OE.arrow}${S}**Kliknij** przycisk poniżej, aby __przejść__ do ticketa.`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${t.guildId}/${t.channelId}`).setEmoji(ce(OE.klodka)).setLabel(`${S}Przejdź do ticketa`),
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Wezwanie'));
+  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+}
+
+function buildReminder(kind) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Zespół nie odpisuje?`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(`> ${OE.info}${S}**Nikt z zespołu** jeszcze Ci nie odpisał? Nadal **czekasz** na odpowiedź?\n> Kliknij przycisk **poniżej**, aby **powiadomić** zespół${kind === 'rk' ? ' **Zarząd**' : ''}.`),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(stackBtn(`msn_ping:${kind}`, 'Powiadom zespół', OE.dzwonek));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Zespół nie odpisuje?'));
+  return { components: [c], flags: V2 };
+}
+
+// ───────────── transkrypt HTML ─────────────
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmtDate = (d) => d.toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function flattenComps(comps, out = []) {
+  for (const c of comps || []) {
+    if (c.type === 10 && c.content) out.push({ kind: 'text', content: c.content });
+    else if (c.type === 14) out.push({ kind: 'sep' });
+    else if (c.type === 12) for (const it of c.items || []) out.push({ kind: 'img', url: it.media?.url });
+    else if (c.type === 13) out.push({ kind: 'file', url: c.file?.url });
+    else if (c.type === 3 || c.type === 5) out.push({ kind: 'select', label: c.placeholder || 'Menu' });
+    else if (c.type === 2) out.push({ kind: 'button', label: c.label || '', emoji: c.emoji });
+    if (c.type === 17) out.push({ kind: 'container', items: flattenComps(c.components) });
+    else if (c.components) flattenComps(c.components, out);
+  }
+  return out;
+}
+function makeMd(names) {
+  const emojiImg = (id, name, a) => `<img class="emoji" src="https://cdn.discordapp.com/emojis/${id}.${a ? 'gif' : 'png'}" alt=":${esc(name)}:">`;
+  const inline = (s) => {
+    let h = esc(s);
+    const codes = [];
+    const emojis = [];
+    h = h.replace(/`([^`\n]+)`/g, (_, c) => (codes.push(c), `\u0000${codes.length - 1}\u0000`));
+    h = h.replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, a, n, id) => (emojis.push(emojiImg(id, n, a)), `\u0001${emojis.length - 1}\u0001`));
+    h = h
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/__(.+?)__/g, '<u>$1</u>')
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+      .replace(/&lt;@!?(\d+)&gt;/g, (_, id) => `<span class="mention">@${esc(names.get(id) || id)}</span>`)
+      .replace(/&lt;@&amp;(\d+)&gt;/g, () => '<span class="mention">@rola</span>')
+      .replace(/&lt;#(\d+)&gt;/g, () => '<span class="mention">#kanał</span>')
+      .replace(/&lt;t:(\d+)(?::[a-zA-Z])?&gt;/g, (_, ts) => `<span class="ts">${fmtDate(new Date(ts * 1000))}</span>`)
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
+    return h.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`).replace(/\u0001(\d+)\u0001/g, (_, i) => emojis[i]);
+  };
+  const line = (l) => {
+    if (l.startsWith('\u0003')) return `<pre class="hb">${esc(l.slice(1))}</pre>`;
+    if (/^-#\s/.test(l)) return `<div class="sub">${inline(l.slice(3))}</div>`;
+    if (/^#{1,3}\s/.test(l)) return `<div class="h">${inline(l.replace(/^#+\s/, ''))}</div>`;
+    if (/^[-*]\s/.test(l)) return `<div>• ${inline(l.slice(2))}</div>`;
+    return `<div>${inline(l)}</div>`;
+  };
+  return (src) => {
+    const out = [];
+    String(src)
+      .replace(/^#{1,3}\s*```([^`\n]*)```\s*$/gm, (_, t) => '\u0003' + t)
+      .split(/```(?:\w*\n)?([\s\S]*?)```/g)
+      .forEach((p, idx) => {
+        if (idx % 2) return out.push(`<pre>${esc(p.replace(/\n$/, ''))}</pre>`);
+        let quote = [];
+        const flushQ = () => {
+          if (quote.length) out.push(`<blockquote>${quote.join('')}</blockquote>`);
+          quote = [];
+        };
+        for (const l of p.split('\n')) {
+          if (/^>\s?/.test(l)) {
+            quote.push(line(l.replace(/^>\s?/, '')));
+            continue;
+          }
+          flushQ();
+          if (l.trim()) out.push(line(l));
+        }
+        flushQ();
+      });
+    return out.join('');
+  };
+}
+function renderItems(items, md) {
+  return items
+    .map((it) => {
+      if (it.kind === 'text') return `<div class="td">${md(it.content)}</div>`;
+      if (it.kind === 'sep') return '<hr>';
+      if (it.kind === 'img') return it.url ? `<img class="media" src="${esc(it.url)}" alt="">` : '';
+      if (it.kind === 'file') return `<span class="file">📄 ${esc((it.url || 'plik').split('/').pop().split('?')[0])}</span>`;
+      if (it.kind === 'select') return `<div class="select"><span>${md(it.label)}</span><span>⌄</span></div>`;
+      if (it.kind === 'button') {
+        const em = it.emoji?.id ? `<img class="emoji" src="https://cdn.discordapp.com/emojis/${it.emoji.id}.${it.emoji.animated ? 'gif' : 'png'}" alt="">` : esc(it.emoji?.name || '');
+        return `<span class="btn">${em}${esc(it.label)}</span>`;
+      }
+      if (it.kind === 'container') return `<div class="container">${renderItems(it.items, md)}</div>`;
+      return '';
+    })
+    .join('');
+}
+function renderTranscript({ guild, channel, messages, t }) {
+  const names = new Map([[t.ownerId, t.ownerTag]]);
+  for (const m of messages) {
+    names.set(m.author.id, m.author.globalName || m.author.username);
+    for (const u of m.mentions?.users?.values?.() || []) names.set(u.id, u.globalName || u.username);
+  }
+  const md = makeMd(names);
+  const cat = TK().categories[t.cat];
+  let last = null;
+  const rows = messages.map((m) => {
+    const a = m.author;
+    const grouped = last && last.author.id === a.id && m.createdTimestamp - last.createdTimestamp < 5 * 60000;
+    last = m;
+    let body = m.content ? `<div class="content">${md(m.content)}</div>` : '';
+    body += renderItems(flattenComps((m.components || []).map((c) => (c.toJSON ? c.toJSON() : c))), md);
+    for (const att of m.attachments?.values?.() || []) {
+      const isImg = att.contentType?.startsWith('image/') || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(att.url);
+      body += isImg ? `<a href="${esc(att.url)}"><img class="media" src="${esc(att.url)}" alt=""></a>` : `<a class="file" href="${esc(att.url)}">📄 ${esc(att.name || 'plik')}</a>`;
+    }
+    const name = a.globalName || a.username;
+    return grouped
+      ? `<div class="msg g"><span class="gt"></span><div class="body">${body}</div></div>`
+      : `<div class="msg"><img class="av" src="${esc(a.displayAvatarURL({ size: 64 }))}" alt=""><div class="body"><div class="meta"><span class="name">${esc(name)}</span>${a.bot ? '<span class="tag">APL.</span>' : ''}<span class="time">${fmtDate(m.createdAt)}</span></div>${body}</div></div>`;
+  });
+  const stat = (k, v) => `<div class="stat"><span>${k}</span><b>${esc(v)}</b></div>`;
+  const icon = guild?.iconURL({ size: 128 }) || client.user?.displayAvatarURL({ size: 128 }) || '';
+  return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transkrypt ${esc(t.id)} × ${esc(SHOP)}</title><style>
+:root{--bg:#313338;--panel:#2b2d31;--deep:#1e1f22;--line:#3f4147;--text:#dbdee1;--dim:#949ba4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 "gg sans","Noto Sans",Helvetica,Arial,sans-serif}
+a{color:#00a8fc;text-decoration:none}header{background:linear-gradient(120deg,#0f2a4a,#040b16 70%);border-bottom:3px solid #9cc8ff;padding:26px 20px}
+.hw{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}.id{display:flex;gap:14px;align-items:center}
+.logo{width:64px;height:64px;border-radius:16px;background:var(--deep)}.brand{font:800 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:#9cc8ff}
+h1{margin:6px 0 0;color:#fff;font-size:26px}h1 small{color:var(--dim);font-size:15px;font-weight:500}
+.stats{display:flex;flex-wrap:wrap;gap:10px}.stat{background:rgba(0,0,0,.3);border:1px solid rgba(156,200,255,.35);border-radius:10px;padding:8px 12px;min-width:110px}
+.stat span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}.stat b{color:#fff;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:16px 20px 40px}.msg{display:flex;gap:16px;padding:6px 8px;border-radius:6px;margin-top:12px}.msg.g{margin-top:0}
+.gt{width:40px;flex:none}.av{width:40px;height:40px;border-radius:50%;flex:none;background:var(--deep)}.body{min-width:0;flex:1}
+.meta{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.name{font-weight:600;color:#f2f3f5}.time{font-size:12px;color:var(--dim)}
+.tag{background:#5865f2;color:#fff;font-size:10px;font-weight:600;padding:1px 5px;border-radius:4px}.content,.td{overflow-wrap:anywhere}
+.container{background:var(--panel);border:1px solid var(--line);border-left:4px solid #000;border-radius:8px;padding:12px 14px;margin-top:6px;max-width:560px}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}pre{background:#1e1f22;border:1px solid #232428;border-radius:6px;padding:9px 12px;margin:4px 0;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+pre.hb{font-size:18px;font-weight:700;color:#fff;background:#383a40}code{background:#1e1f22;border-radius:4px;padding:0 4px;font:13px ui-monospace,Menlo,Consolas,monospace}
+blockquote{margin:2px 0;border-left:4px solid #4e5058;padding-left:12px;line-height:1.6}b{color:#f2f3f5}.sub{font-size:12px;color:var(--dim)}.h{font-weight:700;color:#fff;font-size:17px;margin:2px 0}
+.emoji{width:20px;height:20px;vertical-align:-4px;object-fit:contain}.mention{background:rgba(88,101,242,.3);color:#c9cdfb;border-radius:3px;padding:0 2px}.ts{background:rgba(255,255,255,.06);border-radius:3px;padding:0 3px}
+.select{background:var(--deep);border:1px solid #45474e;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;color:var(--dim)}
+.btn{display:flex;width:max-content;align-items:center;gap:4px;margin:6px 0 0;padding:6px 14px;border-radius:8px;color:#fff;font-size:14px;background:#4e5058}
+.media{display:block;max-width:100%;border-radius:8px;margin-top:6px;max-height:340px}.file{display:inline-flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:6px}
+footer{max-width:980px;margin:0 auto;padding:16px 20px 30px;color:var(--dim);font-size:12px;border-top:1px solid var(--line)}
+</style></head><body><header><div class="hw"><div class="id">${icon ? `<img class="logo" src="${esc(icon)}" alt="">` : ''}<div>
+<div class="brand">${esc(SHOP.toUpperCase())} × TRANSKRYPT</div><h1>Ticket ${esc(t.id)} <small>#${esc(channel.name)}</small></h1></div></div>
+<div class="stats">${stat('Kategoria', cat?.label || '—')}${stat('Klient', t.ownerTag)}${stat('Przejął', t.claimedBy ? names.get(t.claimedBy) || t.claimedBy : 'Nikt')}${stat('Zrealizowane', t.completed ? `${(t.amount || 0).toFixed(2)} PLN` : 'Nie')}${stat('Wiadomości', String(messages.length))}</div></div></header>
+<main>${rows.join('\n')}</main><footer>© ${new Date().getFullYear()} ${esc(SHOP)} × Otwarty ${fmtDate(new Date(t.createdAt * 1000))} × Zamknięty ${fmtDate(new Date((t.closedAt || now()) * 1000))} × Powód: ${esc(t.closeReason || 'Brak')}</footer></body></html>`;
+}
+async function fetchAllMessages(channel, max = 2000) {
+  const all = [];
+  let before;
+  while (all.length < max) {
+    const batch = await channel.messages.fetch({ limit: 100, before, cache: false });
+    if (!batch.size) break;
+    all.push(...batch.values());
+    before = batch.last().id;
+    if (batch.size < 100) break;
+  }
+  return all.reverse();
+}
+
+function buildClosedDm(t, guild, fileName, buffer) {
+  const cat = TK().categories[t.cat];
+  const c = newContainer();
+  const thumb = guild?.iconURL({ size: 256 }) || client.user?.displayAvatarURL({ size: 256 });
+  const top = new SectionBuilder().addTextDisplayComponents(head(`☁️${S}${SHOP} × Ticket Zamknięty`));
+  if (thumb) c.addSectionComponents(top.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumb)));
+  else c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Ticket Zamknięty`));
+  c.addTextDisplayComponents(text(`${OE.serce}${S}**Hejka <@${t.ownerId}>!** Twój ticket został __**zamknięty**__. Dziękujemy za **zaufanie** i skorzystanie z usług **${SHOP}**!`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `### ${OE.info}${S}Informacje o Tickecie:\n` +
+        `> - ${OE.arrow}${S}**ID Ticketa:** \`${t.id}\`\n` +
+        `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`${cat?.label || t.cat}\`\n` +
+        `> - ${OE.arrow}${S}**Zamknięto Ticketa:** <t:${t.closedAt}:F>\n` +
+        `> - ${OE.arrow}${S}**Zamknięto Przez:** <@${t.closedBy}>\n` +
+        `> - ${OE.arrow}${S}**Powód:** \`${clean(t.closeReason)}\``,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addFileComponents(new FileBuilder().setURL(`attachment://${fileName}`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Zamknięto Twojego Ticketa'));
+  return { components: [c], files: [new AttachmentBuilder(buffer, { name: fileName })], flags: V2, allowedMentions: { parse: [] } };
+}
+
+async function closeTicket(interaction, t, reason) {
+  const channel = interaction.channel;
+  const started = Date.now();
+  await interaction.reply(msPanel(`☁️${S}${SHOP} × Zamykanie`, [`${OE.klodka}${S}Ticket zostanie zamknięty za **5 sekund**...`], 'Ticket'));
+  Object.assign(t, { closed: true, closedAt: now(), closedBy: interaction.user.id, closeReason: reason || 'Ticket zamknięty.' });
+  saveSys();
+  const messages = await fetchAllMessages(channel).catch(() => []);
+  const fileName = `transcript-${t.id}.html`;
+  const buffer = Buffer.from(renderTranscript({ guild: interaction.guild, channel, messages, t }), 'utf8');
+  const owner = await client.users.fetch(t.ownerId).catch(() => null);
+  if (owner) await owner.send(buildClosedDm(t, interaction.guild, fileName, buffer)).catch(() => {});
+  const log = await privateChannel(interaction.guild, TK().logChannelId, '📁︲logi-ticketów').catch(() => null);
+  if (log) await log.send(buildClosedDm(t, interaction.guild, fileName, buffer)).catch(() => {});
+  await sleepMs(Math.max(0, 5000 - (Date.now() - started)));
+  await channel.delete(`Ticket ${t.id} zamknięty`).catch(() => {});
+}
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ╭──────────────────────────────────────────────╮
+// │                   KONKURSY                    │
+// ╰──────────────────────────────────────────────╯
+function buildGiveawayModal() {
+  const input = (id, label, placeholder, max = 100) =>
+    new LabelBuilder().setLabel(label).setTextInputComponent(new TextInputBuilder().setCustomId(id).setStyle(TextInputStyle.Short).setPlaceholder(placeholder).setMaxLength(max));
+  return new ModalBuilder()
+    .setCustomId('msg_m')
+    .setTitle('Nowy Konkurs')
+    .addLabelComponents(
+      input('nagroda', 'Nagroda', 'np. Darmowa grafika – logo'),
+      input('ilosc', 'Ilu zwycięzców?', 'np. 1', 2),
+      input('koniec', 'Kiedy koniec?', 'np. 1d 12h albo 30.11.2026 20:00', 30),
+    );
+}
+const osob = (n) => (n === 1 ? 'osoba' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'osoby' : 'osób');
+function buildGiveaway(g) {
+  const c = newContainer();
+  const end = Math.floor(g.endsAt / 1000);
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Konkurs`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.serce}${S}**Nagrodą** w __Konkursie__ jest: \`${clean(g.prize)}\`\n` +
+        `> ${OE.osoba}${S}__**Nagrodę może**__ wygrać: \`${g.winners} ${osob(g.winners)}\`!\n` +
+        `> ${OE.kalendarz}${S}**Koniec:** <t:${end}:R> (**<t:${end}:F>**)` +
+        (g.ended ? `\n> ${OE.gwiazda}${S}**Wygrali:** ${g.result?.length ? g.result.map((id) => `<@${id}>`).join(', ') : 'Brak uczestników'}` : '') +
+        `\n\n> ${OE.arrow}${S}${g.ended ? 'Konkurs **zakończony** – dziękujemy za udział!' : 'Kliknij przycisk poniżej, aby **wziąć udział**!'}`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId(`msg_join:${g.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.prezent)).setLabel(`${S}Kliknij, aby dołączyć do konkursu!`).setDisabled(!!g.ended),
+    ),
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId(`msg_count:${g.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.osoba)).setLabel(`${S}W konkursie wzięło udział ${g.users.length} ${osob(g.users.length)}!`).setDisabled(true),
+    ),
+  );
+  const files = addBanner(c, 'konkurs');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Konkurs'));
+  return { components: [c], files, flags: V2, allowedMentions: { parse: [] } };
+}
+async function endGiveaway(g) {
+  g.ended = true;
+  const pool = [...g.users];
+  g.result = [];
+  while (pool.length && g.result.length < g.winners) g.result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  saveSys();
+  const ch = await client.channels.fetch(g.channelId).catch(() => null);
+  if (!ch) return;
+  const msg = await ch.messages.fetch(g.messageId).catch(() => null);
+  if (msg) await msg.edit({ ...buildGiveaway(g), attachments: [] }).catch(() => {});
+  await ch
+    .send({
+      ...msPanel(
+        `☁️${S}${SHOP} × Koniec Konkursu`,
+        [
+          g.result.length
+            ? `> ${OE.konfetti}${S}**Koniec konkursu!** ${g.result.length > 1 ? 'Wygrali' : 'Wygrał/a'}: ${g.result.map((id) => `<@${id}>`).join(', ')} – **gratulacje**!\n> ${OE.prezent}${S}Po odbiór nagrody **stwórz ticket**${isId(config.channels.tickety) ? ` na <#${config.channels.tickety}>` : ''}.`
+            : `> ${OE.konfetti}${S}**Koniec konkursu!** Niestety nikt nie wziął udziału.`,
+          `-# ${OE.serce}${S}Nagroda: ${clean(g.prize)}`,
+        ],
+        'Koniec Konkursu',
+      ),
+      allowedMentions: { users: g.result },
+    })
+    .catch(() => {});
+}
+
+// ╭──────────────────────────────────────────────╮
+// │              REGULAMIN + LEGIT CHECK          │
+// ╰──────────────────────────────────────────────╯
+function buildRulesPanel() {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Regulamin`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.zwoj}${S}**Bycie** na __naszym serwerze__ oznacza **automatyczną** __akceptację regulaminu__! Masz **problem** albo __pytanie__? **Zgłoś** nam to __od razu__!\n\n` +
+        `> ${OE.arrow}${S}**Kliknij** przycisk __poniżej__, aby **przeczytać** regulamin!`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(stackBtn('msr_read', 'Kliknij, aby zapoznać się z regulaminem', OE.info), stackBtn('msr_report', 'Kliknij, aby zgłosić problem', OE.x));
+  const files = addBanner(c, 'regulamin');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Regulamin'));
+  return { components: [c], files, flags: V2 };
+}
+function buildRulesText() {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Regulamin`));
+  config.rules.forEach((sec, i) => {
+    c.addSeparatorComponents(sep());
+    c.addTextDisplayComponents(text(`### ${OE.zwoj}${S}${i + 1}. ${sec.title}\n` + sec.rules.map((r, j) => `> ${OE.arrow}${S}**${i + 1}.${j + 1}** ${r}`).join('\n')));
+  });
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Regulamin'));
+  return { components: [c], flags: EPH };
+}
+function buildLegitPanel() {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Legit Check`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.olowek}${S}**Wzór:**\n\`+rep @realizator Usługa [Kwota PLN] [Metoda Płatności]\`\n` +
+        `> ${OE.info}${S}**Przykład:**\n\`+rep @mewa Montaż filmu na YT [50 PLN] [BLIK]\``,
+    ),
+  );
+  const files = addBanner(c, 'legit');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Legit Check'));
+  return { components: [c], files, flags: V2 };
+}
+const legitTimers = {};
+function repostLegit(channel, delay = 3000) {
+  clearTimeout(legitTimers[channel.id]);
+  legitTimers[channel.id] = setTimeout(async () => {
+    const old = sys.sticky[channel.id];
+    if (old) await channel.messages.delete(old).catch(() => {});
+    const msg = await channel.send(buildLegitPanel()).catch((e) => console.error('Panel legit:', e.message));
+    if (msg) {
+      sys.sticky[channel.id] = msg.id;
+      saveSys();
+    }
+  }, delay);
+}
+
+// przypomnienia „Zespół nie odpisuje?” w ticketach i rekrutacji
+async function checkReminders() {
+  const after = (TK().remindAfterMinutes || 30) * 60;
+  const lists = [
+    ...Object.values(sys.tickets).map((t) => ['t', t]),
+    ...Object.values(rkdb.tickets).map((t) => ['rk', t]),
+  ];
+  for (const [kind, t] of lists) {
+    if (t.closed || t.reminded || t.claimedBy || t.lastStaffReplyAt || now() - t.createdAt < after) continue;
+    t.reminded = true;
+    kind === 'rk' ? saveRk() : saveSys();
+    const ch = await client.channels.fetch(t.channelId).catch(() => null);
+    if (!ch) continue;
+    const p = buildReminder(kind);
+    await ch.send(p).catch(() => {});
+  }
+}
+
 const PANELS = {
   klient: { name: 'Panel Klienta', build: () => buildPanel() },
   platnosci: { name: 'Metody Płatności', build: () => buildPayments() },
   kadra: { name: 'Nasza Kadra', build: (guildId) => buildKadra(guildId) },
   opinie: { name: 'Opinie', build: (guildId) => buildOpinionPanel(guildId) },
   rekrutacja: { name: 'Dołącz do zespołu', build: () => buildRecruitPanel() },
+  tickety: { name: 'Tickety', build: () => buildTicketPanel() },
+  regulamin: { name: 'Regulamin', build: () => buildRulesPanel() },
+  legit: { name: 'Legit Check', build: () => buildLegitPanel() },
 };
 
 // „Sprawdź ile wydałeś”
@@ -1168,6 +1919,10 @@ const commands = [
         .addUserOption((o) => o.setName('osoba').setDescription('Kogo usunąć').setRequired(true)),
     ),
   new SlashCommandBuilder()
+    .setName('konkurs')
+    .setDescription('Utwórz konkurs (administracja)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder()
     .setName('wystaw_bl')
     .setDescription('Wystaw blacklistę (administracja)')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
@@ -1212,6 +1967,10 @@ async function handle(interaction) {
       opdb.sticky[ch.id] = msg.id;
       saveOpinie();
     }
+    if (key === 'legit') {
+      sys.sticky[ch.id] = msg.id;
+      saveSys();
+    }
     return interaction.editReply(notice(`Wysłano **${PANELS[key].name}** na <#${ch.id}>!`, true));
   }
 
@@ -1242,6 +2001,194 @@ async function handle(interaction) {
     saveKadra();
     await refreshKadraPanels(interaction.guild);
     return interaction.editReply(notice(`Usunięto <@${user.id}> z kadry.`, true));
+  }
+
+  // ── tickety ──
+  const [tKey, tArg] = (interaction.customId || '').split(':');
+  if (interaction.isStringSelectMenu() && interaction.customId === 'mst_cat') {
+    const catId = interaction.values[0];
+    const cat = TK().categories[catId];
+    if (!cat) return;
+    if (blOf(interaction.guildId, interaction.user.id)) await interaction.reply(notice('Jesteś na blackliście – nie możesz otwierać ticketów.'));
+    else await interaction.showModal(cat.recruit ? buildRecruitModal() : buildTicketModal(catId));
+    return interaction.message.edit({ ...buildTicketPanel(), attachments: [] }).catch(() => {});
+  }
+  if (interaction.isModalSubmit() && tKey === 'mst_m' && TK().categories[tArg]) return createTicket(interaction, tArg);
+
+  // ── regulamin ──
+  if (interaction.isButton() && interaction.customId === 'msr_read') return interaction.reply(buildRulesText());
+  if (interaction.isButton() && interaction.customId === 'msr_report') return interaction.showModal(buildTicketModal('pomoc'));
+
+  // ── konkursy ──
+  if (interaction.isChatInputCommand() && interaction.commandName === 'konkurs') {
+    if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
+    return interaction.showModal(buildGiveawayModal());
+  }
+  if (interaction.isModalSubmit() && interaction.customId === 'msg_m') {
+    const endsAt = parseEnd(interaction.fields.getTextInputValue('koniec'));
+    const winners = parseInt(interaction.fields.getTextInputValue('ilosc'), 10);
+    if (!endsAt || endsAt < Date.now() + 30000) return interaction.reply(notice('Zła data. Wpisz np. `1d 12h`, `30m` albo `30.11.2026 20:00`.'));
+    if (!winners || winners < 1 || winners > 50) return interaction.reply(notice('Liczba zwycięzców: od 1 do 50.'));
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const target = isId(config.channels.konkursy) && (await interaction.guild.channels.fetch(config.channels.konkursy).catch(() => null));
+    const ch = target || interaction.channel;
+    const g = { id: randomTicketId().slice(0, 6), prize: interaction.fields.getTextInputValue('nagroda'), winners, endsAt, users: [], channelId: ch.id, ended: false };
+    const msg = await ch.send(buildGiveaway(g));
+    g.messageId = msg.id;
+    sys.giveaways[g.id] = g;
+    saveSys();
+    return interaction.editReply(notice(`Konkurs utworzony: ${msg.url}`, true));
+  }
+  if (interaction.isButton() && tKey === 'msg_join') {
+    const g = sys.giveaways[tArg];
+    if (!g || g.ended) return interaction.reply(notice('Ten konkurs już się zakończył.'));
+    const i = g.users.indexOf(interaction.user.id);
+    if (i === -1) g.users.push(interaction.user.id);
+    else g.users.splice(i, 1);
+    saveSys();
+    await interaction.update({ ...buildGiveaway(g), attachments: [] });
+    return interaction.followUp(notice(i === -1 ? 'Bierzesz udział w konkursie – powodzenia! 🍀' : 'Wypisano Cię z konkursu.', i === -1));
+  }
+
+  // ── „Powiadom zespół” ──
+  if (interaction.isButton() && tKey === 'msn_ping') {
+    const t = (tArg === 'rk' ? rkdb.tickets : sys.tickets)[interaction.channelId];
+    if (!t || t.closed) return interaction.reply(notice('To nie jest aktywny ticket.'));
+    if (interaction.user.id !== (t.ownerId || t.userId)) return interaction.reply(notice('Ten przycisk jest dla autora ticketa.'));
+    if (now() - (t.lastPingAt || 0) < 1800) return interaction.reply(notice(`Zespół został już powiadomiony – kolejne powiadomienie <t:${(t.lastPingAt || 0) + 1800}:R>.`));
+    t.lastPingAt = now();
+    tArg === 'rk' ? saveRk() : saveSys();
+    const roles = tArg === 'rk' ? config.recruit.staffRoleIds.filter(isId) : ticketStaffRoles(t);
+    await interaction.reply({
+      ...msPanel(`☁️${S}${SHOP} × Powiadomienie`, [`> ${OE.dzwonek}${S}${roles.length ? roles.map((r) => `<@&${r}>`).join(' ') : '**Zespół**'} – <@${interaction.user.id}> czeka na odpowiedź w tym tickecie!`], 'Zespół nie odpisuje?'),
+      allowedMentions: { roles },
+    });
+    return;
+  }
+
+  // ── akcje w tickecie ──
+  const tIds = ['mst_close', 'mst_closem', 'mst_set', 'mst_setsel', 'mst_add', 'mst_remove', 'mst_claim', 'mst_unclaim', 'mst_pricem', 'mst_donem'];
+  if (tIds.includes(interaction.customId)) {
+    const t = sys.tickets[interaction.channelId];
+    if (!t || t.closed) return interaction.reply(notice('To nie jest aktywny ticket.'));
+    if (!canHandleTicket(interaction.member, t)) return interaction.reply(notice('Tę akcję może wykonać tylko zespół.'));
+    const cat = TK().categories[t.cat];
+
+    if (interaction.customId === 'mst_close') {
+      return interaction.showModal(
+        new ModalBuilder()
+          .setCustomId('mst_closem')
+          .setTitle('Zamknij ticket')
+          .addLabelComponents(
+            new LabelBuilder()
+              .setLabel('Powód zamknięcia')
+              .setTextInputComponent(new TextInputBuilder().setCustomId('powod').setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(200).setPlaceholder('np. Zlecenie zrealizowane')),
+          ),
+      );
+    }
+    if (interaction.customId === 'mst_closem') return closeTicket(interaction, t, interaction.fields.getTextInputValue('powod'));
+    if (interaction.customId === 'mst_claim' || interaction.customId === 'mst_unclaim') {
+      const claiming = interaction.customId === 'mst_claim';
+      if (claiming && t.claimedBy) return interaction.reply(notice(`Ten ticket już przejął <@${t.claimedBy}>.`));
+      if (!claiming && t.claimedBy !== interaction.user.id && !interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+        return interaction.reply(notice('Odprzejąć ticket może tylko osoba, która go przejęła.'));
+      }
+      t.claimedBy = claiming ? interaction.user.id : null;
+      if (claiming) t.lastStaffReplyAt = now();
+      saveSys();
+      await interaction.update({ ...buildTicketSummary(t), attachments: [] });
+      return interaction.channel.send(
+        msPanel(
+          `☁️${S}${SHOP} × Powiadomienie`,
+          [claiming ? `> ${OE.klodka}${S}**Ticketa przejął:** <@${interaction.user.id}> – od teraz ta osoba zajmie się Twoim zleceniem.` : `> ${OE.klodka_otwarta}${S}<@${interaction.user.id}> **odprzejął** ticket – zaraz zajmie się nim ktoś inny.`],
+          claiming ? 'Przejęto Ticketa' : 'Odprzejęto Ticketa',
+        ),
+      );
+    }
+    if (interaction.customId === 'mst_set') return interaction.reply(buildTicketSettings(t));
+    if (interaction.customId === 'mst_setsel') {
+      const action = interaction.values[0];
+      if (action === 'add' || action === 'remove') {
+        const c = newContainer();
+        c.addTextDisplayComponents(text(`${OE.ustawienia}${S}Wybierz osoby, które chcesz **${action === 'add' ? 'dodać do' : 'usunąć z'}** ticketa`));
+        c.addActionRowComponents(new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId(`mst_${action}`).setMinValues(1).setMaxValues(5)));
+        return interaction.update({ components: [c], flags: V2 });
+      }
+      if (action === 'summon') {
+        const owner = await client.users.fetch(t.ownerId).catch(() => null);
+        const ok = owner ? await owner.send(buildSummonDm(t, interaction.user.id)).then(() => true).catch(() => false) : false;
+        await interaction.channel.send({ ...msPanel(`☁️${S}${SHOP} × Wezwanie`, [`> ${OE.dzwonek}${S}<@${t.ownerId}>, zostałeś wezwany do ticketa przez <@${interaction.user.id}>!`], 'Wezwanie'), allowedMentions: { users: [t.ownerId] } });
+        return interaction.update({ components: [newContainer().addTextDisplayComponents(text(ok ? `${OE.check}${S}Wezwano klienta – dostał wiadomość na PV.` : `${OE.x}${S}Klient ma zablokowane PV – oznaczyłem go na kanale.`))], flags: V2 });
+      }
+      if (action === 'price' || action === 'done') {
+        const priceInput = new TextInputBuilder().setCustomId('kwota').setStyle(TextInputStyle.Short).setPlaceholder('np. 49.99').setMaxLength(12);
+        if (t.price) priceInput.setValue(String(t.price));
+        const modal = new ModalBuilder()
+          .setCustomId(action === 'price' ? 'mst_pricem' : 'mst_donem')
+          .setTitle(action === 'price' ? 'Ustaw cenę' : 'Oznacz jako zrealizowane')
+          .addLabelComponents(new LabelBuilder().setLabel(action === 'price' ? 'Do zapłaty (PLN)' : 'Kwota zlecenia (PLN)').setTextInputComponent(priceInput));
+        if (action === 'done') {
+          modal.addLabelComponents(
+            new LabelBuilder()
+              .setLabel('Opis usługi')
+              .setTextInputComponent(new TextInputBuilder().setCustomId('opis').setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(100).setValue(cat.label)),
+          );
+        }
+        return interaction.showModal(modal);
+      }
+      return;
+    }
+    if (interaction.customId === 'mst_add' || interaction.customId === 'mst_remove') {
+      const adding = interaction.customId === 'mst_add';
+      const done = [];
+      for (const u of interaction.users.values()) {
+        if (u.bot || (!adding && u.id === t.ownerId)) continue;
+        if (adding) await interaction.channel.permissionOverwrites.edit(u.id, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true }, { type: OverwriteType.Member });
+        else await interaction.channel.permissionOverwrites.delete(u.id).catch(() => {});
+        done.push(u.id);
+      }
+      const list = done.map((id) => `<@${id}>`).join(', ');
+      if (done.length) {
+        await interaction.channel.send({
+          ...msPanel(`☁️${S}${SHOP} × Ustawienia Ticketa`, [`> ${OE.ustawienia}${S}${list} ${adding ? 'dodany(a) do' : 'usunięty(a) z'} ticketa przez <@${interaction.user.id}>`], 'Ustawienia Ticketa'),
+          allowedMentions: { users: adding ? done : [] },
+        });
+      }
+      return interaction.update({ components: [newContainer().addTextDisplayComponents(text(done.length ? `${OE.check}${S}${adding ? 'Dodano' : 'Usunięto'}: ${list}` : `${OE.x}${S}Nie można usunąć autora ticketa.`))], flags: V2, allowedMentions: { parse: [] } });
+    }
+    if (interaction.customId === 'mst_pricem' || interaction.customId === 'mst_donem') {
+      const amount = Math.round(parseFloat(interaction.fields.getTextInputValue('kwota').replace(',', '.').replace(/[^\d.]/g, '')) * 100) / 100;
+      if (!amount || amount <= 0) return interaction.reply(notice('Podaj poprawną kwotę, np. `49.99`.'));
+      if (interaction.customId === 'mst_pricem') {
+        t.price = amount;
+        saveSys();
+        await refreshSummary(interaction.channel, t);
+        await interaction.channel.send({
+          ...msPanel(`☁️${S}${SHOP} × Wycena`, [`> ${OE.paczka}${S}<@${t.ownerId}>, wycena Twojego zlecenia: **${zl(amount)}** (${clean(t.answers.platnosc || '')}).`], 'Wycena'),
+          allowedMentions: { users: [t.ownerId] },
+        });
+        return interaction.reply(notice(`Ustawiono cenę: \`${zl(amount)}\``, true));
+      }
+      if (t.completed) return interaction.reply(notice('To zlecenie jest już oznaczone jako zrealizowane.'));
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const sellerId = t.claimedBy || interaction.user.id;
+      const seller = await interaction.guild.members.fetch(sellerId).catch(() => null);
+      const sellerName = seller?.user?.username || interaction.user.username;
+      t.completed = true;
+      t.amount = amount;
+      t.price = t.price || amount;
+      saveSys();
+      addPurchaseMs({ guildId: t.guildId, clientId: t.ownerId, sellerId, amount, note: interaction.fields.getTextInputValue('opis') || cat.label });
+      await refreshSummary(interaction.channel, t);
+      await interaction.channel.send({ ...buildDoneInTicket(t, sellerName, amount), allowedMentions: { users: [t.ownerId] } });
+      await interaction.channel.send({ content: repTemplate(t, sellerName, amount), allowedMentions: { parse: [] } });
+      const owner = await client.users.fetch(t.ownerId).catch(() => null);
+      if (owner) {
+        await owner.send(buildDoneDm(t, sellerName, amount)).catch(() => {});
+        await owner.send({ content: repTemplate(t, sellerName, amount), allowedMentions: { parse: [] } }).catch(() => {});
+      }
+      return interaction.editReply(notice(`Zrealizowano! Zakup \`${zl(amount)}\` trafił do historii klienta i realizacji <@${sellerId}>.`, true));
+    }
   }
 
   // ── rekrutacja ──
@@ -1618,6 +2565,7 @@ async function handle(interaction) {
     opdb.cooldowns[interaction.user.id] = Date.now();
     saveOpinie();
     repostSticky(ch, 500);
+    bumpCounter(ch, `opinie:${ch.id}`);
     if (config.opinions.notifyCreator && creatorId !== 'zespol') {
       const creator = await client.users.fetch(creatorId).catch(() => null);
       if (creator) await creator.send(buildCreatorNotice(o)).catch(() => {});
@@ -1679,6 +2627,11 @@ client.once('clientReady', async () => {
   await syncAppEmojis();
   if (!client.guilds.cache.size) console.log('⚠️ Bot nie jest na żadnym serwerze – zaproś go.');
   for (const guild of client.guilds.cache.values()) await registerCommands(guild);
+  // konkursy + przypomnienia w ticketach
+  setInterval(() => {
+    for (const g of Object.values(sys.giveaways)) if (!g.ended && Date.now() >= g.endsAt) endGiveaway(g).catch((e) => console.error('Konkurs:', e.message));
+    checkReminders().catch((e) => console.error('Przypomnienia:', e.message));
+  }, 30000);
 });
 client.on('guildCreate', registerCommands);
 
@@ -1689,11 +2642,34 @@ client.on('channelDelete', (ch) => {
     t.closedAt = now();
     saveRk();
   }
+  const st = sys.tickets[ch.id];
+  if (st && !st.closed) {
+    st.closed = true;
+    st.closedAt = now();
+    saveSys();
+  }
 });
 
 client.on('messageCreate', (msg) => {
+  if (msg.author.bot) return;
   // panel opinii zawsze na dole kanału opinii
-  if (!msg.author.bot && opdb.sticky[msg.channelId]) repostSticky(msg.channel);
+  if (opdb.sticky[msg.channelId]) repostSticky(msg.channel);
+  // kanał legit checków: licznik w nazwie + panel ze wzorem na dole
+  if (isId(config.channels.legit) && msg.channelId === config.channels.legit) {
+    bumpCounter(msg.channel, 'legit');
+    repostLegit(msg.channel);
+  } else if (sys.sticky[msg.channelId]) repostLegit(msg.channel);
+  // odpowiedź zespołu w tickecie (wyłącza „Zespół nie odpisuje?”)
+  const t = sys.tickets[msg.channelId];
+  if (t && !t.closed && msg.author.id !== t.ownerId && canHandleTicket(msg.member, t)) {
+    t.lastStaffReplyAt = now();
+    saveSys();
+  }
+  const r = rkdb.tickets[msg.channelId];
+  if (r && !r.closed && msg.author.id !== r.userId && isRecruiter(msg.member)) {
+    r.lastStaffReplyAt = now();
+    saveRk();
+  }
 });
 
 client.on('interactionCreate', async (interaction) => {
@@ -1741,7 +2717,23 @@ module.exports = {
   buildRecruitModal,
   buildRecruitSummary,
   buildNewPosition,
+  buildTicketPanel,
+  buildTicketModal,
+  buildTicketSummary,
+  buildTicketSettings,
+  buildDoneDm,
+  buildDoneInTicket,
+  buildSummonDm,
+  buildReminder,
+  buildClosedDm,
+  buildGiveaway,
+  buildRulesPanel,
+  buildRulesText,
+  buildLegitPanel,
+  renderTranscript,
+  parseEnd,
   OE,
+  _sys: { client, checkReminders, endGiveaway, bumpCounter, repostLegit, get data() { return sys; } },
   _handle: handle,
   start,
 };

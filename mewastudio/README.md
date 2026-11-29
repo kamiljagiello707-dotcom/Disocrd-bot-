@@ -15,6 +15,10 @@ Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
 - `/panel typ:Opinie` – panel opinii (klient wybiera twórcę, ocenę ⭐1–5, zamówienie, treść)
 - `/opinia usun numer` – usuwa opinię (np. spam) – numer jest w stopce opinii
 - `/panel typ:Dołącz do zespołu` – panel rekrutacji (wybór stanowisk, portfolio, doświadczenie, czas → ticket)
+- `/panel typ:Tickety` – panel ticketów (Montaż, Grafika, Bot, Strona, Server Design, Pomoc, Rekrutacja)
+- `/panel typ:Regulamin` – regulamin z przyciskami „zapoznaj się” / „zgłoś problem”
+- `/panel typ:Legit Check` – wzór legit checka (sam wraca na dół kanału `channels.legit`)
+- `/konkurs` – nowy konkurs (nagroda, liczba zwycięzców, koniec: `1d 12h` / `30.11.2026 20:00`)
 - `/wystaw_bl` – formularz blacklisty (użytkownik / ID, powód, dowody) → wpis na kanale blacklisty + PV do osoby
 - `/sprawdz_bl osoba` – sprawdza, czy ktoś jest na blackliście
 - `/zakup dodaj klient kwota [opis]` – dodaje zakup klienta (sprzedawca = osoba, która wpisała komendę)
@@ -22,6 +26,16 @@ Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
 
 Zakupy dodają administratorzy albo role z `sellerRoleIds`. Dane w `zakupy.json` i `kadra.json` (tworzą się same) – nie usuwaj.
 Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie (liczba + średnia) pokazują się na karcie twórcy.
+
+## Tickety
+Ticket `🔒︲design-nick` z podsumowaniem (avatar, zlecenie, metoda płatności, budżet, **Do zapłaty**) i przyciskami
+**Zamknij** (powód → PV z transkryptem HTML + log) / **Ustawienia** / **Przejmij ↔ Odprzejmij**.
+Ustawienia: dodaj / usuń osobę, wezwij klienta (PV), **ustaw cenę**, **oznacz jako zrealizowane** →
+zakup trafia do Panelu Klienta i realizacji twórcy, klient dostaje PV z wzorem legit checka.
+Ping przy otwarciu: rola działu (`recruit.positions[].roleId` dla `dept` kategorii) + `tickets.staffRoleIds`.
+Po `tickets.remindAfterMinutes` bez odpowiedzi zespołu pojawia się „Zespół nie odpisuje?” z przyciskiem **Powiadom zespół**.
+Liczniki w nazwach: kanał legit checków i opinii – nazwa musi kończyć się liczbą, np. `legit-checki→0`.
+**Włącz Message Content Intent** (discord.com/developers → Bot), inaczej transkrypty będą bez treści wiadomości.
 
 ## Rekrutacja
 Podanie tworzy ticket `💼︲rekrutacja-nick` (kategoria `recruit.categoryId` albo auto „💼︲Rekrutacja”)

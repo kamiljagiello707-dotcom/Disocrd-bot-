@@ -1833,9 +1833,17 @@ async function handle(interaction) {
     const roles = config.roles;
     if (!isId(roles.verified)) return interaction.reply(notice('Rola weryfikacji nie jest ustawiona w configu.'));
     if (interaction.member.roles.cache.has(roles.verified)) return interaction.reply(notice('Jesteś już zweryfikowany!', true));
-    await interaction.member.roles.add(roles.verified);
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      await interaction.member.roles.add(roles.verified);
+    } catch (e) {
+      console.error('❌ Weryfikacja – nie można nadać roli:', e.message);
+      return interaction.editReply(
+        notice('Nie udało się nadać roli. Administracja: przesuń rolę bota **wyżej** niż „Użytkownik” (Ustawienia serwera → Role).'),
+      );
+    }
     if (isId(roles.unverified)) await interaction.member.roles.remove(roles.unverified).catch(() => {});
-    return interaction.reply(notice(`Zweryfikowano! Witamy na **${SHOP}** 🎉`, true));
+    return interaction.editReply(notice(`Zweryfikowano! Witamy na **${SHOP}** 🎉`, true));
   }
 
   // ── panel klienta ──
@@ -2090,11 +2098,27 @@ async function handle(interaction) {
   }
 }
 
+// ostrzeżenie, gdy rola bota jest za nisko, żeby nadawać role z configu
+function checkRoleOrder(guild) {
+  const top = guild.members.me?.roles?.highest;
+  if (!top) return;
+  const r = config.roles;
+  for (const [name, id] of [['Użytkownik', r.verified], ['Niezwerfikowany', r.unverified], ['Klient', r.client], ['Sprzedawca', r.acceptSeller], ['Pomocnik', r.acceptHelper]]) {
+    const role = isId(id) && guild.roles.cache.get(id);
+    if (role && role.position >= top.position) {
+      console.log(`⚠️ Rola bota „${top.name}” jest niżej niż „${role.name}” – bot nie nada tej roli. Przesuń rolę bota wyżej (Ustawienia serwera → Role).`);
+    }
+  }
+}
+
 // ───────────── zdarzenia ─────────────
 client.once('clientReady', async () => {
   console.log(`✅ Zalogowano jako ${client.user.tag}`);
   if (!client.guilds.cache.size) console.log('⚠️ Bot nie jest na żadnym serwerze – zaproś go.');
-  for (const guild of client.guilds.cache.values()) await registerCommands(guild);
+  for (const guild of client.guilds.cache.values()) {
+    await registerCommands(guild);
+    checkRoleOrder(guild);
+  }
   // konkursy + reset dziennego licznika
   setInterval(() => {
     for (const g of Object.values(ddb.giveaways)) if (!g.ended && Date.now() >= g.endsAt) endGiveaway(g).catch((e) => console.error('Konkurs:', e.message));

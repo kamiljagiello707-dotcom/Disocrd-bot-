@@ -76,6 +76,11 @@ const config = {
     klient: 'banner-klient.jpg',
     podsumowanie: 'banner-podsumowanie.jpg',
     opinie: 'banner-opinie.jpg',
+    // bez własnego banera – używają domyślnego (wgraj plik i wpisz nazwę, żeby zmienić)
+    weryfikacja: '',
+    blacklista: '',
+    rekrutacja: '',
+    konkurs: '',
   },
 
   // Kanały (PPM na kanał → Kopiuj ID)
@@ -492,9 +497,10 @@ function buildVerifyPanel() {
   c.addTextDisplayComponents(text(`${E.e2}${S}Heja! __Zweryfikuj__ się na naszym serwerze, używając przycisku poniżej`));
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(row(btn('verify', `${S}Weryfikacja`, '🔍')));
-  addBanner(c);
+  addBanner(c, 'weryfikacja');
   c.addSeparatorComponents(sep());
-  return { components: [c], files: bannerFiles(), flags: V2 };
+  c.addTextDisplayComponents(foot('Weryfikacja'));
+  return { components: [c], files: bannerFiles('weryfikacja'), flags: V2 };
 }
 
 function buildRulesPanel() {
@@ -523,6 +529,7 @@ function buildPaymentsPanel() {
 function buildPricePanel() {
   const p = simplePanel(`📁${S}${SHOP} × Cennik`, [`${E.e2}${S}Obecny cennik na ${config.price.server} wynosi **${priceLabel()}**`]);
   addBanner(p.components[0], 'cennik');
+  p.components[0].addSeparatorComponents(sep()).addTextDisplayComponents(foot('Cennik'));
   return { ...p, files: bannerFiles('cennik') };
 }
 
@@ -605,6 +612,7 @@ function buildWelcome(member) {
     row(btn('welcome_count', `ヽJesteś naszym ${member.guild.memberCount} użytkownikiem`, E.e2).setDisabled(true)),
   );
   c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Witamy'));
   return { components: [c], files: bannerFiles('witamy'), flags: V2, allowedMentions: { users: [member.id] } };
 }
 
@@ -616,6 +624,7 @@ function buildPanel() {
   c.addTextDisplayComponents(head(`📁${S}Panel Klienta × ${SHOP}`));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(text(`> ${E.e2}${S}Hejka, jeśli chcesz skorzystać z panelu Klienta, wybierz __opcję__ poniżej!`));
+  c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     row(
       new StringSelectMenuBuilder()
@@ -628,6 +637,8 @@ function buildPanel() {
     ),
   );
   addBanner(c, 'klient');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Panel Klienta'));
   return { components: [c], files: bannerFiles('klient'), flags: V2 };
 }
 
@@ -1365,7 +1376,10 @@ function buildBlEntry(b, removed) {
       row(btn(`bl_rm:${b.userId}`, `${S}Kliknij aby usunąć Blacklistę`, E.e2), btn(`bl_appeal:${b.userId}`, `${S}Kliknij aby się odwołać od Blacklisty`, E.e2)),
     );
   }
-  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+  addBanner(c, 'blacklista');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Blacklista'));
+  return { components: [c], files: bannerFiles('blacklista'), flags: V2, allowedMentions: { parse: [] } };
 }
 
 async function submitBlacklist(interaction) {
@@ -1452,6 +1466,7 @@ function buildOpinion(userId, o) {
   );
   addBanner(c, 'opinie');
   c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Nowa Opinia'));
   return { components: [c], files: bannerFiles('opinie'), flags: V2, allowedMentions: { parse: [] } };
 }
 // panel z przyciskiem zawsze na dole kanału opinii
@@ -1508,9 +1523,12 @@ function buildRecruitPanel() {
   c.addTextDisplayComponents(
     text(`> ${E.e24}${S}Hej! Chciałbyś dołączyć do zespołu jako Sprzedawca lub Pomocnik? Zobacz dostępne rekrutacje poniżej`),
   );
-  c.addActionRowComponents(row(btn('rk_open:sprzedawca', `${S}Rekrutacja na Sprzedawcę`, '🔍'), btn('rk_open:pomocnik', `${S}Rekrutacja na Pomocnika`, '📁')));
   c.addSeparatorComponents(sep());
-  return { components: [c], flags: V2 };
+  c.addActionRowComponents(row(btn('rk_open:sprzedawca', `${S}Rekrutacja na Sprzedawcę`, '🔍'), btn('rk_open:pomocnik', `${S}Rekrutacja na Pomocnika`, '📁')));
+  addBanner(c, 'rekrutacja');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Rekrutacja'));
+  return { components: [c], files: bannerFiles('rekrutacja'), flags: V2 };
 }
 function buildRecruitModal(type) {
   const r = RECRUIT[type];
@@ -1603,7 +1621,10 @@ function buildGiveaway(g) {
     row(btn(`gw_count:${g.id}`, `${S}W konkursie bierze udział: ${g.users.length}`, E.e2).setDisabled(true)),
     row(btn(`gw_join:${g.id}`, `${S}Weź udział w konkursie`, E.e2, ButtonStyle.Success).setDisabled(!!g.ended)),
   );
-  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+  addBanner(c, 'konkurs');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Konkurs'));
+  return { components: [c], files: bannerFiles('konkurs'), flags: V2, allowedMentions: { parse: [] } };
 }
 async function endGiveaway(g) {
   g.ended = true;
@@ -1614,7 +1635,7 @@ async function endGiveaway(g) {
   const ch = await client.channels.fetch(g.channelId).catch(() => null);
   if (!ch) return;
   const msg = await ch.messages.fetch(g.messageId).catch(() => null);
-  if (msg) await msg.edit(buildGiveaway(g)).catch(() => {});
+  if (msg) await msg.edit({ ...buildGiveaway(g), attachments: [] }).catch(() => {});
   const winners = g.result.map((id) => `<@${id}>`).join(', ');
   await ch
     .send({
@@ -1872,7 +1893,7 @@ async function handle(interaction) {
     const b = ddb.blacklist[arg] || { userId: arg, tag: '?', reason: '?', createdAt: now() };
     delete ddb.blacklist[arg];
     ddb.save();
-    await interaction.update(buildBlEntry(b, { by: interaction.user.id, at: now() }));
+    await interaction.update({ ...buildBlEntry(b, { by: interaction.user.id, at: now() }), attachments: [] });
     const user = await client.users.fetch(arg).catch(() => null);
     if (user) {
       await user
@@ -1995,7 +2016,7 @@ async function handle(interaction) {
     if (i === -1) g.users.push(interaction.user.id);
     else g.users.splice(i, 1);
     ddb.save();
-    await interaction.update(buildGiveaway(g));
+    await interaction.update({ ...buildGiveaway(g), attachments: [] });
     return interaction.followUp(notice(i === -1 ? 'Bierzesz udział w konkursie! Powodzenia 🍀' : 'Wypisano Cię z konkursu.', i === -1));
   }
 

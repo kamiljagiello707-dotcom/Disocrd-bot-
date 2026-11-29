@@ -250,24 +250,28 @@ const OE = {
 };
 async function syncAppEmojis() {
   const dir = path.join(__dirname, 'emotki');
-  if (!fs.existsSync(dir)) return;
   try {
+    // 1) emotki już wgrane na konto bota (działa nawet bez folderu „emotki” na hostingu)
     const existing = await client.application.emojis.fetch();
     let added = 0;
     for (const key of Object.keys(OE)) {
-      const file = [`${key}.gif`, `${key}.png`].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
-      if (!file) continue;
       const name = `ms_${key}`;
       let emoji = existing.find((e) => e.name === name);
+      // 2) brakujące – dogrywamy z folderu „emotki”, jeśli jest
       if (!emoji) {
-        emoji = await client.application.emojis.create({ attachment: file, name });
-        added += 1;
+        const file = [`${key}.gif`, `${key}.png`].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
+        if (file) {
+          emoji = await client.application.emojis.create({ attachment: file, name });
+          added += 1;
+        }
       }
-      OE[key] = `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`;
+      if (emoji) OE[key] = `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`;
     }
-    console.log(`✅ Emotki opinii gotowe${added ? ` (wgrano ${added} nowych)` : ''}`);
+    const custom = Object.values(OE).filter((v) => String(v).startsWith('<')).length;
+    console.log(`✅ Emotki bota: ${custom}/${Object.keys(OE).length} srebrnych${added ? ` (wgrano ${added} nowych)` : ''}`);
+    if (custom < Object.keys(OE).length) console.log('⚠️ Część emotek to zwykłe emoji – wgraj folder „emotki” obok index.js i zrestartuj bota.');
   } catch (e) {
-    console.error('⚠️ Nie udało się wgrać emotek – używam zwykłych emoji:', e.message);
+    console.error('⚠️ Nie udało się pobrać emotek bota – używam zwykłych emoji:', e.message);
   }
 }
 

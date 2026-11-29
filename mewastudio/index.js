@@ -36,6 +36,14 @@ const E = {
   e12: '<:emoji_12:1576577640112848987>',
   e22: '<:emoji_22:1576578341601804329>',
   e29: '<:emoji_29:1576579039299117127>',
+  // metody płatności
+  e19: '<:emoji_19:1576578061359521922>',
+  e21: '<:emoji_21:1576578213956554822>',
+  e24: '<:emoji_24:1576578483675463750>',
+  e30: '<:emoji_30:1576601451512332328>',
+  e31: '<:emoji_31:1576602686663434380>',
+  e32: '<:emoji_32:1576602751620751410>',
+  e33: '<:emoji_33:1576602851520544948>',
 };
 
 const config = {
@@ -46,11 +54,28 @@ const config = {
   // Ile spacji przed tekstem w dużych nagłówkach
   headerPad: 10,
 
-  // Baner pod Panelem Klienta: nazwa pliku obok index.js albo link https://...
-  banner: 'banner-klient.jpg',
+  // Banery: nazwa pliku obok index.js albo link https://...
+  banners: {
+    klient: 'banner-klient.jpg',
+    platnosci: 'banner-platnosci.jpg',
+  },
 
-  // Kanał Panelu Klienta (do /setup) – puste '' = panel wysyłasz komendą /panel-klienta na wybranym kanale
-  panelChannelId: '',
+  // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
+  channels: {
+    klient: '',
+    platnosci: '',
+  },
+
+  // Metody płatności i prowizje
+  payments: [
+    { emoji: E.e30, name: 'BLIK', fee: '0%' },
+    { emoji: E.e21, name: 'PSC', fee: '7%' },
+    { emoji: E.e19, name: 'LTC', fee: '0%' },
+    { emoji: E.e24, name: 'Crypto Waluta', fee: '0%' },
+    { emoji: E.e33, name: 'GPay', fee: '5%' },
+    { emoji: E.e31, name: 'PayPal', fee: '0%' },
+    { emoji: E.e32, name: 'Visa', fee: '10%' },
+  ],
 
   // Role, które mogą dodawać zakupy (/zakup). Administratorzy mogą zawsze. Np. ['123456789012345678']
   sellerRoleIds: [],
@@ -110,12 +135,20 @@ function newContainer() {
 function notice(msg, ok = false) {
   return { components: [newContainer().addTextDisplayComponents(text(`${ok ? '✅' : '❌'} ${S} ${msg}`))], flags: EPH, allowedMentions: { parse: [] } };
 }
-function banner() {
-  const v = config.banner;
+function bannerOf(key) {
+  const v = config.banners[key];
   if (!v) return null;
   if (/^https?:\/\//.test(v)) return { url: v };
   const file = path.join(__dirname, v);
   return fs.existsSync(file) ? { file, name: path.basename(v) } : null;
+}
+// linia + baner; zwraca pliki do wysłania
+function addBanner(c, key) {
+  const b = bannerOf(key);
+  if (!b) return [];
+  c.addSeparatorComponents(sep());
+  c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(b.url || `attachment://${b.name}`)));
+  return b.file ? [new AttachmentBuilder(b.file, { name: b.name })] : [];
 }
 const isSeller = (member) =>
   member?.permissions?.has(PermissionFlagsBits.Administrator) || config.sellerRoleIds.some((r) => member?.roles?.cache?.has(r));
@@ -157,15 +190,30 @@ function buildPanel() {
         ),
     ),
   );
-  const b = banner();
-  if (b) {
-    c.addSeparatorComponents(sep());
-    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(b.url || `attachment://${b.name}`)));
-  }
+  const files = addBanner(c, 'klient');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Panel Klienta'));
-  return { components: [c], files: b?.file ? [new AttachmentBuilder(b.file, { name: b.name })] : [], flags: V2 };
+  return { components: [c], files, flags: V2 };
 }
+
+// ╭──────────────────────────────────────────────╮
+// │               METODY PŁATNOŚCI                │
+// ╰──────────────────────────────────────────────╯
+function buildPayments() {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`💸${S}Metody Płatności × ${SHOP}`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(text(config.payments.map((p) => `> • ${p.emoji}${S}${p.name} **${p.fee} prowizji**`).join('\n')));
+  const files = addBanner(c, 'platnosci');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Metody Płatności'));
+  return { components: [c], files, flags: V2 };
+}
+
+const PANELS = {
+  klient: { name: 'Panel Klienta', build: () => buildPanel() },
+  platnosci: { name: 'Metody Płatności', build: () => buildPayments() },
+};
 
 // „Sprawdź ile wydałeś”
 function buildSpent(userId, guildId) {
@@ -227,9 +275,16 @@ function buildHistory(userId, guildId) {
 // ╰──────────────────────────────────────────────╯
 const commands = [
   new SlashCommandBuilder()
-    .setName('panel-klienta')
-    .setDescription('Wysyła Panel Klienta na ten kanał')
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+    .setName('panel')
+    .setDescription('Wysyła wybrany panel')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addStringOption((o) =>
+      o
+        .setName('typ')
+        .setDescription('Który panel?')
+        .setRequired(true)
+        .addChoices(...Object.entries(PANELS).map(([value, p]) => ({ name: p.name, value }))),
+    ),
   new SlashCommandBuilder()
     .setName('zakup')
     .setDescription('Zakupy klientów (dla sprzedawców)')
@@ -253,18 +308,20 @@ async function registerCommands(guild) {
   const rest = new REST({ version: '10' }).setToken(client.token);
   await rest
     .put(Routes.applicationGuildCommands(client.user.id, guild.id), { body: commands })
-    .then(() => console.log(`✅ Komendy /panel-klienta i /zakup dodane na serwerze: ${guild.name}`))
+    .then(() => console.log(`✅ Komendy /panel i /zakup dodane na serwerze: ${guild.name}`))
     .catch((e) => console.error(`❌ Komendy (${guild.name}):`, e.message));
 }
 
 async function handle(interaction) {
   if (!interaction.inGuild()) return;
 
-  if (interaction.isChatInputCommand() && interaction.commandName === 'panel-klienta') {
+  if (interaction.isChatInputCommand() && interaction.commandName === 'panel') {
+    const key = interaction.options.getString('typ');
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const ch = (isId(config.panelChannelId) && (await interaction.guild.channels.fetch(config.panelChannelId).catch(() => null))) || interaction.channel;
-    await ch.send(buildPanel());
-    return interaction.editReply(notice(`Panel Klienta wysłany na <#${ch.id}>!`, true));
+    const target = config.channels[key];
+    const ch = (isId(target) && (await interaction.guild.channels.fetch(target).catch(() => null))) || interaction.channel;
+    await ch.send(PANELS[key].build());
+    return interaction.editReply(notice(`Wysłano **${PANELS[key].name}** na <#${ch.id}>!`, true));
   }
 
   if (interaction.isChatInputCommand() && interaction.commandName === 'zakup') {
@@ -334,5 +391,5 @@ function start() {
   });
 }
 
-module.exports = { buildPanel, buildSpent, buildHistory, _handle: handle, start };
+module.exports = { buildPanel, buildPayments, buildSpent, buildHistory, _handle: handle, start };
 if (require.main === module) start();

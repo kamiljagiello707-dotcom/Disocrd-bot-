@@ -63,6 +63,8 @@ const config = {
   // Kolor paska kontenera (null = brak paska)
   color: 0x2b2d31,
   transcriptColor: '#22c55e',
+  // Ile spacji przed tekstem w dużych nagłówkach (jak na wzorze)
+  headerPad: 10,
 
   // Baner pod panelami: link https://... albo '' żeby użyć pliku banner.jpg (obok index.js)
   bannerUrl: '',
@@ -271,8 +273,9 @@ const client = new Client({
 // ───────────── pomocnicze ─────────────
 const text = (c) => new TextDisplayBuilder().setContent(c);
 const sep = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
-// duży nagłówek: tytuł (#) z kodem w środku, wielkimi literami
-const head = (t) => text('# `' + t.toUpperCase().replace(/`/g, 'ˋ') + '`');
+// duży nagłówek 1:1 jak na wzorze: tytuł (#) + blok kodu, spacje z przodu, WIELKIE litery, E → Ɛ
+const fancy = (s) => s.toUpperCase().replace(/[EĘ]/g, 'Ɛ').replace(/`/g, 'ˋ');
+const head = (t) => text('# ```' + ' '.repeat(config.headerPad) + fancy(t) + '```');
 const foot = (t) => text(`-# © ${new Date().getFullYear()} ${SHOP}™ × ${t}`);
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').trim();
 const pad = (n) => String(n).padStart(4, '0');
@@ -1034,6 +1037,7 @@ function makeMd(names) {
     return h.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`).replace(/\u0001(\d+)\u0001/g, (_, i) => emojis[i]);
   };
   const line = (l) => {
+    if (l.startsWith('\u0003')) return `<pre class="hb">${esc(l.slice(1))}</pre>`;
     if (/^-#\s/.test(l)) return `<div class="sub">${inline(l.slice(3))}</div>`;
     if (/^#{1,3}\s/.test(l)) return `<div class="h">${inline(l.replace(/^#+\s/, ''))}</div>`;
     if (/^[-*]\s/.test(l)) return `<div>• ${inline(l.slice(2))}</div>`;
@@ -1042,6 +1046,7 @@ function makeMd(names) {
   return (src) => {
     const out = [];
     String(src)
+      .replace(/^#{1,3}\s*```([^`\n]*)```\s*$/gm, (_, t) => '\u0003' + t)
       .split(/```(?:\w*\n)?([\s\S]*?)```/g)
       .forEach((p, idx) => {
         if (idx % 2) return out.push(`<pre>${esc(p.replace(/\n$/, ''))}</pre>`);
@@ -1139,6 +1144,7 @@ pre{background:#1e1f22;border:1px solid #232428;border-radius:6px;padding:9px 12
 code{background:#1e1f22;border-radius:4px;padding:0 4px;font:13px ui-monospace,Menlo,Consolas,monospace}
 blockquote{margin:2px 0;border-left:4px solid #4e5058;padding-left:12px;line-height:1.6}
 b{color:#f2f3f5}.sub{font-size:12px;color:var(--dim)}.h{font-weight:700;color:#fff;font-size:18px;margin:2px 0}
+.hb{font-size:20px;font-weight:700;padding:12px 14px;color:#fff}
 .emoji{width:20px;height:20px;vertical-align:-4px;object-fit:contain}.h .emoji{width:26px;height:26px;vertical-align:-6px}
 .mention{background:rgba(88,101,242,.3);color:#c9cdfb;border-radius:3px;padding:0 2px}
 .ts{background:rgba(255,255,255,.06);border-radius:3px;padding:0 3px}

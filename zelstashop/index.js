@@ -271,7 +271,8 @@ const client = new Client({
 // ───────────── pomocnicze ─────────────
 const text = (c) => new TextDisplayBuilder().setContent(c);
 const sep = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
-const head = (t) => text('```\n' + t + '\n```');
+// duży nagłówek: tytuł (#) z kodem w środku, wielkimi literami
+const head = (t) => text('# `' + t.toUpperCase().replace(/`/g, 'ˋ') + '`');
 const foot = (t) => text(`-# © ${new Date().getFullYear()} ${SHOP}™ × ${t}`);
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').trim();
 const pad = (n) => String(n).padStart(4, '0');

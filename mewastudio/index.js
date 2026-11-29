@@ -83,6 +83,8 @@ const config = {
     konkurs: 'banner-konkurs.jpg',
     regulamin: 'banner-regulamin.jpg',
     legit: 'banner-legit.jpg',
+    weryfikacja: 'banner-weryfikacja.jpg',
+    witamy: 'banner-witamy.jpg',
     t_montaz: 'banner-t-montaz.jpg',
     t_grafika: 'banner-t-grafika.jpg',
     t_bot: 'banner-t-bot.jpg',
@@ -93,25 +95,34 @@ const config = {
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
   channels: {
-    klient: '',
-    platnosci: '',
-    kadra: '',
-    opinie: '', // kanał opinii – tu trafiają opinie, a panel z przyciskiem zawsze wraca na dół
-    blacklista: '', // kanał blacklisty – puste = wpis trafi na kanał, na którym wpiszesz /wystaw_bl
-    odwolania: '', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „⚖️︲odwołania-bl”
-    rekrutacja: '', // kanał z panelem „Dołącz do zespołu”
-    tickety: '', // kanał z panelem ticketów
-    konkursy: '', // kanał konkursów – puste = konkurs wyśle się na kanale, gdzie wpiszesz /konkurs
-    regulamin: '',
-    legit: '', // kanał legit checków – panel ze wzorem zawsze na dole + licznik w nazwie (np. legit-checki→0)
-    dowody: '', // prywatny kanał, gdzie bot przechowuje screeny z dowodami – puste = bot sam utworzy „📁︲dowody-bl”
+    klient: '1576629064674975846',
+    platnosci: '1576629057368625255',
+    kadra: '1576629081854976000',
+    opinie: '1576629069028790367', // kanał opinii – tu trafiają opinie, a panel z przyciskiem zawsze wraca na dół
+    blacklista: '1576629049550184650', // kanał blacklisty – puste = wpis trafi na kanał, na którym wpiszesz /wystaw_bl
+    odwolania: '1576629108731805746', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „⚖️︲odwołania-bl”
+    rekrutacja: '1576629087605227761', // kanał z panelem „Dołącz do zespołu”
+    weryfikacja: '1576628960538927134', // kanał z przyciskiem weryfikacji
+    powitania: '1576628965227896883', // kanał z powitaniami nowych osób
+    tickety: '1576629054939988069', // kanał z panelem ticketów
+    konkursy: '1576629046870286529', // kanał konkursów – puste = konkurs wyśle się na kanale, gdzie wpiszesz /konkurs
+    regulamin: '1576628972983423046',
+    legit: '1576629076100259990', // kanał legit checków – panel ze wzorem zawsze na dole + licznik w nazwie (np. legit-checki→0)
+    dowody: '1576629114146783422', // prywatny kanał, gdzie bot przechowuje screeny z dowodami – puste = bot sam utworzy „📁︲dowody-bl”
+  },
+
+  // Role systemowe
+  roles: {
+    verified: '1576628943216316456', // dostaje po weryfikacji (widzi serwer)
+    unverified: '1576628946320101376', // dostaje po wejściu, zabierana po weryfikacji
+    client: '1576628940414648351', // dostaje po pierwszym zrealizowanym zleceniu
   },
 
   // Tickety (zamówienia i pomoc). dept = stanowisko z rekrutacji – jego rola dostaje ping
   tickets: {
-    parentId: '', // kategoria na tickety – puste = bot sam utworzy „🎫︲Tickety”
-    staffRoleIds: [], // role, które widzą wszystkie tickety (np. Zarząd, Support)
-    logChannelId: '', // logi z transkryptami – puste = bot sam utworzy „📁︲logi-ticketów”
+    parentId: '1576629116940329171', // kategoria na tickety – puste = bot sam utworzy „🎫︲Tickety”
+    staffRoleIds: ['1576628911368831156', '1576628914002853939', '1576628920655290439'], // role, które widzą wszystkie tickety (np. Zarząd, Support)
+    logChannelId: '1576629105858707607', // logi z transkryptami – puste = bot sam utworzy „📁︲logi-ticketów”
     remindAfterMinutes: 30, // po ilu min bez odpowiedzi pojawia się „Zespół nie odpisuje?”
     categories: {
       montaz: { label: 'Montaż', description: 'Montaż filmów, shorty, intro', emoji: 'pos_capcut', prefix: '🔒', slug: 'montaz', dept: 'Montażysta', banner: 't_montaz', service: true },
@@ -134,17 +145,17 @@ const config = {
 
   // Rekrutacja
   recruit: {
-    categoryId: '', // kategoria na tickety rekrutacji – puste = bot sam utworzy „💼︲Rekrutacja”
-    staffRoleIds: [], // role zarządu, które widzą tickety rekrutacji (administratorzy zawsze)
+    categoryId: '1576629119767281682', // kategoria na tickety rekrutacji – puste = bot sam utworzy „💼︲Rekrutacja”
+    staffRoleIds: ['1576628911368831156', '1576628914002853939'], // role zarządu, które widzą tickety rekrutacji (administratorzy zawsze)
     // stanowiska: emotka z OE (klucz), opcjonalnie rola nadawana po przyjęciu
     positions: [
-      { name: 'Montażysta', emoji: 'pos_capcut', roleId: '' },
-      { name: 'Grafik', emoji: 'pos_adobe', roleId: '' },
-      { name: 'Bot Developer', emoji: 'pos_bot', roleId: '' },
-      { name: 'Web Developer', emoji: 'pos_komputer', roleId: '' },
-      { name: 'Server Design', emoji: 'pos_discord', roleId: '' },
-      { name: 'Profil Design', emoji: 'osoba', roleId: '' },
-      { name: 'Support', emoji: 'pos_support', roleId: '' },
+      { name: 'Montażysta', emoji: 'pos_capcut', roleId: '1576628923448426729' },
+      { name: 'Grafik', emoji: 'pos_adobe', roleId: '1576628926342631586' },
+      { name: 'Bot Developer', emoji: 'pos_bot', roleId: '1576628928968138925' },
+      { name: 'Web Developer', emoji: 'pos_komputer', roleId: '1576628932042690560' },
+      { name: 'Server Design', emoji: 'pos_discord', roleId: '1576628934643286026' },
+      { name: 'Profil Design', emoji: 'osoba', roleId: '1576628937549680900' },
+      { name: 'Support', emoji: 'pos_support', roleId: '1576628920655290439' },
       { name: 'Inne', emoji: 'pos_plus', roleId: '' },
     ],
   },
@@ -174,7 +185,7 @@ const config = {
   ],
 
   // Role, które mogą dodawać zakupy (/zakup). Administratorzy mogą zawsze. Np. ['123456789012345678']
-  sellerRoleIds: [],
+  sellerRoleIds: ['1576628911368831156', '1576628914002853939'],
 
   // Token bota. Najlepiej w pliku .env (TOKEN=...), albo wklej go tutaj między ''.
   token: '',
@@ -1755,6 +1766,42 @@ async function endGiveaway(g) {
 // ╭──────────────────────────────────────────────╮
 // │              REGULAMIN + LEGIT CHECK          │
 // ╰──────────────────────────────────────────────╯
+function buildVerifyPanel() {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Weryfikacja`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.tarcza}${S}**Witaj** na __${SHOP}__! Aby uzyskać **dostęp** do całego serwera, **zweryfikuj się** przyciskiem __poniżej__.\n\n` +
+        `> ${OE.arrow}${S}Weryfikacja chroni nas przed **botami** i __spamem__ – zajmie Ci sekundę!`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(stackBtn('msv_verify', 'Kliknij, aby się zweryfikować', OE.check));
+  const files = addBanner(c, 'weryfikacja');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Weryfikacja'));
+  return { components: [c], files, flags: V2 };
+}
+
+function buildWelcome(member) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Witamy`));
+  c.addSeparatorComponents(sep());
+  const info = text(
+    `> ${OE.serce}${S}**Hejka** <@${member.id}>! Witamy na **${SHOP}** – miło, że jesteś! 🎉\n` +
+      `> ${OE.osoba}${S}Jesteś naszym **${member.guild.memberCount}.** członkiem!\n` +
+      `> ${OE.arrow}${S}${isId(config.channels.weryfikacja) ? `Zweryfikuj się na <#${config.channels.weryfikacja}>` : 'Zweryfikuj się'} i sprawdź, co dla Ciebie mamy!`,
+  );
+  const avatar = member.displayAvatarURL?.({ size: 256, extension: 'png' });
+  if (avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)));
+  else c.addTextDisplayComponents(info);
+  const files = addBanner(c, 'witamy');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Witamy'));
+  return { components: [c], files, flags: V2, allowedMentions: { users: [member.id] } };
+}
+
 function buildRulesPanel() {
   const c = newContainer();
   c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Regulamin`));
@@ -1949,6 +1996,7 @@ const PANELS = {
   tickety: { name: 'Tickety', build: () => buildTicketPanel() },
   regulamin: { name: 'Regulamin', build: () => buildRulesPanel() },
   legit: { name: 'Legit Check', build: () => buildLegitPanel() },
+  weryfikacja: { name: 'Weryfikacja', build: () => buildVerifyPanel() },
 };
 
 // „Sprawdź ile wydałeś”
@@ -2169,6 +2217,22 @@ async function handle(interaction) {
   }
   if (interaction.isModalSubmit() && tKey === 'mst_m' && TK().categories[tArg]) return createTicket(interaction, tArg);
 
+  // ── weryfikacja ──
+  if (interaction.isButton() && interaction.customId === 'msv_verify') {
+    const r = config.roles;
+    if (!isId(r.verified)) return interaction.reply(notice('Weryfikacja nie jest jeszcze ustawiona – napisz do administracji.'));
+    if (interaction.member.roles.cache.has(r.verified)) return interaction.reply(notice('Jesteś już zweryfikowany! 😉', true));
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+      await interaction.member.roles.add(r.verified);
+    } catch (e) {
+      console.error('❌ Weryfikacja:', e.message);
+      return interaction.editReply(notice('Nie udało się nadać roli – rola bota musi być wyżej niż „Użytkownik”.'));
+    }
+    if (isId(r.unverified)) await interaction.member.roles.remove(r.unverified).catch(() => {});
+    return interaction.editReply(notice(`Zweryfikowano! Witamy na **${SHOP}** 🎉`, true));
+  }
+
   // ── emotki ──
   if (interaction.isChatInputCommand() && interaction.commandName === 'emotki') {
     if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
@@ -2339,6 +2403,10 @@ async function handle(interaction) {
       t.price = t.price || amount;
       saveSys();
       addPurchaseMs({ guildId: t.guildId, clientId: t.ownerId, sellerId, amount, note: interaction.fields.getTextInputValue('opis') || cat.label });
+      if (isId(config.roles.client)) {
+        const cm = await interaction.guild.members.fetch(t.ownerId).catch(() => null);
+        if (cm) await cm.roles.add(config.roles.client).catch(() => {});
+      }
       await refreshSummary(interaction.channel, t);
       await interaction.channel.send({ ...buildDoneInTicket(t, sellerName, amount), allowedMentions: { users: [t.ownerId] } });
       await interaction.channel.send({ content: repTemplate(t, sellerName, amount), allowedMentions: { parse: [] } });
@@ -2795,6 +2863,12 @@ client.once('clientReady', async () => {
 });
 client.on('guildCreate', registerCommands);
 
+client.on('guildMemberAdd', async (member) => {
+  if (isId(config.roles.unverified)) await member.roles.add(config.roles.unverified).catch(() => {});
+  const ch = isId(config.channels.powitania) && (await member.guild.channels.fetch(config.channels.powitania).catch(() => null));
+  if (ch) await ch.send(buildWelcome(member)).catch((e) => console.error('Powitanie:', e.message));
+});
+
 client.on('channelDelete', (ch) => {
   const t = rkdb.tickets[ch.id];
   if (t && !t.closed) {
@@ -2845,11 +2919,22 @@ client.on('interactionCreate', async (interaction) => {
   }
 });
 
-function start() {
+async function start() {
   const token = (process.env.TOKEN || config.token || '').trim();
   if (!token) {
     console.error("❌ Brak tokena! Wpisz TOKEN=... w pliku .env albo token: '...' na górze index.js");
     process.exit(1);
+  }
+  try {
+    const r = await fetch('https://discord.com/api/v10/applications/@me', { headers: { Authorization: `Bot ${token}` } });
+    if (r.ok) {
+      const flags = (await r.json()).flags || 0;
+      if (flags & ((1 << 14) | (1 << 15))) client.options.intents = client.options.intents.add(GatewayIntentBits.GuildMembers);
+      else console.log('⚠️ Server Members Intent wyłączony – powitania i rola „Niezweryfikowany” nie zadziałają.');
+      if (!(flags & ((1 << 18) | (1 << 19)))) console.log('⚠️ Message Content Intent wyłączony – transkrypty będą bez treści, a legit check zamknie ticket po każdej wiadomości.');
+    }
+  } catch {
+    /* brak połączenia z API – logujemy się bez dodatkowych intentów */
   }
   return client.login(token).catch((e) => {
     console.error('❌ Nie udało się zalogować:', e.message);
@@ -2891,9 +2976,12 @@ module.exports = {
   buildRulesPanel,
   buildRulesText,
   buildLegitPanel,
+  buildVerifyPanel,
+  buildWelcome,
   renderTranscript,
   parseEnd,
   OE,
+  _cfgChannel: (k) => config.channels[k],
   _sys: { client, readZip, emojiName, autoCloseAfterLegit, checkReminders, endGiveaway, bumpCounter, repostLegit, get data() { return sys; } },
   _handle: handle,
   start,

@@ -14,6 +14,7 @@ Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
 - `/kadra dodaj osoba stanowisko [od:dd.mm.rrrr]` / `/kadra usun osoba` – zarządzanie kadrą (panel odświeża się sam)
 - `/panel typ:Opinie` – panel opinii (klient wybiera twórcę, ocenę ⭐1–5, zamówienie, treść)
 - `/opinia usun numer` – usuwa opinię (np. spam) – numer jest w stopce opinii
+- `/panel typ:Dołącz do zespołu` – panel rekrutacji (wybór stanowisk, portfolio, doświadczenie, czas → ticket)
 - `/wystaw_bl` – formularz blacklisty (użytkownik / ID, powód, dowody) → wpis na kanale blacklisty + PV do osoby
 - `/sprawdz_bl osoba` – sprawdza, czy ktoś jest na blackliście
 - `/zakup dodaj klient kwota [opis]` – dodaje zakup klienta (sprzedawca = osoba, która wpisała komendę)
@@ -21,6 +22,12 @@ Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
 
 Zakupy dodają administratorzy albo role z `sellerRoleIds`. Dane w `zakupy.json` i `kadra.json` (tworzą się same) – nie usuwaj.
 Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie (liczba + średnia) pokazują się na karcie twórcy.
+
+## Rekrutacja
+Podanie tworzy ticket `💼︲rekrutacja-nick` (kategoria `recruit.categoryId` albo auto „💼︲Rekrutacja”)
+z podsumowaniem i przyciskami: **Zamknij** (z powodem → PV), **Ustawienia** (dodaj/usuń osobę), **Przejmij**,
+**Przyjmij do zespołu** (wybór stanowiska → wpis do **Nasza Kadra**, opcjonalnie rola z `recruit.positions[].roleId`, gratulacje na PV).
+Stanowiska i emotki zmienisz w `recruit.positions`. Role zarządu: `recruit.staffRoleIds`.
 
 ## Blacklista
 Wpis z avatarem osoby obok danych i 3 przyciskami pod sobą: **Usuń z Blacklisty** (administracja),

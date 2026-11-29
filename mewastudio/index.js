@@ -65,8 +65,8 @@ const E = {
 const config = {
   shopName: 'MewaStudio',
   sep: '︲',
-  // Kolor paska kontenera (null = brak paska)
-  color: 0x2b2d31,
+  // Kolor paska kontenera (czarny; null = brak paska)
+  color: 0x010101,
   // Ile spacji przed tekstem w dużych nagłówkach
   headerPad: 10,
 
@@ -77,6 +77,7 @@ const config = {
     kadra: 'banner-kadra.jpg',
     opinie: 'banner-opinie.jpg',
     blacklista: 'banner-blacklista.jpg',
+    rekrutacja: 'banner-rekrutacja.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -87,12 +88,30 @@ const config = {
     opinie: '', // kanał opinii – tu trafiają opinie, a panel z przyciskiem zawsze wraca na dół
     blacklista: '', // kanał blacklisty – puste = wpis trafi na kanał, na którym wpiszesz /wystaw_bl
     odwolania: '', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „⚖️︲odwołania-bl”
+    rekrutacja: '', // kanał z panelem „Dołącz do zespołu”
     dowody: '', // prywatny kanał, gdzie bot przechowuje screeny z dowodami – puste = bot sam utworzy „📁︲dowody-bl”
+  },
+
+  // Rekrutacja
+  recruit: {
+    categoryId: '', // kategoria na tickety rekrutacji – puste = bot sam utworzy „💼︲Rekrutacja”
+    staffRoleIds: [], // role zarządu, które widzą tickety rekrutacji (administratorzy zawsze)
+    // stanowiska: emotka z OE (klucz), opcjonalnie rola nadawana po przyjęciu
+    positions: [
+      { name: 'Montażysta', emoji: 'pos_capcut', roleId: '' },
+      { name: 'Grafik', emoji: 'pos_adobe', roleId: '' },
+      { name: 'Bot Developer', emoji: 'pos_bot', roleId: '' },
+      { name: 'Web Developer', emoji: 'pos_komputer', roleId: '' },
+      { name: 'Server Design', emoji: 'pos_discord', roleId: '' },
+      { name: 'Profil Design', emoji: 'osoba', roleId: '' },
+      { name: 'Support', emoji: 'pos_support', roleId: '' },
+      { name: 'Inne', emoji: 'pos_plus', roleId: '' },
+    ],
   },
 
   // Blacklista
   blacklist: {
-    color: 0xc62828, // czerwony pasek przy wpisach
+    color: 0x010101, // kolor paska przy wpisach (czarny, jak reszta)
     roleId: '', // opcjonalnie: rola nadawana osobom z blacklisty (np. bez dostępu do kanałów)
     appealCooldownHours: 24, // po odrzuceniu – po ilu godzinach można złożyć kolejne odwołanie
   },
@@ -145,6 +164,18 @@ const OE = {
   check: '✔️',
   info: 'ℹ️',
   pytajnik: '❔',
+  // rekrutacja
+  ustawienia: '⚙️',
+  klodka: '🔒',
+  konfetti: '🎉',
+  ticket: '🎫',
+  pos_capcut: '🎬',
+  pos_adobe: '🎨',
+  pos_bot: '🤖',
+  pos_komputer: '💻',
+  pos_discord: '🖥️',
+  pos_support: '🎧',
+  pos_plus: '➕',
   mlotek: '🔨',
   lupa: '🔎',
   tarcza: '🛡️',
@@ -305,6 +336,22 @@ const saveBl = () => {
 const blOf = (guildId, userId) => {
   const b = bldb.entries[`${guildId}:${userId}`];
   return b && !b.removed ? b : null;
+};
+
+// rekrutacja (plik rekrutacja.json)
+const RK_FILE = path.join(__dirname, 'rekrutacja.json');
+let rkdb;
+try {
+  rkdb = { tickets: {}, ...JSON.parse(fs.readFileSync(RK_FILE, 'utf8')) };
+} catch {
+  rkdb = { tickets: {} };
+}
+const saveRk = () => {
+  try {
+    fs.writeFileSync(RK_FILE, JSON.stringify(rkdb, null, 2));
+  } catch (e) {
+    console.error('❌ Nie udało się zapisać rekrutacja.json:', e.message);
+  }
 };
 
 function opinionsOf(userId) {
@@ -798,11 +845,221 @@ async function removeBlacklist(guild, b, byId, note, skipEdit = false) {
   }
 }
 
+// ╭──────────────────────────────────────────────╮
+// │                  REKRUTACJA                   │
+// ╰──────────────────────────────────────────────╯
+const posEmoji = (name) => OE[config.recruit.positions.find((p) => p.name === name)?.emoji] || OE.arrow;
+const isRecruiter = (member) =>
+  member?.permissions?.has(PermissionFlagsBits.Administrator) || config.recruit.staffRoleIds.some((r) => member?.roles?.cache?.has(r));
+const stackBtn = (id, label, emoji) =>
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(id).setStyle(ButtonStyle.Secondary).setEmoji(ce(emoji)).setLabel(`${S}${label}`));
+
+function buildRecruitPanel() {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Dołącz do zespołu`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.osoba}${S}**Chcesz tworzyć** z nami **montaże**, **grafiki** i **projekty**? Dołącz do zespołu **${SHOP}**!\n` +
+        `> ${OE.arrow}${S}**Szukamy:** ${config.recruit.positions.filter((p) => p.name !== 'Inne').map((p) => `\`${p.name}\``).join(' . ')}\n\n` +
+        `> ${OE.olowek}${S}**Kliknij** przycisk __poniżej__ – wybierzesz stanowiska (możesz kilka) i podasz portfolio. **Zarząd** odpisze na tickecie.`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(stackBtn('msrk_open', 'Złóż podanie', OE.olowek));
+  const files = addBanner(c, 'rekrutacja');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Dołącz do zespołu'));
+  return { components: [c], files, flags: V2 };
+}
+
+function buildRecruitModal() {
+  const input = (id, style, placeholder, max = 300) =>
+    new TextInputBuilder().setCustomId(id).setStyle(style).setPlaceholder(placeholder).setMaxLength(max);
+  return new ModalBuilder()
+    .setCustomId('msrk_m')
+    .setTitle('Rekrutacja')
+    .addLabelComponents(
+      new LabelBuilder()
+        .setLabel('Na jakie stanowisko aplikujesz?')
+        .setStringSelectMenuComponent(
+          new StringSelectMenuBuilder()
+            .setCustomId('stanowiska')
+            .setPlaceholder('Wybierz stanowiska')
+            .setMinValues(1)
+            .setMaxValues(config.recruit.positions.length)
+            .addOptions(config.recruit.positions.map((p) => ({ label: `${S}${p.name}`, value: p.name, emoji: ce(OE[p.emoji] || OE.arrow) }))),
+        ),
+      new LabelBuilder().setLabel('Czy masz portfolio? Jeśli tak – jakie?').setTextInputComponent(input('portfolio', TextInputStyle.Paragraph, 'Link do portfolio / prac')),
+      new LabelBuilder().setLabel('Doświadczenie / o sobie').setTextInputComponent(input('omnie', TextInputStyle.Paragraph, 'Napisz coś o sobie i swoim doświadczeniu', 800)),
+      new LabelBuilder().setLabel('Ile czasu tygodniowo możesz poświęcić?').setTextInputComponent(input('czas', TextInputStyle.Short, 'np. 15 godzin', 60)),
+    );
+}
+
+function buildRecruitSummary(t) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Podsumowanie Ticketa`));
+  c.addSeparatorComponents(sep());
+  const userInfo = text(
+    `### ${OE.osoba}${S}Informacje o Użytkowniku:\n` +
+      `> - ${OE.arrow}${S}**Ping:** <@${t.userId}>\n` +
+      `> - ${OE.arrow}${S}**TAG:** \`${clean(t.tag)}\`\n` +
+      `> - ${OE.arrow}${S}**ID Użytkownika:** \`${t.userId}\``,
+  );
+  if (t.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(userInfo).setThumbnailAccessory(new ThumbnailBuilder().setURL(t.avatar)));
+  else c.addTextDisplayComponents(userInfo);
+  c.addSeparatorComponents(sep());
+  const a = t.answers;
+  c.addTextDisplayComponents(
+    text(
+      `### ${OE.info}${S}Podanie do Zespołu:\n` +
+        `> - ${OE.arrow}${S}**ID Ticketa:** \`${t.id}\`\n` +
+        `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`Rekrutacja\`\n` +
+        `> - ${OE.arrow}${S}**Na jakie stanowisko aplikujesz?** ${a.positions.map((p) => `\`${p}\``).join(' ')}\n` +
+        `> - ${OE.arrow}${S}**Czy masz portfolio? Jeśli tak – jakie?** \`${clean(a.portfolio).replace(/\n+/g, ' ')}\`\n` +
+        `> - ${OE.arrow}${S}**Doświadczenie / o sobie:** \`${clean(a.about).replace(/\n+/g, ' ')}\`\n` +
+        `> - ${OE.arrow}${S}**Ile czasu tygodniowo możesz poświęcić?** \`${clean(a.time)}\``,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(
+    stackBtn('msrk_close', 'Zamknij Ticketa', OE.x),
+    stackBtn('msrk_set', 'Ustawienia Ticketa', OE.ustawienia),
+    stackBtn('msrk_claim', 'Przejmij Ticketa', OE.klodka),
+    stackBtn('msrk_acc', 'Przyjmij do zespołu', OE.serce),
+  );
+  const files = addBanner(c, 'rekrutacja');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Podsumowanie Ticketa'));
+  return { components: [c], files, flags: V2 };
+}
+
+function rkPanel(title, lines, footer = 'Rekrutacja') {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(title));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(text(lines.join('\n')));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot(footer));
+  return { components: [c], flags: V2 };
+}
+
+function buildNewPosition(t, position) {
+  return rkPanel(
+    `☁️${S}${SHOP} × Nowe Stanowisko`,
+    [
+      `### ${OE.gwiazda}${S}Gratulacje, ${clean(t.name)}!`,
+      `> ${posEmoji(position)}${S}Masz nowe stanowisko w **${SHOP}**: **${position}**. Powodzenia w nowej roli!`,
+      `> ${OE.arrow}${S}Od teraz jesteś widoczny w panelu **Nasza Kadra** – klienci zobaczą Twoje realizacje i opinie.`,
+    ],
+    'Zespół',
+  );
+}
+
+async function getRecruitCategory(guild) {
+  if (isId(config.recruit.categoryId)) {
+    const c = await guild.channels.fetch(config.recruit.categoryId).catch(() => null);
+    if (c) return c;
+  }
+  const all = await guild.channels.fetch();
+  const found = all.find((c) => c && c.type === ChannelType.GuildCategory && c.name === '💼︲Rekrutacja');
+  if (found) return found;
+  return guild.channels.create({
+    name: '💼︲Rekrutacja',
+    type: ChannelType.GuildCategory,
+    permissionOverwrites: [
+      { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: guild.members.me.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels] },
+      ...config.recruit.staffRoleIds.filter(isId).map((id) => ({ id, type: OverwriteType.Role, allow: [PermissionFlagsBits.ViewChannel] })),
+    ],
+  });
+}
+
+const RK_VIEW = [
+  PermissionFlagsBits.ViewChannel,
+  PermissionFlagsBits.SendMessages,
+  PermissionFlagsBits.ReadMessageHistory,
+  PermissionFlagsBits.AttachFiles,
+  PermissionFlagsBits.EmbedLinks,
+];
+
+async function createRecruitTicket(interaction) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const guild = interaction.guild;
+  const open = Object.values(rkdb.tickets).find((t) => !t.closed && t.userId === interaction.user.id && t.guildId === guild.id);
+  if (open && (await guild.channels.fetch(open.channelId).catch(() => null))) {
+    return interaction.editReply(notice(`Masz już otwarte podanie: <#${open.channelId}>`));
+  }
+  const positions = interaction.fields.getStringSelectValues('stanowiska');
+  const parent = await getRecruitCategory(guild).catch((e) => console.error('Kategoria rekrutacji:', e.message));
+  const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
+  const channel = await guild.channels.create({
+    name: `💼︲rekrutacja-${slug}`,
+    type: ChannelType.GuildText,
+    ...(parent ? { parent: parent.id } : {}),
+    topic: `Rekrutacja • ${interaction.user.username} (${interaction.user.id}) • ${positions.join(', ')}`,
+    permissionOverwrites: [
+      { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: guild.members.me.id, type: OverwriteType.Member, allow: [...RK_VIEW, PermissionFlagsBits.ManageChannels] },
+      { id: interaction.user.id, type: OverwriteType.Member, allow: RK_VIEW },
+      ...config.recruit.staffRoleIds.filter(isId).map((id) => ({ id, type: OverwriteType.Role, allow: RK_VIEW })),
+    ],
+  });
+  const t = {
+    id: Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''),
+    guildId: guild.id,
+    channelId: channel.id,
+    userId: interaction.user.id,
+    tag: interaction.user.username,
+    name: interaction.member?.displayName || interaction.user.globalName || interaction.user.username,
+    avatar: interaction.member?.displayAvatarURL?.({ size: 256, extension: 'png' }) || interaction.user.displayAvatarURL({ size: 256, extension: 'png' }),
+    answers: {
+      positions,
+      portfolio: interaction.fields.getTextInputValue('portfolio'),
+      about: interaction.fields.getTextInputValue('omnie'),
+      time: interaction.fields.getTextInputValue('czas'),
+    },
+    createdAt: now(),
+  };
+  rkdb.tickets[channel.id] = t;
+  saveRk();
+  await channel.send({ ...buildRecruitSummary(t), allowedMentions: { users: [t.userId] } });
+  if (config.recruit.staffRoleIds.length) {
+    channel
+      .send({ content: config.recruit.staffRoleIds.map((r) => `<@&${r}>`).join(' '), allowedMentions: { roles: config.recruit.staffRoleIds } })
+      .then((m) => setTimeout(() => m.delete().catch(() => {}), 1500))
+      .catch(() => {});
+  }
+  console.log(`💼 Nowe podanie ${t.id}: ${t.tag} (${positions.join(', ')})`);
+  return interaction.editReply(notice(`Ticket został utworzony: <#${channel.id}>`, true));
+}
+
+async function acceptRecruit(interaction, t, position) {
+  const key = `${t.guildId}:${t.userId}`;
+  const prev = kadra.members[key];
+  const roles = prev ? [...new Set([...prev.role.split(', '), position])].join(', ') : position;
+  kadra.members[key] = { guildId: t.guildId, userId: t.userId, name: t.name, role: roles, since: prev?.since || now(), status: 'Aktywny' };
+  saveKadra();
+  (t.accepted ||= []).push(position);
+  saveRk();
+  const roleId = config.recruit.positions.find((p) => p.name === position)?.roleId;
+  if (isId(roleId)) {
+    const m = await interaction.guild.members.fetch(t.userId).catch(() => null);
+    if (m) await m.roles.add(roleId).catch((e) => console.error('Rola stanowiska:', e.message));
+  }
+  await refreshKadraPanels(interaction.guild).catch(() => {});
+  const ch = await interaction.guild.channels.fetch(t.channelId).catch(() => null);
+  if (ch) await ch.send({ ...buildNewPosition(t, position), allowedMentions: { users: [t.userId] } }).catch(() => {});
+  const user = await client.users.fetch(t.userId).catch(() => null);
+  if (user) await user.send(buildNewPosition(t, position)).catch(() => {});
+}
+
 const PANELS = {
   klient: { name: 'Panel Klienta', build: () => buildPanel() },
   platnosci: { name: 'Metody Płatności', build: () => buildPayments() },
   kadra: { name: 'Nasza Kadra', build: (guildId) => buildKadra(guildId) },
   opinie: { name: 'Opinie', build: (guildId) => buildOpinionPanel(guildId) },
+  rekrutacja: { name: 'Dołącz do zespołu', build: () => buildRecruitPanel() },
 };
 
 // „Sprawdź ile wydałeś”
@@ -985,6 +1242,134 @@ async function handle(interaction) {
     saveKadra();
     await refreshKadraPanels(interaction.guild);
     return interaction.editReply(notice(`Usunięto <@${user.id}> z kadry.`, true));
+  }
+
+  // ── rekrutacja ──
+  if (interaction.isButton() && interaction.customId === 'msrk_open') {
+    if (blOf(interaction.guildId, interaction.user.id)) return interaction.reply(notice('Jesteś na blackliście – nie możesz złożyć podania.'));
+    return interaction.showModal(buildRecruitModal());
+  }
+  if (interaction.isModalSubmit() && interaction.customId === 'msrk_m') return createRecruitTicket(interaction);
+
+  const rkIds = ['msrk_close', 'msrk_closem', 'msrk_set', 'msrk_setsel', 'msrk_add', 'msrk_remove', 'msrk_claim', 'msrk_acc', 'msrk_accsel'];
+  if (rkIds.includes(interaction.customId)) {
+    const t = rkdb.tickets[interaction.channelId];
+    if (!t || t.closed) return interaction.reply(notice('To nie jest aktywny ticket rekrutacji.'));
+    if (!isRecruiter(interaction.member)) return interaction.reply(notice('Tę akcję może wykonać tylko zarząd.'));
+
+    if (interaction.customId === 'msrk_close') {
+      return interaction.showModal(
+        new ModalBuilder()
+          .setCustomId('msrk_closem')
+          .setTitle('Zamknij ticket')
+          .addLabelComponents(
+            new LabelBuilder()
+              .setLabel('Powód / decyzja (dostanie ją kandydat)')
+              .setTextInputComponent(
+                new TextInputBuilder().setCustomId('powod').setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(500).setPlaceholder('np. Dziękujemy, ale szukamy kogoś z większym doświadczeniem'),
+              ),
+          ),
+      );
+    }
+    if (interaction.customId === 'msrk_closem') {
+      const reason = interaction.fields.getTextInputValue('powod') || '';
+      t.closed = true;
+      t.closedBy = interaction.user.id;
+      t.closedAt = now();
+      saveRk();
+      await interaction.reply(rkPanel(`☁️${S}${SHOP} × Zamykanie`, [`${OE.klodka}${S}Ticket zostanie zamknięty za **5 sekund**...`]));
+      const user = await client.users.fetch(t.userId).catch(() => null);
+      if (user) {
+        await user
+          .send(
+            rkPanel(`☁️${S}${SHOP} × Rekrutacja`, [
+              `${OE.ticket}${S}Twoje podanie do **${SHOP}** zostało zamknięte${t.accepted?.length ? ` – przyjęto Cię na: **${t.accepted.join(', ')}**` : ''}.`,
+              ...(reason ? [`> ${OE.arrow}${S}**Powód:** \`${clean(reason).replace(/\n+/g, ' ')}\``] : []),
+            ]),
+          )
+          .catch(() => {});
+      }
+      setTimeout(() => interaction.channel.delete(`Rekrutacja ${t.id} zamknięta`).catch(() => {}), 5000);
+      return;
+    }
+    if (interaction.customId === 'msrk_claim') {
+      if (t.claimedBy) return interaction.reply(notice(`Ten ticket już przejął <@${t.claimedBy}>.`));
+      t.claimedBy = interaction.user.id;
+      saveRk();
+      return interaction.reply({
+        ...rkPanel(`☁️${S}${SHOP} × Powiadomienie`, [
+          `> ${OE.arrow}${S}**Ticketa przejął:** <@${interaction.user.id}>`,
+          `${OE.klodka}${S}Od teraz ta osoba zajmie się Twoim podaniem.`,
+        ]),
+        allowedMentions: { parse: [] },
+      });
+    }
+    if (interaction.customId === 'msrk_acc') {
+      const left = t.answers.positions.filter((p) => !(t.accepted || []).includes(p));
+      if (!left.length) return interaction.reply(notice('Ta osoba została już przyjęta na wszystkie wybrane stanowiska.'));
+      const c = newContainer();
+      c.addTextDisplayComponents(text(`${OE.serce}${S}Na jakie stanowisko przyjmujesz <@${t.userId}>?`));
+      c.addActionRowComponents(
+        new ActionRowBuilder().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId('msrk_accsel')
+            .setPlaceholder('Wybierz stanowisko')
+            .addOptions(left.map((p) => ({ label: p, value: p, emoji: ce(posEmoji(p)) }))),
+        ),
+      );
+      return interaction.reply({ components: [c], flags: EPH, allowedMentions: { parse: [] } });
+    }
+    if (interaction.customId === 'msrk_accsel') {
+      const position = interaction.values[0];
+      await interaction.update({ components: [newContainer().addTextDisplayComponents(text(`${OE.check}${S}Przyjęto <@${t.userId}> na **${position}**.`))], flags: V2, allowedMentions: { parse: [] } });
+      return acceptRecruit(interaction, t, position);
+    }
+    if (interaction.customId === 'msrk_set') {
+      const c = newContainer();
+      c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Ustawienia Ticketa`));
+      c.addSeparatorComponents(sep());
+      c.addTextDisplayComponents(text(`${OE.ustawienia}${S}Chcesz kogoś dodać lub usunąć z ticketa? Wybierz poniżej.`));
+      c.addActionRowComponents(
+        new ActionRowBuilder().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId('msrk_setsel')
+            .setPlaceholder(`🔍${S}Wybierz akcję`)
+            .addOptions({ label: `${S}Dodaj do ticketa`, value: 'add', emoji: ce(OE.osoba) }, { label: `${S}Usuń z ticketa`, value: 'remove', emoji: ce(OE.x) }),
+        ),
+      );
+      return interaction.reply({ components: [c], flags: EPH });
+    }
+    if (interaction.customId === 'msrk_setsel') {
+      const action = interaction.values[0];
+      const c = newContainer();
+      c.addTextDisplayComponents(text(`${OE.ustawienia}${S}Wybierz osoby, które chcesz **${action === 'add' ? 'dodać do' : 'usunąć z'}** ticketa`));
+      c.addActionRowComponents(
+        new ActionRowBuilder().addComponents(new UserSelectMenuBuilder().setCustomId(`msrk_${action}`).setMinValues(1).setMaxValues(5)),
+      );
+      return interaction.update({ components: [c], flags: V2 });
+    }
+    if (interaction.customId === 'msrk_add' || interaction.customId === 'msrk_remove') {
+      const adding = interaction.customId === 'msrk_add';
+      const done = [];
+      for (const u of interaction.users.values()) {
+        if (u.bot || (!adding && u.id === t.userId)) continue;
+        if (adding) await interaction.channel.permissionOverwrites.edit(u.id, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true }, { type: OverwriteType.Member });
+        else await interaction.channel.permissionOverwrites.delete(u.id).catch(() => {});
+        done.push(u.id);
+      }
+      const list = done.map((id) => `<@${id}>`).join(', ');
+      if (done.length) {
+        await interaction.channel.send({
+          ...rkPanel(`☁️${S}${SHOP} × Ustawienia Ticketa`, [`${OE.ustawienia}${S}${list} ${adding ? 'dodany(a) do' : 'usunięty(a) z'} ticketa przez <@${interaction.user.id}>`]),
+          allowedMentions: { users: adding ? done : [] },
+        });
+      }
+      return interaction.update({
+        components: [newContainer().addTextDisplayComponents(text(done.length ? `${OE.check}${S}${adding ? 'Dodano' : 'Usunięto'}: ${list}` : `${OE.x}${S}Nie można usunąć autora podania.`))],
+        flags: V2,
+        allowedMentions: { parse: [] },
+      });
+    }
   }
 
   // ── blacklista ──
@@ -1297,6 +1682,15 @@ client.once('clientReady', async () => {
 });
 client.on('guildCreate', registerCommands);
 
+client.on('channelDelete', (ch) => {
+  const t = rkdb.tickets[ch.id];
+  if (t && !t.closed) {
+    t.closed = true;
+    t.closedAt = now();
+    saveRk();
+  }
+});
+
 client.on('messageCreate', (msg) => {
   // panel opinii zawsze na dole kanału opinii
   if (!msg.author.bot && opdb.sticky[msg.channelId]) repostSticky(msg.channel);
@@ -1343,6 +1737,10 @@ module.exports = {
   buildBlDm,
   buildAppeal,
   buildProofs,
+  buildRecruitPanel,
+  buildRecruitModal,
+  buildRecruitSummary,
+  buildNewPosition,
   OE,
   _handle: handle,
   start,

@@ -277,7 +277,7 @@ function buildPanel() {
   const c = newContainer();
   c.addTextDisplayComponents(head(`🔗${S}${SHOP} × Panel Klienta`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> ${E.e12}${S}Chciałbyś zobaczyć, ile wydałeś w naszym studio? Zrób to poniżej!`));
+  c.addTextDisplayComponents(text(`> ${E.e12}${S}Hejka! Chciałbyś sprawdzić, ile już u nas wydałeś? Wybierz opcję poniżej 👇`));
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
@@ -323,7 +323,7 @@ function buildKadra(guildId) {
   c.addTextDisplayComponents(head(`✏️${S}${SHOP} × Nasza Kadra`));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
-    text(`> ${E.e8}${S}Chcesz poznać nasz zespół twórców albo zobaczyć, kto jest kim?\n> ${E.e29}${S}Możesz to sprawdzić poniżej!`),
+    text(`> ${E.e8}${S}Hejka! Chciałbyś poznać naszą ekipę i zobaczyć, kto jest kim?\n> ${E.e29}${S}Wybierz twórcę poniżej i sprawdź go 👇`),
   );
   c.addSeparatorComponents(sep());
   const list = staffList(guildId).slice(0, 25);
@@ -411,8 +411,8 @@ function buildOpinionPanel(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.opinie}${S}Współpracowałeś z nami? **Oceń naszego twórcę** i podziel się wrażeniami!\n` +
-        `> ${OE.serce}${S}Każda opinia pomaga nam się rozwijać – dziękujemy!` +
+      `> ${OE.opinie}${S}Hejka! Robiłeś coś u nas? Daj znać, jak było i **oceń twórcę**!\n` +
+        `> ${OE.serce}${S}Każda opinia baaardzo nam pomaga – dzięki! 🤍` +
         (all.length ? `\n> ${OE.statystyki}${S}Średnia ocena studia: ${'⭐'.repeat(Math.round(avg))} \`${avg.toFixed(1)}/5\` • opinii: \`${all.length}\`` : ''),
     ),
   );
@@ -493,7 +493,7 @@ function buildCreatorNotice(o) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `${OE.dziekujemy}${S}Hej! Dostałeś nową opinię od <@${o.authorId}>.\n` +
+      `${OE.dziekujemy}${S}Hejka! Ktoś Cię właśnie ocenił – <@${o.authorId}> wystawił Ci opinię!\n` +
         `> • ${OE.gwiazda}${S}**Ocena:** ${stars(o.rating)}\n` +
         `> • ${OE.paczka}${S}**Zamówienie:** \`${clean(o.service)}\`\n` +
         `> • ${OE.czat}${S}**Opinia:** ${clean(o.text).replace(/\n+/g, ' ').slice(0, 300)}`,
@@ -536,7 +536,7 @@ function buildSpent(userId, guildId) {
   c.addTextDisplayComponents(text(`### ${E.e29}${S}Twoje Statystyki`));
   c.addSeparatorComponents(sep());
   if (!mine.length) {
-    c.addTextDisplayComponents(text(`> ${E.e12}${S}Nie masz jeszcze żadnych zakupów w naszym studio.`));
+    c.addTextDisplayComponents(text(`> ${E.e12}${S}Hejka! Jeszcze nic u nas nie kupiłeś – ale spokojnie, wszystko przed Tobą 😉`));
   } else {
     const last = mine[mine.length - 1];
     c.addTextDisplayComponents(
@@ -563,7 +563,7 @@ function buildHistory(userId, guildId) {
   c.addTextDisplayComponents(text(`### ${E.e3}${S}Historia`));
   c.addSeparatorComponents(sep());
   if (!mine.length) {
-    c.addTextDisplayComponents(text(`> ${E.e22}${S}Brak zakupów.`));
+    c.addTextDisplayComponents(text(`> ${E.e22}${S}Pusto tu jeszcze – Twoje zakupy pojawią się właśnie tutaj!`));
   } else {
     const lines = mine
       .slice(-HISTORY_LIMIT)
@@ -672,7 +672,7 @@ async function handle(interaction) {
   }
 
   if (interaction.isChatInputCommand() && interaction.commandName === 'kadra') {
-    if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Nie masz uprawnień do tej komendy.'));
+    if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
     const user = interaction.options.getUser('osoba');
     const key = `${interaction.guildId}:${user.id}`;
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -701,7 +701,7 @@ async function handle(interaction) {
   }
 
   if (interaction.isChatInputCommand() && interaction.commandName === 'opinia') {
-    if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Nie masz uprawnień do tej komendy.'));
+    if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
     const numer = interaction.options.getInteger('numer');
     const i = opdb.opinions.findIndex((o) => o.number === numer && o.guildId === interaction.guildId);
     if (i === -1) return interaction.reply(notice(`Nie ma opinii #${pad(numer)}.`));
@@ -715,14 +715,14 @@ async function handle(interaction) {
   if (interaction.isButton() && interaction.customId === 'ms_op') {
     const last = opdb.cooldowns[interaction.user.id] || 0;
     const next = last + config.opinions.cooldownMinutes * 60000;
-    if (Date.now() < next) return interaction.reply(notice(`Kolejną opinię możesz wystawić <t:${Math.floor(next / 1000)}:R>.`));
+    if (Date.now() < next) return interaction.reply(notice(`Hola, hola! Kolejną opinię wystawisz <t:${Math.floor(next / 1000)}:R> 😉`));
     return interaction.showModal(buildOpinionModal(interaction.guildId));
   }
 
   if (interaction.isModalSubmit() && interaction.customId === 'ms_opm') {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const creatorId = interaction.fields.getStringSelectValues('tworca')[0];
-    if (creatorId === interaction.user.id) return interaction.editReply(notice('Nie możesz ocenić samego siebie 😉'));
+    if (creatorId === interaction.user.id) return interaction.editReply(notice('Ej, samego siebie nie ocenisz 😉'));
     opdb.counter += 1;
     const o = {
       number: opdb.counter,
@@ -749,13 +749,13 @@ async function handle(interaction) {
       const creator = await client.users.fetch(creatorId).catch(() => null);
       if (creator) await creator.send(buildCreatorNotice(o)).catch(() => {});
     }
-    return interaction.editReply(notice(`Dziękujemy za opinię! ${OE.dziekujemy}`, true));
+    return interaction.editReply(notice(`Dzięki wielkie za opinię! ${OE.dziekujemy}`, true));
   }
 
   if (interaction.isStringSelectMenu() && interaction.customId === 'ms_kadra') {
     const m = kadra.members[`${interaction.guildId}:${interaction.values[0]}`];
     if (!m) {
-      await interaction.reply(notice('Tej osoby nie ma już w kadrze.'));
+      await interaction.reply(notice('Ups, tej osoby nie ma już w ekipie.'));
     } else {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const member = await interaction.guild.members.fetch(m.userId).catch(() => null);
@@ -767,7 +767,7 @@ async function handle(interaction) {
   }
 
   if (interaction.isChatInputCommand() && interaction.commandName === 'zakup') {
-    if (!isSeller(interaction.member)) return interaction.reply(notice('Nie masz uprawnień do tej komendy.'));
+    if (!isSeller(interaction.member)) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
     const sub = interaction.options.getSubcommand();
     if (sub === 'dodaj') {
       const klient = interaction.options.getUser('klient');
@@ -820,7 +820,7 @@ client.on('interactionCreate', async (interaction) => {
   } catch (e) {
     console.error(e);
     if (!interaction.isRepliable()) return;
-    const msg = notice('Coś poszło nie tak, spróbuj ponownie.');
+    const msg = notice('Ups, coś poszło nie tak – spróbuj jeszcze raz!');
     if (interaction.deferred || interaction.replied) interaction.followUp(msg).catch(() => {});
     else interaction.reply(msg).catch(() => {});
   }

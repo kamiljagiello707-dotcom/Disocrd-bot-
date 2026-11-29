@@ -28,6 +28,7 @@ const {
   SeparatorSpacingSize,
   SectionBuilder,
   UserSelectMenuBuilder,
+  FileUploadBuilder,
   ChannelType,
   OverwriteType,
   ThumbnailBuilder,
@@ -86,6 +87,7 @@ const config = {
     opinie: '', // kanał opinii – tu trafiają opinie, a panel z przyciskiem zawsze wraca na dół
     blacklista: '', // kanał blacklisty – puste = wpis trafi na kanał, na którym wpiszesz /wystaw_bl
     odwolania: '', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „⚖️︲odwołania-bl”
+    dowody: '', // prywatny kanał, gdzie bot przechowuje screeny z dowodami – puste = bot sam utworzy „📁︲dowody-bl”
   },
 
   // Blacklista
@@ -137,10 +139,12 @@ const OE = {
   statystyki: '📊',
   like: '👍',
   zakaz: '⛔',
-  // blacklista (strzalka / nie / tak – animowane GIF)
-  strzalka: '➤',
-  nie: '❌',
-  tak: '✅',
+  // blacklista – szare emotki, arrow = animowana srebrna strzałka (GIF)
+  arrow: '»',
+  x: '✖️',
+  check: '✔️',
+  info: 'ℹ️',
+  pytajnik: '❔',
   mlotek: '🔨',
   lupa: '🔎',
   tarcza: '🛡️',
@@ -586,62 +590,83 @@ function buildBlModal() {
           new TextInputBuilder().setCustomId('powod').setStyle(TextInputStyle.Paragraph).setPlaceholder('np. Brak płatności za zrealizowane zlecenie').setMaxLength(500),
         ),
       new LabelBuilder()
-        .setLabel('Dowody')
+        .setLabel('Dowody – screeny')
+        .setDescription('Wgraj zdjęcia z dowodami (do 10)')
+        .setFileUploadComponent(new FileUploadBuilder().setCustomId('screeny').setRequired(false).setMaxValues(10)),
+      new LabelBuilder()
+        .setLabel('Dowody – linki / opis')
         .setTextInputComponent(
-          new TextInputBuilder()
-            .setCustomId('dowody')
-            .setStyle(TextInputStyle.Paragraph)
-            .setPlaceholder('Linki do screenów / nagrań (opcjonalnie)')
-            .setRequired(false)
-            .setMaxLength(500),
+          new TextInputBuilder().setCustomId('dowody').setStyle(TextInputStyle.Paragraph).setPlaceholder('Opcjonalnie – linki do nagrań, opis').setRequired(false).setMaxLength(500),
         ),
     );
 }
 
+const blButton = (id, label, emoji, style = ButtonStyle.Secondary) =>
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(id).setStyle(style).setEmoji(ce(emoji)).setLabel(`${S}${label}`));
+
+// wpis na blackliście – układ jak na wzorze: dane z avatarem obok, 3 przyciski pod sobą, baner, stopka
 function buildBlEntry(b) {
   const c = newContainer(BLC());
-  const top = new SectionBuilder().addTextDisplayComponents(head(`⛔${S}${SHOP} × Blacklista`));
-  if (b.avatar) {
-    top.setThumbnailAccessory(new ThumbnailBuilder().setURL(b.avatar));
-    c.addSectionComponents(top);
-  } else c.addTextDisplayComponents(head(`⛔${S}${SHOP} × Blacklista`));
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Blacklista`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(
-    text(
-      `> ${OE.strzalka}${S}**Użytkownik:** <@${b.userId}> \`${clean(b.tag)}\`\n` +
-        `> ${OE.strzalka}${S}**ID użytkownika:** \`${b.userId}\`\n` +
-        `> ${OE.strzalka}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
-        `> ${OE.strzalka}${S}**Dowody:** ${b.proof ? clean(b.proof).replace(/\n+/g, ' ') : '`Brak`'}\n` +
-        `> ${OE.strzalka}${S}**Wystawił:** <@${b.by}>\n` +
-        `> ${OE.strzalka}${S}**Data wystawienia:** <t:${b.createdAt}:F>`,
-    ),
+  const info = text(
+    `> ${OE.arrow}${S}**Ping:** <@${b.userId}>\n` +
+      `> ${OE.arrow}${S}**ID:** \`${b.userId}\`\n` +
+      `> ${OE.arrow}${S}**Data:** <t:${b.createdAt}:F>\n` +
+      `> ${OE.arrow}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
   );
+  if (b.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(b.avatar)));
+  else c.addTextDisplayComponents(info);
   c.addSeparatorComponents(sep());
   if (b.removed) {
     c.addTextDisplayComponents(
-      text(
-        `${OE.tak}${S}**Status:** Usunięta przez <@${b.removed.by}> • <t:${b.removed.at}:f>` +
-          (b.removed.note ? `\n-# ${OE.tarcza}${S}${clean(b.removed.note)}` : ''),
-      ),
+      text(`${OE.check}${S}**Blacklista usunięta** przez <@${b.removed.by}> • <t:${b.removed.at}:f>` + (b.removed.note ? `\n-# ${OE.tarcza}${S}${clean(b.removed.note)}` : '')),
     );
+    c.addActionRowComponents(blButton(`msbl_pr:${b.userId}`, 'Sprawdź Dodane Dowody', OE.info));
   } else {
-    c.addTextDisplayComponents(
-      text(
-        `${OE.nie}${S}**Status:** Aktywna – współpraca z tą osobą jest **zablokowana**.\n` +
-          `-# ${OE.ostrzezenie}${S}Uważasz, że to pomyłka? Złóż odwołanie przyciskiem poniżej – rozpatrzy je administracja.`,
-      ),
-    );
     c.addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`msbl_ap:${b.userId}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.tarcza)).setLabel(`${S}Złóż odwołanie`),
-        new ButtonBuilder().setCustomId(`msbl_rm:${b.userId}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.mlotek)).setLabel(`${S}Usuń z Blacklisty`),
-      ),
+      blButton(`msbl_rm:${b.userId}`, 'Usuń z Blacklisty', OE.x),
+      blButton(`msbl_pr:${b.userId}`, 'Sprawdź Dodane Dowody', OE.info),
+      blButton(`msbl_ap:${b.userId}`, 'Odwołaj Się', OE.pytajnik),
     );
   }
   const files = addBanner(c, 'blacklista');
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(foot(`Blacklista #${pad(b.number)}`));
+  c.addTextDisplayComponents(foot(`Blacklista #${pad(b.number)} | Wystawione przez: ${clean(b.byName || 'administracja')}`));
   return { components: [c], files, flags: V2, allowedMentions: { parse: [] } };
+}
+
+// podgląd dowodów (dla administracji) – screeny w galerii na dole
+function buildProofs(b, urls) {
+  const c = newContainer(BLC());
+  c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Dowody`));
+  c.addSeparatorComponents(sep());
+  const lines = [`> ${OE.arrow}${S}Dowody dodane do wpisu o <@${b.userId}>.`];
+  if (b.proof) lines.push(`> ${OE.lupa}${S}${clean(b.proof).replace(/\n+/g, ' ')}`);
+  if (!urls.length && !b.proof) lines[0] = `> ${OE.arrow}${S}Do wpisu o <@${b.userId}> nie dodano żadnych dowodów.`;
+  c.addTextDisplayComponents(text(lines.join('\n')));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Dowody'));
+  if (urls.length) c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(...urls.slice(0, 10).map((u) => new MediaGalleryItemBuilder().setURL(u))));
+  return { components: [c], flags: EPH, allowedMentions: { parse: [] } };
+}
+
+async function getProofChannel(guild) {
+  if (isId(config.channels.dowody)) {
+    const ch = await guild.channels.fetch(config.channels.dowody).catch(() => null);
+    if (ch) return ch;
+  }
+  const all = await guild.channels.fetch();
+  const found = all.find((c) => c && c.type === ChannelType.GuildText && c.name === '📁︲dowody-bl');
+  if (found) return found;
+  return guild.channels.create({
+    name: '📁︲dowody-bl',
+    type: ChannelType.GuildText,
+    permissionOverwrites: [
+      { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: guild.members.me.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles] },
+    ],
+  });
 }
 
 // PV dla osoby z blacklisty
@@ -651,9 +676,9 @@ function buildBlDm(b, guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `${OE.nie}${S}Zostałeś wpisany na **blacklistę ${SHOP}**. Do odwołania współpraca z Tobą jest zablokowana.\n` +
-        `> ${OE.strzalka}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
-        `> ${OE.strzalka}${S}**Data:** <t:${b.createdAt}:F>\n` +
+      `${OE.x}${S}Zostałeś wpisany na **blacklistę ${SHOP}**. Do odwołania współpraca z Tobą jest zablokowana.\n` +
+        `> ${OE.arrow}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
+        `> ${OE.arrow}${S}**Data:** <t:${b.createdAt}:F>\n` +
         `-# ${OE.ostrzezenie}${S}Jeśli uważasz, że to pomyłka, możesz złożyć odwołanie pod wpisem na blackliście.`,
     ),
   );
@@ -707,9 +732,9 @@ function buildAppeal(a, b, status) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.strzalka}${S}**Użytkownik:** <@${a.userId}> \`${clean(b?.tag || '')}\`\n` +
-        `> ${OE.strzalka}${S}**Blacklista:** \`#${pad(b?.number || 0)}\` • <t:${b?.createdAt || now()}:D>\n` +
-        `> ${OE.strzalka}${S}**Powód blacklisty:** \`${clean(b?.reason || '?').replace(/\n+/g, ' ')}\``,
+      `> ${OE.arrow}${S}**Użytkownik:** <@${a.userId}> \`${clean(b?.tag || '')}\`\n` +
+        `> ${OE.arrow}${S}**Blacklista:** \`#${pad(b?.number || 0)}\` • <t:${b?.createdAt || now()}:D>\n` +
+        `> ${OE.arrow}${S}**Powód blacklisty:** \`${clean(b?.reason || '?').replace(/\n+/g, ' ')}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -724,8 +749,8 @@ function buildAppeal(a, b, status) {
   else {
     c.addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`msbl_acc:${a.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.tak)).setLabel(`${S}Uwzględnij i usuń BL`),
-        new ButtonBuilder().setCustomId(`msbl_rej:${a.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.nie)).setLabel(`${S}Odrzuć`),
+        new ButtonBuilder().setCustomId(`msbl_acc:${a.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Uwzględnij i usuń BL`),
+        new ButtonBuilder().setCustomId(`msbl_rej:${a.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Odrzuć`),
       ),
     );
   }
@@ -768,7 +793,7 @@ async function removeBlacklist(guild, b, byId, note, skipEdit = false) {
   const user = await client.users.fetch(b.userId).catch(() => null);
   if (user) {
     await user
-      .send(simpleBl(`✅${S}${SHOP} × Blacklista`, [`${OE.tak}${S}Twoja blacklista w **${SHOP}** została **usunięta**. Współpraca z Tobą jest ponownie możliwa.`]))
+      .send(simpleBl(`✅${S}${SHOP} × Blacklista`, [`${OE.check}${S}Twoja blacklista w **${SHOP}** została **usunięta**. Współpraca z Tobą jest ponownie możliwa.`]))
       .catch(() => {});
   }
 }
@@ -979,11 +1004,11 @@ async function handle(interaction) {
         `🔎${S}${SHOP} × Sprawdzenie`,
         b
           ? [
-              `${OE.nie}${S}<@${u.id}> **jest na blackliście** (\`#${pad(b.number)}\`).`,
-              `> ${OE.strzalka}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
-              `> ${OE.strzalka}${S}**Od:** <t:${b.createdAt}:D>`,
+              `${OE.x}${S}<@${u.id}> **jest na blackliście** (\`#${pad(b.number)}\`).`,
+              `> ${OE.arrow}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
+              `> ${OE.arrow}${S}**Od:** <t:${b.createdAt}:D>`,
             ]
-          : [`${OE.tak}${S}<@${u.id}> **nie jest** na blackliście.`],
+          : [`${OE.check}${S}<@${u.id}> **nie jest** na blackliście.`],
       ),
       flags: EPH,
     });
@@ -1013,8 +1038,28 @@ async function handle(interaction) {
       reason: interaction.fields.getTextInputValue('powod'),
       proof: interaction.fields.getTextInputValue('dowody') || '',
       by: interaction.user.id,
+      byName: interaction.member?.displayName || interaction.user.globalName || interaction.user.username,
       createdAt: now(),
     };
+    // screeny: kopiujemy na prywatny kanał dowodów (linki z formularza po czasie wygasają)
+    let uploads = null;
+    try {
+      uploads = interaction.fields.getUploadedFiles('screeny');
+    } catch {
+      /* brak plików */
+    }
+    if (uploads?.size) {
+      const files = [];
+      for (const att of uploads.values()) {
+        const res = await fetch(att.url).catch(() => null);
+        if (res?.ok) files.push(new AttachmentBuilder(Buffer.from(await res.arrayBuffer()), { name: att.name || 'dowod.png' }));
+      }
+      const store = files.length && (await getProofChannel(interaction.guild).catch((e) => console.error('Kanał dowodów:', e.message)));
+      if (store) {
+        const m2 = await store.send({ content: `Dowody do blacklisty #${pad(b.number)} – <@${userId}>`, files, allowedMentions: { parse: [] } });
+        b.proofMsg = { channelId: store.id, messageId: m2.id };
+      }
+    }
     const target = isId(config.channels.blacklista) && (await interaction.guild.channels.fetch(config.channels.blacklista).catch(() => null));
     const ch = target || interaction.channel;
     const msg = await ch.send(buildBlEntry(b));
@@ -1038,6 +1083,20 @@ async function handle(interaction) {
     b.removed = { by: interaction.user.id, at: now(), note: '' };
     await interaction.update({ ...buildBlEntry(b), attachments: [] });
     return removeBlacklist(interaction.guild, b, interaction.user.id, '', true);
+  }
+
+  if (interaction.isButton() && blKey === 'msbl_pr') {
+    if (!admin) return interaction.reply(notice('Dowody może przeglądać tylko administracja.'));
+    const b = bldb.entries[`${interaction.guildId}:${blArg}`];
+    if (!b) return interaction.reply(notice('Nie znaleziono tego wpisu.'));
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    let urls = [];
+    if (b.proofMsg) {
+      const ch = await interaction.guild.channels.fetch(b.proofMsg.channelId).catch(() => null);
+      const msg = ch && (await ch.messages.fetch(b.proofMsg.messageId).catch(() => null));
+      if (msg) urls = [...msg.attachments.values()].filter((a) => /^(image|video)\//.test(a.contentType || '') || /\.(png|jpe?g|gif|webp|mp4|mov)$/i.test(a.name || '')).map((a) => a.url);
+    }
+    return interaction.editReply(buildProofs(b, urls));
   }
 
   if (interaction.isButton() && blKey === 'msbl_ap') {
@@ -1102,8 +1161,8 @@ async function handle(interaction) {
     }
     saveBl();
     const status = accepted
-      ? `${OE.tak}${S}**Uwzględnione** przez <@${interaction.user.id}> • <t:${now()}:f> – blacklista usunięta.`
-      : `${OE.nie}${S}**Odrzucone** przez <@${interaction.user.id}> • <t:${now()}:f>\n-# Uzasadnienie: ${clean(reason)}`;
+      ? `${OE.check}${S}**Uwzględnione** przez <@${interaction.user.id}> • <t:${now()}:f> – blacklista usunięta.`
+      : `${OE.x}${S}**Odrzucone** przez <@${interaction.user.id}> • <t:${now()}:f>\n-# Uzasadnienie: ${clean(reason)}`;
     if (interaction.isButton()) await interaction.update(buildAppeal(a, b, status));
     else {
       const msg = interaction.message || (await interaction.channel.messages.fetch(a.messageId).catch(() => null));
@@ -1117,8 +1176,8 @@ async function handle(interaction) {
         await user
           .send(
             simpleBl(`⚖️${S}${SHOP} × Odwołanie`, [
-              `${OE.nie}${S}Twoje odwołanie od blacklisty zostało **rozpatrzone negatywnie**.`,
-              `> ${OE.strzalka}${S}**Uzasadnienie:** \`${clean(reason).replace(/\n+/g, ' ')}\``,
+              `${OE.x}${S}Twoje odwołanie od blacklisty zostało **rozpatrzone negatywnie**.`,
+              `> ${OE.arrow}${S}**Uzasadnienie:** \`${clean(reason).replace(/\n+/g, ' ')}\``,
               `-# ${OE.ostrzezenie}${S}Kolejne odwołanie możesz złożyć za ${config.blacklist.appealCooldownHours} h.`,
             ]),
           )
@@ -1283,6 +1342,7 @@ module.exports = {
   buildBlEntry,
   buildBlDm,
   buildAppeal,
+  buildProofs,
   OE,
   _handle: handle,
   start,

@@ -23,7 +23,9 @@ Zakupy dodają administratorzy albo role z `sellerRoleIds`. Dane w `zakupy.json`
 Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie (liczba + średnia) pokazują się na karcie twórcy.
 
 ## Blacklista
-Wpis z avatarem osoby, przyciski **Złóż odwołanie** (tylko ta osoba) i **Usuń z Blacklisty** (administracja).
+Wpis z avatarem osoby obok danych i 3 przyciskami pod sobą: **Usuń z Blacklisty** (administracja),
+**Sprawdź Dodane Dowody** (administracja – screeny z formularza w galerii) i **Odwołaj Się** (tylko ta osoba).
+Screeny wgrane w `/wystaw_bl` bot kopiuje na prywatny kanał `📁︲dowody-bl` (albo `channels.dowody`), żeby nie wygasły.
 Odwołania trafiają na `channels.odwolania` (albo bot tworzy prywatny `⚖️︲odwołania-bl`) z przyciskami
 **Uwzględnij i usuń BL** / **Odrzuć** (z uzasadnieniem). Decyzja idzie do osoby na PV.
 Osoba z blacklisty nie może wystawiać opinii. Opcjonalnie: `blacklist.roleId` – rola nadawana osobom z BL.

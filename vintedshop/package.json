@@ -1,0 +1,12 @@
+{
+  "name": "vintedshop",
+  "version": "1.0.0",
+  "description": "Bot Discord Vinted Shop – katalog produktów ze zdjęciami, tickety z przypomnieniami, panel klienta, opinie, blacklista, oszuści, konkursy (Components V2)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

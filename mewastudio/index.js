@@ -1883,6 +1883,12 @@ function repostLegit(channel, delay = 3000) {
   legitTimers[channel.id] = setTimeout(async () => {
     const old = sys.sticky[channel.id];
     if (old) await channel.messages.delete(old).catch(() => {});
+    else {
+      const recent = await channel.messages.fetch({ limit: 50 }).catch(() => null);
+      for (const x of recent?.values?.() || []) {
+        if (x.author.id === client.user.id && JSON.stringify(x.components?.map((c) => c.toJSON?.()) || []).includes('LƐGIT CHƐCK')) await x.delete().catch(() => {});
+      }
+    }
     const msg = await channel.send(buildLegitPanel()).catch((e) => console.error('Panel legit:', e.message));
     if (msg) {
       sys.sticky[channel.id] = msg.id;
@@ -2201,7 +2207,10 @@ async function handle(interaction) {
       opdb.sticky[ch.id] = msg.id;
       saveOpinie();
     }
-    if (key === 'legit') msg.pin().catch(() => {});
+    if (key === 'legit') {
+      sys.sticky[ch.id] = msg.id;
+      saveSys();
+    }
     return interaction.editReply(notice(`Wysłano **${PANELS[key].name}** na <#${ch.id}>!`, true));
   }
 
@@ -2929,6 +2938,7 @@ client.on('messageCreate', (msg) => {
     if (!staff || /^\s*\+\s*rep\b/i.test(msg.content || '')) {
       msg.react('✅').catch(() => {});
       bumpCounter(msg.channel, 'legit');
+      repostLegit(msg.channel); // panel ze wzorem pod nowym legit checkiem (jak przy opiniach)
       autoCloseAfterLegit(msg).catch((e) => console.error('Auto-zamknięcie:', e.message));
     }
   }

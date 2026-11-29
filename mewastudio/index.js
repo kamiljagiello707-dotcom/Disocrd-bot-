@@ -20,6 +20,8 @@ const {
   TextDisplayBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
+  SectionBuilder,
+  ThumbnailBuilder,
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
   MessageFlags,
@@ -36,6 +38,10 @@ const E = {
   e12: '<:emoji_12:1576577640112848987>',
   e22: '<:emoji_22:1576578341601804329>',
   e29: '<:emoji_29:1576579039299117127>',
+  // kadra
+  e8: '<:emoji_8:1576577451746922576>',
+  e25: '<:emoji_25:1576578556937371840>',
+  e27: '<:emoji_27:1576578743676444782>',
   // metody płatności
   e19: '<:emoji_19:1576578061359521922>',
   e21: '<:emoji_21:1576578213956554822>',
@@ -58,12 +64,14 @@ const config = {
   banners: {
     klient: 'banner-klient.jpg',
     platnosci: 'banner-platnosci.jpg',
+    kadra: 'banner-kadra.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
   channels: {
     klient: '',
     platnosci: '',
+    kadra: '',
   },
 
   // Metody płatności i prowizje
@@ -168,6 +176,33 @@ const saveDb = () => {
     console.error('❌ Nie udało się zapisać zakupy.json:', e.message);
   }
 };
+// kadra (plik kadra.json) – twórcy + wysłane panele, żeby je odświeżać
+const KADRA_FILE = path.join(__dirname, 'kadra.json');
+let kadra;
+try {
+  kadra = { members: {}, panels: [], ...JSON.parse(fs.readFileSync(KADRA_FILE, 'utf8')) };
+} catch {
+  kadra = { members: {}, panels: [] };
+}
+const saveKadra = () => {
+  try {
+    fs.writeFileSync(KADRA_FILE, JSON.stringify(kadra, null, 2));
+  } catch (e) {
+    console.error('❌ Nie udało się zapisać kadra.json:', e.message);
+  }
+};
+// opinie o twórcach (plik opinie.json – pod przyszły system opinii)
+function opinionsOf(userId) {
+  try {
+    const list = JSON.parse(fs.readFileSync(path.join(__dirname, 'opinie.json'), 'utf8')).opinions || [];
+    const mine = list.filter((o) => o.creatorId === userId);
+    const avg = mine.length ? mine.reduce((s, o) => s + (Number(o.rating) || 0), 0) / mine.length : 0;
+    return { count: mine.length, avg };
+  } catch {
+    return { count: 0, avg: 0 };
+  }
+}
+
 const purchasesOf = (userId, guildId) => db.purchases.filter((p) => p.clientId === userId && p.guildId === guildId);
 
 // ╭──────────────────────────────────────────────╮
@@ -210,9 +245,98 @@ function buildPayments() {
   return { components: [c], files, flags: V2 };
 }
 
+// ╭──────────────────────────────────────────────╮
+// │                 NASZA KADRA                   │
+// ╰──────────────────────────────────────────────╯
+const staffList = (guildId) =>
+  Object.values(kadra.members)
+    .filter((m) => m.guildId === guildId)
+    .sort((a, b) => a.since - b.since);
+
+function buildKadra(guildId) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`✏️${S}${SHOP} × Nasza Kadra`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(`> ${E.e8}${S}Chcesz poznać nasz zespół twórców albo zobaczyć, kto jest kim?\n> ${E.e29}${S}Możesz to sprawdzić poniżej!`),
+  );
+  c.addSeparatorComponents(sep());
+  const list = staffList(guildId).slice(0, 25);
+  const menu = new StringSelectMenuBuilder().setCustomId('ms_kadra').setPlaceholder(`🔍${S}Wybierz twórcę`);
+  if (list.length) {
+    menu.addOptions(
+      list.map((m) => ({ label: `${S}${m.name}`.slice(0, 100), value: m.userId, description: m.role.slice(0, 100), emoji: ce(E.e12) })),
+    );
+  } else {
+    menu.addOptions({ label: 'Brak twórców', value: 'brak' }).setDisabled(true);
+  }
+  c.addActionRowComponents(new ActionRowBuilder().addComponents(menu));
+  const files = addBanner(c, 'kadra');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Nasza Kadra'));
+  return { components: [c], files, flags: V2 };
+}
+
+// karta twórcy (avatar w prawym górnym rogu)
+function buildCreator(m, avatarUrl) {
+  const c = newContainer();
+  const top = new SectionBuilder().addTextDisplayComponents(head(`☁️${S}${SHOP} × Twórca`));
+  if (avatarUrl) {
+    top.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatarUrl));
+    c.addSectionComponents(top);
+  } else c.addTextDisplayComponents(head(`☁️${S}${SHOP} × Twórca`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> • ${E.e27}${S}**Osoba:** <@${m.userId}>\n` +
+        `> • ${E.e27}${S}**Stanowisko:** \`${clean(m.role)}\`\n` +
+        `> • ${E.e27}${S}**W zespole od:** <t:${m.since}:D> (<t:${m.since}:R>)\n` +
+        `> • ${E.e27}${S}**Status:** \`${clean(m.status || 'Aktywny')}\``,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  const done = db.purchases.filter((p) => p.sellerId === m.userId && p.guildId === m.guildId).length;
+  const op = opinionsOf(m.userId);
+  c.addTextDisplayComponents(
+    text(
+      `${E.e25}${S}**__Statystyki__**\n` +
+        `> • ${E.e27}${S}**Realizacje:** \`${done}\`\n` +
+        `> • ${E.e27}${S}**Opinie:** \`${op.count}\`${op.count ? ` • średnio ${'⭐'.repeat(Math.round(op.avg))} \`${op.avg.toFixed(1)}/5\`` : ''}`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Twórca'));
+  return { components: [c], flags: EPH, allowedMentions: { parse: [] } };
+}
+
+// odświeża wszystkie wysłane panele kadry (po dodaniu / usunięciu twórcy)
+async function refreshKadraPanels(guild) {
+  const keep = [];
+  for (const p of kadra.panels.filter((x) => x.guildId === guild.id)) {
+    const ch = await guild.channels.fetch(p.channelId).catch(() => null);
+    const msg = ch && (await ch.messages.fetch(p.messageId).catch(() => null));
+    if (!msg) continue;
+    await msg.edit({ ...buildKadra(guild.id), attachments: [] }).catch((e) => console.error('Panel kadry:', e.message));
+    keep.push(p);
+  }
+  kadra.panels = [...kadra.panels.filter((x) => x.guildId !== guild.id), ...keep];
+  saveKadra();
+}
+
+// „30.11.2026” → timestamp (s)
+function parseDate(str) {
+  const d = /^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})$/.exec(String(str || '').trim());
+  if (!d) return null;
+  const t = new Date(Date.UTC(+d[3], +d[2] - 1, +d[1], 12, 0));
+  // odrzuca nieistniejące daty, np. 32.13.2026 albo 30.02.2026
+  if (t.getUTCDate() !== +d[1] || t.getUTCMonth() !== +d[2] - 1 || t.getTime() > Date.now() + 86400000) return null;
+  return Math.floor(t.getTime() / 1000);
+}
+
 const PANELS = {
   klient: { name: 'Panel Klienta', build: () => buildPanel() },
   platnosci: { name: 'Metody Płatności', build: () => buildPayments() },
+  kadra: { name: 'Nasza Kadra', build: (guildId) => buildKadra(guildId) },
 };
 
 // „Sprawdź ile wydałeś”
@@ -302,13 +426,31 @@ const commands = [
         .setDescription('Usuń zakup (pomyłka)')
         .addIntegerOption((o) => o.setName('numer').setDescription('Numer zakupu, np. 12').setRequired(true).setMinValue(1)),
     ),
+  new SlashCommandBuilder()
+    .setName('kadra')
+    .setDescription('Zarządzanie kadrą (administracja)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addSubcommand((s) =>
+      s
+        .setName('dodaj')
+        .setDescription('Dodaj twórcę do kadry')
+        .addUserOption((o) => o.setName('osoba').setDescription('Kogo dodać').setRequired(true))
+        .addStringOption((o) => o.setName('stanowisko').setDescription('np. Montażysta, Grafik, Developer').setRequired(true).setMaxLength(60))
+        .addStringOption((o) => o.setName('od').setDescription('W zespole od (dd.mm.rrrr) – puste = dzisiaj').setMaxLength(10)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('usun')
+        .setDescription('Usuń twórcę z kadry')
+        .addUserOption((o) => o.setName('osoba').setDescription('Kogo usunąć').setRequired(true)),
+    ),
 ].map((c) => c.toJSON());
 
 async function registerCommands(guild) {
   const rest = new REST({ version: '10' }).setToken(client.token);
   await rest
     .put(Routes.applicationGuildCommands(client.user.id, guild.id), { body: commands })
-    .then(() => console.log(`✅ Komendy /panel i /zakup dodane na serwerze: ${guild.name}`))
+    .then(() => console.log(`✅ Komendy /panel, /zakup i /kadra dodane na serwerze: ${guild.name}`))
     .catch((e) => console.error(`❌ Komendy (${guild.name}):`, e.message));
 }
 
@@ -320,8 +462,55 @@ async function handle(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const target = config.channels[key];
     const ch = (isId(target) && (await interaction.guild.channels.fetch(target).catch(() => null))) || interaction.channel;
-    await ch.send(PANELS[key].build());
+    const msg = await ch.send(PANELS[key].build(interaction.guildId));
+    if (key === 'kadra') {
+      kadra.panels.push({ guildId: interaction.guildId, channelId: ch.id, messageId: msg.id });
+      saveKadra();
+    }
     return interaction.editReply(notice(`Wysłano **${PANELS[key].name}** na <#${ch.id}>!`, true));
+  }
+
+  if (interaction.isChatInputCommand() && interaction.commandName === 'kadra') {
+    if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Nie masz uprawnień do tej komendy.'));
+    const user = interaction.options.getUser('osoba');
+    const key = `${interaction.guildId}:${user.id}`;
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    if (interaction.options.getSubcommand() === 'dodaj') {
+      const odRaw = interaction.options.getString('od');
+      const since = odRaw ? parseDate(odRaw) : now();
+      if (!since) return interaction.editReply(notice('Zła data – wpisz w formacie `dd.mm.rrrr`, np. `01.11.2026`.'));
+      const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+      kadra.members[key] = {
+        guildId: interaction.guildId,
+        userId: user.id,
+        name: member?.displayName || user.globalName || user.username,
+        role: interaction.options.getString('stanowisko'),
+        since,
+        status: kadra.members[key]?.status || 'Aktywny',
+      };
+      saveKadra();
+      await refreshKadraPanels(interaction.guild);
+      return interaction.editReply(notice(`Dodano <@${user.id}> do kadry jako **${clean(kadra.members[key].role)}**.`, true));
+    }
+    if (!kadra.members[key]) return interaction.editReply(notice(`<@${user.id}> nie jest w kadrze.`));
+    delete kadra.members[key];
+    saveKadra();
+    await refreshKadraPanels(interaction.guild);
+    return interaction.editReply(notice(`Usunięto <@${user.id}> z kadry.`, true));
+  }
+
+  if (interaction.isStringSelectMenu() && interaction.customId === 'ms_kadra') {
+    const m = kadra.members[`${interaction.guildId}:${interaction.values[0]}`];
+    if (!m) {
+      await interaction.reply(notice('Tej osoby nie ma już w kadrze.'));
+    } else {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const member = await interaction.guild.members.fetch(m.userId).catch(() => null);
+      const user = member?.user || (await client.users.fetch(m.userId).catch(() => null));
+      const avatar = (member || user)?.displayAvatarURL({ size: 256, extension: 'png' });
+      await interaction.editReply(buildCreator(m, avatar));
+    }
+    return interaction.message.edit({ ...buildKadra(interaction.guildId), attachments: [] }).catch(() => {});
   }
 
   if (interaction.isChatInputCommand() && interaction.commandName === 'zakup') {
@@ -391,5 +580,5 @@ function start() {
   });
 }
 
-module.exports = { buildPanel, buildPayments, buildSpent, buildHistory, _handle: handle, start };
+module.exports = { buildPanel, buildPayments, buildKadra, buildCreator, buildSpent, buildHistory, _handle: handle, start };
 if (require.main === module) start();

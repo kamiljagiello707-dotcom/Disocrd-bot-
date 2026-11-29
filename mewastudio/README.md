@@ -32,6 +32,7 @@ Ticket `🔒︲design-nick` z podsumowaniem (avatar, zlecenie, metoda płatnośc
 **Zamknij** (powód → PV z transkryptem HTML + log) / **Ustawienia** / **Przejmij ↔ Odprzejmij**.
 Ustawienia: dodaj / usuń osobę, wezwij klienta (PV), **ustaw cenę**, **oznacz jako zrealizowane** →
 zakup trafia do Panelu Klienta i realizacji twórcy, klient dostaje PV z wzorem legit checka.
+Gdy klient wystawi legit check (`+rep …`) na kanale `channels.legit`, ticket **zamyka się sam** po 10 s (transkrypt na PV + log).
 Ping przy otwarciu: rola działu (`recruit.positions[].roleId` dla `dept` kategorii) + `tickets.staffRoleIds`.
 Po `tickets.remindAfterMinutes` bez odpowiedzi zespołu pojawia się „Zespół nie odpisuje?” z przyciskiem **Powiadom zespół**.
 Liczniki w nazwach: kanał legit checków i opinii – nazwa musi kończyć się liczbą, np. `legit-checki→0`.

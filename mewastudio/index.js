@@ -1395,7 +1395,8 @@ function buildDoneDm(t, sellerName, amount) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.check}${S}Twoje zlecenie \`#${t.id}\` (**${TK().categories[t.cat].label}**) zostało **zrealizowane**!\n` +
-        `> ${OE.arrow}${S}Wystaw **Legit Checka**${isId(config.channels.legit) ? ` na <#${config.channels.legit}>` : ''} – wzór poniżej, wystarczy skopiować.`,
+        `> ${OE.arrow}${S}Wystaw **Legit Checka**${isId(config.channels.legit) ? ` na <#${config.channels.legit}>` : ''} – wzór poniżej, wystarczy skopiować.\n` +
+          `> ${OE.zegar}${S}Po wystawieniu legit checka ticket **zamknie się sam**.`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -1416,7 +1417,7 @@ function buildDoneInTicket(t, sellerName, amount) {
     `☁️${S}${SHOP} × Legit Check`,
     [
       [`> ${OE.serce}${S}**Dziękujemy** <@${t.ownerId}> za korzystanie **z naszych usług**.`, `> ${OE.serce}${S}Prosimy o **wystawienie legit checka**.`],
-      [`${OE.olowek}${S}**Wzór:**`, '```', repTemplate(t, sellerName, amount), '```', `> ${OE.zegar}${S}Ticket **nie zostanie zamknięty** po wystawieniu legit checka${isId(config.channels.legit) ? ` na <#${config.channels.legit}>` : ''}.`],
+      [`${OE.olowek}${S}**Wzór:**`, '```', repTemplate(t, sellerName, amount), '```', `> ${OE.zegar}${S}Ticket **zamknie się automatycznie** po wystawieniu legit checka${isId(config.channels.legit) ? ` na <#${config.channels.legit}>` : ''}.`],
     ],
     'Wystaw Legit Checka',
   );
@@ -1636,20 +1637,47 @@ function buildClosedDm(t, guild, fileName, buffer) {
 }
 
 async function closeTicket(interaction, t, reason) {
-  const channel = interaction.channel;
-  const started = Date.now();
   await interaction.reply(msPanel(`☁️${S}${SHOP} × Zamykanie`, [`${OE.klodka}${S}Ticket zostanie zamknięty za **5 sekund**...`], 'Ticket'));
-  Object.assign(t, { closed: true, closedAt: now(), closedBy: interaction.user.id, closeReason: reason || 'Ticket zamknięty.' });
+  return finishClose(interaction.guild, interaction.channel, t, interaction.user.id, reason, 5000);
+}
+
+// transkrypt + PV + log + usunięcie kanału
+async function finishClose(guild, channel, t, closedById, reason, delayMs) {
+  const started = Date.now();
+  Object.assign(t, { closed: true, closedAt: now(), closedBy: closedById, closeReason: reason || 'Ticket zamknięty.' });
   saveSys();
   const messages = await fetchAllMessages(channel).catch(() => []);
   const fileName = `transcript-${t.id}.html`;
-  const buffer = Buffer.from(renderTranscript({ guild: interaction.guild, channel, messages, t }), 'utf8');
+  const buffer = Buffer.from(renderTranscript({ guild, channel, messages, t }), 'utf8');
   const owner = await client.users.fetch(t.ownerId).catch(() => null);
-  if (owner) await owner.send(buildClosedDm(t, interaction.guild, fileName, buffer)).catch(() => {});
-  const log = await privateChannel(interaction.guild, TK().logChannelId, '📁︲logi-ticketów').catch(() => null);
-  if (log) await log.send(buildClosedDm(t, interaction.guild, fileName, buffer)).catch(() => {});
-  await sleepMs(Math.max(0, 5000 - (Date.now() - started)));
+  if (owner) await owner.send(buildClosedDm(t, guild, fileName, buffer)).catch(() => {});
+  const log = await privateChannel(guild, TK().logChannelId, '📁︲logi-ticketów').catch(() => null);
+  if (log) await log.send(buildClosedDm(t, guild, fileName, buffer)).catch(() => {});
+  await sleepMs(Math.max(0, delayMs - (Date.now() - started)));
   await channel.delete(`Ticket ${t.id} zamknięty`).catch(() => {});
+}
+
+// klient wystawił legit check → podziękowanie w tickecie i automatyczne zamknięcie
+async function autoCloseAfterLegit(msg) {
+  // z włączonym Message Content Intent sprawdzamy, czy to „+rep …”; bez niego liczy się każda wiadomość klienta
+  if (msg.content && !/^\s*\+\s*rep\b/i.test(msg.content)) return;
+  const t = Object.values(sys.tickets).find((x) => x.completed && !x.closed && x.ownerId === msg.author.id && x.guildId === msg.guildId);
+  if (!t) return;
+  const channel = await msg.guild.channels.fetch(t.channelId).catch(() => null);
+  if (!channel) return;
+  t.legitUrl = msg.url;
+  msg.react('✅').catch(() => {});
+  await channel
+    .send(
+      msPanel(
+        `☁️${S}${SHOP} × Legit Check Wystawiony`,
+        [`> ${OE.check}${S}Dziękujemy <@${t.ownerId}> za **legit checka**! ${msg.url}`, `> ${OE.klodka}${S}Ticket zamknie się **automatycznie** za **10 sekund** – transkrypt dostaniesz na PV.`],
+        'Legit Check',
+      ),
+    )
+    .catch(() => {});
+  console.log(`✅ Legit check od ${t.ownerTag} – zamykam ticket ${t.id}`);
+  return finishClose(msg.guild, channel, t, client.user.id, 'Wystawiono legit check ✅', 10000);
 }
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -2658,6 +2686,7 @@ client.on('messageCreate', (msg) => {
   if (isId(config.channels.legit) && msg.channelId === config.channels.legit) {
     bumpCounter(msg.channel, 'legit');
     repostLegit(msg.channel);
+    autoCloseAfterLegit(msg).catch((e) => console.error('Auto-zamknięcie:', e.message));
   } else if (sys.sticky[msg.channelId]) repostLegit(msg.channel);
   // odpowiedź zespołu w tickecie (wyłącza „Zespół nie odpisuje?”)
   const t = sys.tickets[msg.channelId];
@@ -2733,7 +2762,7 @@ module.exports = {
   renderTranscript,
   parseEnd,
   OE,
-  _sys: { client, checkReminders, endGiveaway, bumpCounter, repostLegit, get data() { return sys; } },
+  _sys: { client, autoCloseAfterLegit, checkReminders, endGiveaway, bumpCounter, repostLegit, get data() { return sys; } },
   _handle: handle,
   start,
 };

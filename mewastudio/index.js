@@ -10,7 +10,13 @@ const {
   Client,
   GatewayIntentBits,
   ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   StringSelectMenuBuilder,
+  ModalBuilder,
+  LabelBuilder,
+  TextInputBuilder,
+  TextInputStyle,
   SlashCommandBuilder,
   PermissionFlagsBits,
   REST,
@@ -65,6 +71,7 @@ const config = {
     klient: 'banner-klient.jpg',
     platnosci: 'banner-platnosci.jpg',
     kadra: 'banner-kadra.jpg',
+    opinie: 'banner-opinie.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -72,6 +79,13 @@ const config = {
     klient: '',
     platnosci: '',
     kadra: '',
+    opinie: '', // kanał opinii – tu trafiają opinie, a panel z przyciskiem zawsze wraca na dół
+  },
+
+  // Opinie
+  opinions: {
+    cooldownMinutes: 60, // jak często jedna osoba może wystawić opinię
+    notifyCreator: true, // PV do twórcy, gdy dostanie opinię
   },
 
   // Metody płatności i prowizje
@@ -92,13 +106,55 @@ const config = {
   token: '',
 };
 
+// Emotki do opinii – bot sam wgra je jako swoje (emotki aplikacji) z folderu „emotki”.
+// Dopóki się nie wgrają (albo gdyby się nie udało), używane są zwykłe emoji.
+const OE = {
+  gwiazda: '⭐',
+  opinie: '📝',
+  olowek: '✏️',
+  osoba: '👤',
+  members: '👥',
+  paczka: '📦',
+  czat: '💬',
+  pomysl: '💡',
+  serce: '🤍',
+  dziekujemy: '💙',
+  medal: '🏅',
+  kalendarz: '📅',
+  statystyki: '📊',
+  like: '👍',
+  zakaz: '⛔',
+};
+async function syncAppEmojis() {
+  const dir = path.join(__dirname, 'emotki');
+  if (!fs.existsSync(dir)) return;
+  try {
+    const existing = await client.application.emojis.fetch();
+    let added = 0;
+    for (const key of Object.keys(OE)) {
+      const file = path.join(dir, `${key}.png`);
+      if (!fs.existsSync(file)) continue;
+      const name = `ms_${key}`;
+      let emoji = existing.find((e) => e.name === name);
+      if (!emoji) {
+        emoji = await client.application.emojis.create({ attachment: file, name });
+        added += 1;
+      }
+      OE[key] = `<:${emoji.name}:${emoji.id}>`;
+    }
+    console.log(`✅ Emotki opinii gotowe${added ? ` (wgrano ${added} nowych)` : ''}`);
+  } catch (e) {
+    console.error('⚠️ Nie udało się wgrać emotek – używam zwykłych emoji:', e.message);
+  }
+}
+
 const S = config.sep;
 const SHOP = config.shopName;
 const V2 = MessageFlags.IsComponentsV2;
 const EPH = MessageFlags.Ephemeral | MessageFlags.IsComponentsV2;
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
   makeCache: Options.cacheWithLimits({
     ...Options.DefaultMakeCacheSettings,
     MessageManager: 0,
@@ -191,16 +247,25 @@ const saveKadra = () => {
     console.error('❌ Nie udało się zapisać kadra.json:', e.message);
   }
 };
-// opinie o twórcach (plik opinie.json – pod przyszły system opinii)
-function opinionsOf(userId) {
+// opinie (plik opinie.json)
+const OPINIE_FILE = path.join(__dirname, 'opinie.json');
+let opdb;
+try {
+  opdb = { counter: 0, opinions: [], sticky: {}, cooldowns: {}, ...JSON.parse(fs.readFileSync(OPINIE_FILE, 'utf8')) };
+} catch {
+  opdb = { counter: 0, opinions: [], sticky: {}, cooldowns: {} };
+}
+const saveOpinie = () => {
   try {
-    const list = JSON.parse(fs.readFileSync(path.join(__dirname, 'opinie.json'), 'utf8')).opinions || [];
-    const mine = list.filter((o) => o.creatorId === userId);
-    const avg = mine.length ? mine.reduce((s, o) => s + (Number(o.rating) || 0), 0) / mine.length : 0;
-    return { count: mine.length, avg };
-  } catch {
-    return { count: 0, avg: 0 };
+    fs.writeFileSync(OPINIE_FILE, JSON.stringify(opdb, null, 2));
+  } catch (e) {
+    console.error('❌ Nie udało się zapisać opinie.json:', e.message);
   }
+};
+function opinionsOf(userId) {
+  const mine = opdb.opinions.filter((o) => o.creatorId === userId);
+  const avg = mine.length ? mine.reduce((s, o) => s + (Number(o.rating) || 0), 0) / mine.length : 0;
+  return { count: mine.length, avg };
 }
 
 const purchasesOf = (userId, guildId) => db.purchases.filter((p) => p.clientId === userId && p.guildId === guildId);
@@ -333,10 +398,132 @@ function parseDate(str) {
   return Math.floor(t.getTime() / 1000);
 }
 
+// ╭──────────────────────────────────────────────╮
+// │                    OPINIE                     │
+// ╰──────────────────────────────────────────────╯
+const stars = (n) => '⭐'.repeat(Number(n) || 0) + ` \`${n}/5\``;
+
+function buildOpinionPanel(guildId) {
+  const all = opdb.opinions.filter((o) => o.guildId === guildId);
+  const avg = all.length ? all.reduce((s, o) => s + o.rating, 0) / all.length : 0;
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`⭐${S}${SHOP} × Opinie`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.opinie}${S}Współpracowałeś z nami? **Oceń naszego twórcę** i podziel się wrażeniami!\n` +
+        `> ${OE.serce}${S}Każda opinia pomaga nam się rozwijać – dziękujemy!` +
+        (all.length ? `\n> ${OE.statystyki}${S}Średnia ocena studia: ${'⭐'.repeat(Math.round(avg))} \`${avg.toFixed(1)}/5\` • opinii: \`${all.length}\`` : ''),
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('ms_op').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`${S}Wystaw opinię`),
+    ),
+  );
+  const files = addBanner(c, 'opinie');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Opinie'));
+  return { components: [c], files, flags: V2 };
+}
+
+function buildOpinionModal(guildId) {
+  const team = staffList(guildId).slice(0, 24);
+  const creator = new StringSelectMenuBuilder()
+    .setCustomId('tworca')
+    .setPlaceholder('Wybierz twórcę')
+    .addOptions(
+      ...team.map((m) => ({ label: m.name.slice(0, 100), value: m.userId, description: m.role.slice(0, 100), emoji: ce(OE.osoba) })),
+      { label: `Cały zespół ${SHOP}`, value: 'zespol', emoji: ce(OE.members) },
+    );
+  const rating = new StringSelectMenuBuilder()
+    .setCustomId('ocena')
+    .setPlaceholder('Wybierz ocenę')
+    .addOptions([5, 4, 3, 2, 1].map((n) => ({ label: `${'⭐'.repeat(n)} (${n}/5)`, value: String(n) })));
+  const input = (id, style, placeholder, required = true, max = 100) =>
+    new TextInputBuilder().setCustomId(id).setStyle(style).setPlaceholder(placeholder).setRequired(required).setMaxLength(max);
+  return new ModalBuilder()
+    .setCustomId('ms_opm')
+    .setTitle('Wystaw opinię')
+    .addLabelComponents(
+      new LabelBuilder().setLabel('Którego twórcę oceniasz?').setStringSelectMenuComponent(creator),
+      new LabelBuilder().setLabel('Ocena').setStringSelectMenuComponent(rating),
+      new LabelBuilder().setLabel('Co zamawiałeś?').setTextInputComponent(input('usluga', TextInputStyle.Short, 'np. Montaż filmu, Logo, Bot Discord')),
+      new LabelBuilder().setLabel('Twoja opinia').setTextInputComponent(input('tresc', TextInputStyle.Paragraph, 'Jak oceniasz współpracę?', true, 600)),
+      new LabelBuilder()
+        .setLabel('Co możemy poprawić?')
+        .setTextInputComponent(input('poprawic', TextInputStyle.Paragraph, 'Opcjonalnie', false, 300)),
+    );
+}
+
+function buildOpinion(o, avatarUrl) {
+  const team = o.creatorId !== 'zespol' && kadra.members[`${o.guildId}:${o.creatorId}`];
+  const c = newContainer();
+  const top = new SectionBuilder().addTextDisplayComponents(head(`⭐${S}Nowa Opinia × ${SHOP}`));
+  if (avatarUrl) {
+    top.setThumbnailAccessory(new ThumbnailBuilder().setURL(avatarUrl));
+    c.addSectionComponents(top);
+  } else c.addTextDisplayComponents(head(`⭐${S}Nowa Opinia × ${SHOP}`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> • ${OE.osoba}${S}**Autor:** <@${o.authorId}>\n` +
+        `> • ${OE.members}${S}**Twórca:** ${o.creatorId === 'zespol' ? `Cały zespół **${SHOP}**` : `<@${o.creatorId}>${team ? ` • \`${clean(team.role)}\`` : ''}`}\n` +
+        `> • ${OE.paczka}${S}**Zamówienie:** \`${clean(o.service)}\`\n` +
+        `> • ${OE.gwiazda}${S}**Ocena:** ${stars(o.rating)}`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `${OE.czat}${S}**__Opinia__**\n> ${clean(o.text).replace(/\n+/g, ' ')}` +
+        (o.improve ? `\n${OE.pomysl}${S}**__Co możemy poprawić__**\n> ${clean(o.improve).replace(/\n+/g, ' ')}` : ''),
+    ),
+  );
+  const files = addBanner(c, 'opinie');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot(`Opinia #${pad(o.number)}`));
+  return { components: [c], files, flags: V2, allowedMentions: { parse: [] } };
+}
+
+function buildCreatorNotice(o) {
+  const c = newContainer();
+  c.addTextDisplayComponents(head(`⭐${S}Nowa Opinia o Tobie`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `${OE.dziekujemy}${S}Hej! Dostałeś nową opinię od <@${o.authorId}>.\n` +
+        `> • ${OE.gwiazda}${S}**Ocena:** ${stars(o.rating)}\n` +
+        `> • ${OE.paczka}${S}**Zamówienie:** \`${clean(o.service)}\`\n` +
+        `> • ${OE.czat}${S}**Opinia:** ${clean(o.text).replace(/\n+/g, ' ').slice(0, 300)}`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Opinie'));
+  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+}
+
+// panel z przyciskiem zawsze na dole kanału opinii
+const stickyTimers = {};
+function repostSticky(channel, delay = 2500) {
+  clearTimeout(stickyTimers[channel.id]);
+  stickyTimers[channel.id] = setTimeout(async () => {
+    const old = opdb.sticky[channel.id];
+    if (old) await channel.messages.delete(old).catch(() => {});
+    const msg = await channel.send(buildOpinionPanel(channel.guildId)).catch((e) => console.error('Panel opinii:', e.message));
+    if (msg) {
+      opdb.sticky[channel.id] = msg.id;
+      saveOpinie();
+    }
+  }, delay);
+}
+
 const PANELS = {
   klient: { name: 'Panel Klienta', build: () => buildPanel() },
   platnosci: { name: 'Metody Płatności', build: () => buildPayments() },
   kadra: { name: 'Nasza Kadra', build: (guildId) => buildKadra(guildId) },
+  opinie: { name: 'Opinie', build: (guildId) => buildOpinionPanel(guildId) },
 };
 
 // „Sprawdź ile wydałeś”
@@ -444,13 +631,23 @@ const commands = [
         .setDescription('Usuń twórcę z kadry')
         .addUserOption((o) => o.setName('osoba').setDescription('Kogo usunąć').setRequired(true)),
     ),
+  new SlashCommandBuilder()
+    .setName('opinia')
+    .setDescription('Opinie (administracja)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addSubcommand((s) =>
+      s
+        .setName('usun')
+        .setDescription('Usuń opinię (np. spam)')
+        .addIntegerOption((o) => o.setName('numer').setDescription('Numer opinii ze stopki, np. 12').setRequired(true).setMinValue(1)),
+    ),
 ].map((c) => c.toJSON());
 
 async function registerCommands(guild) {
   const rest = new REST({ version: '10' }).setToken(client.token);
   await rest
     .put(Routes.applicationGuildCommands(client.user.id, guild.id), { body: commands })
-    .then(() => console.log(`✅ Komendy /panel, /zakup i /kadra dodane na serwerze: ${guild.name}`))
+    .then(() => console.log(`✅ Komendy /panel, /zakup, /kadra i /opinia dodane na serwerze: ${guild.name}`))
     .catch((e) => console.error(`❌ Komendy (${guild.name}):`, e.message));
 }
 
@@ -466,6 +663,10 @@ async function handle(interaction) {
     if (key === 'kadra') {
       kadra.panels.push({ guildId: interaction.guildId, channelId: ch.id, messageId: msg.id });
       saveKadra();
+    }
+    if (key === 'opinie') {
+      opdb.sticky[ch.id] = msg.id;
+      saveOpinie();
     }
     return interaction.editReply(notice(`Wysłano **${PANELS[key].name}** na <#${ch.id}>!`, true));
   }
@@ -497,6 +698,58 @@ async function handle(interaction) {
     saveKadra();
     await refreshKadraPanels(interaction.guild);
     return interaction.editReply(notice(`Usunięto <@${user.id}> z kadry.`, true));
+  }
+
+  if (interaction.isChatInputCommand() && interaction.commandName === 'opinia') {
+    if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Nie masz uprawnień do tej komendy.'));
+    const numer = interaction.options.getInteger('numer');
+    const i = opdb.opinions.findIndex((o) => o.number === numer && o.guildId === interaction.guildId);
+    if (i === -1) return interaction.reply(notice(`Nie ma opinii #${pad(numer)}.`));
+    const [o] = opdb.opinions.splice(i, 1);
+    saveOpinie();
+    const ch = await interaction.guild.channels.fetch(o.channelId).catch(() => null);
+    if (ch && o.messageId) await ch.messages.delete(o.messageId).catch(() => {});
+    return interaction.reply(notice(`Usunięto opinię **#${pad(o.number)}** od <@${o.authorId}>.`, true));
+  }
+
+  if (interaction.isButton() && interaction.customId === 'ms_op') {
+    const last = opdb.cooldowns[interaction.user.id] || 0;
+    const next = last + config.opinions.cooldownMinutes * 60000;
+    if (Date.now() < next) return interaction.reply(notice(`Kolejną opinię możesz wystawić <t:${Math.floor(next / 1000)}:R>.`));
+    return interaction.showModal(buildOpinionModal(interaction.guildId));
+  }
+
+  if (interaction.isModalSubmit() && interaction.customId === 'ms_opm') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const creatorId = interaction.fields.getStringSelectValues('tworca')[0];
+    if (creatorId === interaction.user.id) return interaction.editReply(notice('Nie możesz ocenić samego siebie 😉'));
+    opdb.counter += 1;
+    const o = {
+      number: opdb.counter,
+      guildId: interaction.guildId,
+      authorId: interaction.user.id,
+      creatorId,
+      rating: Number(interaction.fields.getStringSelectValues('ocena')[0]),
+      service: interaction.fields.getTextInputValue('usluga'),
+      text: interaction.fields.getTextInputValue('tresc'),
+      improve: interaction.fields.getTextInputValue('poprawic') || '',
+      createdAt: now(),
+    };
+    const target = isId(config.channels.opinie) && (await interaction.guild.channels.fetch(config.channels.opinie).catch(() => null));
+    const ch = target || interaction.channel;
+    const avatar = interaction.member?.displayAvatarURL?.({ size: 256, extension: 'png' }) || interaction.user.displayAvatarURL({ size: 256, extension: 'png' });
+    const msg = await ch.send(buildOpinion(o, avatar));
+    o.channelId = ch.id;
+    o.messageId = msg.id;
+    opdb.opinions.push(o);
+    opdb.cooldowns[interaction.user.id] = Date.now();
+    saveOpinie();
+    repostSticky(ch, 500);
+    if (config.opinions.notifyCreator && creatorId !== 'zespol') {
+      const creator = await client.users.fetch(creatorId).catch(() => null);
+      if (creator) await creator.send(buildCreatorNotice(o)).catch(() => {});
+    }
+    return interaction.editReply(notice(`Dziękujemy za opinię! ${OE.dziekujemy}`, true));
   }
 
   if (interaction.isStringSelectMenu() && interaction.customId === 'ms_kadra') {
@@ -550,10 +803,16 @@ async function handle(interaction) {
 
 client.once('clientReady', async () => {
   console.log(`✅ Zalogowano jako ${client.user.tag}`);
+  await syncAppEmojis();
   if (!client.guilds.cache.size) console.log('⚠️ Bot nie jest na żadnym serwerze – zaproś go.');
   for (const guild of client.guilds.cache.values()) await registerCommands(guild);
 });
 client.on('guildCreate', registerCommands);
+
+client.on('messageCreate', (msg) => {
+  // panel opinii zawsze na dole kanału opinii
+  if (!msg.author.bot && opdb.sticky[msg.channelId]) repostSticky(msg.channel);
+});
 
 client.on('interactionCreate', async (interaction) => {
   try {
@@ -580,5 +839,19 @@ function start() {
   });
 }
 
-module.exports = { buildPanel, buildPayments, buildKadra, buildCreator, buildSpent, buildHistory, _handle: handle, start };
+module.exports = {
+  buildPanel,
+  buildPayments,
+  buildKadra,
+  buildCreator,
+  buildSpent,
+  buildHistory,
+  buildOpinionPanel,
+  buildOpinionModal,
+  buildOpinion,
+  buildCreatorNotice,
+  OE,
+  _handle: handle,
+  start,
+};
 if (require.main === module) start();

@@ -12,10 +12,17 @@ Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
 - `/panel typ:Metody Płatności` – lista metod płatności z prowizjami (zmienisz je w `payments` w configu)
 - `/panel typ:Nasza Kadra` – panel kadry z menu twórców (karta twórcy z avatarem i statystykami)
 - `/kadra dodaj osoba stanowisko [od:dd.mm.rrrr]` / `/kadra usun osoba` – zarządzanie kadrą (panel odświeża się sam)
+- `/panel typ:Opinie` – panel opinii (klient wybiera twórcę, ocenę ⭐1–5, zamówienie, treść)
+- `/opinia usun numer` – usuwa opinię (np. spam) – numer jest w stopce opinii
 - `/zakup dodaj klient kwota [opis]` – dodaje zakup klienta (sprzedawca = osoba, która wpisała komendę)
 - `/zakup usun numer` – usuwa zakup dodany przez pomyłkę
 
 Zakupy dodają administratorzy albo role z `sellerRoleIds`. Dane w `zakupy.json` i `kadra.json` (tworzą się same) – nie usuwaj.
-Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie liczą się z `opinie.json` (pod system opinii).
+Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie (liczba + średnia) pokazują się na karcie twórcy.
+
+## Emotki opinii
+Folder `emotki/` – przy starcie bot sam wgrywa je jako swoje emotki aplikacji (`ms_gwiazda`, `ms_opinie`…),
+nie zajmują miejsc na emotki serwera. Gdyby się nie udało – używa zwykłych emoji.
+Kanał opinii ustaw w `channels.opinie` – panel z przyciskiem zawsze wraca tam na dół.
 Banery: `banner-klient.jpg`, `banner-platnosci.jpg` – podmień na swoje (szeroki pasek ok. 1983×550).
 Kanały paneli możesz ustawić w `channels` – wtedy `/panel` wyśle panel od razu na właściwy kanał.

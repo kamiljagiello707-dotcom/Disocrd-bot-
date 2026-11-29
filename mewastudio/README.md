@@ -3,7 +3,7 @@
 Bot Discord MewaStudio (Components V2): tickety, opinie, legit checki, blacklista, rekrutacja, konkursy, kadra, Panel Klienta.
 
 ## Start (hosting Pterodactyl / NestHost)
-1. Wgraj **cały folder** (razem z `src/`, `emotki/`, banerami i `package.json`) do głównego katalogu serwera.
+1. Wgraj **zip** do głównego katalogu serwera i rozpakuj go tam (Unarchive). Paczek (`node_modules`) nie wgrywasz – hosting instaluje je sam z `package.json`.
 2. Startup: **MAIN_FILE = `index.js`**, „Additional Node packages” – **puste**, Node 18 lub nowszy.
 3. Token: plik `.env` obok `index.js` → `TOKEN=...` (albo `token: '...'` w `config.js`).
 4. Plików `*.json` z danymi nie usuwaj – tam są tickety, opinie, zakupy itd.
@@ -73,7 +73,7 @@ Odwołania trafiają na `channels.odwolania` (albo bot tworzy prywatny `⚖️�
 Osoba z blacklisty nie może wystawiać opinii. Opcjonalnie: `blacklist.roleId` – rola nadawana osobom z BL.
 
 ## Emotki
-Folder `emotki/` – przy starcie bot sam wgrywa je jako swoje emotki aplikacji (`ms_gwiazda`, `ms_opinie`…),
+Folder `emotki/` albo plik `emotki.zip` (jeden plik zamiast 42) – przy starcie bot sam wgrywa brakujące jako swoje emotki aplikacji (`ms_gwiazda`, `ms_opinie`…),
 nie zajmują miejsc na emotki serwera. Gdyby się nie udało – używa zwykłych emoji.
 Kanał opinii ustaw w `channels.opinie` – panel z przyciskiem zawsze wraca tam na dół.
 Banery: `banner-klient.jpg`, `banner-platnosci.jpg` – podmień na swoje (szeroki pasek ok. 1983×550).

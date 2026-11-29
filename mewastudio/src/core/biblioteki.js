@@ -3,7 +3,15 @@
 
 const fs = require('fs');
 const path = require('path');
-const discord = require('discord.js');
+// discord.js 14.28.1 jest wbudowany w src/core/discordjs.js (jeden plik) – hosting nie musi nic instalować.
+// Gdyby tego pliku zabrakło, bot użyje paczki z node_modules.
+let discord;
+try {
+  discord = require('./discordjs.js');
+} catch (e) {
+  if (e.code !== 'MODULE_NOT_FOUND') console.error('⚠️ Wbudowany discord.js nie działa – próbuję node_modules:', e.message);
+  discord = require('discord.js');
+}
 
 const NAZWY = [
   'Client',
@@ -41,7 +49,7 @@ const brak = NAZWY.filter((n) => discord[n] === undefined);
 if (brak.length) {
   throw new Error(
     `Za stara paczka discord.js (${discord.version}) – brakuje: ${brak.join(', ')}. ` +
-      'Usuń folder node_modules oraz package-lock.json na hostingu i zrestartuj (zainstaluje się discord.js 14.28+).',
+      'Wgraj na hosting plik src/core/discordjs.js z paczki bota i zrestartuj.',
   );
 }
 

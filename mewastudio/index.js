@@ -15,11 +15,13 @@ if (nodeMajor < 18) {
   console.error(`❌ Za stary Node.js (${process.versions.node}). Bot potrzebuje Node 18 lub nowszego – zmień wersję w ustawieniach serwera (Startup → Docker Image → Node 20/22).`);
   process.exit(1);
 }
-try {
-  require.resolve('discord.js');
-} catch {
-  console.error('❌ Brak paczki discord.js. Na hostingu: Startup → „Additional Node packages” zostaw PUSTE, upewnij się, że package.json jest obok index.js i zrestartuj (hosting sam zrobi npm install).');
-  process.exit(1);
+if (!require('fs').existsSync(path.join(__dirname, 'src/core/discordjs.js'))) {
+  try {
+    require.resolve('discord.js');
+  } catch {
+    console.error('❌ Brak pliku src/core/discordjs.js (wbudowany discord.js) – wgraj na hosting cały folder bota razem z folderem src.');
+    process.exit(1);
+  }
 }
 
 global.ROOT = __dirname; // folder bota – tu leżą banery, emotki i pliki .json z danymi

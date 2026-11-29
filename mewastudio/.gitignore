@@ -9,3 +9,4 @@ dane.json
 *.tmp
 *.uszkodzony-*
 dane-startowe/
+package-lock.json

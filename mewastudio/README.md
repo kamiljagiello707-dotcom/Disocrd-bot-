@@ -18,6 +18,8 @@ Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
 - `/panel typ:Tickety` – panel ticketów (Montaż, Grafika, Bot, Strona, Server Design, Pomoc, Rekrutacja)
 - `/panel typ:Regulamin` – regulamin z przyciskami „zapoznaj się” / „zgłoś problem”
 - `/panel typ:Legit Check` – wzór legit checka (sam wraca na dół kanału `channels.legit`)
+- `/emotki wgraj plik:<ZIP albo obrazek> [gdzie: Na serwer / Do bota]` – bot sam wgrywa emotki z folderu (spakuj go do ZIP).
+  Nazwa emotki = nazwa pliku. Na serwer: limit miejsc (bez boosta 50 statycznych + 50 animowanych). Do bota: do 2000 (używa ich tylko bot).
 - `/konkurs` – nowy konkurs (nagroda, liczba zwycięzców, koniec: `1d 12h` / `30.11.2026 20:00`)
 - `/wystaw_bl` – formularz blacklisty (użytkownik / ID, powód, dowody) → wpis na kanale blacklisty + PV do osoby
 - `/sprawdz_bl osoba` – sprawdza, czy ktoś jest na blackliście

@@ -1,0 +1,12 @@
+{
+  "name": "zglososzusta",
+  "version": "1.0.0",
+  "description": "Bot Discord Zgłoś Oszusta – sprawdzanie osób w bazie oszustów (Components V2)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -14,13 +14,21 @@ Bot Discord – Panel Klienta (Components V2), jeden plik `index.js`.
 - `/kadra dodaj osoba stanowisko [od:dd.mm.rrrr]` / `/kadra usun osoba` – zarządzanie kadrą (panel odświeża się sam)
 - `/panel typ:Opinie` – panel opinii (klient wybiera twórcę, ocenę ⭐1–5, zamówienie, treść)
 - `/opinia usun numer` – usuwa opinię (np. spam) – numer jest w stopce opinii
+- `/wystaw_bl` – formularz blacklisty (użytkownik / ID, powód, dowody) → wpis na kanale blacklisty + PV do osoby
+- `/sprawdz_bl osoba` – sprawdza, czy ktoś jest na blackliście
 - `/zakup dodaj klient kwota [opis]` – dodaje zakup klienta (sprzedawca = osoba, która wpisała komendę)
 - `/zakup usun numer` – usuwa zakup dodany przez pomyłkę
 
 Zakupy dodają administratorzy albo role z `sellerRoleIds`. Dane w `zakupy.json` i `kadra.json` (tworzą się same) – nie usuwaj.
 Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie (liczba + średnia) pokazują się na karcie twórcy.
 
-## Emotki opinii
+## Blacklista
+Wpis z avatarem osoby, przyciski **Złóż odwołanie** (tylko ta osoba) i **Usuń z Blacklisty** (administracja).
+Odwołania trafiają na `channels.odwolania` (albo bot tworzy prywatny `⚖️︲odwołania-bl`) z przyciskami
+**Uwzględnij i usuń BL** / **Odrzuć** (z uzasadnieniem). Decyzja idzie do osoby na PV.
+Osoba z blacklisty nie może wystawiać opinii. Opcjonalnie: `blacklist.roleId` – rola nadawana osobom z BL.
+
+## Emotki
 Folder `emotki/` – przy starcie bot sam wgrywa je jako swoje emotki aplikacji (`ms_gwiazda`, `ms_opinie`…),
 nie zajmują miejsc na emotki serwera. Gdyby się nie udało – używa zwykłych emoji.
 Kanał opinii ustaw w `channels.opinie` – panel z przyciskiem zawsze wraca tam na dół.

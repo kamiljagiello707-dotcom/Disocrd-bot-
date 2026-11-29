@@ -27,6 +27,9 @@ const {
   SeparatorBuilder,
   SeparatorSpacingSize,
   SectionBuilder,
+  UserSelectMenuBuilder,
+  ChannelType,
+  OverwriteType,
   ThumbnailBuilder,
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
@@ -72,6 +75,7 @@ const config = {
     platnosci: 'banner-platnosci.jpg',
     kadra: 'banner-kadra.jpg',
     opinie: 'banner-opinie.jpg',
+    blacklista: 'banner-blacklista.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -80,6 +84,15 @@ const config = {
     platnosci: '',
     kadra: '',
     opinie: '', // kanał opinii – tu trafiają opinie, a panel z przyciskiem zawsze wraca na dół
+    blacklista: '', // kanał blacklisty – puste = wpis trafi na kanał, na którym wpiszesz /wystaw_bl
+    odwolania: '', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „⚖️︲odwołania-bl”
+  },
+
+  // Blacklista
+  blacklist: {
+    color: 0xc62828, // czerwony pasek przy wpisach
+    roleId: '', // opcjonalnie: rola nadawana osobom z blacklisty (np. bez dostępu do kanałów)
+    appealCooldownHours: 24, // po odrzuceniu – po ilu godzinach można złożyć kolejne odwołanie
   },
 
   // Opinie
@@ -124,6 +137,14 @@ const OE = {
   statystyki: '📊',
   like: '👍',
   zakaz: '⛔',
+  // blacklista (strzalka / nie / tak – animowane GIF)
+  strzalka: '➤',
+  nie: '❌',
+  tak: '✅',
+  mlotek: '🔨',
+  lupa: '🔎',
+  tarcza: '🛡️',
+  ostrzezenie: '⚠️',
 };
 async function syncAppEmojis() {
   const dir = path.join(__dirname, 'emotki');
@@ -132,15 +153,15 @@ async function syncAppEmojis() {
     const existing = await client.application.emojis.fetch();
     let added = 0;
     for (const key of Object.keys(OE)) {
-      const file = path.join(dir, `${key}.png`);
-      if (!fs.existsSync(file)) continue;
+      const file = [`${key}.gif`, `${key}.png`].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
+      if (!file) continue;
       const name = `ms_${key}`;
       let emoji = existing.find((e) => e.name === name);
       if (!emoji) {
         emoji = await client.application.emojis.create({ attachment: file, name });
         added += 1;
       }
-      OE[key] = `<:${emoji.name}:${emoji.id}>`;
+      OE[key] = `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`;
     }
     console.log(`✅ Emotki opinii gotowe${added ? ` (wgrano ${added} nowych)` : ''}`);
   } catch (e) {
@@ -191,9 +212,9 @@ const ce = (s) => {
 };
 const isId = (s) => /^\d{17,20}$/.test(String(s || ''));
 
-function newContainer() {
+function newContainer(color = config.color) {
   const c = new ContainerBuilder();
-  if (config.color != null) c.setAccentColor(config.color);
+  if (color != null) c.setAccentColor(color);
   return c;
 }
 function notice(msg, ok = false) {
@@ -262,6 +283,26 @@ const saveOpinie = () => {
     console.error('❌ Nie udało się zapisać opinie.json:', e.message);
   }
 };
+// blacklista (plik blacklista.json)
+const BL_FILE = path.join(__dirname, 'blacklista.json');
+let bldb;
+try {
+  bldb = { counter: 0, entries: {}, appeals: {}, ...JSON.parse(fs.readFileSync(BL_FILE, 'utf8')) };
+} catch {
+  bldb = { counter: 0, entries: {}, appeals: {} };
+}
+const saveBl = () => {
+  try {
+    fs.writeFileSync(BL_FILE, JSON.stringify(bldb, null, 2));
+  } catch (e) {
+    console.error('❌ Nie udało się zapisać blacklista.json:', e.message);
+  }
+};
+const blOf = (guildId, userId) => {
+  const b = bldb.entries[`${guildId}:${userId}`];
+  return b && !b.removed ? b : null;
+};
+
 function opinionsOf(userId) {
   const mine = opdb.opinions.filter((o) => o.creatorId === userId);
   const avg = mine.length ? mine.reduce((s, o) => s + (Number(o.rating) || 0), 0) / mine.length : 0;
@@ -519,6 +560,219 @@ function repostSticky(channel, delay = 2500) {
   }, delay);
 }
 
+// ╭──────────────────────────────────────────────╮
+// │                  BLACKLISTA                   │
+// ╰──────────────────────────────────────────────╯
+const BLC = () => config.blacklist.color;
+const shortId = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+
+function buildBlModal() {
+  return new ModalBuilder()
+    .setCustomId('msbl_m')
+    .setTitle('Wystaw Blacklistę')
+    .addLabelComponents(
+      new LabelBuilder()
+        .setLabel('Użytkownik')
+        .setDescription('Wybierz osobę z serwera albo wpisz jej ID poniżej')
+        .setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId('user').setRequired(false).setMaxValues(1)),
+      new LabelBuilder()
+        .setLabel('ID użytkownika')
+        .setTextInputComponent(
+          new TextInputBuilder().setCustomId('userid').setStyle(TextInputStyle.Short).setPlaceholder('np. 123456789012345678').setRequired(false).setMaxLength(20),
+        ),
+      new LabelBuilder()
+        .setLabel('Powód')
+        .setTextInputComponent(
+          new TextInputBuilder().setCustomId('powod').setStyle(TextInputStyle.Paragraph).setPlaceholder('np. Brak płatności za zrealizowane zlecenie').setMaxLength(500),
+        ),
+      new LabelBuilder()
+        .setLabel('Dowody')
+        .setTextInputComponent(
+          new TextInputBuilder()
+            .setCustomId('dowody')
+            .setStyle(TextInputStyle.Paragraph)
+            .setPlaceholder('Linki do screenów / nagrań (opcjonalnie)')
+            .setRequired(false)
+            .setMaxLength(500),
+        ),
+    );
+}
+
+function buildBlEntry(b) {
+  const c = newContainer(BLC());
+  const top = new SectionBuilder().addTextDisplayComponents(head(`⛔${S}${SHOP} × Blacklista`));
+  if (b.avatar) {
+    top.setThumbnailAccessory(new ThumbnailBuilder().setURL(b.avatar));
+    c.addSectionComponents(top);
+  } else c.addTextDisplayComponents(head(`⛔${S}${SHOP} × Blacklista`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.strzalka}${S}**Użytkownik:** <@${b.userId}> \`${clean(b.tag)}\`\n` +
+        `> ${OE.strzalka}${S}**ID użytkownika:** \`${b.userId}\`\n` +
+        `> ${OE.strzalka}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
+        `> ${OE.strzalka}${S}**Dowody:** ${b.proof ? clean(b.proof).replace(/\n+/g, ' ') : '`Brak`'}\n` +
+        `> ${OE.strzalka}${S}**Wystawił:** <@${b.by}>\n` +
+        `> ${OE.strzalka}${S}**Data wystawienia:** <t:${b.createdAt}:F>`,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  if (b.removed) {
+    c.addTextDisplayComponents(
+      text(
+        `${OE.tak}${S}**Status:** Usunięta przez <@${b.removed.by}> • <t:${b.removed.at}:f>` +
+          (b.removed.note ? `\n-# ${OE.tarcza}${S}${clean(b.removed.note)}` : ''),
+      ),
+    );
+  } else {
+    c.addTextDisplayComponents(
+      text(
+        `${OE.nie}${S}**Status:** Aktywna – współpraca z tą osobą jest **zablokowana**.\n` +
+          `-# ${OE.ostrzezenie}${S}Uważasz, że to pomyłka? Złóż odwołanie przyciskiem poniżej – rozpatrzy je administracja.`,
+      ),
+    );
+    c.addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`msbl_ap:${b.userId}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.tarcza)).setLabel(`${S}Złóż odwołanie`),
+        new ButtonBuilder().setCustomId(`msbl_rm:${b.userId}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.mlotek)).setLabel(`${S}Usuń z Blacklisty`),
+      ),
+    );
+  }
+  const files = addBanner(c, 'blacklista');
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot(`Blacklista #${pad(b.number)}`));
+  return { components: [c], files, flags: V2, allowedMentions: { parse: [] } };
+}
+
+// PV dla osoby z blacklisty
+function buildBlDm(b, guildId) {
+  const c = newContainer(BLC());
+  c.addTextDisplayComponents(head(`⛔${S}${SHOP} × Blacklista`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `${OE.nie}${S}Zostałeś wpisany na **blacklistę ${SHOP}**. Do odwołania współpraca z Tobą jest zablokowana.\n` +
+        `> ${OE.strzalka}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
+        `> ${OE.strzalka}${S}**Data:** <t:${b.createdAt}:F>\n` +
+        `-# ${OE.ostrzezenie}${S}Jeśli uważasz, że to pomyłka, możesz złożyć odwołanie pod wpisem na blackliście.`,
+    ),
+  );
+  if (b.channelId && b.messageId) {
+    c.addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setStyle(ButtonStyle.Link)
+          .setURL(`https://discord.com/channels/${guildId}/${b.channelId}/${b.messageId}`)
+          .setEmoji(ce(OE.tarcza))
+          .setLabel(`${S}Przejdź do wpisu`),
+      ),
+    );
+  }
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot('Blacklista'));
+  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+}
+
+function simpleBl(title, lines, footer = 'Blacklista') {
+  const c = newContainer(BLC());
+  c.addTextDisplayComponents(head(title));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(text(lines.join('\n')));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot(footer));
+  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+}
+
+function buildAppealModal(userId) {
+  return new ModalBuilder()
+    .setCustomId(`msbl_apm:${userId}`)
+    .setTitle('Odwołanie od Blacklisty')
+    .addLabelComponents(
+      new LabelBuilder()
+        .setLabel('Dlaczego mamy usunąć Twoją blacklistę?')
+        .setTextInputComponent(
+          new TextInputBuilder().setCustomId('tresc').setStyle(TextInputStyle.Paragraph).setPlaceholder('Opisz rzeczowo swoją sytuację').setMinLength(20).setMaxLength(1000),
+        ),
+      new LabelBuilder()
+        .setLabel('Dowody / dodatkowe informacje')
+        .setTextInputComponent(
+          new TextInputBuilder().setCustomId('dowody').setStyle(TextInputStyle.Paragraph).setPlaceholder('Opcjonalnie – linki do screenów').setRequired(false).setMaxLength(500),
+        ),
+    );
+}
+
+function buildAppeal(a, b, status) {
+  const c = newContainer(BLC());
+  c.addTextDisplayComponents(head(`⚖️${S}${SHOP} × Odwołanie`));
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `> ${OE.strzalka}${S}**Użytkownik:** <@${a.userId}> \`${clean(b?.tag || '')}\`\n` +
+        `> ${OE.strzalka}${S}**Blacklista:** \`#${pad(b?.number || 0)}\` • <t:${b?.createdAt || now()}:D>\n` +
+        `> ${OE.strzalka}${S}**Powód blacklisty:** \`${clean(b?.reason || '?').replace(/\n+/g, ' ')}\``,
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(
+    text(
+      `${OE.lupa}${S}**__Treść odwołania__**\n> ${clean(a.text).replace(/\n+/g, ' ')}` +
+        (a.proof ? `\n${OE.lupa}${S}**__Dowody__**\n> ${clean(a.proof).replace(/\n+/g, ' ')}` : ''),
+    ),
+  );
+  c.addSeparatorComponents(sep());
+  if (status) c.addTextDisplayComponents(text(status));
+  else {
+    c.addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`msbl_acc:${a.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.tak)).setLabel(`${S}Uwzględnij i usuń BL`),
+        new ButtonBuilder().setCustomId(`msbl_rej:${a.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.nie)).setLabel(`${S}Odrzuć`),
+      ),
+    );
+  }
+  c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(foot(`Odwołanie ${a.id}`));
+  return { components: [c], flags: V2, allowedMentions: { parse: [] } };
+}
+
+async function getAppealChannel(guild) {
+  if (isId(config.channels.odwolania)) {
+    const ch = await guild.channels.fetch(config.channels.odwolania).catch(() => null);
+    if (ch) return ch;
+  }
+  const all = await guild.channels.fetch();
+  const found = all.find((c) => c && c.type === ChannelType.GuildText && c.name === '⚖️︲odwołania-bl');
+  if (found) return found;
+  return guild.channels.create({
+    name: '⚖️︲odwołania-bl',
+    type: ChannelType.GuildText,
+    permissionOverwrites: [
+      { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: guild.members.me.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles] },
+    ],
+  });
+}
+
+// zdejmuje blacklistę: edytuje wpis, zdejmuje rolę, wysyła PV
+async function removeBlacklist(guild, b, byId, note, skipEdit = false) {
+  b.removed = { by: byId, at: now(), note: note || '' };
+  saveBl();
+  if (!skipEdit) {
+    const ch = b.channelId && (await guild.channels.fetch(b.channelId).catch(() => null));
+    const msg = ch && (await ch.messages.fetch(b.messageId).catch(() => null));
+    if (msg) await msg.edit({ ...buildBlEntry(b), attachments: [] }).catch(() => {});
+  }
+  if (isId(config.blacklist.roleId)) {
+    const m = await guild.members.fetch(b.userId).catch(() => null);
+    if (m) await m.roles.remove(config.blacklist.roleId).catch(() => {});
+  }
+  const user = await client.users.fetch(b.userId).catch(() => null);
+  if (user) {
+    await user
+      .send(simpleBl(`✅${S}${SHOP} × Blacklista`, [`${OE.tak}${S}Twoja blacklista w **${SHOP}** została **usunięta**. Współpraca z Tobą jest ponownie możliwa.`]))
+      .catch(() => {});
+  }
+}
+
 const PANELS = {
   klient: { name: 'Panel Klienta', build: () => buildPanel() },
   platnosci: { name: 'Metody Płatności', build: () => buildPayments() },
@@ -632,6 +886,14 @@ const commands = [
         .addUserOption((o) => o.setName('osoba').setDescription('Kogo usunąć').setRequired(true)),
     ),
   new SlashCommandBuilder()
+    .setName('wystaw_bl')
+    .setDescription('Wystaw blacklistę (administracja)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder()
+    .setName('sprawdz_bl')
+    .setDescription('Sprawdź, czy ktoś jest na blackliście')
+    .addUserOption((o) => o.setName('osoba').setDescription('Kogo sprawdzić').setRequired(true)),
+  new SlashCommandBuilder()
     .setName('opinia')
     .setDescription('Opinie (administracja)')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
@@ -647,7 +909,7 @@ async function registerCommands(guild) {
   const rest = new REST({ version: '10' }).setToken(client.token);
   await rest
     .put(Routes.applicationGuildCommands(client.user.id, guild.id), { body: commands })
-    .then(() => console.log(`✅ Komendy /panel, /zakup, /kadra i /opinia dodane na serwerze: ${guild.name}`))
+    .then(() => console.log(`✅ Komendy dodane na serwerze: ${guild.name}`))
     .catch((e) => console.error(`❌ Komendy (${guild.name}):`, e.message));
 }
 
@@ -700,6 +962,172 @@ async function handle(interaction) {
     return interaction.editReply(notice(`Usunięto <@${user.id}> z kadry.`, true));
   }
 
+  // ── blacklista ──
+  const admin = interaction.member?.permissions?.has(PermissionFlagsBits.Administrator);
+  const [blKey, blArg] = (interaction.customId || '').split(':');
+
+  if (interaction.isChatInputCommand() && interaction.commandName === 'wystaw_bl') {
+    if (!admin) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
+    return interaction.showModal(buildBlModal());
+  }
+
+  if (interaction.isChatInputCommand() && interaction.commandName === 'sprawdz_bl') {
+    const u = interaction.options.getUser('osoba');
+    const b = blOf(interaction.guildId, u.id);
+    return interaction.reply({
+      ...simpleBl(
+        `🔎${S}${SHOP} × Sprawdzenie`,
+        b
+          ? [
+              `${OE.nie}${S}<@${u.id}> **jest na blackliście** (\`#${pad(b.number)}\`).`,
+              `> ${OE.strzalka}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
+              `> ${OE.strzalka}${S}**Od:** <t:${b.createdAt}:D>`,
+            ]
+          : [`${OE.tak}${S}<@${u.id}> **nie jest** na blackliście.`],
+      ),
+      flags: EPH,
+    });
+  }
+
+  if (interaction.isModalSubmit() && interaction.customId === 'msbl_m') {
+    if (!admin) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    let userId = '';
+    try {
+      userId = interaction.fields.getSelectedUsers('user')?.first()?.id || '';
+    } catch {
+      /* brak wyboru */
+    }
+    if (!userId) userId = (interaction.fields.getTextInputValue('userid') || '').replace(/\D/g, '');
+    if (!isId(userId)) return interaction.editReply(notice('Wybierz użytkownika albo wpisz poprawne ID.'));
+    if (userId === interaction.user.id) return interaction.editReply(notice('Nie możesz wystawić blacklisty samemu sobie.'));
+    if (blOf(interaction.guildId, userId)) return interaction.editReply(notice(`<@${userId}> jest już na blackliście.`));
+    const user = await client.users.fetch(userId).catch(() => null);
+    bldb.counter += 1;
+    const b = {
+      number: bldb.counter,
+      guildId: interaction.guildId,
+      userId,
+      tag: user?.username || 'nieznany',
+      avatar: user?.displayAvatarURL({ size: 256, extension: 'png' }) || '',
+      reason: interaction.fields.getTextInputValue('powod'),
+      proof: interaction.fields.getTextInputValue('dowody') || '',
+      by: interaction.user.id,
+      createdAt: now(),
+    };
+    const target = isId(config.channels.blacklista) && (await interaction.guild.channels.fetch(config.channels.blacklista).catch(() => null));
+    const ch = target || interaction.channel;
+    const msg = await ch.send(buildBlEntry(b));
+    b.channelId = ch.id;
+    b.messageId = msg.id;
+    bldb.entries[`${interaction.guildId}:${userId}`] = b;
+    saveBl();
+    if (isId(config.blacklist.roleId)) {
+      const m = await interaction.guild.members.fetch(userId).catch(() => null);
+      if (m) await m.roles.add(config.blacklist.roleId).catch((e) => console.error('Rola blacklisty:', e.message));
+    }
+    const dmOk = user ? await user.send(buildBlDm(b, interaction.guildId)).then(() => true).catch(() => false) : false;
+    console.log(`⛔ Blacklista #${pad(b.number)}: ${b.tag} (${userId})`);
+    return interaction.editReply(notice(`Wpisano <@${userId}> na blacklistę (\`#${pad(b.number)}\`): ${msg.url}${dmOk ? '' : '\n-# Nie udało się wysłać PV (zablokowane wiadomości).'}`, true));
+  }
+
+  if (interaction.isButton() && blKey === 'msbl_rm') {
+    if (!admin) return interaction.reply(notice('Blacklistę może usunąć tylko administracja.'));
+    const b = blOf(interaction.guildId, blArg);
+    if (!b) return interaction.reply(notice('Ta blacklista została już usunięta.'));
+    b.removed = { by: interaction.user.id, at: now(), note: '' };
+    await interaction.update({ ...buildBlEntry(b), attachments: [] });
+    return removeBlacklist(interaction.guild, b, interaction.user.id, '', true);
+  }
+
+  if (interaction.isButton() && blKey === 'msbl_ap') {
+    if (interaction.user.id !== blArg) return interaction.reply(notice('Odwołanie może złożyć tylko osoba z tego wpisu.'));
+    const b = blOf(interaction.guildId, blArg);
+    if (!b) return interaction.reply(notice('Ta blacklista została już usunięta.'));
+    if (b.appealPending) return interaction.reply(notice('Twoje odwołanie czeka już na rozpatrzenie.'));
+    const next = (b.lastRejectedAt || 0) + config.blacklist.appealCooldownHours * 3600;
+    if (now() < next) return interaction.reply(notice(`Kolejne odwołanie możesz złożyć <t:${next}:R>.`));
+    return interaction.showModal(buildAppealModal(blArg));
+  }
+
+  if (interaction.isModalSubmit() && blKey === 'msbl_apm') {
+    const b = blOf(interaction.guildId, interaction.user.id);
+    if (!b || interaction.user.id !== blArg) return interaction.reply(notice('Ta blacklista została już usunięta.'));
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const a = {
+      id: shortId(),
+      guildId: interaction.guildId,
+      userId: interaction.user.id,
+      text: interaction.fields.getTextInputValue('tresc'),
+      proof: interaction.fields.getTextInputValue('dowody') || '',
+      createdAt: now(),
+      status: 'pending',
+    };
+    const ch = await getAppealChannel(interaction.guild).catch((e) => console.error('Kanał odwołań:', e.message));
+    if (!ch) return interaction.editReply(notice('Nie udało się wysłać odwołania – skontaktuj się z administracją.'));
+    const msg = await ch.send(buildAppeal(a, b));
+    a.channelId = ch.id;
+    a.messageId = msg.id;
+    bldb.appeals[a.id] = a;
+    b.appealPending = a.id;
+    saveBl();
+    return interaction.editReply(notice('Odwołanie zostało wysłane. Decyzję administracji otrzymasz w wiadomości prywatnej.', true));
+  }
+
+  if (blKey === 'msbl_acc' || blKey === 'msbl_rej' || blKey === 'msbl_rejm') {
+    if (!admin) return interaction.reply(notice('Odwołania rozpatruje tylko administracja.'));
+    const a = bldb.appeals[blArg];
+    if (!a || a.status !== 'pending') return interaction.reply(notice('To odwołanie zostało już rozpatrzone.'));
+    const b = bldb.entries[`${a.guildId}:${a.userId}`];
+    if (blKey === 'msbl_rej') {
+      return interaction.showModal(
+        new ModalBuilder()
+          .setCustomId(`msbl_rejm:${a.id}`)
+          .setTitle('Odrzuć odwołanie')
+          .addLabelComponents(
+            new LabelBuilder()
+              .setLabel('Uzasadnienie decyzji')
+              .setTextInputComponent(new TextInputBuilder().setCustomId('powod').setStyle(TextInputStyle.Paragraph).setMaxLength(500)),
+          ),
+      );
+    }
+    const accepted = blKey === 'msbl_acc';
+    const reason = accepted ? '' : interaction.fields.getTextInputValue('powod');
+    a.status = accepted ? 'accepted' : 'rejected';
+    a.decidedBy = interaction.user.id;
+    a.reason = reason;
+    if (b) {
+      b.appealPending = null;
+      if (!accepted) b.lastRejectedAt = now();
+    }
+    saveBl();
+    const status = accepted
+      ? `${OE.tak}${S}**Uwzględnione** przez <@${interaction.user.id}> • <t:${now()}:f> – blacklista usunięta.`
+      : `${OE.nie}${S}**Odrzucone** przez <@${interaction.user.id}> • <t:${now()}:f>\n-# Uzasadnienie: ${clean(reason)}`;
+    if (interaction.isButton()) await interaction.update(buildAppeal(a, b, status));
+    else {
+      const msg = interaction.message || (await interaction.channel.messages.fetch(a.messageId).catch(() => null));
+      if (msg) await msg.edit(buildAppeal(a, b, status)).catch(() => {});
+      await interaction.reply(notice('Odwołanie odrzucone – użytkownik dostał informację na PV.', true));
+    }
+    if (accepted && b && !b.removed) await removeBlacklist(interaction.guild, b, interaction.user.id, 'Odwołanie uwzględnione');
+    if (!accepted) {
+      const user = await client.users.fetch(a.userId).catch(() => null);
+      if (user) {
+        await user
+          .send(
+            simpleBl(`⚖️${S}${SHOP} × Odwołanie`, [
+              `${OE.nie}${S}Twoje odwołanie od blacklisty zostało **rozpatrzone negatywnie**.`,
+              `> ${OE.strzalka}${S}**Uzasadnienie:** \`${clean(reason).replace(/\n+/g, ' ')}\``,
+              `-# ${OE.ostrzezenie}${S}Kolejne odwołanie możesz złożyć za ${config.blacklist.appealCooldownHours} h.`,
+            ]),
+          )
+          .catch(() => {});
+      }
+    }
+    return;
+  }
+
   if (interaction.isChatInputCommand() && interaction.commandName === 'opinia') {
     if (!interaction.member?.permissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(notice('Sorki, ta komenda jest tylko dla administracji.'));
     const numer = interaction.options.getInteger('numer');
@@ -713,6 +1141,7 @@ async function handle(interaction) {
   }
 
   if (interaction.isButton() && interaction.customId === 'ms_op') {
+    if (blOf(interaction.guildId, interaction.user.id)) return interaction.reply(notice('Jesteś na blackliście – nie możesz wystawiać opinii.'));
     const last = opdb.cooldowns[interaction.user.id] || 0;
     const next = last + config.opinions.cooldownMinutes * 60000;
     if (Date.now() < next) return interaction.reply(notice(`Hola, hola! Kolejną opinię wystawisz <t:${Math.floor(next / 1000)}:R> 😉`));
@@ -850,6 +1279,10 @@ module.exports = {
   buildOpinionModal,
   buildOpinion,
   buildCreatorNotice,
+  buildBlModal,
+  buildBlEntry,
+  buildBlDm,
+  buildAppeal,
   OE,
   _handle: handle,
   start,

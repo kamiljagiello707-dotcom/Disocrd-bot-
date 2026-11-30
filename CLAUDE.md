@@ -190,6 +190,19 @@ odpowiedziach ephemeral.
 - Format w configu: `"wallet": "<:wallet:123456789012345678>"` lub sam znak `"💼"`.
 - Helper `e('wallet')` zwraca custom emoji, a jeśli w configu brak – fallback na zwykłe Unicode
   z wbudowanej mapy (`wallet→👛`, `arrow→➡️`, `cart→🛒`, `clock→🕐`, `check→✅`, `user→👤`…).
+- **Zwykłe emoji (Unicode) w tekście zawsze w inline code**, np. `` `☁️` ˈ **Tekst**… `` – dają
+  szarą ramkę jak custom emoji. Dotyczy emoji z `e()` na początku linii, w nagłówku i stopce
+  (przełącznik `style.emojiInCode` w configu). Custom emoji `<:x:id>` zostają bez ramki.
+  W przyciskach i menu emoji idą jako obiekt – tam bez ramki.
+
+### 4.12 Tickety „jak na AquaCode”
+Układ ticketu jak w AquaCode, ale **teksty i pytania z formularza pod dany sklep** (nie 1:1):
+- formularz zależny od kategorii (np. zakup: produkt / rozmiar / płatność / dostawa),
+- w tickecie: powitanie z awatarem, wszystkie odpowiedzi z formularza, „Do zapłaty”, kto obsługuje,
+- przyciski: **Zamknij** (powód → transkrypt HTML na PV + logi) • **Ustawienia** (dodaj/usuń osobę,
+  wezwij klienta, ustaw cenę, zrealizowano) • **Przejmij ↔ Odprzejmij**,
+- „Zespół nie odpisuje?” po X min z przyciskiem **Powiadom zespół**,
+- **Zrealizowano** → PV ze wzorem legit checka → po `+rep` na kanale legit ticket zamyka się sam.
 - W README opisz jak wgrać emoji do **aplikacji bota** (Developer Portal → Emojis) – wtedy bot
   może ich używać na każdym serwerze.
 - W configu dopisz sugestie, jakie ikonki wgrać (kolor ikon = kolor akcentu, kwadratowe tło).

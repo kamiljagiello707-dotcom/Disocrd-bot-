@@ -1,5 +1,5 @@
-// 🛍️ Vinted Shop ︲ bot Discord (Components V2)
-// Plik startowy – na hostingu MAIN_FILE: index.js. Ustawienia w config.js, token w pliku .env (TOKEN=...).
+// 🛍️ Vinted Shop™ – bot Discord sklepu (Components V2)
+// Plik startowy – na hostingu MAIN_FILE: index.js. Ustawienia w config.json, token w pliku .env (TOKEN=...).
 console.log('▶ Start bota Vinted Shop...');
 
 const fs = require('fs');
@@ -17,7 +17,7 @@ if (Number(process.versions.node.split('.')[0]) < 18) {
 let systemy;
 try {
   require('./src/core/lib');
-  systemy = ['katalog', 'tickety', 'przypomnienia', 'klient', 'opinie', 'blacklista', 'oszusci', 'regulamin', 'konkursy', 'setup'].map((n) => require(`./src/systemy/${n}`));
+  systemy = ['katalog', 'tickety', 'przypomnienia', 'klient', 'opinie', 'legit', 'blacklista', 'oszusci', 'witaj', 'zespol', 'konkursy', 'setup'].map((n) => require(`./src/moduly/${n}`));
   const router = require('./src/core/router');
   systemy.forEach((s) => router.register(s));
   require('./src/zdarzenia');
@@ -28,7 +28,7 @@ try {
 }
 
 const client = require('./src/core/client');
-const config = require('./config');
+const config = require('./src/core/config');
 const { GatewayIntentBits } = require('./src/core/lib');
 
 // token: config.js → plik .env → zmienna TOKEN z panelu hostingu (pierwszy działający wygrywa)
@@ -52,9 +52,9 @@ async function sprawdzToken(token) {
 }
 
 async function start() {
-  const kandydaci = [...new Set([config.token, tokenZEnv(), process.env.TOKEN, process.env.DISCORD_TOKEN].map((t) => String(t || '').trim()).filter(Boolean))];
+  const kandydaci = [...new Set([config.token, tokenZEnv(), process.env.TOKEN, process.env.DISCORD_TOKEN].map((t) => String(t || '').trim()).filter((t) => t && !/wklej|tutaj|twoj|twój/i.test(t)))];
   if (!kandydaci.length) {
-    console.error('❌ Brak tokena! Wpisz TOKEN=... w pliku .env obok index.js');
+    console.error('❌ Brak tokena! Wpisz TOKEN=... w pliku .env obok index.js (albo "token" w config.json)');
     process.exit(1);
   }
   let token = kandydaci[0];
@@ -72,7 +72,7 @@ async function start() {
     if (info.flags & ((1 << 14) | (1 << 15))) client.options.intents = client.options.intents.add(GatewayIntentBits.GuildMembers);
     else console.log('⚠️ Server Members Intent wyłączony – powitania nie zadziałają (discord.com/developers → Bot).');
     if (info.flags & ((1 << 18) | (1 << 19))) client.options.intents = client.options.intents.add(GatewayIntentBits.MessageContent);
-    else console.log('⚠️ Message Content Intent wyłączony – transkrypty ticketów będą bez treści wiadomości.');
+    else console.log('⚠️ Message Content Intent wyłączony – bot nie sprawdzi wzoru legit checków, a transkrypty będą bez treści.');
   }
   for (let proba = 1; ; proba++) {
     try {

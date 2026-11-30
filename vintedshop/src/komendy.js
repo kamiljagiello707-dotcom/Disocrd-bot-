@@ -1,20 +1,12 @@
-// Komendy slash (rejestrowane na każdym serwerze przy starcie – działają od razu)
+// Komendy slash – rejestrowane na każdym serwerze przy starcie (działają od razu) albo przez npm run deploy
 const { SlashCommandBuilder, PermissionFlagsBits, REST, Routes } = require('./core/lib');
-const client = require('./core/client');
 
 const ADMIN = PermissionFlagsBits.Administrator;
 const ZESPOL = PermissionFlagsBits.ManageMessages; // rola „Obsługa” z /setup ma to uprawnienie
-
-const STATUSY = [
-  { name: '🟢 Dostępny', value: 'dostepny' },
-  { name: '🟡 Zarezerwowany', value: 'rezerwacja' },
-  { name: '🔴 Sprzedany', value: 'sprzedany' },
-];
 const numerProduktu = (o) => o.setName('numer').setDescription('Produkt (zacznij pisać nazwę)').setRequired(true).setAutocomplete(true);
 
 const komendy = [
-  new SlashCommandBuilder().setName('setup').setDescription('🧱 Zbuduj serwer: role, kanały, panele').setDefaultMemberPermissions(ADMIN),
-
+  new SlashCommandBuilder().setName('setup').setDescription('🧱 Postaw serwer: role, kanały, panele').setDefaultMemberPermissions(ADMIN),
   new SlashCommandBuilder()
     .setName('panel')
     .setDescription('🧩 Wyślij panel na ten kanał')
@@ -25,17 +17,19 @@ const komendy = [
         .setDescription('Który panel?')
         .setRequired(true)
         .addChoices(
-          { name: '📜 Regulamin + weryfikacja', value: 'regulamin' },
+          { name: '📜 Regulamin', value: 'regulamin' },
+          { name: '✅ Weryfikacja', value: 'weryfikacja' },
           { name: '🛍️ Katalog', value: 'katalog' },
           { name: '📦 Panel produktów (zespół)', value: 'produktyPanel' },
-          { name: '🎫 Tickety', value: 'tickety' },
           { name: '👤 Panel klienta', value: 'klient' },
+          { name: '👥 Nasz zespół', value: 'zespol' },
+          { name: '🎫 Tickety', value: 'tickety' },
           { name: '⭐ Opinie', value: 'opinie' },
+          { name: '✅ Legit check', value: 'legit' },
           { name: '⛔ Blacklista', value: 'blacklista' },
           { name: '🚨 Oszuści', value: 'oszusci' },
         ),
     ),
-
   new SlashCommandBuilder()
     .setName('produkt')
     .setDescription('📦 Produkty w katalogu')
@@ -45,28 +39,33 @@ const komendy = [
     .addSubcommand((s) =>
       s
         .setName('status')
-        .setDescription('🏷️ Zmień status produktu')
+        .setDescription('🏷️ Zmień status')
         .addIntegerOption(numerProduktu)
-        .addStringOption((o) => o.setName('status').setDescription('Nowy status').setRequired(true).addChoices(...STATUSY)),
+        .addStringOption((o) =>
+          o
+            .setName('status')
+            .setDescription('Nowy status')
+            .setRequired(true)
+            .addChoices({ name: '🟢 Dostępny', value: 'dostepny' }, { name: '🟡 Zarezerwowany', value: 'rezerwacja' }, { name: '🔴 Sprzedany', value: 'sprzedany' }),
+        ),
     )
     .addSubcommand((s) => s.setName('usun').setDescription('🗑️ Usuń produkt').addIntegerOption(numerProduktu)),
-
   new SlashCommandBuilder()
     .setName('zakup')
-    .setDescription('🧾 Zakupy klientów (Panel klienta)')
+    .setDescription('🧾 Zakupy klientów (panel klienta)')
     .setDefaultMemberPermissions(ZESPOL)
     .addSubcommand((s) =>
       s
         .setName('dodaj')
         .setDescription('➕ Dodaj zakup ręcznie')
         .addUserOption((o) => o.setName('klient').setDescription('Kto kupił').setRequired(true))
-        .addNumberOption((o) => o.setName('kwota').setDescription('Kwota w zł').setRequired(true).setMinValue(0.01))
+        .addNumberOption((o) => o.setName('kwota').setDescription('Kwota w PLN').setRequired(true).setMinValue(0.01))
         .addStringOption((o) => o.setName('produkt').setDescription('Co kupił').setMaxLength(100)),
     )
     .addSubcommand((s) =>
       s
         .setName('usun')
-        .setDescription('🗑️ Usuń zakup dodany przez pomyłkę')
+        .setDescription('🗑️ Usuń zakup')
         .addIntegerOption((o) => o.setName('numer').setDescription('Numer zakupu').setRequired(true)),
     )
     .addSubcommand((s) =>
@@ -75,7 +74,25 @@ const komendy = [
         .setDescription('📦 Historia zakupów osoby')
         .addUserOption((o) => o.setName('osoba').setDescription('Czyja historia').setRequired(true)),
     ),
-
+  new SlashCommandBuilder()
+    .setName('zespol')
+    .setDescription('👥 Nasz zespół')
+    .setDefaultMemberPermissions(ADMIN)
+    .addSubcommand((s) =>
+      s
+        .setName('dodaj')
+        .setDescription('➕ Dodaj osobę do zespołu')
+        .addUserOption((o) => o.setName('osoba').setDescription('Kto').setRequired(true))
+        .addStringOption((o) => o.setName('stanowisko').setDescription('np. Właściciel, Obsługa, Pakowanie').setRequired(true).setMaxLength(40))
+        .addStringOption((o) => o.setName('emoji').setDescription('np. 👑').setMaxLength(60))
+        .addStringOption((o) => o.setName('od').setDescription('Od kiedy, np. 01.11.2026')),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('usun')
+        .setDescription('➖ Usuń osobę z zespołu')
+        .addUserOption((o) => o.setName('osoba').setDescription('Kto').setRequired(true)),
+    ),
   new SlashCommandBuilder()
     .setName('blacklista')
     .setDescription('⛔ Blacklista sklepu')
@@ -85,15 +102,13 @@ const komendy = [
       s
         .setName('usun')
         .setDescription('✅ Zdejmij osobę z blacklisty')
-        .addUserOption((o) => o.setName('osoba').setDescription('Kogo zdjąć').setRequired(true))
-        .addStringOption((o) => o.setName('powod').setDescription('Powód (opcjonalnie)').setMaxLength(200)),
+        .addUserOption((o) => o.setName('osoba').setDescription('Kogo').setRequired(true))
+        .addStringOption((o) => o.setName('powod').setDescription('Powód').setMaxLength(200)),
     ),
-
   new SlashCommandBuilder()
     .setName('sprawdz')
     .setDescription('🔍 Sprawdź, czy ktoś jest na blackliście albo liście oszustów')
     .addUserOption((o) => o.setName('osoba').setDescription('Kogo sprawdzić').setRequired(true)),
-
   new SlashCommandBuilder()
     .setName('opinia')
     .setDescription('⭐ Opinie')
@@ -104,7 +119,6 @@ const komendy = [
         .setDescription('🗑️ Usuń opinię (np. spam)')
         .addIntegerOption((o) => o.setName('numer').setDescription('Numer opinii (jest w stopce)').setRequired(true)),
     ),
-
   new SlashCommandBuilder()
     .setName('przypomnij')
     .setDescription('⏰ Ustaw przypomnienie na tym kanale')
@@ -112,27 +126,36 @@ const komendy = [
     .addStringOption((o) => o.setName('za').setDescription('Za ile? np. 30m, 2h, 1d').setRequired(true).setMaxLength(20))
     .addStringOption((o) => o.setName('tresc').setDescription('O czym przypomnieć').setRequired(true).setMaxLength(300))
     .addUserOption((o) => o.setName('osoba').setDescription('Kogo jeszcze oznaczyć')),
-
   new SlashCommandBuilder()
     .setName('konkurs')
     .setDescription('🎉 Konkursy')
     .setDefaultMemberPermissions(ZESPOL)
-    .addSubcommand((s) => s.setName('nowy').setDescription('🎉 Nowy konkurs'))
+    .addSubcommand((s) =>
+      s
+        .setName('start')
+        .setDescription('🎉 Nowy konkurs')
+        .addStringOption((o) => o.setName('nagroda').setDescription('np. Bluza Nike Tech Fleece').setRequired(true).setMaxLength(100))
+        .addStringOption((o) => o.setName('czas').setDescription('np. 1d 12h, 3d, 30m').setRequired(true))
+        .addIntegerOption((o) => o.setName('zwyciezcy').setDescription('Ilu zwycięzców (domyślnie 1)').setMinValue(1).setMaxValue(20))
+        .addStringOption((o) => o.setName('opis').setDescription('Dodatkowy opis').setMaxLength(200))
+        .addRoleOption((o) => o.setName('rola').setDescription('Wymagana rola'))
+        .addNumberOption((o) => o.setName('min_wydane').setDescription('Wymagane min. wydane w sklepie (PLN)').setMinValue(0)),
+    )
     .addSubcommand((s) =>
       s
         .setName('zakoncz')
-        .setDescription('🏁 Zakończ konkurs teraz')
-        .addStringOption((o) => o.setName('id').setDescription('ID konkursu (w stopce)').setRequired(true)),
+        .setDescription('🏁 Zakończ teraz')
+        .addStringOption((o) => o.setName('id').setDescription('ID konkursu').setRequired(true)),
     )
     .addSubcommand((s) =>
       s
         .setName('reroll')
-        .setDescription('🎲 Wylosuj zwycięzców jeszcze raz')
-        .addStringOption((o) => o.setName('id').setDescription('ID konkursu (w stopce)').setRequired(true)),
+        .setDescription('🎲 Wylosuj jeszcze raz')
+        .addStringOption((o) => o.setName('id').setDescription('ID konkursu').setRequired(true)),
     ),
 ].map((c) => c.toJSON());
 
-async function zarejestruj(guild) {
+async function zarejestruj(client, guild) {
   const rest = new REST({ version: '10' }).setToken(client.token);
   await rest
     .put(Routes.applicationGuildCommands(client.user.id, guild.id), { body: komendy })

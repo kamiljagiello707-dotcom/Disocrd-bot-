@@ -9,6 +9,7 @@ const {
   FileUploadBuilder,
   TextDisplayBuilder,
 } = require('./lib');
+const { eo } = require('../ui/emoji');
 
 function label(nazwa, opis) {
   const l = new LabelBuilder().setLabel(String(nazwa).slice(0, 45));
@@ -36,7 +37,7 @@ function wybor(nazwa, id, opcje, { opis, wymagane = true, min = 1, max = 1, plac
       label: String(o.label).slice(0, 100),
       value: String(o.value),
       ...(o.description ? { description: String(o.description).slice(0, 100) } : {}),
-      ...(o.emoji ? { emoji: { name: o.emoji } } : {}),
+      ...(o.emoji ? { emoji: eo(o.emoji) } : {}),
       ...(o.default ? { default: true } : {}),
     })),
   );

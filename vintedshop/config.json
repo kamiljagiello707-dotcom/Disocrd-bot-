@@ -1,0 +1,149 @@
+{
+  "shop": {
+    "name": "Vinted Shop",
+    "color": "#09B1BA",
+    "currency": "PLN",
+    "timezone": "Europe/Warsaw"
+  },
+  "style": {
+    "headerMode": "smallcaps",
+    "footerMode": "simple",
+    "separator": "ˈ",
+    "emojiInCode": true,
+    "charMap": { "e": "ε", "i": "ι", "E": "Ɛ" }
+  },
+  "emojis": {
+    "logo": "",
+    "arrow": "",
+    "cart": "",
+    "basket": "",
+    "wallet": "",
+    "user": "",
+    "users": "",
+    "gear": "",
+    "clock": "",
+    "calendar": "",
+    "star": "",
+    "check": "",
+    "cross": "",
+    "gift": "",
+    "pin": "",
+    "pencil": "",
+    "info": "",
+    "search": "",
+    "money": "",
+    "ticket": "",
+    "lock": "",
+    "unlock": "",
+    "trophy": "",
+    "chart": "",
+    "bell": "",
+    "link": "",
+    "box": "",
+    "truck": "",
+    "card": "",
+    "shirt": ""
+  },
+  "emojiSuggestions": "Wgraj kwadratowe ikonki w kolorze #09B1BA do aplikacji bota (Developer Portal → Emojis) i wklej tu jako <:nazwa:ID>. Puste pole = zwykła emotka w ramce.",
+  "banners": {
+    "tickets": "banery/tickety.png",
+    "products": "banery/katalog.png",
+    "productsPanel": "banery/produkty.png",
+    "reviews": "banery/opinie.png",
+    "vouch": "banery/legit.png",
+    "panel": "banery/klient.png",
+    "blacklist": "banery/blacklista.png",
+    "scams": "banery/oszusci.png",
+    "rules": "banery/regulamin.png",
+    "verify": "banery/weryfikacja.png",
+    "welcome": "banery/witamy.png",
+    "team": "banery/zespol.png",
+    "giveaway": "banery/konkurs.png"
+  },
+  "roles": {
+    "support": "",
+    "klient": "",
+    "zweryfikowany": "",
+    "dropy": "",
+    "blacklista": ""
+  },
+  "channels": {
+    "regulamin": "",
+    "weryfikacja": "",
+    "powitania": "",
+    "katalog": "",
+    "produkty": "",
+    "klient": "",
+    "tickety": "",
+    "zespol": "",
+    "opinie": "",
+    "legit": "",
+    "blacklista": "",
+    "oszusci": "",
+    "konkursy": "",
+    "panelProduktow": "",
+    "zgloszenia": "",
+    "logi": ""
+  },
+  "categories": {
+    "tickety": ""
+  },
+  "tickets": {
+    "maxOpen": 2,
+    "hours": "10:00 – 22:00",
+    "categories": [
+      { "id": "zakup", "emoji": "cart", "label": "Zakup produktu", "desc": "Kupujesz coś z katalogu albo na zamówienie" },
+      { "id": "pytanie", "emoji": "question", "label": "Pytanie o produkt", "desc": "Rozmiar, stan, wymiary, wysyłka" },
+      { "id": "sprzedaz", "emoji": "shirt", "label": "Sprzedaj nam", "desc": "Masz ciuchy na sprzedaż? Odkupimy!" },
+      { "id": "reklamacja", "emoji": "box", "label": "Reklamacja", "desc": "Paczka nie doszła albo coś się nie zgadza" },
+      { "id": "inne", "emoji": "handshake", "label": "Coś innego", "desc": "Współpraca, hurt, reklama" }
+    ],
+    "reminders": {
+      "staffAfterMin": 20,
+      "clientAfterH": 12,
+      "closeAfterH": 2,
+      "unpaidAfterH": 3,
+      "callCooldownMin": 15
+    }
+  },
+  "payments": [
+    { "emoji": "📱", "name": "BLIK", "fee": "0%" },
+    { "emoji": "🏦", "name": "Przelew", "fee": "0%" },
+    { "emoji": "💳", "name": "PayPal", "fee": "5%" },
+    { "emoji": "🎟️", "name": "Paysafecard", "fee": "15%" },
+    { "emoji": "🪙", "name": "Krypto", "fee": "0%" }
+  ],
+  "delivery": [
+    { "emoji": "📦", "name": "InPost Paczkomat" },
+    { "emoji": "🚚", "name": "Kurier" },
+    { "emoji": "🟢", "name": "Vinted Go" },
+    { "emoji": "📮", "name": "Poczta Polska" },
+    { "emoji": "🤝", "name": "Odbiór osobisty" }
+  ],
+  "loyalty": [
+    { "emoji": "🌱", "name": "Nowy klient", "min": 0, "perk": "Witamy w ekipie!" },
+    { "emoji": "🥉", "name": "Brąz", "min": 100, "perk": "-3% na kolejne zakupy" },
+    { "emoji": "🥈", "name": "Srebro", "min": 300, "perk": "-5% na kolejne zakupy" },
+    { "emoji": "🥇", "name": "Złoto", "min": 700, "perk": "-8% i pierwszeństwo przy dropach" },
+    { "emoji": "💎", "name": "Diament", "min": 1500, "perk": "-12% i prywatne dropy" }
+  ],
+  "opinions": {
+    "cooldownHours": 12,
+    "onlyClients": false
+  },
+  "legit": {
+    "template": "+rep @sprzedawca [produkt] [kwota PLN] [metoda]",
+    "example": "+rep @VintedShop Nike Air Max 90 [249.99 PLN] [BLIK]"
+  },
+  "verification": {
+    "minAccountDays": 3
+  },
+  "rules": [
+    { "emoji": "🤝", "title": "Szacunek", "text": "Bez obrażania, spamu i reklam innych serwerów." },
+    { "emoji": "🛒", "title": "Zakupy", "text": "Każdy zakup tylko przez ticket. Płacisz przed wysyłką, chyba że ustalimy inaczej." },
+    { "emoji": "📦", "title": "Wysyłka", "text": "Wysyłamy w 1–2 dni robocze od płatności, numer paczki dostajesz w tickecie." },
+    { "emoji": "↩️", "title": "Reklamacje", "text": "Problem z paczką zgłaszasz do 7 dni od odbioru – ze zdjęciami." },
+    { "emoji": "🚨", "title": "Oszustwa", "text": "Próba oszustwa = blacklista. Fałszywe zgłoszenia też." }
+  ],
+  "token": ""
+}

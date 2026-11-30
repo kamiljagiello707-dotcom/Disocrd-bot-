@@ -1,5 +1,5 @@
 // 🧾 TRANSKRYPT HTML ticketu (plik wysyłany na PV klienta i na kanał logów)
-const config = require('../../config');
+const config = require('../core/config');
 const client = require('../core/client');
 const { now } = require('../core/util');
 
@@ -115,14 +115,14 @@ function renderTranscript({ guild, channel, messages, ownerId, ownerTag, title, 
   const shop = config.shopName;
   return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} × ${esc(shop)}</title><style>
-:root{--bg:#313338;--panel:#2b2d31;--deep:#1e1f22;--line:#3f4147;--text:#dbdee1;--dim:#949ba4;--teal:#09b1ba}
+:root{--bg:#313338;--panel:#2b2d31;--deep:#1e1f22;--line:#3f4147;--text:#dbdee1;--dim:#949ba4;--teal:#8b5cf6}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 "gg sans","Noto Sans",Helvetica,Arial,sans-serif}
-a{color:#00a8fc;text-decoration:none}header{background:linear-gradient(120deg,#0b5f66,#07272b 70%);border-bottom:3px solid var(--teal);padding:26px 20px}
+a{color:#00a8fc;text-decoration:none}header{background:linear-gradient(120deg,#4c1d95,#1e1036 70%);border-bottom:3px solid var(--teal);padding:26px 20px}
 .hw{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}.id{display:flex;gap:14px;align-items:center}
-.logo{width:64px;height:64px;border-radius:16px;background:var(--deep)}.brand{font:800 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:#7fe3e8}
-h1{margin:6px 0 0;color:#fff;font-size:26px}h1 small{color:#a9cfd2;font-size:15px;font-weight:500}
-.stats{display:flex;flex-wrap:wrap;gap:10px}.stat{background:rgba(0,0,0,.3);border:1px solid rgba(9,177,186,.45);border-radius:10px;padding:8px 12px;min-width:110px}
-.stat span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#a9cfd2}.stat b{color:#fff;font-size:14px}
+.logo{width:64px;height:64px;border-radius:16px;background:var(--deep)}.brand{font:800 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:#c4b5fd}
+h1{margin:6px 0 0;color:#fff;font-size:26px}h1 small{color:#d6ccf5;font-size:15px;font-weight:500}
+.stats{display:flex;flex-wrap:wrap;gap:10px}.stat{background:rgba(0,0,0,.3);border:1px solid rgba(139,92,246,.5);border-radius:10px;padding:8px 12px;min-width:110px}
+.stat span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#d6ccf5}.stat b{color:#fff;font-size:14px}
 main{max-width:980px;margin:0 auto;padding:16px 20px 40px}.msg{display:flex;gap:16px;padding:6px 8px;border-radius:6px;margin-top:12px}.msg.g{margin-top:0}
 .gt{width:40px;flex:none}.av{width:40px;height:40px;border-radius:50%;flex:none;background:var(--deep)}.body{min-width:0;flex:1}
 .meta{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.name{font-weight:600;color:#f2f3f5}.time{font-size:12px;color:var(--dim)}

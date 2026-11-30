@@ -28,6 +28,8 @@ const E = {
 
 const config = {
   shopName: 'Notharis Studio',
+  // Bot działa TYLKO na tych serwerach – z każdego innego sam od razu wychodzi (puste [] = wszędzie)
+  dozwoloneSerwery: ['1533482460497580082'],
   // logo w nagłówkach – zwykła emotka (w ramce kodu custom emotki się nie wyświetlają)
   logo: '🌙',
   sep: '︲',

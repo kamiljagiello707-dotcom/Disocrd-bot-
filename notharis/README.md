@@ -31,6 +31,7 @@ a od tego update’u także **portfolio**, **cennik z kolejką**, **Czy jesteśm
 | 📋 Raport | `/raport okres:Dzisiaj/7 dni/30 dni`: obrót, zlecenia, tickety, LC, opinie, ocena obsługi, nowi klienci, hit usług i ranking sprzedawców 🥇🥈🥉 |
 | 💤 Martwe tickety | Po 48 h ciszy ostrzeżenie z przyciskiem **Zostaw ticket otwarty**, a po kolejnych 24 h bez odzewu ticket zamyka się sam (z transkryptem). Czasy w `autoZamykanie` |
 | `🔥` Emotki w ramce | Każda zwykła emotka w tekście bota jest zawsze w ramce `🔥` – bot robi to sam |
+| 🔒 Tylko nasz serwer | `dozwoloneSerwery` w `config.js`: bot działa wyłącznie na Notharis Studio, a z każdego innego serwera **sam od razu wychodzi**. Do tego profil bota nie ma przycisku „Dodaj aplikację” |
 
 
 ## Start (hosting Pterodactyl / NestHost)

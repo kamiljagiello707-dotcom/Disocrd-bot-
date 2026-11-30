@@ -150,7 +150,7 @@ async function createRecruitTicket(interaction) {
   const parent = await getRecruitCategory(guild).catch((e) => console.error('Kategoria rekrutacji:', e.message));
   const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
   const channel = await guild.channels.create({
-    name: `${nazwaKanalu('💼', 'rekrutacja')}·${slug}`,
+    name: `${nazwaKanalu('💼', 'rekrutacja')}${NK().laczenie}${slug}`,
     type: ChannelType.GuildText,
     ...(parent ? { parent: parent.id } : {}),
     topic: `Rekrutacja • ${interaction.user.username} (${interaction.user.id}) • ${positions.join(', ')}`,

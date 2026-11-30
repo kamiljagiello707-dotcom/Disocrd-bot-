@@ -176,7 +176,7 @@ async function createTicket(interaction, catId) {
   const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
   const staff = ticketStaffRoles(t);
   const channel = await guild.channels.create({
-    name: `${nazwaKanalu(cat.prefix, service || cat.slug || catId)}·${slug}`,
+    name: `${nazwaKanalu(cat.prefix, service || cat.slug || catId)}${NK().laczenie}${slug}`,
     type: ChannelType.GuildText,
     ...(parent ? { parent: parent.id } : {}),
     topic: `${ticketLabel(t)} • ${interaction.user.username} (${interaction.user.id}) • #${t.id}`,

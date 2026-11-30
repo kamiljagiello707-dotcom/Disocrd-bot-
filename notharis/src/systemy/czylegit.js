@@ -1,7 +1,7 @@
 // 🌙 Notharis Studio ︲ „Czy jesteśmy legit?” – reakcje ✅ / ❌ pod panelem
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 //
-// ✅ → licznik w nazwie kanału (np. „📌•zaznacz·rεakcjε→393”)
+// ✅ → licznik w nazwie kanału (np. „📌・zαznαczˑrεαkcjε→393”)
 // ❌ → wpis w logach z przyciskami dla zespołu: „Przerwa X dni” / „Ma dowód” (albo przerwa od razu – czyLegit.autoPrzerwa)
 // inne emotki pod panelem bot od razu zdejmuje
 

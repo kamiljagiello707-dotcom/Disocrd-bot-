@@ -14,6 +14,9 @@ client.once('clientReady', async () => {
     for (const g of Object.values(sys.giveaways)) if (!g.ended && Date.now() >= g.endsAt) endGiveaway(g).catch((e) => console.error('Konkurs:', e.message));
     checkReminders().catch((e) => console.error('Przypomnienia:', e.message));
     odswiezCennik().catch((e) => console.error('Cennik:', e.message));
+    odswiezStatystyki().catch((e) => console.error('Statystyki:', e.message));
+    sprawdzDzienne().catch((e) => console.error('Dzienne LC:', e.message));
+    sprawdzAnkiety().catch((e) => console.error('Ankiety:', e.message));
   }, 30000);
 });
 client.on('guildCreate', registerCommands);

@@ -2,7 +2,7 @@
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 
 const WERSJA_WYGLADU = 'notharis-1'; // zmień, żeby bot jeszcze raz przemalował wszystkie panele
-const NOWE_KANALY = ['czylegit', 'portfolio', 'cennik'];
+const NOWE_KANALY = ['czylegit', 'portfolio', 'cennik', 'statystyki', 'dzienne']; // dzienne = sam kanał (raporty o 00:00)
 const P = PermissionFlagsBits;
 const swiezePanele = new Set(); // wysłane przy tym starcie – nie trzeba ich przemalowywać
 
@@ -91,7 +91,7 @@ async function przemalujPanele(guild) {
 async function wyslijNowePanele(guild) {
   for (const key of NOWE_KANALY) {
     const ch = await zalozKanal(guild, key);
-    if (!ch) continue;
+    if (!ch || !PANELS[key]) continue;
     const msg = await znajdzPanel(ch, key);
     if (msg) {
       sys.panels[key] = { channelId: ch.id, messageId: msg.id };

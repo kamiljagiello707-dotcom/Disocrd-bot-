@@ -53,6 +53,10 @@ const config = {
     czylegit: 'banner-czylegit.jpg',
     portfolio: 'banner-portfolio.jpg',
     cennik: 'banner-cennik.jpg',
+    dzienne: 'banner-dzienne.jpg',
+    statystyki: 'banner-statystyki.jpg',
+    ogloszenie: 'banner-ogloszenie.jpg',
+    ankieta: 'banner-ankieta.jpg',
     t_montaz: 'banner-t-montaz.jpg',
     t_grafika: 'banner-t-grafika.jpg',
     t_bot: 'banner-t-bot.jpg',
@@ -83,6 +87,9 @@ const config = {
     czylegit: '', // „Czy jesteśmy legit?” – reakcje ✅ / ❌ + licznik w nazwie (zaznacz-reakcje→N)
     portfolio: '', // portfolio – prace zespołu ze zdjęciami (panel zawsze na dole)
     cennik: '', // cennik usług + kolejka zleceń
+    dzienne: '', // codzienny raport „Dzienne LC” o 00:00 + licznik w nazwie (dzienne-lc→N)
+    statystyki: '', // statystyki studia na żywo
+    ogloszenia: '1576629043460051067', // domyślny kanał dla /ogloszenie
   },
 
   // Gdzie bot zakłada nowe kanały (ID kategorii) i jak je nazywa
@@ -90,7 +97,12 @@ const config = {
     czylegit: { parent: '1576628968914817134', name: '📌︲zaznacz-reakcje→0' },
     portfolio: { parent: '1576629052264157254', name: '🖼️︲portfolio' },
     cennik: { parent: '1576629052264157254', name: '💸︲cennik' },
+    dzienne: { parent: '1576628968914817134', name: '💜︲dzienne-lc→0' },
+    statystyki: { parent: '1576628968914817134', name: '📊︲statystyki' },
   },
+
+  // Etapy zlecenia (Ustawienia ticketa → Zmień etap). Klient dostaje PV przy każdej zmianie.
+  etapy: ['W kolejce', 'W realizacji', 'Poprawki', 'Gotowe do odbioru'],
 
   // „Czy jesteśmy legit?” – co robić z reakcją ❌
   czyLegit: {

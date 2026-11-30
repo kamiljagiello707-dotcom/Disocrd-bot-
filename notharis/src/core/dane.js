@@ -83,6 +83,9 @@ const saveSys = () => zapiszJson(SYS_FILE, sys);
 sys.channels ||= {}; // kanały założone przez bota (czy legit, portfolio, cennik)
 sys.panels ||= {}; // ID wysłanych paneli – bot sam je odświeża
 sys.studio ||= { open: true, note: '' }; // przyjmujemy zamówienia?
+sys.dzienne ||= {}; // legit checki z każdego dnia: { '2026-11-30': { lc: 3 } }
+sys.kody ||= {}; // kody rabatowe: { ZIMA10: { procent, limit, uzyte, wazneDo } }
+sys.ankiety ||= {}; // ankiety: { id: { pytanie, opcje, glosy, koniec, … } }
 // ID kanału: z config.js, a jak puste – założony przez bota
 const kanalId = (key) => (isId(config.channels[key]) ? config.channels[key] : sys.channels[key] || null);
 

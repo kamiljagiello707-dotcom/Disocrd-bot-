@@ -17,6 +17,7 @@ client.on('messageCreate', (msg) => {
     if (!staff || /^\s*\+\s*rep\b/i.test(msg.content || '')) {
       msg.react('✅').catch(() => {});
       bumpCounter(msg.channel, 'legit');
+      dodajLcDnia(); // do raportu Dzienne LC
       repostLegit(msg.channel); // panel ze wzorem pod nowym legit checkiem (jak przy opiniach)
       autoCloseAfterLegit(msg).catch((e) => console.error('Auto-zamknięcie:', e.message));
     }

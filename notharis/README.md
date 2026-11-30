@@ -14,6 +14,12 @@ a od tego update’u także **portfolio**, **cennik z kolejką**, **Czy jesteśm
 | 🖼️ Portfolio | `/portfolio dodaj` otwiera formularz: tytuł, usługa, opis, link i do 10 zdjęć. Praca ląduje na kanale, a panel z kategoriami zawsze wraca na dół. Klient przegląda prace ◀ ▶ i klika **Zamów podobne**, co otwiera ticket z wybraną usługą. Na karcie twórcy w kadrze widać liczbę prac i przycisk **Zobacz portfolio** |
 | 💸 Cennik | Usługi z cenami i czasem realizacji (`price`, `time` w `tickets.services`) i kolejka zleceń, która odświeża się sama. Wybranie usługi otwiera formularz zamówienia |
 | ⏸️ /studio | `/studio status:Przerwa info:Urlop do 10.12` blokuje zakupy (cennik, portfolio i tickety). `/studio status:Otwarte` je odblokowuje |
+| 📊 Dzienne LC | Codziennie o 00:00 raport na `💜︲dzienne-lc→N`: z jakiego dnia, ile legit checków, ile wydaliście, rekord LC i rekord kaski (z datą), „NOWY REKORD 🔥”. `/dzienne` wysyła raport od razu |
+| 📈 Statystyki | Panel na `📊︲statystyki`, który sam się odświeża: legit checki, zlecenia, obrót, klienci, opinie, portfolio, zespół, kolejka i rekordy |
+| 🏷️ Kody rabatowe | `/kod dodaj kod:ZIMA10 procent:10 [limit] [dni]`. Klient wpisuje kod w formularzu zakupu, a przy wycenie bot sam odejmuje rabat (w tickecie widać ~~starą cenę~~). `/kod lista` pokazuje użycia |
+| 🧩 Etapy zlecenia | Ustawienia ticketa → **Zmień etap**: W kolejce → W realizacji → Poprawki → Gotowe do odbioru (pasek `▰▰▱▱`). Klient dostaje PV, a w Panelu Klienta ma opcję **Moje zlecenia** |
+| 📢 Ogłoszenia | `/ogloszenie [ping] [rola] [kanal]` otwiera formularz (tytuł, treść, link, obrazek). Każda linia treści to osobny punkt |
+| 🗳️ Ankiety | `/ankieta pytanie opcje:"A; B; C" czas:1d`. Głosuje się przyciskami, wyniki z paskami odświeżają się na żywo, a na koniec bot wybiera zwycięzcę 🏆 |
 
 
 ## Start (hosting Pterodactyl / NestHost)
@@ -48,6 +54,10 @@ Dane zapisują się atomowo (najpierw `.tmp`, potem podmiana), więc restart hos
 - `/opinia usun numer` – usuwa opinię (np. spam) – numer jest w stopce opinii
 - `/portfolio dodaj [tworca]` / `/portfolio usun numer` – prace w portfolio (kadra + administracja)
 - `/studio status [info]` – przyjmujemy zamówienia / przerwa
+- `/dzienne` – raport Dzienne LC teraz
+- `/kod dodaj | usun | lista` – kody rabatowe
+- `/ogloszenie` – ogłoszenie z obrazkiem i pingiem
+- `/ankieta pytanie opcje [czas] [kanal]` – ankieta z przyciskami
 - `/panel typ:Czy jesteśmy legit | Portfolio | Cennik` – ręczne wysłanie nowych paneli (normalnie bot robi to sam)
 - `/panel typ:Dołącz do zespołu` – panel rekrutacji (wybór stanowisk, portfolio, doświadczenie, czas → ticket)
 - `/panel typ:Tickety` – panel ticketów (Montaż, Grafika, Bot, Strona, Server Design, Pomoc, Rekrutacja)

@@ -15,6 +15,7 @@ const PANELS = {
   czylegit: { name: 'Czy jesteśmy legit', title: 'Czy jesteśmy legit', build: () => buildCzyLegit() },
   portfolio: { name: 'Portfolio', title: 'Portfolio', build: (guildId) => buildPortfolioPanel(guildId) },
   cennik: { name: 'Cennik', title: 'Cennik', build: (guildId) => buildCennik(guildId) },
+  statystyki: { name: 'Statystyki', title: 'Statystyki', build: (guildId) => buildStatystyki(guildId) },
 };
 
 // po wysłaniu panelu: zapamiętaj go (bot sam go potem odświeża) + dodatki dla konkretnych paneli

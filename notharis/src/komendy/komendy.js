@@ -116,6 +116,46 @@ const commands = [
         .addChoices({ name: 'Otwarte – przyjmujemy zamówienia', value: 'otwarte' }, { name: 'Przerwa – nie przyjmujemy', value: 'przerwa' }),
     )
     .addStringOption((o) => o.setName('info').setDescription('np. Urlop do 10.12').setMaxLength(100)),
+  new SlashCommandBuilder().setName('dzienne').setDescription('Wyślij teraz raport Dzienne LC (dzisiejszy, do tej chwili)').setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder()
+    .setName('kod')
+    .setDescription('Kody rabatowe (administracja)')
+    .addSubcommand((s) =>
+      s
+        .setName('dodaj')
+        .setDescription('Nowy kod rabatowy')
+        .addStringOption((o) => o.setName('kod').setDescription('np. ZIMA10').setRequired(true).setMaxLength(20))
+        .addIntegerOption((o) => o.setName('procent').setDescription('Ile % rabatu').setRequired(true).setMinValue(1).setMaxValue(90))
+        .addIntegerOption((o) => o.setName('limit').setDescription('Ile razy można użyć (puste = bez limitu)').setMinValue(1))
+        .addIntegerOption((o) => o.setName('dni').setDescription('Ile dni ważny (puste = bez końca)').setMinValue(1).setMaxValue(365)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('usun')
+        .setDescription('Usuń kod')
+        .addStringOption((o) => o.setName('kod').setDescription('Który kod').setRequired(true).setMaxLength(20)),
+    )
+    .addSubcommand((s) => s.setName('lista').setDescription('Wszystkie kody i ile razy ich użyto')),
+  new SlashCommandBuilder()
+    .setName('ogloszenie')
+    .setDescription('Wrzuć ładne ogłoszenie (tytuł, treść, obrazek, ping)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addStringOption((o) =>
+      o
+        .setName('ping')
+        .setDescription('Kogo oznaczyć?')
+        .addChoices({ name: 'Nikogo', value: 'brak' }, { name: '@everyone', value: 'everyone' }, { name: '@here', value: 'here' }, { name: 'Wybraną rolę', value: 'rola' }),
+    )
+    .addRoleOption((o) => o.setName('rola').setDescription('Rola do oznaczenia (gdy ping = Wybraną rolę)'))
+    .addChannelOption((o) => o.setName('kanal').setDescription('Gdzie wysłać (puste = kanał ogłoszeń)')),
+  new SlashCommandBuilder()
+    .setName('ankieta')
+    .setDescription('Ankieta z przyciskami i wynikami na żywo')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+    .addStringOption((o) => o.setName('pytanie').setDescription('np. Jaką usługę dodać do oferty?').setRequired(true).setMaxLength(150))
+    .addStringOption((o) => o.setName('opcje').setDescription('2–5 odpowiedzi oddzielone średnikiem, np. Tak; Nie; Nie wiem').setRequired(true).setMaxLength(300))
+    .addStringOption((o) => o.setName('czas').setDescription('Jak długo, np. 1d, 12h, 30m (domyślnie 1d)').setMaxLength(30))
+    .addChannelOption((o) => o.setName('kanal').setDescription('Gdzie wysłać (puste = tutaj)')),
 ].map((c) => c.toJSON());
 
 async function registerCommands(guild) {

@@ -34,7 +34,7 @@ async function iTickety(interaction) {
   }
 
   // ── akcje w tickecie ──
-  const tIds = ['mst_close', 'mst_closem', 'mst_set', 'mst_setsel', 'mst_add', 'mst_remove', 'mst_claim', 'mst_unclaim', 'mst_pricem', 'mst_donem'];
+  const tIds = ['mst_close', 'mst_closem', 'mst_set', 'mst_setsel', 'mst_add', 'mst_remove', 'mst_claim', 'mst_unclaim', 'mst_pricem', 'mst_donem', 'mst_etap'];
   if (tIds.includes(interaction.customId)) {
     const t = sys.tickets[interaction.channelId];
     if (!t || t.closed) return interaction.reply(notice('To nie jest aktywny ticket.'));
@@ -87,6 +87,7 @@ async function iTickety(interaction) {
         await interaction.channel.send({ ...msPanel(`${LOGO}${S}${SHOP}™ × Wezwanie`, [`> ${OE.dzwonek}${S}<@${t.ownerId}>, zostałeś wezwany do ticketa przez <@${interaction.user.id}>!`], 'Wezwanie'), allowedMentions: { users: [t.ownerId] } });
         return interaction.update({ components: [newContainer().addTextDisplayComponents(text(ok ? `${OE.check}${S}Wezwano klienta – dostał wiadomość na PV.` : `${OE.x}${S}Klient ma zablokowane PV – oznaczyłem go na kanale.`))], flags: V2 });
       }
+      if (action === 'etap') return interaction.update(buildEtapy(t));
       if (action === 'price' || action === 'done') {
         const priceInput = new TextInputBuilder().setCustomId('kwota').setStyle(TextInputStyle.Short).setPlaceholder('np. 49.99').setMaxLength(12);
         if (t.price) priceInput.setValue(String(t.price));
@@ -104,6 +105,15 @@ async function iTickety(interaction) {
         return interaction.showModal(modal);
       }
       return;
+    }
+    if (interaction.customId === 'mst_etap') {
+      t.etap = Number(interaction.values[0]) || 0;
+      saveSys();
+      await refreshSummary(interaction.channel, t);
+      await interaction.channel.send({ ...buildEtapZmiana(t, interaction.user.id), allowedMentions: { users: [t.ownerId] } });
+      const owner = await client.users.fetch(t.ownerId).catch(() => null);
+      owner?.send(buildEtapZmiana(t, interaction.user.id)).catch(() => {});
+      return interaction.update({ components: [newContainer().addTextDisplayComponents(text(`${OE.check}${S}Etap zmieniony na ${etapTekst(t)} – klient dostał PV.`))], flags: V2 });
     }
     if (interaction.customId === 'mst_add' || interaction.customId === 'mst_remove') {
       const adding = interaction.customId === 'mst_add';
@@ -127,14 +137,17 @@ async function iTickety(interaction) {
       const amount = Math.round(parseFloat(interaction.fields.getTextInputValue('kwota').replace(',', '.').replace(/[^\d.]/g, '')) * 100) / 100;
       if (!amount || amount <= 0) return interaction.reply(notice('Podaj poprawną kwotę, np. `49.99`.'));
       if (interaction.customId === 'mst_pricem') {
-        t.price = amount;
+        // kod rabatowy klienta: bot sam odejmuje rabat od wyceny
+        t.cenaPrzed = t.rabat ? amount : null;
+        t.price = t.rabat ? poRabacie(amount, t.rabat) : amount;
         saveSys();
         await refreshSummary(interaction.channel, t);
+        const rabatTxt = t.rabat ? ` – po rabacie **−${t.rabat}%** (kod \`${t.answers.kod.kod}\`), było ~~${zl(amount)}~~` : '';
         await interaction.channel.send({
-          ...msPanel(`${LOGO}${S}${SHOP}™ × Wycena`, [`> ${OE.paczka}${S}<@${t.ownerId}>, wycena Twojego zlecenia: **${zl(amount)}** (${clean(t.answers.platnosc || '')}).`], 'Wycena'),
+          ...msPanel(`${LOGO}${S}${SHOP}™ × Wycena`, [`> ${OE.paczka}${S}<@${t.ownerId}>, wycena Twojego zlecenia: **${zl(t.price)}**${rabatTxt} (${clean(t.answers.platnosc || '')}).`], 'Wycena'),
           allowedMentions: { users: [t.ownerId] },
         });
-        return interaction.reply(notice(`Ustawiono cenę: \`${zl(amount)}\``, true));
+        return interaction.reply(notice(`Ustawiono cenę: \`${zl(t.price)}\`${t.rabat ? ` (po rabacie −${t.rabat}%)` : ''}`, true));
       }
       if (t.completed) return interaction.reply(notice('To zlecenie jest już oznaczone jako zrealizowane.'));
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -142,6 +155,7 @@ async function iTickety(interaction) {
       const seller = await interaction.guild.members.fetch(sellerId).catch(() => null);
       const sellerName = seller?.user?.username || interaction.user.username;
       t.completed = true;
+      t.etap = ETAPY().length - 1;
       t.amount = amount;
       t.price = t.price || amount;
       saveSys();

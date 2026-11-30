@@ -68,6 +68,7 @@ function buildTicketModal(catId, wybranaUsluga) {
             .addOptions(config.payments.map((p) => ({ label: `${S}${p.name}`, value: p.name, description: `${p.fee} prowizji`, emoji: ce(p.emoji) }))),
         ),
       new LabelBuilder().setLabel('Budżet (PLN)').setTextInputComponent(input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20)),
+      new LabelBuilder().setLabel('Kod rabatowy (opcjonalnie)').setTextInputComponent(input('kod', TextInputStyle.Short, 'np. ZIMA10', false, 30)),
     );
   } else if (catId === 'reklamacja') {
     modal.addLabelComponents(
@@ -106,7 +107,11 @@ function buildTicketSummary(t) {
   if (cat.service) {
     lines.push(`> - ${OE.arrow}${S}**Jakiej metody płatności użyjesz?** \`${clean(a.platnosc)}\``);
     if (a.budzet) lines.push(`> - ${OE.arrow}${S}**Budżet:** \`${clean(a.budzet)} PLN\``);
-    lines.push(`> - ${OE.arrow}${S}**Do zapłaty:** \`${t.price ? `${t.price.toFixed(2)} PLN` : 'Do ustalenia'}\``);
+    if (a.kod) lines.push(`> - ${OE.prezent}${S}**Kod rabatowy:** \`${a.kod.kod}\` ${a.kod.ok ? `**−${a.kod.procent}%**` : `– ${a.kod.powod}`}`);
+    lines.push(
+      `> - ${OE.arrow}${S}**Do zapłaty:** \`${t.price ? `${t.price.toFixed(2)} PLN` : 'Do ustalenia'}\`${t.price && t.cenaPrzed ? ` ~~${t.cenaPrzed.toFixed(2)} PLN~~` : ''}`,
+    );
+    lines.push(`> - ${OE.statystyki}${S}**Etap:** ${t.completed ? `\`Zrealizowane\` \`${pasekEtapu(ETAPY().length - 1)}\`` : etapTekst(t)}`);
   }
   c.addTextDisplayComponents(text(lines.join('\n')));
   c.addSeparatorComponents(sep());
@@ -139,6 +144,14 @@ async function createTicket(interaction, catId) {
     service = interaction.fields.getStringSelectValues('usluga')[0];
     answers.platnosc = interaction.fields.getStringSelectValues('platnosc')[0];
     answers.budzet = (interaction.fields.getTextInputValue('budzet') || '').replace(/[^\d.,]/g, '');
+    let kodRaw = '';
+    try {
+      kodRaw = interaction.fields.getTextInputValue('kod');
+    } catch {
+      /* stary formularz bez pola kodu */
+    }
+    const kod = sprawdzKod(kodRaw);
+    if (kod) answers.kod = kod;
   }
   if (catId === 'reklamacja') answers.dotyczy = interaction.fields.getTextInputValue('dotyczy');
   const t = {
@@ -154,7 +167,10 @@ async function createTicket(interaction, catId) {
     price: null,
     createdAt: now(),
     claimedBy: null,
+    ...(cat.service ? { etap: 0 } : {}),
+    ...(answers.kod?.ok ? { rabat: answers.kod.procent } : {}),
   };
+  if (answers.kod?.ok) uzyjKod(answers.kod.kod);
   const parent = await privateChannel(guild, TK().parentId, '🎫︲Tickety', ChannelType.GuildCategory).catch((e) => console.error('Kategoria ticketów:', e.message));
   const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
   const staff = ticketStaffRoles(t);
@@ -200,7 +216,11 @@ function buildTicketSettings(t) {
     { label: `${S}Wezwij klienta`, value: 'summon', emoji: ce(OE.dzwonek) },
   ];
   if (TK().categories[t.cat].service) {
-    opts.push({ label: `${S}Ustaw cenę`, value: 'price', emoji: ce(OE.paczka) }, { label: `${S}Oznacz jako zrealizowane`, value: 'done', emoji: ce(OE.check) });
+    opts.push(
+      { label: `${S}Ustaw cenę`, value: 'price', emoji: ce(OE.paczka) },
+      { label: `${S}Zmień etap zlecenia`, value: 'etap', description: ETAPY().join(' → ').slice(0, 100), emoji: ce(OE.statystyki) },
+      { label: `${S}Oznacz jako zrealizowane`, value: 'done', emoji: ce(OE.check) },
+    );
   }
   c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('mst_setsel').setPlaceholder(`🔍${S}Wybierz akcję`).addOptions(opts)));
   return { components: [c], flags: EPH };

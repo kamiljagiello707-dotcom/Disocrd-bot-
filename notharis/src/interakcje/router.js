@@ -8,6 +8,7 @@ const OBSLUGA = () => [
   iKomendyAdmin,
   iCzyLegit,
   iPortfolio,
+  iDodatki,
   iTickety,
   iWeryfikacja,
   iEmotki,

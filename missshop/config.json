@@ -1,0 +1,181 @@
+{
+  "shop": {
+    "name": "MissShop",
+    "color": "#8B5CF6",
+    "currency": "PLN",
+    "timezone": "Europe/Warsaw"
+  },
+  "style": {
+    "headerMode": "smallcaps",
+    "footerMode": "simple",
+    "separator": "ˈ",
+    "charMap": { "e": "ε", "i": "ι", "E": "Ɛ" }
+  },
+  "emojis": {
+    "logo": "",
+    "arrow": "",
+    "cart": "",
+    "basket": "",
+    "wallet": "",
+    "user": "",
+    "users": "",
+    "gear": "",
+    "clock": "",
+    "calendar": "",
+    "star": "",
+    "check": "",
+    "cross": "",
+    "gift": "",
+    "pin": "",
+    "pencil": "",
+    "info": "",
+    "search": "",
+    "money": "",
+    "ticket": "",
+    "lock": "",
+    "unlock": "",
+    "trophy": "",
+    "chart": "",
+    "bell": "",
+    "link": "",
+    "box": "",
+    "fire": "",
+    "card": "",
+    "bulb": ""
+  },
+  "emojiSuggestions": "Wgraj kwadratowe ikonki w kolorze #8B5CF6 do aplikacji bota (Developer Portal → Emojis) i wklej tu jako <:nazwa:ID>. Puste pole = zwykła emotka.",
+  "banners": {
+    "tickets": "banery/tickety.png",
+    "products": "banery/cennik.png",
+    "reviews": "banery/opinie.png",
+    "vouch": "banery/legit.png",
+    "legit": "banery/legit-reakcje.png",
+    "stats": "banery/statystyki.png",
+    "panel": "banery/panel-klienta.png",
+    "payments": "banery/platnosci.png",
+    "giveaway": "banery/konkurs.png",
+    "restock": "banery/restock.png"
+  },
+  "roles": {
+    "support": "",
+    "klient": "",
+    "restock": ""
+  },
+  "channels": {
+    "cennik": "",
+    "tickety": "",
+    "opinie": "",
+    "legit": "",
+    "legitReakcje": "",
+    "statystyki": "",
+    "platnosci": "",
+    "panelKlienta": "",
+    "konkursy": "",
+    "restock": "",
+    "logi": ""
+  },
+  "categories": {
+    "tickety": ""
+  },
+  "tickets": {
+    "maxOpen": 1,
+    "remindAfterHours": 12,
+    "closeAfterReminderHours": 2,
+    "categories": [
+      { "id": "zakup", "emoji": "cart", "label": "Zakup produktu", "desc": "Kupujesz coś z cennika" },
+      { "id": "pomoc", "emoji": "info", "label": "Pomoc", "desc": "Pytanie albo problem do administracji" },
+      { "id": "wymiana", "emoji": "gear", "label": "Wymiana / gwarancja", "desc": "Produkt wygasł albo nie działa" },
+      { "id": "inne", "emoji": "pencil", "label": "Coś innego", "desc": "Współpraca, reklama, sprawa ogólna" }
+    ]
+  },
+  "products": [
+    {
+      "id": "nitro",
+      "name": "Nitro",
+      "emoji": "💜",
+      "desc": "Odpicuj profil i serwer",
+      "items": [
+        { "id": "nitro-1m", "name": "Nitro Gift 1M", "price": 25, "stock": true },
+        { "id": "nitro-12m", "name": "Nitro Gift 12M", "price": 199, "stock": true },
+        { "id": "nitro-basic", "name": "Nitro Basic 1M", "price": 12, "stock": true },
+        { "id": "nitro-trial", "name": "Nitro Trial 3M", "price": 9.99, "stock": true },
+        { "id": "boost-x2", "name": "Server Boost x2 (1M)", "price": 15, "stock": false },
+        { "id": "boost-x14", "name": "Server Boost x14 (1M)", "price": 69, "stock": false },
+        { "id": "dekoracje", "name": "Dekoracje profilu", "price": 10, "stock": false }
+      ]
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "emoji": "🎬",
+      "desc": "Seansik bez limitu",
+      "items": [
+        { "id": "netflix-wsp", "name": "Netflix Premium 1M (współdzielone)", "price": 15, "stock": true },
+        { "id": "netflix-pryw", "name": "Netflix Premium 1M (prywatne)", "price": 39, "stock": true },
+        { "id": "netflix-3m", "name": "Netflix Premium 3M (prywatne)", "price": 99, "stock": true }
+      ]
+    },
+    {
+      "id": "fortnite",
+      "name": "Konta Fortnite",
+      "emoji": "🎮",
+      "desc": "Konta ze skinami – GG od pierwszej gierki",
+      "items": [
+        { "id": "fn-random", "name": "Konto FN Random (10+ skinów)", "price": 15, "stock": true },
+        { "id": "fn-50", "name": "Konto FN 50+ skinów", "price": 49, "stock": true },
+        { "id": "fn-og", "name": "Konto FN OG (Renegade / Ghoul)", "price": 149, "stock": false }
+      ]
+    },
+    {
+      "id": "vbucks",
+      "name": "V-Bucks",
+      "emoji": "🪙",
+      "desc": "Doładowanie prosto na Twoje konto",
+      "items": [
+        { "id": "vb-1000", "name": "1 000 V-Bucks", "price": 29, "stock": false },
+        { "id": "vb-2800", "name": "2 800 V-Bucks", "price": 75, "stock": false },
+        { "id": "vb-13500", "name": "13 500 V-Bucks", "price": 299, "stock": false }
+      ]
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "emoji": "🎵",
+      "desc": "Muzyka bez reklam",
+      "items": [
+        { "id": "spotify-1m", "name": "Spotify Premium 1M", "price": 9.99, "stock": true },
+        { "id": "spotify-12m", "name": "Spotify Premium 12M", "price": 79, "stock": true }
+      ]
+    },
+    {
+      "id": "streaming",
+      "name": "Disney+ / HBO Max",
+      "emoji": "🍿",
+      "desc": "Binge na cały weekend",
+      "items": [
+        { "id": "disney-1m", "name": "Disney+ 1M", "price": 12, "stock": true },
+        { "id": "hbo-1m", "name": "HBO Max 1M", "price": 12, "stock": true }
+      ]
+    }
+  ],
+  "payments": [
+    { "emoji": "📱", "name": "BLIK", "fee": "0%" },
+    { "emoji": "🏦", "name": "Przelew", "fee": "0%" },
+    { "emoji": "💳", "name": "PayPal", "fee": "5%" },
+    { "emoji": "🎟️", "name": "Paysafecard", "fee": "15%" },
+    { "emoji": "🪙", "name": "Krypto (LTC / USDT)", "fee": "0%" },
+    { "emoji": "📲", "name": "Doładowanie telefonu", "fee": "20%" }
+  ],
+  "legit": {
+    "template": "+rep @sprzedawca [ilość]x [produkt] [cena PLN] [metoda]",
+    "example": "+rep @MissShop 1x Nitro Gift 1M [25.00 PLN] [BLIK]",
+    "punishDays": 7
+  },
+  "reviews": {
+    "cooldownHours": 12
+  },
+  "stats": {
+    "hour": 0
+  },
+  "token": ""
+}

@@ -1,0 +1,17 @@
+{
+  "name": "missshop",
+  "version": "1.0.0",
+  "description": "MissShop™ – bot Discord sklepu: tickety, cennik, magazyn z auto-wysyłką, opinie, legit check, statystyki, panel klienta, konkursy (Components V2)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "deploy": "node deploy.js",
+    "check": "node -e \"for (const f of require('child_process').execSync('find src -name \\\"*.js\\\" ! -name discordjs.js').toString().trim().split('\\n')) require('child_process').execSync('node --check ' + f)\" && echo OK"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

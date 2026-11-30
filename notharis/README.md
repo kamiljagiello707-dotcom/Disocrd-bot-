@@ -90,7 +90,7 @@ Odwołania trafiają na `channels.odwolania` (albo bot tworzy prywatny `⚖️�
 Osoba z blacklisty nie może wystawiać opinii. Opcjonalnie: `blacklist.roleId` – rola nadawana osobom z BL.
 
 ## Emotki
-Folder `emotki/` albo plik `emotki.zip` (jeden plik zamiast 42) – przy starcie bot sam wgrywa brakujące jako swoje emotki aplikacji (`ms_logo`, `ms_gwiazda`, `ms_opinie`…),
+Folder `emotki/` albo plik `emotki.zip` (jeden plik zamiast 57) – przy starcie bot sam wgrywa brakujące jako swoje emotki aplikacji (`nh_logo`, `nh_gwiazda`, `nh_e30`…) – **fioletowy komplet Notharis**, razem z ikonkami płatności i kadry (dawniej emotki z serwera),
 nie zajmują miejsc na emotki serwera. Gdyby się nie udało – używa zwykłych emoji.
 Kanał opinii ustaw w `channels.opinie` – panel z przyciskiem zawsze wraca tam na dół.
 Banery: `banner-*.jpg` – podmień na swoje (szeroki pasek 1800×500). Logo: `logo/logo.png` (bez tła) i `logo/logo-ikona.png` (ikona serwera / avatar).

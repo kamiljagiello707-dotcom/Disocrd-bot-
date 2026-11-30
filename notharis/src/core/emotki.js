@@ -1,4 +1,4 @@
-// 🌙 Notharis Studio ︲ emotki bota (srebrne, wgrywane jako emotki aplikacji)
+// 🌙 Notharis Studio ︲ emotki bota (fioletowe + logo, wgrywane jako emotki aplikacji)
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 
 // Emotki do opinii – bot sam wgra je jako swoje (emotki aplikacji) z folderu „emotki”.
@@ -20,7 +20,7 @@ const OE = {
   statystyki: '📊',
   like: '👍',
   zakaz: '⛔',
-  // blacklista – szare emotki, arrow = animowana srebrna strzałka (GIF)
+  // blacklista, arrow = animowana fioletowa strzałka (GIF)
   arrow: '»',
   x: '✖️',
   check: '✔️',
@@ -69,14 +69,20 @@ function zipEmotek() {
   return zipCache;
 }
 
+// prefiks nazw emotek aplikacji – „nh_” = fioletowy komplet Notharis (stary srebrny „ms_” zostaje nieużywany)
+const PREFIX = config.emojiPrefix || 'nh_';
+
+// OE (emotki bota) + E (dawne emotki z serwera: płatności, kadra, panel klienta) – wszystko jako emotki aplikacji
 async function syncAppEmojis() {
   const dir = path.join(ROOT, 'emotki');
   try {
     // 1) emotki już wgrane na konto bota (działa nawet bez folderu „emotki” na hostingu)
     const existing = await client.application.emojis.fetch();
     let added = 0;
-    for (const key of Object.keys(OE)) {
-      const name = `ms_${key}`;
+    const zamiany = {}; // stara wartość E → nowa (płatności w config.js trzymają gotowy tekst)
+    const klucze = [...Object.keys(OE).map((k) => [OE, k]), ...Object.keys(E).map((k) => [E, k])];
+    for (const [mapa, key] of klucze) {
+      const name = `${PREFIX}${key}`;
       let emoji = existing.find((e) => e.name === name);
       // 2) brakujące – dogrywamy z folderu „emotki” albo z pliku emotki.zip, jeśli jest
       if (!emoji) {
@@ -86,11 +92,16 @@ async function syncAppEmojis() {
           added += 1;
         }
       }
-      if (emoji) OE[key] = `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`;
+      if (!emoji) continue;
+      const val = `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`;
+      if (mapa === E) zamiany[E[key]] = val;
+      mapa[key] = val;
     }
-    const custom = Object.values(OE).filter((v) => String(v).startsWith('<')).length;
-    console.log(`✅ Emotki bota: ${custom}/${Object.keys(OE).length} srebrnych${added ? ` (wgrano ${added} nowych)` : ''}`);
-    if (custom < Object.keys(OE).length) console.log('⚠️ Część emotek to zwykłe emoji – wgraj emotki.zip (albo folder „emotki”) obok index.js i zrestartuj bota.');
+    for (const p of config.payments || []) if (zamiany[p.emoji]) p.emoji = zamiany[p.emoji];
+    const wszystkie = Object.keys(OE).length + Object.keys(E).length;
+    const custom = [...Object.values(OE), ...Object.values(E)].filter((v) => String(v).startsWith(`<:${PREFIX}`) || String(v).startsWith(`<a:${PREFIX}`)).length;
+    console.log(`✅ Emotki bota: ${custom}/${wszystkie} fioletowych${added ? ` (wgrano ${added} nowych)` : ''}`);
+    if (custom < wszystkie) console.log('⚠️ Części emotek brakuje – wgraj emotki.zip (albo folder „emotki”) obok index.js i zrestartuj bota.');
   } catch (e) {
     console.error('⚠️ Nie udało się pobrać emotek bota – używam zwykłych emoji:', e.message);
   }

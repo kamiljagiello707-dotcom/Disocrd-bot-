@@ -27,7 +27,7 @@ function newContainer(color = config.color) {
   return c;
 }
 function notice(msg, ok = false) {
-  return { components: [newContainer().addTextDisplayComponents(text(`${ok ? '✅' : '❌'} ${S} ${msg}`))], flags: EPH, allowedMentions: { parse: [] } };
+  return { components: [newContainer().addTextDisplayComponents(text(`${ok ? OE.check : OE.x}${S}${msg}`))], flags: EPH, allowedMentions: { parse: [] } };
 }
 function bannerOf(key) {
   const v = config.banners[key];

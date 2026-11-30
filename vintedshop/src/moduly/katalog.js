@@ -3,7 +3,7 @@
 const config = require('../core/config');
 const client = require('../core/client');
 const { store } = require('../core/db');
-const { panel, btn, link, select, ok, err, info, L, k, ph, EPH } = require('../ui/panel');
+const { panel, btn, link, select, ok, err, info, L, D, k, ph, EPH } = require('../ui/panel');
 const m = require('../core/miejsca');
 const u = require('../core/util');
 const f = require('../core/formularz');
@@ -46,15 +46,14 @@ function karta(p, { urls, podglad = false } = {}) {
     .header(sold ? 'Sprzedane' : `Produkt #${u.pad(p.num)}`, em)
     .sep()
     .q(
-      L('tag', `**Nazwa:** ${sold ? `~~${k(u.clean(p.name, 80))}~~` : k(u.clean(p.name, 80))}`),
-      L('money', `**Cena:** ${k(u.money(p.price))}`),
-      d.brand ? L('shirt', `**Marka:** ${k(d.brand)}`) : null,
-      d.size ? L('ruler', `**Rozmiar:** ${k(d.size)}`) : null,
-      d.condition ? L('sparkles', `**Stan:** ${k(d.condition)}`) : null,
-      L(st.emoji, `**Status:** ${k(st.label)}${sold && p.soldAt ? ` • <t:${p.soldAt}:R>` : ''}`),
+      D('Nazwa', sold ? `~~${k(u.clean(p.name, 80))}~~` : k(u.clean(p.name, 80))),
+      D('Cena', k(u.money(p.price))),
+      d.brand ? D('Marka', k(d.brand)) : null,
+      d.size ? D('Rozmiar', k(d.size)) : null,
+      d.condition ? D('Stan', k(d.condition)) : null,
+      D('Status', `${k(st.label)}${sold && p.soldAt ? ` <t:${p.soldAt}:R>` : ''}`),
     );
-  if (p.desc) P.q(L('pencil', '**Opis:**'), u.clean(p.desc, 1500));
-  P.q(sold ? L('eyes', '**Ten już poleciał** 🔥 Zerknij do __katalogu__ – co chwilę **coś wpada**!') : L('arrow', '**Podoba się?** Kliknij __Kupuję__ i **lecimy** z zamówieniem!'));
+  if (p.desc) P.q(u.clean(p.desc, 1500));
   P.sep().row(
     p.status === 'dostepny'
       ? btn(`kt:buy:${p.num}`, 'Kupuję', 'cart', 'Success')
@@ -64,7 +63,7 @@ function karta(p, { urls, podglad = false } = {}) {
   );
   const zdj = urls || (p.images || []).map((n) => `attachment://${n}`);
   if (zdj.length) P.sep().gallery(zdj);
-  if (!podglad && !sold && p.ping) P.text(`-# ${L('bell', `<@&${p.ping}>`)}`);
+  if (!podglad && !sold && p.ping) P.text(`-# <@&${p.ping}>`);
   return P.foot(`Produkt #${u.pad(p.num)}`);
 }
 
@@ -79,22 +78,18 @@ function katalog() {
     .banner('products')
     .header('Katalog')
     .sep()
-    .q(
-      L('basket', '**Szukasz** czegoś __wyjątkowego__? **U nas** znajdziesz __perełki z Vinted__ w **super cenach**!'),
-      L('camera', '**Każdy** produkt ma __zdjęcia__, **opis** i __dokładny stan__ – zero ściemy 😎'),
-    )
-    .q(L('box', `**Na stanie:** ${k(list.length)} • **Nowości (24h):** ${k(nowe)} • **Sprzedane:** ${k(sprzedane)}`))
-    .q(L('arrow', '**Wybierz** produkt z __listy poniżej__ i **zgarniaj**, zanim ktoś Cię wyprzedzi!'))
+    .q(L('basket', 'Perełki z Vinted w **dobrych cenach**.'), L('arrow', 'Wybierz produkt **poniżej**.'))
+    .q(D('Na stanie', k(list.length)), D('Nowości (24h)', k(nowe)), D('Sprzedane', k(sprzedane)))
     .sep();
   if (list.length) {
     P.row(
       select(
         'kt:view',
-        ph('Wybierz produkt, który Cię interesuje...', 'search'),
+        ph('Wybierz produkt...', 'search'),
         list.slice(0, 25).map((p) => ({ label: `${p.name} – ${u.money(p.price)}`, value: String(p.num), description: krotko(p) || 'Kliknij, żeby zobaczyć zdjęcia', emoji: u.productEmoji(p.name) })),
       ),
     );
-  } else P.row(select('kt:view', ph('Na razie pusto – zajrzyj niedługo...', 'eyes'), [{ label: 'Brak produktów', value: '0' }], { disabled: true }));
+  } else P.row(select('kt:view', ph('Na razie pusto...', 'eyes'), [{ label: 'Brak produktów', value: '0' }], { disabled: true }));
   P.row(btn('kt:drops', 'Powiadomienia o dropach', 'bell'), guildId && prodCh ? link(`https://discord.com/channels/${guildId}/${prodCh}`, 'Wszystkie produkty', 'shirt') : null);
   return P.foot('Katalog');
 }
@@ -107,15 +102,12 @@ function panelZespolu() {
     .banner('productsPanel')
     .header('Panel produktów')
     .sep()
-    .q(L('box', '**Wrzucasz** nowy __drop__? **Kliknij** przycisk __poniżej__ – zdjęcia, opis i cena w **30 sekund**!'))
+    .q(L('box', 'Dodaj nowy **drop** ze zdjęciami albo zmień istniejący.'))
     .q(
-      L('pencil', '**Edytuj** – zmień __dane__ albo dodaj **link do Vinted**'),
-      L('tag', '**Status** – __dostępny__ • zarezerwowany • **sprzedany**'),
-      L('cross', '**Usuń** – zdejmuje produkt z __kanału__ i **katalogu**'),
-    )
-    .q(
-      L('chart', `**Dostępne:** ${k(ile('dostepny'))} • **Rezerwacje:** ${k(ile('rezerwacja'))} • **Sprzedane:** ${k(ile('sprzedany'))}`),
-      L('wallet', `**Wartość** na stanie: ${k(u.money(dostepne().reduce((s, p) => s + p.price, 0)))}`),
+      D('Dostępne', k(ile('dostepny'))),
+      D('Rezerwacje', k(ile('rezerwacja'))),
+      D('Sprzedane', k(ile('sprzedany'))),
+      D('Wartość na stanie', k(u.money(dostepne().reduce((s, p) => s + p.price, 0)))),
     )
     .sep()
     .row(btn('kt:add', 'Dodaj produkt', 'box', 'Success'), btn('kt:edit', 'Edytuj', 'pencil'), btn('kt:status', 'Status', 'tag'), btn('kt:del', 'Usuń', 'cross', 'Danger'))
@@ -148,7 +140,7 @@ async function ustawStatus(p, status, kupujacyId) {
 const formularzDodaj = () =>
   f.modal(
     'kt:addm',
-    '📦 Nowy produkt',
+    'Nowy produkt',
     f.pole('Nazwa produktu', 'nazwa', { placeholder: 'np. Nike Air Max 90 białe', max: 80 }),
     f.pole('Cena (PLN)', 'cena', { placeholder: 'np. 149.99', max: 12 }),
     f.pole('Marka | Rozmiar | Stan', 'szczegoly', { placeholder: 'np. Nike | 42 | bardzo dobry', max: 120, wymagane: false, opis: 'Oddziel kreską |' }),
@@ -158,7 +150,7 @@ const formularzDodaj = () =>
 const formularzEdytuj = (p) =>
   f.modal(
     `kt:editm:${p.num}`,
-    `✏️ Produkt #${u.pad(p.num)}`,
+    `Produkt #${u.pad(p.num)}`,
     f.pole('Nazwa produktu', 'nazwa', { max: 80, wartosc: p.name }),
     f.pole('Cena (PLN)', 'cena', { max: 12, wartosc: p.price.toFixed(2) }),
     f.pole('Marka | Rozmiar | Stan', 'szczegoly', { max: 120, wymagane: false, wartosc: szczegolyTekst(p) }),
@@ -168,15 +160,15 @@ const formularzEdytuj = (p) =>
 const opcje = (lista) =>
   lista.slice(0, 25).map((p) => ({ label: `#${u.pad(p.num)} ${p.name}`, value: String(p.num), description: `${u.money(p.price)} • ${STATUS[p.status].label}`, emoji: STATUS[p.status].emoji }));
 
-const tylkoZespol = (i) => (m.isStaff(i.member) ? null : i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.')));
+const tylkoZespol = (i) => (m.isStaff(i.member) ? null : i.reply(err('Hola hola – to **tylko dla administracji**.')));
 function wybierz(i, akcja, tytul) {
   const list = wszystkie();
-  if (!list.length) return i.reply(info('**Pusto** w katalogu – dodaj pierwszy produkt przyciskiem __Dodaj produkt__ 📦', 'Produkty'));
+  if (!list.length) return i.reply(info('**Pusto** w katalogu – dodaj pierwszy produkt przyciskiem Dodaj produkt', 'Produkty'));
   return i.reply(
     panel()
       .header(tytul)
       .sep()
-      .q(L('search', '**Wybierz** produkt z __listy__ (25 najnowszych). Starsze ogarniesz komendą **/produkt** 😉'))
+      .q(L('search', '**Wybierz** produkt z listy (25 najnowszych). Starsze ogarniesz komendą **/produkt**'))
       .sep()
       .row(select(`kt:${akcja}`, ph('Wybierz produkt...', 'search'), opcje(list)))
       .foot('Produkty')
@@ -187,7 +179,7 @@ const potwierdzUsun = (p) =>
   panel(config.colors.err)
     .header('Usunąć produkt?')
     .sep()
-    .q(L('cross', `**Na pewno** usunąć ${k(`#${u.pad(p.num)} ${p.name}`)}? Karta zniknie z __kanału__ i **katalogu**.`))
+    .q(L('cross', `**Na pewno** usunąć ${k(`#${u.pad(p.num)} ${p.name}`)}? Karta zniknie z kanału i **katalogu**.`))
     .sep()
     .row(btn(`kt:delok:${p.num}`, 'Tak, usuń', 'cross', 'Danger'), btn('kt:delno', 'Anuluj', 'return'))
     .foot('Produkty')
@@ -213,11 +205,11 @@ module.exports = {
     status: (i) => {
       if (tylkoZespol(i)) return null;
       const list = wszystkie();
-      if (!list.length) return i.reply(info('**Pusto** w katalogu 👀', 'Produkty'));
+      if (!list.length) return i.reply(info('**Pusto** w katalogu', 'Produkty'));
       return i.showModal(
         f.modal(
           'kt:statusm',
-          '🏷️ Zmień status',
+          'Zmień status',
           f.wybor('Produkt', 'produkt', opcje(list)),
           f.wybor(
             'Nowy status',
@@ -230,32 +222,32 @@ module.exports = {
     delok: async (i, num) => {
       if (tylkoZespol(i)) return null;
       const p = produkt(num);
-      if (!p) return i.update(err('Ten produkt **już zniknął** 😅'));
+      if (!p) return i.update(err('Ten produkt **już zniknął**'));
       p.removed = true;
       db.save();
       const ch = await client.channels.fetch(p.channelId).catch(() => null);
       if (ch) await ch.messages.delete(p.messageId).catch(() => {});
       await odswiez();
-      return i.update(ok(`**${u.clean(p.name)}** wyleciał z __katalogu__ 🗑️`, 'Produkty'));
+      return i.update(ok(`**${u.clean(p.name)}** wyleciał z katalogu`, 'Produkty'));
     },
-    delno: (i) => i.update(info('**Spoko**, nic nie usuwam 👍', 'Produkty')),
+    delno: (i) => i.update(info('**Spoko**, nic nie usuwam', 'Produkty')),
     buy: (i, num) => {
       const p = produkt(num);
-      if (!p || p.status !== 'dostepny') return i.reply(err('Ojj, **tego akurat brak** 😕 Zerknij do __katalogu__ – może coś innego wpadnie Ci w oko!'));
+      if (!p || p.status !== 'dostepny') return i.reply(err('Ojj, **tego akurat brak**. Zerknij do katalogu – może coś innego wpadnie Ci w oko!'));
       return require('./tickety').otworzFormularz(i, 'zakup', p);
     },
     ask: (i, num) => {
       const p = produkt(num);
-      if (!p) return i.reply(err('Ojj, **tego produktu** już nie ma 😕'));
+      if (!p) return i.reply(err('Ojj, **tego produktu** już nie ma'));
       return require('./tickety').otworzFormularz(i, 'pytanie', p);
     },
     drops: async (i) => {
       const role = m.rolaId('dropy');
-      if (!role) return i.reply(err('Powiadomienia o dropach **nie są** jeszcze __ustawione__ 😅'));
+      if (!role) return i.reply(err('Powiadomienia o dropach **nie są** jeszcze ustawione'));
       const has = i.member.roles.cache.has(role);
       const res = has ? await i.member.roles.remove(role).catch(() => null) : await i.member.roles.add(role).catch(() => null);
-      if (!res) return i.reply(err('Ups, **nie mogę** zmienić Ci roli 😬 Rola bota musi być __wyżej__.'));
-      return i.reply(has ? info('**Wyłączone** – nie będę Cię już __pingować__ o dropach 🔕', 'Dropy') : ok('**Gotowe!** 🔔 Dam Ci znać, jak wpadnie __coś nowego__!', 'Dropy'));
+      if (!res) return i.reply(err('Ups, **nie mogę** zmienić Ci roli. Rola bota musi być wyżej.'));
+      return i.reply(has ? info('**Wyłączone** – nie będę Cię już pingować o dropach', 'Dropy') : ok('**Gotowe!** Dam Ci znać, jak wpadnie coś nowego!', 'Dropy'));
     },
   },
 
@@ -263,17 +255,17 @@ module.exports = {
     view: async (i) => {
       i.message?.edit(katalog().edit()).catch(() => {});
       const p = produkt(i.values[0]);
-      if (!p || p.status === 'sprzedany') return i.reply(err('Ojj, **ten produkt** właśnie __poleciał__ 😕'));
+      if (!p || p.status === 'sprzedany') return i.reply(err('Ojj, **ten produkt** właśnie poleciał'));
       const urls = await linkiZWiadomosci(client, p.channelId, p.messageId);
       return i.reply(karta(p, { urls, podglad: true }).eph());
     },
     editsel: (i) => {
       const p = produkt(i.values[0]);
-      return p ? i.showModal(formularzEdytuj(p)) : i.update(err('Ten produkt **już zniknął** 😅'));
+      return p ? i.showModal(formularzEdytuj(p)) : i.update(err('Ten produkt **już zniknął**'));
     },
     delsel: (i) => {
       const p = produkt(i.values[0]);
-      return p ? i.update(potwierdzUsun(p)) : i.update(err('Ten produkt **już zniknął** 😅'));
+      return p ? i.update(potwierdzUsun(p)) : i.update(err('Ten produkt **już zniknął**'));
     },
   },
 
@@ -282,12 +274,12 @@ module.exports = {
       if (tylkoZespol(i)) return null;
       await i.deferReply({ flags: EPH });
       const price = u.parseMoney(f.tekst(i, 'cena'));
-      if (!price) return i.editReply(err('Ups, coś tu nie gra 😅 – cenę wpisz jak __149.99__.'));
+      if (!price) return i.editReply(err('Ups, coś tu nie gra – cenę wpisz jak 149.99.'));
       const ch = await m.kanal(i.guild, 'produkty');
-      if (!ch) return i.editReply(err('Brak **kanału z produktami** 😅 Odpal __/setup__ albo wpisz ID w config.json.'));
+      if (!ch) return i.editReply(err('Brak **kanału z produktami**. Odpal /setup albo wpisz ID w config.json.'));
       const num = db.data.counter + 1;
       const { files, pominiete } = await pobierzZdjecia(przeslane(i, 'zdjecia'), `produkt-${num}`, i.guild);
-      if (!files.length) return i.editReply(err('Ups, **nie wciągnęło** zdjęć 😬 Wgraj __JPG / PNG / WEBP__ i spróbuj jeszcze raz.'));
+      if (!files.length) return i.editReply(err('Ups, **nie wciągnęło** zdjęć. Wgraj JPG / PNG / WEBP i spróbuj jeszcze raz.'));
       db.data.counter = num;
       const p = {
         num,
@@ -306,7 +298,7 @@ module.exports = {
       const msg = await ch.send({ ...P, files: [...P.files, ...files] }).catch((e) => e);
       if (msg instanceof Error) {
         db.data.counter = num - 1;
-        return i.editReply(err(`Ups, **Discord nie przyjął** wiadomości 😬 Spróbuj z __mniejszą__ liczbą zdjęć. ${k(msg.message)}`));
+        return i.editReply(err(`Ups, **Discord nie przyjął** wiadomości. Spróbuj z mniejszą liczbą zdjęć. ${k(msg.message)}`));
       }
       Object.assign(p, { channelId: ch.id, messageId: msg.id });
       db.data.items[num] = p;
@@ -315,7 +307,7 @@ module.exports = {
       console.log(`📦 Produkt #${u.pad(num)}: ${p.name} (${u.money(price)})`);
       return i.editReply(
         ok(
-          `**${u.clean(p.name)}** za ${k(u.money(price))} jest już na __kanale__ i w **katalogu** 🔥${pominiete ? `\n${L('bell', `Pominięto ${k(`${pominiete} zdj.`)} – za duże albo zły format.`)}` : ''}`,
+          `**${u.clean(p.name)}** za ${k(u.money(price))} jest już na kanale i w **katalogu** ${pominiete ? `\n${L('bell', `Pominięto ${k(`${pominiete} zdj.`)} – za duże albo zły format.`)}` : ''}`,
           `Produkt #${u.pad(num)}`,
           (P) => P.sep().row(link(msg.url, 'Zobacz produkt', 'shirt')),
         ),
@@ -324,25 +316,25 @@ module.exports = {
     editm: async (i, num) => {
       if (tylkoZespol(i)) return null;
       const p = produkt(num);
-      if (!p) return i.reply(err('Ten produkt **już zniknął** 😅'));
+      if (!p) return i.reply(err('Ten produkt **już zniknął**'));
       const price = u.parseMoney(f.tekst(i, 'cena'));
-      if (!price) return i.reply(err('Ups, coś tu nie gra 😅 – cenę wpisz jak __149.99__.'));
+      if (!price) return i.reply(err('Ups, coś tu nie gra – cenę wpisz jak 149.99.'));
       const vinted = f.tekst(i, 'vinted');
-      if (vinted && !/^https?:\/\/\S+$/.test(vinted)) return i.reply(err('Ups, coś tu nie gra 😅 – link musi zaczynać się od __https://__.'));
+      if (vinted && !/^https?:\/\/\S+$/.test(vinted)) return i.reply(err('Ups, coś tu nie gra – link musi zaczynać się od https://.'));
       const stara = p.price;
       Object.assign(p, { name: f.tekst(i, 'nazwa'), price, details: szczegoly(f.tekst(i, 'szczegoly')), desc: f.tekst(i, 'opis'), vinted });
       db.save();
       await edytujKarte(p);
       await odswiez();
-      return i.reply(ok(`**Zapisane!** ${k(p.name)}${stara !== price ? `\n${L('money', `**Cena:** ~~${u.money(stara)}~~ → ${k(u.money(price))}`)}` : ''}`, `Produkt #${u.pad(p.num)}`));
+      return i.reply(ok(`**Zapisane!** ${k(p.name)}${stara !== price ? `\n${D('Cena', `~~${u.money(stara)}~~ → ${k(u.money(price))}`)}` : ''}`, `Produkt #${u.pad(p.num)}`));
     },
     statusm: async (i) => {
       if (tylkoZespol(i)) return null;
       const p = produkt(f.wybrane(i, 'produkt')[0]);
       const st = f.wybrane(i, 'status')[0];
-      if (!p || !STATUS[st]) return i.reply(err('Ups, nie znalazłem __produktu__ 😅'));
+      if (!p || !STATUS[st]) return i.reply(err('Ups, nie znalazłem produktu'));
       await ustawStatus(p, st);
-      return i.reply(ok(`${k(p.name)} → ${STATUS[st].emoji} **${STATUS[st].label}**`, 'Status'));
+      return i.reply(ok(`${k(p.name)} → **${STATUS[st].label}**`, 'Status'));
     },
   },
 
@@ -352,12 +344,12 @@ module.exports = {
       const sub = i.options.getSubcommand();
       if (sub === 'dodaj') return i.showModal(formularzDodaj());
       const p = produkt(i.options.getInteger('numer'));
-      if (!p) return i.reply(err('Ups, nie ma __produktu__ o takim numerze 😅'));
+      if (!p) return i.reply(err('Ups, nie ma produktu o takim numerze'));
       if (sub === 'edytuj') return i.showModal(formularzEdytuj(p));
       if (sub === 'status') {
         const st = i.options.getString('status');
         await ustawStatus(p, st);
-        return i.reply(ok(`${k(p.name)} → ${STATUS[st].emoji} **${STATUS[st].label}**`, 'Status'));
+        return i.reply(ok(`${k(p.name)} → **${STATUS[st].label}**`, 'Status'));
       }
       if (sub === 'usun') return i.reply(potwierdzUsun(p));
       return null;

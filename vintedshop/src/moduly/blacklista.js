@@ -3,7 +3,7 @@
 const config = require('../core/config');
 const client = require('../core/client');
 const { store } = require('../core/db');
-const { panel, btn, link, ok, err, L, k, EPH } = require('../ui/panel');
+const { panel, btn, link, ok, err, L, D, k, EPH } = require('../ui/panel');
 const m = require('../core/miejsca');
 const u = require('../core/util');
 const f = require('../core/formularz');
@@ -32,15 +32,15 @@ function kartaWpisu(b) {
   const P = panel()
     .header(b.removed ? 'Blacklista zdjęta' : `Blacklista #${u.pad(b.num)}`, b.removed ? 'check' : 'ban')
     .sep()
-    .section([L('user', `**Osoba:** <@${b.userId}> (${k(b.tag)})`), L('search', `**ID:** ${k(b.userId)}`)], b.avatar)
+    .section([D('Osoba', `<@${b.userId}> (${k(b.tag)})`), D('ID', `${k(b.userId)}`)], b.avatar)
     .sep()
     .q(
-      L('pencil', `**Powód:** ${k(b.reason)}`),
-      L('clock', `**Do kiedy:** ${b.until ? `<t:${b.until}:F> (<t:${b.until}:R>)` : k('na zawsze')}`),
-      L('shield', `**Dodał(a):** <@${b.by}> • <t:${b.at}:D>`),
+      D('Powód', `${k(b.reason)}`),
+      D('Do kiedy', `${b.until ? `<t:${b.until}:F> (<t:${b.until}:R>)` : k('na zawsze')}`),
+      D('Dodał(a)', `<@${b.by}> • <t:${b.at}:D>`),
     );
-  if (b.removed) P.q(L('check', `**Zdjęta:** ${b.removedBy === 'system' ? k('automatycznie – minął czas') : `<@${b.removedBy}>`} • <t:${b.removedAt}:R>${b.removedReason ? ` • ${k(b.removedReason)}` : ''}`));
-  else P.q(L('ban', 'Osoba z __blacklisty__ **nie otworzy** ticketu, **nie wystawi** opinii i nie weźmie udziału w __konkursach__.'));
+  if (b.removed) P.q(D('Zdjęta', `${b.removedBy === 'system' ? k('automatycznie – minął czas') : `<@${b.removedBy}>`} • <t:${b.removedAt}:R>${b.removedReason ? ` • ${k(b.removedReason)}` : ''}`));
+  else P.q(L('ban', 'Bez ticketów, opinii i konkursów.'));
   if (b.proofs?.length) P.sep().gallery(b.proofs.map((x) => `attachment://${x}`));
   return P.foot('Blacklista');
 }
@@ -50,8 +50,7 @@ function panelBlacklisty() {
     .banner('blacklist')
     .header('Blacklista')
     .sep()
-    .q(L('ban', '**Trafiają tu** osoby, które __nie zapłaciły__, próbowały **oszukać** albo łamały __regulamin__.'), L('chart', `**Aktywne wpisy:** ${k(aktywne().length)}`))
-    .q(L('arrow', '**Chcesz sprawdzić**, czy ktoś tu jest? Kliknij __poniżej__ – sprawdzimy też listę **oszustów** 🚨'))
+    .q(L('ban', 'Osoby, z którymi **nie handlujemy**.'), D('Aktywne wpisy', k(aktywne().length)))
     .sep()
     .row(btn('bl:check', 'Sprawdź osobę', 'search'))
     .foot('Blacklista');
@@ -66,16 +65,16 @@ function wynikSprawdzenia(userId, tekst) {
   const P = panel(zle ? config.colors.err : config.colors.ok)
     .header('Wynik sprawdzenia')
     .sep()
-    .q(userId ? L('user', `**Osoba:** <@${userId}> (${k(userId)})`) : L('search', `**Szukano:** ${k(tekst)}`))
+    .q(userId ? D('Osoba', `<@${userId}> (${k(userId)})`) : D('Szukano', `${k(tekst)}`))
     .q(
       bl
         ? L('ban', `**Jest na blackliście** ${k(`#${u.pad(bl.num)}`)} • ${bl.until ? `do <t:${bl.until}:f>` : k('na zawsze')} • ${k(bl.reason)}`)
         : b?.removed
           ? L('check', `**Nie ma** na blackliście (wpis ${k(`#${u.pad(b.num)}`)} zdjęty <t:${b.removedAt}:R>)`)
-          : L('check', '**Nie ma** na __blackliście__'),
-      zgl.length ? [L('siren', `**Zgłoszenia oszustwa:** ${k(zgl.length)}`), ...zgl.slice(0, 5).map((r) => `• ${L('pin', `${k(`#${u.pad(r.num)}`)}${r.loss ? ` • strata ${k(r.loss)}` : ''} • <t:${r.at}:d>`)}`)] : L('check', '**Brak** zgłoszeń __oszustwa__'),
+          : L('check', '**Nie ma** na blackliście'),
+      zgl.length ? [D('Zgłoszenia oszustwa', `${k(zgl.length)}`), ...zgl.slice(0, 5).map((r) => `${k(`#${u.pad(r.num)}`)}${r.loss ? ` strata ${k(r.loss)}` : ''} <t:${r.at}:d>`)] : L('check', '**Brak** zgłoszeń oszustwa'),
     )
-    .q(L(zle ? 'warn' : 'info', zle ? '**Uważaj** na tę osobę!' : 'Brak wpisów to **nie gwarancja** – i tak __uważaj__ 😉'));
+    .q(L(zle ? 'warn' : 'info', zle ? '**Uważaj** na tę osobę!' : 'Brak wpisów to **nie gwarancja**.'));
   return P.foot('Sprawdź Osobę').eph();
 }
 
@@ -88,7 +87,7 @@ async function zdejmij(guild, b, byId, reason) {
   const member = role && (await guild?.members.fetch(b.userId).catch(() => null));
   if (member) await member.roles.remove(role).catch(() => {});
   const user = await client.users.fetch(b.userId).catch(() => null);
-  user?.send(panel().header('Blacklista zdjęta').sep().q(L('check', `**Hejka!** Zdjęliśmy Cię z __blacklisty__ **${nazwa()}™** – możesz znowu **robić zakupy** 🛍️`)).foot('Blacklista').msg()).catch(() => {});
+  user?.send(panel().header('Blacklista zdjęta').sep().q(L('check', `Zdjęliśmy Cię z **blacklisty** ${nazwa()}™.`)).foot('Blacklista').msg()).catch(() => {});
 }
 
 async function sprawdzWygasle() {
@@ -98,7 +97,7 @@ async function sprawdzWygasle() {
 const formularzDodaj = () =>
   f.modal(
     'bl:m',
-    '⛔ Dodaj na blacklistę',
+    'Dodaj na blacklistę',
     f.osoba('Osoba z serwera', 'osoba', { opis: 'Albo wpisz ID poniżej, jeśli nie ma jej na serwerze' }),
     f.pole('ID osoby (jeśli nie ma na serwerze)', 'id', { max: 20, wymagane: false, placeholder: 'np. 123456789012345678' }),
     f.pole('Powód', 'powod', { dlugie: true, max: 600, placeholder: 'np. Nie zapłacił za zamówienie #0042' }),
@@ -116,7 +115,7 @@ module.exports = {
   buttons: {
     check: (i) =>
       i.showModal(
-        f.modal('bl:checkm', '🔍 Sprawdź osobę', f.osoba('Osoba z serwera', 'osoba'), f.pole('…albo ID / nick / link Vinted', 'tekst', { max: 200, wymagane: false, placeholder: 'np. 123456789012345678 albo vinted.pl/member/…' })),
+        f.modal('bl:checkm', 'Sprawdź osobę', f.osoba('Osoba z serwera', 'osoba'), f.pole('…albo ID / nick / link Vinted', 'tekst', { max: 200, wymagane: false, placeholder: 'np. 123456789012345678 albo vinted.pl/member/…' })),
       ),
   },
   modals: {
@@ -125,16 +124,16 @@ module.exports = {
       const tekst = f.tekst(i, 'tekst');
       const cyfry = tekst.replace(/\D/g, '');
       const id = user?.id || (u.isId(cyfry) ? cyfry : null);
-      if (!id && tekst.length < 3) return i.reply(err('Ups, coś tu nie gra 😅 – wybierz __osobę__ albo wpisz ID / nick (min. **3 znaki**).'));
+      if (!id && tekst.length < 3) return i.reply(err('Ups, coś tu nie gra – wybierz osobę albo wpisz ID / nick (min. **3 znaki**).'));
       return i.reply(wynikSprawdzenia(id, tekst));
     },
     m: async (i) => {
-      if (!m.isStaff(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isStaff(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       await i.deferReply({ flags: EPH });
       const userId = f.wybranaOsoba(i, 'osoba')?.id || f.tekst(i, 'id').replace(/\D/g, '');
-      if (!u.isId(userId)) return i.editReply(err('Ups, coś tu nie gra 😅 – wybierz __osobę__ albo wpisz poprawne **ID**.'));
-      if (userId === i.user.id) return i.editReply(err('Siebie **nie wpiszesz** na blacklistę 😅'));
-      if (naBliscie(userId)) return i.editReply(err(`<@${userId}> **już jest** na __blackliście__.`));
+      if (!u.isId(userId)) return i.editReply(err('Ups, coś tu nie gra – wybierz osobę albo wpisz poprawne **ID**.'));
+      if (userId === i.user.id) return i.editReply(err('Siebie **nie wpiszesz** na blacklistę'));
+      if (naBliscie(userId)) return i.editReply(err(`<@${userId}> **już jest** na blackliście.`));
       const ch = (await m.kanal(i.guild, 'blacklista')) || i.channel;
       const user = await client.users.fetch(userId).catch(() => null);
       const num = db.data.counter + 1;
@@ -154,7 +153,7 @@ module.exports = {
       };
       const P = kartaWpisu(b).msg();
       const msg = await ch.send({ ...P, files: [...P.files, ...files] }).catch((e) => e);
-      if (msg instanceof Error) return i.editReply(err(`Ups, **coś się wysypało** 😬 ${k(msg.message)}`));
+      if (msg instanceof Error) return i.editReply(err(`Ups, **coś się wysypało** ${k(msg.message)}`));
       db.data.counter = num;
       Object.assign(b, { channelId: ch.id, messageId: msg.id });
       db.data.list[userId] = b;
@@ -169,10 +168,10 @@ module.exports = {
             .header('Blacklista')
             .sep()
             .q(
-              L('ban', `Trafiłeś na __blacklistę__ **${nazwa()}™**.`),
-              L('pencil', `**Powód:** ${k(b.reason)}`),
-              L('clock', `**Do kiedy:** ${b.until ? `<t:${b.until}:F>` : k('na zawsze')}`),
-              L('info', 'Myślisz, że to **pomyłka**? Napisz do __administracji__.'),
+              L('ban', `Trafiłeś na blacklistę **${nazwa()}™**.`),
+              D('Powód', `${k(b.reason)}`),
+              D('Do kiedy', `${b.until ? `<t:${b.until}:F>` : k('na zawsze')}`),
+              L('info', 'Pomyłka? Napisz do **administracji**.'),
             )
             .foot('Blacklista')
             .msg(),
@@ -180,7 +179,7 @@ module.exports = {
         .then(() => true)
         .catch(() => false);
       console.log(`⛔ Blacklista #${u.pad(num)}: ${b.tag} (${userId})`);
-      return i.editReply(ok(`<@${userId}> **trafił(a)** na __blacklistę__ ${k(`#${u.pad(num)}`)}.${dm ? '' : `\n${L('bell', 'PV zablokowane – nie dostał(a) wiadomości.')}`}`, 'Blacklista', (X) => X.sep().row(link(msg.url, 'Zobacz wpis', 'ban'))));
+      return i.editReply(ok(`<@${userId}> **trafił(a)** na blacklistę ${k(`#${u.pad(num)}`)}.${dm ? '' : `\n${L('bell', 'PV zablokowane – nie dostał(a) wiadomości.')}`}`, 'Blacklista', (X) => X.sep().row(link(msg.url, 'Zobacz wpis', 'ban'))));
     },
   },
   commands: {
@@ -189,16 +188,16 @@ module.exports = {
       return i.reply(wynikSprawdzenia(user.id, user.username));
     },
     blacklista: async (i) => {
-      if (!m.isStaff(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isStaff(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       const sub = i.options.getSubcommand();
       if (sub === 'dodaj') return i.showModal(formularzDodaj());
       if (sub === 'usun') {
         const user = i.options.getUser('osoba');
         const b = naBliscie(user.id);
-        if (!b) return i.reply(err(`<@${user.id}> **nie jest** na __blackliście__.`));
+        if (!b) return i.reply(err(`<@${user.id}> **nie jest** na blackliście.`));
         await i.deferReply({ flags: EPH });
         await zdejmij(i.guild, b, i.user.id, i.options.getString('powod'));
-        return i.editReply(ok(`Zdjęto <@${user.id}> z __blacklisty__ ${k(`#${u.pad(b.num)}`)} ✅`, 'Blacklista'));
+        return i.editReply(ok(`Zdjęto <@${user.id}> z blacklisty ${k(`#${u.pad(b.num)}`)}`, 'Blacklista'));
       }
       return null;
     },

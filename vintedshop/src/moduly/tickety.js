@@ -7,7 +7,7 @@ const { ChannelType, OverwriteType, PermissionFlagsBits, AttachmentBuilder } = r
 const config = require('../core/config');
 const client = require('../core/client');
 const { store } = require('../core/db');
-const { panel, btn, link, select, ok, err, info, warn, L, k, ph, EPH } = require('../ui/panel');
+const { panel, btn, link, select, ok, err, info, warn, L, D, k, ph, EPH } = require('../ui/panel');
 const { ez } = require('../ui/emoji');
 const { nazwa } = require('../ui/stylize');
 const m = require('../core/miejsca');
@@ -34,10 +34,10 @@ const poNumerze = (num) => Object.values(db.data.tickets).find((t) => String(t.n
 // ── status zamówienia ──
 const KROKI = ['zlozone', 'platnosc', 'oplacone', 'wyslane', 'zrealizowane'];
 const STATUS_TXT = { zlozone: 'Złożone', platnosc: 'Czeka na płatność', oplacone: 'Opłacone', wyslane: 'Wysłane', zrealizowane: 'Zrealizowane' };
+// aktualny status w pigułce + krok X/5
 function osCzasu(t) {
-  const i = KROKI.indexOf(t.status || 'zlozone');
-  const krok = (label, done, cur) => `${done ? '🟢' : cur ? '🟡' : '⚪'} ${done || cur ? `**${label}**` : label}`;
-  return [krok('Złożone', true), krok('Opłacone', i >= 2, i === 1), krok('Wysłane', i >= 3, i === 2), krok('Dostarczone', i >= 4, i === 3)].join(' ➜ ');
+  const st = t.status || 'zlozone';
+  return `${k(STATUS_TXT[st])} ${k(`${KROKI.indexOf(st) + 1}/${KROKI.length}`)}`;
 }
 const PRZEWOZNICY = [
   { value: 'inpost', label: 'InPost', emoji: '📦', url: (n) => `https://inpost.pl/sledzenie-przesylek?number=${n}` },
@@ -55,12 +55,10 @@ function panelTicketow() {
     .banner('tickets')
     .header('Tickety')
     .sep()
-    .q(L('cart', '**Chcesz coś kupić**, masz **pytanie** o __rozmiar__ albo **paczka** nie doszła? A może chcesz **sprzedać** nam __swoje ciuchy__?'))
-    .q(KAT.map((c) => `• ${L(c.emoji, `**${c.label}** – ${c.desc}`)}`))
-    .q(L('clock', `**Godziny obsługi:** ${k(config.tickets.hours)} – poza nimi też odpisujemy, tylko __trochę wolniej__ ⏳`))
-    .q(L('arrow', '**Skorzystaj** z menu __poniżej__ i wybierz kategorię, a my **ogarniemy resztę**!'))
+    .q(L('ticket', 'Chcesz coś **kupić**, masz pytanie albo problem z paczką?'), L('arrow', 'Wybierz kategorię **poniżej**.'))
+    .q(D('Godziny obsługi', k(config.tickets.hours)))
     .sep()
-    .row(select('tk:cat', ph('Wybierz odpowiednią kategorię...', 'ticket'), KAT.map((c) => ({ label: c.label, value: c.id, description: c.desc, emoji: c.emoji }))))
+    .row(select('tk:cat', ph('Wybierz kategorię...', 'ticket'), KAT.map((c) => ({ label: c.label, value: c.id, description: c.desc, emoji: c.emoji }))))
     .foot('Tickety');
 }
 
@@ -111,7 +109,7 @@ function formularz(catId, p) {
       f.pole('Co chcesz sprzedać?', 'co', { max: 120, placeholder: 'np. Bluza Nike Tech Fleece' }),
       f.pole('Marka | Rozmiar | Stan', 'szczegoly', { max: 120, placeholder: 'np. Nike | L | bardzo dobry' }),
       f.pole('Ile chcesz? (opcjonalnie)', 'cena', { max: 20, wymagane: false, placeholder: 'np. 150 PLN' }),
-      f.zdjecia('Zdjęcia (opcjonalnie)', 'zdjecia', { max: 6, opis: 'Ze zdjęciami wycenimy szybciej 📸' }),
+      f.zdjecia('Zdjęcia (opcjonalnie)', 'zdjecia', { max: 6, opis: 'Ze zdjęciami wycenimy szybciej' }),
     );
   }
   if (c.id === 'reklamacja') {
@@ -123,12 +121,12 @@ function formularz(catId, p) {
       f.zdjecia('Zdjęcia (opcjonalnie)', 'zdjecia', { max: 5, opis: 'Zdjęcia paczki / produktu bardzo przyspieszą sprawę' }),
     );
   }
-  return f.modal(id, tytul, f.pole('Opisz sprawę', 'opis', { dlugie: true, max: 1000, placeholder: 'Napisz, w czym możemy pomóc 🙂' }));
+  return f.modal(id, tytul, f.pole('Opisz sprawę', 'opis', { dlugie: true, max: 1000, placeholder: 'Napisz, w czym możemy pomóc' }));
 }
 
 async function blokada(userId) {
   const bl = blacklista().naBliscie(userId);
-  if (bl) return `Jesteś na **__blackliście__** sklepu${bl.until ? ` do <t:${bl.until}:f>` : ''} – tickety są dla Ciebie **zablokowane** ⛔`;
+  if (bl) return `Jesteś na **blackliście** sklepu${bl.until ? ` do <t:${bl.until}:f>` : ''} – tickety są dla Ciebie **zablokowane**`;
   const otwarte = [];
   for (const t of Object.values(db.data.tickets).filter((x) => !x.closed && x.ownerId === userId)) {
     if (await client.channels.fetch(t.channelId).catch(() => null)) otwarte.push(t);
@@ -137,7 +135,7 @@ async function blokada(userId) {
       db.save();
     }
   }
-  if (otwarte.length >= config.tickets.maxOpen) return `Spokojnie, **już masz** otwarty ticket 👉 ${otwarte.map((t) => `<#${t.channelId}>`).join(', ')} – __tam__ na Ciebie czekamy!`;
+  if (otwarte.length >= config.tickets.maxOpen) return `Spokojnie, **już masz** otwarty ticket ${otwarte.map((t) => `<#${t.channelId}>`).join(', ')} – tam na Ciebie czekamy!`;
   return null;
 }
 async function otworzFormularz(i, catId, p) {
@@ -169,19 +167,19 @@ async function kategoriaTicketow(guild) {
 function odpowiedzi(t) {
   const a = t.answers || {};
   return [
-    t.product ? L('tag', `**Produkt:** ${k(t.product.name)} • ${k(u.money(t.product.price))}`) : null,
-    a.co ? L('shirt', `**Do sprzedania:** ${k(a.co)}`) : null,
-    a.szczegoly ? L('ruler', `**Marka / rozmiar / stan:** ${k(a.szczegoly)}`) : null,
-    a.cena ? L('money', `**Oczekiwana cena:** ${k(a.cena)}`) : null,
-    a.rozmiar ? L('ruler', `**Rozmiar / wariant:** ${k(a.rozmiar)}`) : null,
-    a.platnosc ? L('card', `**Płatność:** ${k(a.platnosc)}`) : null,
-    a.dostawa ? L('truck', `**Dostawa:** ${k(a.dostawa)}`) : null,
-    a.zamowienie ? L('search', `**Zamówienie:** ${k(a.zamowienie)}`) : null,
-    a.uwagi ? L('pencil', `**Uwagi:** ${k(a.uwagi)}`) : null,
-    a.pytanie ? L('question', `**Pytanie:** ${k(a.pytanie)}`) : null,
-    a.problem ? L('warn', `**Co się stało:** ${k(a.problem)}`) : null,
-    a.opis ? L('pencil', `**Opis:** ${k(a.opis)}`) : null,
-    t.zdjecia ? L('camera', `**Zdjęcia:** ${k(`${t.zdjecia} szt.`)} – __poniżej__ 👇`) : null,
+    t.product ? D('Produkt', `${k(t.product.name)} ${k(u.money(t.product.price))}`) : null,
+    a.co ? D('Do sprzedania', k(a.co)) : null,
+    a.szczegoly ? D('Marka / rozmiar / stan', k(a.szczegoly)) : null,
+    a.cena ? D('Oczekiwana cena', k(a.cena)) : null,
+    a.rozmiar ? D('Rozmiar / wariant', k(a.rozmiar)) : null,
+    a.platnosc ? D('Płatność', k(a.platnosc)) : null,
+    a.dostawa ? D('Dostawa', k(a.dostawa)) : null,
+    a.zamowienie ? D('Zamówienie', k(a.zamowienie)) : null,
+    a.uwagi ? D('Uwagi', k(a.uwagi)) : null,
+    a.pytanie ? D('Pytanie', k(a.pytanie)) : null,
+    a.problem ? D('Co się stało', k(a.problem)) : null,
+    a.opis ? D('Opis', k(a.opis)) : null,
+    t.zdjecia ? D('Zdjęcia', `${k(`${t.zdjecia} szt.`)} – poniżej`) : null,
   ];
 }
 
@@ -193,27 +191,18 @@ function wiadomoscTicketu(t) {
     .allow({ users: [t.ownerId], roles: sup ? [sup] : [] })
     .header(`Ticket #${u.pad(t.num)}`)
     .sep()
-    .section(
-      [
-        L('wave', `**Siema** <@${t.ownerId}>! 👋 **Dzięki** za __zgłoszenie__.`),
-        L('clock', `Obsługa już **leci do Ciebie** – zwykle odpisujemy w __kilka minut__ ⏳${sup ? ` <@&${sup}>` : ''}`),
-        L('pencil', 'W międzyczasie napisz, **czego dokładnie potrzebujesz**.'),
-      ],
-      t.avatar,
-    )
+    .section([L('wave', `Siema <@${t.ownerId}>, dzięki za zgłoszenie!`), L('clock', `Obsługa zaraz odpisze${sup ? ` <@&${sup}>` : ''}.`)], t.avatar)
     .sep()
-    .section([L(c.emoji, `**Kategoria:** ${k(c.label)}`), ...odpowiedzi(t)], t.productImage ? `attachment://${t.productImage}` : null);
-  if (t.cat === 'zakup') {
-    P.sep().q(
-      L('chart', `**Status:** ${osCzasu(t)}`),
-      L('money', `**Do zapłaty:** ${t.price ? k(u.money(t.price)) : k('czeka na wycenę')}`),
-      t.tracking ? L('truck', `**Przesyłka:** ${k(`${t.carrierLabel} ${t.tracking}`)}`) : null,
+    .section([D('Kategoria', k(c.label)), ...odpowiedzi(t)], t.productImage ? `attachment://${t.productImage}` : null)
+    .sep()
+    .q(
+      t.cat === 'zakup' ? D('Status', osCzasu(t)) : null,
+      t.cat === 'zakup' ? D('Do zapłaty', t.price ? k(u.money(t.price)) : k('czeka na wycenę')) : null,
+      t.tracking ? D('Przesyłka', k(`${t.carrierLabel} ${t.tracking}`)) : null,
+      D('Obsługuje', t.claimedBy ? `<@${t.claimedBy}>` : k('czeka na obsługę')),
+      t.added?.length ? D('Dodani', t.added.map((x) => `<@${x}>`).join(' ')) : null,
     );
-  }
-  P.sep()
-    .q(L('user', `**Obsługuje:** ${t.claimedBy ? `<@${t.claimedBy}>` : k('czeka na obsługę')}`), t.added?.length ? L('users', `**Dodani:** ${t.added.map((x) => `<@${x}>`).join(' ')}`) : null)
-    .sep()
-    .row(
+  P.sep().row(
       btn('tk:close', 'Zamknij', 'lock', 'Danger'),
       btn('tk:set', 'Ustawienia', 'gear'),
       t.claimedBy ? btn('tk:unclaim', 'Odprzejmij', 'user') : btn('tk:claim', 'Przejmij', 'user'),
@@ -262,7 +251,7 @@ async function utworz(i, catId, num) {
   const sup = m.rolaId('support');
   const channel = await guild.channels
     .create({
-      name: `${ez(c.emoji)}・${c.id}-${u.slug(i.user.username)}`,
+      name: `${ez(c.emoji)}︲${c.id}-${u.slug(i.user.username)}`,
       type: ChannelType.GuildText,
       ...(parent ? { parent: parent.id } : {}),
       topic: `${c.label} • ${i.user.username} (${i.user.id}) • Ticket #${u.pad(t.num)}`,
@@ -274,7 +263,7 @@ async function utworz(i, catId, num) {
       ],
     })
     .catch((e) => e);
-  if (channel instanceof Error) return i.editReply(err(`Ups, **coś się wysypało** 😬 Bot potrzebuje uprawnienia __Zarządzanie kanałami__. ${k(channel.message)}`));
+  if (channel instanceof Error) return i.editReply(err(`Ups, **coś się wysypało**. Bot potrzebuje uprawnienia Zarządzanie kanałami. ${k(channel.message)}`));
   db.data.counter = t.num;
   t.channelId = channel.id;
   // miniaturka produktu na stałe (linki z Discorda wygasają)
@@ -293,11 +282,11 @@ async function utworz(i, catId, num) {
   const msg = await channel.send({ ...P, files: [...P.files, ...files] });
   t.msgId = msg.id;
   msg.pin().catch(() => {});
-  if (zdj.length) await channel.send({ ...panel().q(L('camera', '**Zdjęcia** od __klienta__:')).gallery(zdj.map((x) => `attachment://${x.name}`)).msg(), files: zdj }).catch(() => {});
+  if (zdj.length) await channel.send({ ...panel().q(L('camera', 'Zdjęcia od klienta:')).gallery(zdj.map((x) => `attachment://${x.name}`)).msg(), files: zdj }).catch(() => {});
   db.data.tickets[channel.id] = t;
   db.save();
   console.log(`🎫 Ticket #${u.pad(t.num)} (${c.label}) od ${t.ownerTag}`);
-  return i.editReply(ok(`**Gotowe!** 🎫 Twój ticket czeka tutaj 👉 <#${channel.id}>`, 'Ticket', (X) => X.sep().row(link(`https://discord.com/channels/${guild.id}/${channel.id}`, 'Przejdź do ticketu', 'ticket'))));
+  return i.editReply(ok(`**Gotowe!** Twój ticket czeka tutaj <#${channel.id}>`, 'Ticket', (X) => X.sep().row(link(`https://discord.com/channels/${guild.id}/${channel.id}`, 'Przejdź do ticketu', 'ticket'))));
 }
 
 // ── karty w tickecie ──
@@ -306,9 +295,9 @@ function kartaDoZaplaty(t, uwaga) {
     .allow({ users: [t.ownerId] })
     .header('Do zapłaty')
     .sep()
-    .q(L('money', `<@${t.ownerId}> **Kwota** do zapłaty: ${k(u.money(t.price))}`), uwaga ? L('info', u.clean(uwaga, 300)) : null)
-    .q(L('card', '**Płać tak, jak Ci wygodnie** 💳'), config.payments.map((x) => `• ${L(x.emoji, `**${x.name}** — ${k(x.fee)}`)}`))
-    .q(L('camera', 'Po zapłacie **wrzuć tu** __potwierdzenie__ – od razu **ruszamy** z wysyłką 📦'))
+    .q(L('money', `<@${t.ownerId}> do zapłaty: ${k(u.money(t.price))}`), uwaga ? L('info', u.clean(uwaga, 300)) : null)
+    .q(config.payments.map((x) => D(x.name, `prowizja ${k(x.fee)}`)))
+    .q(L('camera', 'Po zapłacie wrzuć tu **potwierdzenie**.'))
     .foot('Płatność');
 }
 
@@ -331,7 +320,7 @@ function ustawienia(t) {
   return panel()
     .header('Ustawienia ticketu')
     .sep()
-    .q(L('gear', `**Ticket** ${k(`#${u.pad(t.num)}`)} • ${k(kat(t.cat).label)}`), L('arrow', '**Wybierz**, co chcesz __zrobić__ 👇'))
+    .q(L('gear', `Ticket ${k(`#${u.pad(t.num)}`)} ${k(kat(t.cat).label)}`))
     .sep()
     .row(select('tk:setsel', ph('Wybierz opcję...', 'gear'), o))
     .foot('Ustawienia')
@@ -345,23 +334,22 @@ function kartaZamkniety(t, { dm = false, plik } = {}) {
     .header('Ticket zamknięty')
     .sep()
     .q(
-      dm ? L('wave', `**Hejka!** Twój ticket na **${nazwa()}™** został __zamknięty__.`) : L('user', `**Klient:** <@${t.ownerId}> (${k(t.ownerTag)})`),
-      L(c.emoji, `**Ticket:** ${k(`#${u.pad(t.num)} • ${c.label}`)}`),
-      L('lock', `**Zamknął:** ${t.closedBy === client.user?.id ? k('bot (automatycznie)') : `<@${t.closedBy}>`}`),
-      L('info', `**Powód:** ${k(t.reason || 'brak')}`),
-      t.claimedBy ? L('user', `**Obsługiwał:** <@${t.claimedBy}>`) : null,
-      t.status === 'zrealizowane' ? L('check', `**Zamówienie:** ${k(`zrealizowane • ${u.money(t.amount || t.price)}`)}`) : null,
+      dm ? L('lock', `Twój ticket na **${nazwa()}™** został zamknięty.`) : D('Klient', `<@${t.ownerId}> (${k(t.ownerTag)})`),
+      D('Ticket', `${k(`#${u.pad(t.num)} • ${c.label}`)}`),
+      D('Zamknął', `${t.closedBy === client.user?.id ? k('bot (automatycznie)') : `<@${t.closedBy}>`}`),
+      D('Powód', k(t.reason || 'brak')),
+      t.claimedBy ? D('Obsługiwał', `<@${t.claimedBy}>`) : null,
+      t.status === 'zrealizowane' ? D('Zamówienie', `${k(`zrealizowane • ${u.money(t.amount || t.price)}`)}`) : null,
     );
   if (plik) P.attach(plik);
   if (dm) {
-    P.q(L('arrow', 'Coś jeszcze? **Wbijaj śmiało** na serwer – **zawsze pomożemy** 😉'));
     P.sep();
-    if (t.rating) P.q(L('star', `**Dzięki** za __ocenę__ ${k(u.gwiazdki(t.rating))} 💙`));
+    if (t.rating) P.q(D('Twoja ocena', k(u.gwiazdki(t.rating))));
     else {
-      P.q(L('star', '**Jak oceniasz** naszą __obsługę__? Jedno **kliknięcie** – bardzo nam to pomaga!'));
+      P.q(L('star', 'Jak oceniasz **obsługę**?'));
       P.row([1, 2, 3, 4, 5].map((n) => btn(`tk:rate:${t.num}:${n}`, String(n), 'star', n >= 4 ? 'Success' : 'Secondary')));
     }
-  } else if (t.rating) P.q(L('star', `**Ocena obsługi:** ${k(u.gwiazdki(t.rating))}`));
+  } else if (t.rating) P.q(D('Ocena obsługi', k(u.gwiazdki(t.rating))));
   return P.foot('Tickety');
 }
 
@@ -407,7 +395,7 @@ async function halo(ch, t) {
         .allow({ users: [t.ownerId] })
         .header('Ticket')
         .sep()
-        .q(L('eyes', `<@${t.ownerId}> **Halo, jesteś tam?** 👀 Jak nic nie napiszesz __<t:${kiedy}:R>__, ticket **zamknie się sam**.`))
+        .q(L('eyes', `<@${t.ownerId}> **Halo, jesteś tam?** Bez odpowiedzi ticket zamknie się <t:${kiedy}:R>.`))
         .foot('Tickety')
         .msg(),
     )
@@ -418,7 +406,7 @@ async function halo(ch, t) {
       panel()
         .header('Ticket')
         .sep()
-        .q(L('bell', `**Hejka!** Obsługa **${nazwa()}™** odpisała Ci w __tickecie__ ${k(`#${u.pad(t.num)}`)} i czeka na Ciebie 👀`))
+        .q(L('bell', `Obsługa **${nazwa()}™** czeka na Ciebie w tickecie ${k(`#${u.pad(t.num)}`)}.`))
         .sep()
         .row(link(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketu', 'ticket'))
         .foot('Tickety')
@@ -448,7 +436,7 @@ async function sprawdzTickety() {
             .allow({ users: [t.ownerId] })
             .header('Zespół nie odpisuje?')
             .sep()
-            .q(L('clock', `<@${t.ownerId}> **Zespół** jeszcze __nie odpisał__? Sorki – pewnie **pakujemy paczki** 📦`), L('arrow', 'Jak sprawa jest **pilna**, kliknij __poniżej__ i **zawołaj** ekipę!'))
+            .q(L('clock', `<@${t.ownerId}> zespół jeszcze nie odpisał? Kliknij **poniżej**, żeby go zawołać.`))
             .sep()
             .row(btn('tk:call', 'Powiadom zespół', 'bell'))
             .foot('Tickety')
@@ -464,7 +452,7 @@ async function sprawdzTickety() {
     if (t.status === 'platnosc' && !t.r.unpaid && t.priceAt && teraz - t.priceAt > R.unpaidAfterH * 3600) {
       t.r.unpaid = true;
       db.save();
-      await ch.send(kartaDoZaplaty(t, '**Przypominajka** o płatności 💸 Po wpłacie wrzuć __potwierdzenie__!').msg()).catch(() => {});
+      await ch.send(kartaDoZaplaty(t, '**Przypominajka** o płatności. Po wpłacie wrzuć potwierdzenie!').msg()).catch(() => {});
     }
   }
 }
@@ -495,31 +483,31 @@ async function poLegicie(msg) {
   if (!ch) return;
   t.legitUrl = msg.url;
   await ch
-    .send(panel().header('Legit check').sep().q(L('check', `**Dzięki** za __legit checka__ <@${t.ownerId}>! 💙 ${msg.url}`), L('lock', `**Zamykamy** ticket za ${k('10 s')}. Dzięki, że __wpadłeś__ – do zobaczenia! 👋`)).foot('Tickety').msg())
+    .send(panel().header('Legit check').sep().q(L('check', `Dzięki za **legit check** <@${t.ownerId}>! ${msg.url}`), L('lock', `Ticket zamknie się za ${k('10 s')}.`)).foot('Tickety').msg())
     .catch(() => {});
-  return zamknij(ch, t, { byId: client.user.id, reason: 'Wystawiono legit check ✅', delay: 10000 });
+  return zamknij(ch, t, { byId: client.user.id, reason: 'Wystawiono legit check', delay: 10000 });
 }
 
 // ── obsługa ──
 const wTickecie = (i) => {
   const t = ticket(i.channelId);
-  if (!t) i.reply(err('Ups, to **nie jest** aktywny ticket 😅'));
+  if (!t) i.reply(err('Ups, to **nie jest** aktywny ticket'));
   return t;
 };
 const zespol = (i) => {
   if (m.isStaff(i.member)) return true;
-  i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+  i.reply(err('Hola hola – to **tylko dla administracji**.'));
   return false;
 };
 
 const rate = async (i, num, n) => {
   const t = poNumerze(num);
-  if (!t) return i.update(info('Ten ticket **już nie istnieje** – ale dzięki! 💙', 'Ocena'));
+  if (!t) return i.update(info('Ten ticket **już nie istnieje** – ale dzięki!', 'Ocena'));
   if (!t.rating) {
     t.rating = Math.max(1, Math.min(5, Number(n) || 5));
     db.save();
     const log = await m.kanal(client.guilds.cache.get(t.guildId), 'logi');
-    log?.send(panel().header('Ocena obsługi').sep().q(L('star', `<@${t.ownerId}> ocenił obsługę na ${k(u.gwiazdki(t.rating))}${t.claimedBy ? ` • obsługiwał(a) <@${t.claimedBy}>` : ''}`)).foot('Logi').msg()).catch(() => {});
+    log?.send(panel().header('Ocena obsługi').sep().q(D('Klient', `<@${t.ownerId}>`), D('Ocena', k(u.gwiazdki(t.rating))), t.claimedBy ? D('Obsługa', `<@${t.claimedBy}>`) : null).foot('Logi').msg()).catch(() => {});
   }
   return i.update(kartaZamkniety(t, { dm: true, plik: new AttachmentBuilder(Buffer.alloc(0), { name: `ticket-${u.pad(t.num)}.html` }) }).edit());
 };
@@ -552,9 +540,9 @@ module.exports = {
         return i.showModal(
           f.modal(
             'tk:pricem',
-            '💸 Kwota do zapłaty',
+            'Kwota do zapłaty',
             f.pole('Kwota (PLN)', 'kwota', { max: 12, wartosc: (t.price || t.product?.price || '').toString(), placeholder: 'np. 259.99' }),
-            f.pole('Info dla klienta (opcjonalnie)', 'uwaga', { dlugie: true, max: 300, wymagane: false, placeholder: 'np. Cena z wysyłką InPost 🙂' }),
+            f.pole('Info dla klienta (opcjonalnie)', 'uwaga', { dlugie: true, max: 300, wymagane: false, placeholder: 'np. Cena z wysyłką InPost' }),
           ),
         );
       }
@@ -562,7 +550,7 @@ module.exports = {
         return i.showModal(
           f.modal(
             'tk:shipm',
-            '📦 Paczka wysłana',
+            'Paczka wysłana',
             f.wybor(
               'Przewoźnik',
               'przewoznik',
@@ -577,7 +565,7 @@ module.exports = {
         return i.showModal(
           f.modal(
             'tk:donem',
-            '✅ Zrealizowano',
+            'Zrealizowano',
             'Zakup trafi do **Panelu klienta**, a klient dostanie PV ze **wzorem legit checka**.',
             f.pole('Kwota (PLN)', 'kwota', { max: 12, wartosc: (t.price || t.product?.price || '').toString() }),
             f.pole('Co kupił(a)?', 'co', { max: 100, wartosc: t.product?.name || t.answers?.co || '' }),
@@ -588,7 +576,7 @@ module.exports = {
         return i.showModal(
           f.modal(
             'tk:remindm',
-            '⏰ Przypomnienie',
+            'Przypomnienie',
             f.pole('Za ile?', 'za', { max: 20, placeholder: 'np. 30m, 2h, 1d 12h' }),
             f.pole('O czym przypomnieć?', 'tresc', { dlugie: true, max: 300, placeholder: 'np. Sprawdzić płatność' }),
             f.wybor('Kogo oznaczyć?', 'kogo', [
@@ -601,13 +589,13 @@ module.exports = {
       if (v === 'paid') {
         Object.assign(t, { status: 'oplacone', paidAt: u.now() });
         db.save();
-        await i.update(ok('Oznaczone jako **opłacone** 💳', 'Ustawienia'));
-        await i.channel.send(panel().allow({ users: [t.ownerId] }).header('Płatność').sep().q(L('check', `<@${t.ownerId}> **Płatność** potwierdzona! 💙 Szykujemy __paczkę__ – numer przesyłki **dostaniesz tutaj** 📦`)).foot('Płatność').msg()).catch(() => {});
+        await i.update(ok('Oznaczone jako **opłacone**', 'Ustawienia'));
+        await i.channel.send(panel().allow({ users: [t.ownerId] }).header('Płatność').sep().q(L('check', `<@${t.ownerId}> płatność **potwierdzona**. Numer przesyłki dostaniesz tutaj.`)).foot('Płatność').msg()).catch(() => {});
         return odswiez(t);
       }
       if (v === 'halo') {
         await halo(i.channel, t);
-        return i.update(ok('Przypomnienie **poszło** 👀 Jak klient nie odpisze – ticket __zamknie się sam__.', 'Ustawienia'));
+        return i.update(ok('Przypomnienie **poszło**. Jak klient nie odpisze – ticket zamknie się sam.', 'Ustawienia'));
       }
       if (v === 'summon') {
         const user = await client.users.fetch(t.ownerId).catch(() => null);
@@ -616,7 +604,7 @@ module.exports = {
             panel()
               .header('Ticket')
               .sep()
-              .q(L('bell', `**Hejka!** Obsługa **${nazwa()}™** czeka na Ciebie w __tickecie__ ${k(`#${u.pad(t.num)}`)} 👀`))
+              .q(L('bell', `Obsługa **${nazwa()}™** czeka na Ciebie w tickecie ${k(`#${u.pad(t.num)}`)}.`))
               .sep()
               .row(link(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketu', 'ticket'))
               .foot('Tickety')
@@ -624,7 +612,7 @@ module.exports = {
           )
           .then(() => true)
           .catch(() => false);
-        return i.update(sent ? ok('Klient **dostał** wiadomość na __PV__ 📩', 'Ustawienia') : err('Klient ma **zablokowane** wiadomości __prywatne__ 😕'));
+        return i.update(sent ? ok('Klient **dostał** wiadomość na PV', 'Ustawienia') : err('Klient ma **zablokowane** wiadomości prywatne'));
       }
       return null;
     },
@@ -642,12 +630,12 @@ module.exports = {
       t.claimedBy = i.user.id;
       db.save();
       await i.update({ ...wiadomoscTicketu(t).edit(), allowedMentions: { parse: [] } });
-      return i.channel.send(panel().allow({ users: [t.ownerId] }).q(L('user', `<@${i.user.id}> **przejął** Twój ticket – od teraz __on się Tobą zajmie__ 😎`)).msg()).catch(() => {});
+      return i.channel.send(panel().allow({ users: [t.ownerId] }).q(L('user', `<@${i.user.id}> **przejął** Twój ticket.`)).msg()).catch(() => {});
     },
     unclaim: async (i) => {
       const t = wTickecie(i);
       if (!t || !zespol(i)) return null;
-      if (t.claimedBy !== i.user.id && !m.isAdmin(i.member)) return i.reply(err(`Hola hola 😅 – ten ticket **ogarnia** <@${t.claimedBy}>.`));
+      if (t.claimedBy !== i.user.id && !m.isAdmin(i.member)) return i.reply(err(`Hola hola – ten ticket **ogarnia** <@${t.claimedBy}>.`));
       t.claimedBy = null;
       db.save();
       return i.update({ ...wiadomoscTicketu(t).edit(), allowedMentions: { parse: [] } });
@@ -655,23 +643,23 @@ module.exports = {
     close: (i) => {
       const t = wTickecie(i);
       if (!t) return null;
-      if (i.user.id !== t.ownerId && !m.isStaff(i.member)) return i.reply(err('Hola hola 😅 – ticket zamyka __klient__ albo **obsługa**.'));
-      return i.showModal(f.modal('tk:closem', '🔒 Zamknij ticket', f.pole('Powód (opcjonalnie)', 'powod', { max: 200, wymagane: false, placeholder: 'np. Zamówienie zrealizowane ✅' })));
+      if (i.user.id !== t.ownerId && !m.isStaff(i.member)) return i.reply(err('Hola hola – ticket zamyka klient albo **obsługa**.'));
+      return i.showModal(f.modal('tk:closem', 'Zamknij ticket', f.pole('Powód (opcjonalnie)', 'powod', { max: 200, wymagane: false, placeholder: 'np. Zamówienie zrealizowane' })));
     },
     call: async (i) => {
       const t = wTickecie(i);
       if (!t) return null;
-      if (i.user.id !== t.ownerId) return i.reply(err('Ten przycisk jest dla __klienta__ 😉'));
-      if (t.lastCall && u.now() - t.lastCall < R.callCooldownMin * 60) return i.reply(warn(`Wolniej, wolniej 😄 Ekipa była wołana <t:${t.lastCall}:R> – **zaraz** ktoś wpadnie!`, 'Ticket'));
+      if (i.user.id !== t.ownerId) return i.reply(err('Ten przycisk jest dla klienta'));
+      if (t.lastCall && u.now() - t.lastCall < R.callCooldownMin * 60) return i.reply(warn(`Wolniej, wolniej. Ekipa była wołana <t:${t.lastCall}:R> – **zaraz** ktoś wpadnie!`, 'Ticket'));
       t.lastCall = u.now();
       db.save();
       const sup = m.rolaId('support');
-      await i.update(panel().header('Zespół powiadomiony').sep().q(L('bell', '**Zawołane!** 🔔 Ktoś z ekipy __zaraz__ się odezwie – dzięki za **cierpliwość** 💙')).foot('Tickety').edit());
+      await i.update(panel().header('Zespół powiadomiony').sep().q(L('bell', '**Zawołane!** Ktoś z ekipy zaraz się odezwie.')).foot('Tickety').edit());
       return i.channel
         .send(
           panel()
             .allow({ roles: sup ? [sup] : [], users: t.claimedBy ? [t.claimedBy] : [] })
-            .q(L('bell', `${sup ? `<@&${sup}> ` : ''}${t.claimedBy ? `<@${t.claimedBy}> ` : ''}**Klient czeka** na odpowiedź – ostatnia wiadomość <t:${t.lastClient}:R>!`))
+            .q(L('bell', `${sup ? `<@&${sup}> ` : ''}${t.claimedBy ? `<@${t.claimedBy}> ` : ''}**Klient czeka** na odpowiedź od <t:${t.lastClient}:R>.`))
             .msg(),
         )
         .catch(() => {});
@@ -684,14 +672,14 @@ module.exports = {
     closem: async (i) => {
       const t = wTickecie(i);
       if (!t) return null;
-      await i.reply(panel().q(L('lock', `**Zamykamy** ticket za ${k('5 s')}. Dzięki, że __wpadłeś__ – do zobaczenia! 👋`)).msg());
+      await i.reply(panel().q(L('lock', `Zamykamy ticket za ${k('5 s')}.`)).msg());
       return zamknij(i.channel, t, { byId: i.user.id, reason: f.tekst(i, 'powod') || (i.user.id === t.ownerId ? 'Zamknięty przez klienta' : 'Zamknięty przez obsługę') });
     },
     pricem: async (i) => {
       const t = wTickecie(i);
       if (!t || !zespol(i)) return null;
       const kwota = u.parseMoney(f.tekst(i, 'kwota'));
-      if (!kwota) return i.reply(err('Ups, coś tu nie gra 😅 – kwotę wpisz jak __259.99__.'));
+      if (!kwota) return i.reply(err('Ups, coś tu nie gra – kwotę wpisz jak 259.99.'));
       Object.assign(t, { price: kwota, status: 'platnosc', priceAt: u.now(), r: { ...t.r, unpaid: false } });
       db.save();
       await i.reply(kartaDoZaplaty(t, f.tekst(i, 'uwaga')).msg());
@@ -703,7 +691,7 @@ module.exports = {
       const prz = PRZEWOZNICY.find((x) => x.value === f.wybrane(i, 'przewoznik')[0]) || PRZEWOZNICY.at(-1);
       const numer = f.tekst(i, 'numer').replace(/\s+/g, '');
       const url = f.tekst(i, 'url') || prz.url?.(encodeURIComponent(numer)) || '';
-      Object.assign(t, { status: 'wyslane', shippedAt: u.now(), tracking: numer, carrierLabel: `${prz.emoji} ${prz.label}`, trackUrl: url });
+      Object.assign(t, { status: 'wyslane', shippedAt: u.now(), tracking: numer, carrierLabel: prz.label, trackUrl: url });
       db.save();
       const karta = (dm) =>
         panel()
@@ -711,10 +699,10 @@ module.exports = {
           .header('Paczka w drodze')
           .sep()
           .q(
-            L('truck', `${dm ? '**Hejka!**' : `<@${t.ownerId}>`} Twoja **paczka** już __leci__ do Ciebie! 🚚`),
-            L('box', `**Przewoźnik:** ${k(`${prz.emoji} ${prz.label}`)}`),
-            L('search', `**Numer przesyłki:** ${k(numer)}`),
-            t.product ? L('tag', `**Produkt:** ${k(t.product.name)}`) : null,
+            L('truck', `${dm ? 'Twoja' : `<@${t.ownerId}> Twoja`} paczka jest już **w drodze**!`),
+            D('Przewoźnik', k(prz.label)),
+            D('Numer przesyłki', k(numer)),
+            t.product ? D('Produkt', k(t.product.name)) : null,
           )
           .sep()
           .row(/^https?:\/\//.test(url) ? link(url, 'Śledź przesyłkę', 'truck') : null)
@@ -728,7 +716,7 @@ module.exports = {
       const t = wTickecie(i);
       if (!t || !zespol(i)) return null;
       const kwota = u.parseMoney(f.tekst(i, 'kwota'));
-      if (!kwota) return i.reply(err('Ups, coś tu nie gra 😅 – kwotę wpisz jak __259.99__.'));
+      if (!kwota) return i.reply(err('Ups, coś tu nie gra – kwotę wpisz jak 259.99.'));
       await i.deferReply();
       const co = f.tekst(i, 'co') || t.product?.name || 'Zakup';
       Object.assign(t, { status: 'zrealizowane', doneAt: u.now(), amount: kwota, claimedBy: t.claimedBy || i.user.id });
@@ -749,12 +737,13 @@ module.exports = {
           .header('Zrealizowano')
           .sep()
           .q(
-            L('check', `${dm ? '**Hejka!**' : `<@${t.ownerId}>`} **Zamówienie zrealizowane!** ✅ Dzięki za __zakup__ 💙`),
-            L('tag', `**Produkt:** ${k(co)} • **Kwota:** ${k(u.money(kwota))} • ${k(`#${u.pad(zakup.num)}`)}`),
-            L('trophy', `**Twój poziom:** ${k(`${lvl.teraz.emoji} ${lvl.teraz.name}`)}${lvl.nastepny ? ` • do ${k(lvl.nastepny.name)} brakuje ${k(u.money(lvl.brakuje))}` : ''}`),
+            L('check', `${dm ? '' : `<@${t.ownerId}> `}**Zamówienie zrealizowane!** Dzięki za zakup.`),
+            D('Produkt', k(co)),
+            D('Kwota', k(u.money(kwota))),
+            D('Twój poziom', k(lvl.teraz.name)),
           )
-          .q(L('pencil', `**Wystaw** legit checka${lc ? ` na <#${lc}>` : ''} – __wzór__ masz tutaj:`), k(wzor))
-          .q(L('lock', 'Po **legit checku** ticket __zamknie się sam__ 🔒 Będzie nam też **mega miło**, jak zostawisz __opinię__!'))
+          .q(L('pencil', `Wystaw **legit check**${lc ? ` na <#${lc}>` : ''}:`), k(wzor))
+          .q(L('lock', 'Po legit checku ticket zamknie się sam.'))
           .sep()
           .row(lc ? link(`https://discord.com/channels/${t.guildId}/${lc}`, 'Legit check', 'check') : null, op ? link(`https://discord.com/channels/${t.guildId}/${op}`, 'Wystaw opinię', 'star') : null)
           .foot('Tickety');
@@ -767,31 +756,31 @@ module.exports = {
       const t = wTickecie(i);
       if (!t || !zespol(i)) return null;
       const ms = u.parseDuration(f.tekst(i, 'za'));
-      if (!ms || ms < 60000 || ms > 30 * 86400000) return i.reply(err('Ups, coś tu nie gra 😅 – czas wpisz jak __30m__, __2h__ albo __1d 12h__.'));
+      if (!ms || ms < 60000 || ms > 30 * 86400000) return i.reply(err('Ups, coś tu nie gra – czas wpisz jak 30m, 2h albo 1d 12h.'));
       const kto = [i.user.id, ...(f.wybrane(i, 'kogo')[0] === 'oboje' ? [t.ownerId] : [])];
       const r = require('./przypomnienia').dodaj({ channelId: t.channelId, at: Date.now() + ms, text: f.tekst(i, 'tresc'), by: i.user.id, ping: kto });
-      return i.reply(ok(`Przypomnę <t:${Math.floor(r.at / 1000)}:R>: ${k(r.text)} ⏰`, 'Przypomnienie'));
+      return i.reply(ok(`Przypomnę <t:${Math.floor(r.at / 1000)}:R>: ${k(r.text)}`, 'Przypomnienie'));
     },
     addm: async (i) => {
       const t = wTickecie(i);
       if (!t || !zespol(i)) return null;
       const user = f.wybranaOsoba(i, 'osoba');
-      if (!user) return i.reply(err('Ups, wybierz __osobę__ 😅'));
+      if (!user) return i.reply(err('Ups, wybierz osobę'));
       await i.channel.permissionOverwrites.edit(user.id, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true });
       t.added = [...new Set([...(t.added || []), user.id])];
       db.save();
-      await i.reply(panel().allow({ users: [user.id] }).q(L('users', `**Dodano** <@${user.id}> do __ticketu__ 👋`)).msg());
+      await i.reply(panel().allow({ users: [user.id] }).q(L('users', `Dodano <@${user.id}> do ticketu.`)).msg());
       return odswiez(t);
     },
     removem: async (i) => {
       const t = wTickecie(i);
       if (!t || !zespol(i)) return null;
       const user = f.wybranaOsoba(i, 'osoba');
-      if (!user || user.id === t.ownerId) return i.reply(err('Hola hola 😅 – klienta **nie wyrzucisz** z jego __ticketu__.'));
+      if (!user || user.id === t.ownerId) return i.reply(err('Hola hola – klienta **nie wyrzucisz** z jego ticketu.'));
       await i.channel.permissionOverwrites.delete(user.id).catch(() => {});
       t.added = (t.added || []).filter((x) => x !== user.id);
       db.save();
-      await i.reply(panel().q(L('users', `**Usunięto** <@${user.id}> z __ticketu__.`)).msg());
+      await i.reply(panel().q(L('users', `Usunięto <@${user.id}> z ticketu.`)).msg());
       return odswiez(t);
     },
   },

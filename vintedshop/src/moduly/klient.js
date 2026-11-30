@@ -2,7 +2,7 @@
 const config = require('../core/config');
 const client = require('../core/client');
 const { store } = require('../core/db');
-const { panel, select, ok, err, L, k, ph, SEP } = require('../ui/panel');
+const { panel, select, ok, err, L, D, k, ph, SEP } = require('../ui/panel');
 const m = require('../core/miejsca');
 const u = require('../core/util');
 
@@ -48,7 +48,7 @@ async function dodajZakup(guild, { userId, amount, product, ticket, by }) {
   if (po.idx > przed) {
     const user = await client.users.fetch(userId).catch(() => null);
     user
-      ?.send(panel().header('Level up').sep().q(L('trophy', `**Level up!** 🚀 Wbiłeś poziom ${k(`${po.teraz.emoji} ${po.teraz.name}`)} – dzięki, że jesteś z __nami__!`), L('gift', `**Twój bonus:** ${k(po.teraz.perk)}`)).foot('Panel Klienta').msg())
+      ?.send(panel().header('Level up').sep().q(L('trophy', `**Level up!** Nowy poziom: ${k(po.teraz.name)}`), D('Bonus', k(po.teraz.perk))).foot('Panel Klienta').msg())
       .catch(() => {});
   }
   return z;
@@ -59,12 +59,10 @@ function panelKlienta() {
     .banner('panel')
     .header('Panel klienta')
     .sep()
-    .q(L('wallet', '**Ciekawi Cię** ile wydałeś **u nas** łącznie? Albo **chcesz zobaczyć** topkę **naszych** __najlepszych__ klientów?'))
-    .q(L('trophy', `**Im więcej** kupujesz, tym __większy rabat__: ${LVL.map((l) => `${l.emoji} ${l.name}`).join(' • ')}`))
-    .q(L('arrow', '**Wybierz** interesującą Cię **opcję** __poniżej__!'))
+    .q(L('wallet', 'Sprawdź swoje **zamówienia**, wydatki i poziom.'), L('trophy', 'Im więcej kupujesz, tym **większy rabat**.'))
     .sep()
     .row(
-      select('kl:menu', ph('Wybierz opcję, którą jesteś zainteresowany...'), [
+      select('kl:menu', ph('Wybierz opcję...'), [
         { label: 'Moje zamówienia', value: 'zamowienia', description: 'Historia Twoich zakupów', emoji: 'box' },
         { label: 'Ile wydałem?', value: 'wydatki', description: 'Suma, średnia, ten miesiąc', emoji: 'wallet' },
         { label: 'Mój poziom', value: 'poziom', description: 'Rabat i postęp do kolejnego', emoji: 'trophy' },
@@ -80,11 +78,11 @@ const awatar = (user) => user.displayAvatarURL({ size: 256, extension: 'png' });
 function widokZamowienia(user, obcy = false) {
   const lista = zakupy(user.id);
   const kat = m.kanalId('katalog');
-  const P = panel().banner('panel').header(obcy ? `Zamówienia ${user.username}` : 'Twoje zamówienia').sep();
+  const P = panel().header(obcy ? `Zamówienia ${user.username}` : 'Twoje zamówienia').sep();
   P.section(
     lista.length
-      ? [L('box', `**Zamówień:** ${k(lista.length)} • **Razem:** ${k(u.money(suma(user.id)))}`), ...lista.slice(0, 10).map((z) => `• ${L(u.productEmoji(z.product), `${z.product} — ${k(u.money(z.amount))} • <t:${z.at}:R>`)}`)]
-      : [L('eyes', `**Pusto** tu jak w szafie przed __wyprzedażą__ 😅${kat ? ` Zajrzyj do <#${kat}>!` : ''}`)],
+      ? [D('Zamówień', k(lista.length)), D('Razem', k(u.money(suma(user.id)))), '', ...lista.slice(0, 10).map((z) => `${z.product}${SEP}${k(u.money(z.amount))} <t:${z.at}:R>`)]
+      : [L('eyes', `Na razie **pusto**.${kat ? ` Zajrzyj do <#${kat}>.` : ''}`)],
     awatar(user),
   );
   if (lista.length > 10) P.q(`-# …i jeszcze ${lista.length - 10} starszych`);
@@ -94,19 +92,20 @@ function widokZamowienia(user, obcy = false) {
 function widokWydatki(user) {
   const lista = zakupy(user.id);
   const s = suma(user.id);
-  const P = panel().banner('panel').header('Ile wydałeś').sep();
-  if (!lista.length) return P.section([L('eyes', '**Jeszcze nic** u nas __nie kupiłeś__ – pierwszy zakup **zawsze najlepszy** 😉')], awatar(user)).foot('Panel Klienta');
+  const P = panel().header('Ile wydałeś').sep();
+  if (!lista.length) return P.section([L('eyes', 'Jeszcze **nic** u nas nie kupiłeś.')], awatar(user)).foot('Panel Klienta');
   const d = new Date();
   const miesiac = Math.floor(new Date(d.getFullYear(), d.getMonth(), 1).getTime() / 1000);
   const max = lista.reduce((a, b) => (b.amount > a.amount ? b : a));
   const miejsce = topka().findIndex((x) => x.userId === user.id) + 1;
   return P.section(
     [
-      L('wallet', `**Łącznie** wydałeś __u nas__: ${k(u.money(s))}`),
-      L('box', `**Zamówień:** ${k(lista.length)} • **Średnio:** ${k(u.money(s / lista.length))}`),
-      L('trophy', `**Największy** zakup: ${k(u.money(max.amount))} – ${k(max.product)}`),
-      L('calendar', `**Ten miesiąc:** ${k(u.money(lista.filter((z) => z.at >= miesiac).reduce((a, z) => a + z.amount, 0)))}`),
-      L('chart', `**Miejsce** w __topce__: ${k(`#${miejsce}`)}`),
+      D('Łącznie', k(u.money(s))),
+      D('Zamówień', k(lista.length)),
+      D('Średnio', k(u.money(s / lista.length))),
+      D('Największy zakup', k(u.money(max.amount))),
+      D('Ten miesiąc', k(u.money(lista.filter((z) => z.at >= miesiac).reduce((a, z) => a + z.amount, 0)))),
+      D('Miejsce w topce', k(`#${miejsce}`)),
     ],
     awatar(user),
   ).foot('Panel Klienta');
@@ -115,28 +114,26 @@ function widokWydatki(user) {
 function widokPoziom(user) {
   const p = poziom(user.id);
   const P = panel()
-    .banner('panel')
     .header('Twój poziom')
     .sep()
-    .section([L('trophy', `**Poziom:** ${k(`${p.teraz.emoji} ${p.teraz.name}`)}`), L('gift', `**Bonus:** ${k(p.teraz.perk)}`), L('wallet', `**Twoje zakupy:** ${k(u.money(p.suma))}`)], awatar(user))
+    .section([D('Poziom', k(p.teraz.name)), D('Bonus', k(p.teraz.perk)), D('Twoje zakupy', k(u.money(p.suma)))], awatar(user))
     .sep();
-  if (p.nastepny) P.q(L('chart', `**Do ${p.nastepny.name}:** ${k(`${pasek(p.frac)} ${Math.floor(p.frac * 100)}%`)}`), L('arrow', `Brakuje __jeszcze__ ${k(u.money(p.brakuje))} – potem **${p.nastepny.perk}** 🔥`));
-  else P.q(L('fire', '**Masz najwyższy** poziom – jesteś __legendą__ sklepu! 💎'));
-  P.q(LVL.map((l, n) => `${n < p.idx ? '✅' : n === p.idx ? '➡️' : '🔒'} ${SEP} ${l.emoji} **${l.name}** — od ${k(u.money(l.min))}`));
+  if (p.nastepny) P.q(D(`Do ${p.nastepny.name}`, `${k(`${pasek(p.frac)} ${Math.floor(p.frac * 100)}%`)} brakuje ${k(u.money(p.brakuje))}`));
+  else P.q(L('crown', 'Masz **najwyższy** poziom!'));
+  P.q(LVL.map((l, n) => `${n === p.idx ? `**${l.name}**` : l.name}${SEP}od ${k(u.money(l.min))}${n === p.idx ? ' ←' : ''}`));
   return P.foot('Panel Klienta');
 }
 
 function widokStatus(user) {
   const tk = require('./tickety');
   const aktywne = Object.values(tk.db.data.tickets).filter((t) => !t.closed && t.ownerId === user.id && t.cat === 'zakup');
-  const P = panel().banner('panel').header('Gdzie moja paczka').sep();
-  if (!aktywne.length) return P.q(L('eyes', '**Nie masz** teraz __aktywnych__ zamówień. Chcesz coś **upolować**? Zajrzyj do __katalogu__! 🛍️')).foot('Panel Klienta');
+  const P = panel().header('Gdzie moja paczka').sep();
+  if (!aktywne.length) return P.q(L('eyes', 'Nie masz teraz **aktywnych** zamówień.')).foot('Panel Klienta');
   for (const t of aktywne.slice(0, 4)) {
     P.q(
-      L('ticket', `**Ticket** ${k(`#${u.pad(t.num)}`)} • ${k(t.product?.name || 'Zamówienie')}${t.price ? ` • ${k(u.money(t.price))}` : ''}`),
-      L('chart', tk.osCzasu(t)),
-      t.tracking ? L('truck', `**Przesyłka:** ${k(`${t.carrierLabel} ${t.tracking}`)}${t.trackUrl ? ` • [śledź](${t.trackUrl})` : ''}`) : null,
-      L('arrow', `<#${t.channelId}>`),
+      D('Ticket', `${k(`#${u.pad(t.num)}`)} ${k(t.product?.name || 'Zamówienie')} <#${t.channelId}>`),
+      D('Status', tk.osCzasu(t)),
+      t.tracking ? D('Przesyłka', `${k(`${t.carrierLabel} ${t.tracking}`)}${t.trackUrl ? ` [śledź](${t.trackUrl})` : ''}`) : null,
     );
   }
   return P.foot('Panel Klienta');
@@ -144,16 +141,15 @@ function widokStatus(user) {
 
 async function widokTopka(user) {
   const t = topka();
-  const MEDALE = ['🥇', '🥈', '🥉'];
-  const P = panel().banner('panel').header('Topka klientów').sep();
-  if (!t.length) return P.q(L('trophy', '**Topka** jest jeszcze __pusta__ – możesz być **pierwszy**! 😎')).foot('Panel Klienta');
+  const P = panel().header('Topka klientów').sep();
+  if (!t.length) return P.q(L('trophy', 'Topka jest jeszcze **pusta**.')).foot('Panel Klienta');
   const lider = await client.users.fetch(t[0].userId).catch(() => null);
   P.section(
-    t.slice(0, 10).map((x, n) => `${MEDALE[n] || `\`${n + 1}.\``} ${SEP} <@${x.userId}> — ${k(u.money(x.suma))} • ${k(`${x.ile} ${u.plural(x.ile, 'zamówienie', 'zamówienia', 'zamówień')}`)}`),
+    t.slice(0, 10).map((x, n) => `**${n + 1}.** <@${x.userId}>${SEP}${k(u.money(x.suma))}`),
     lider?.displayAvatarURL({ size: 256, extension: 'png' }),
   );
   const moje = t.findIndex((x) => x.userId === user.id) + 1;
-  P.sep().q(L('user', moje ? `**Twoje** miejsce: ${k(`#${moje}`)} • ${k(u.money(t[moje - 1].suma))}` : '**Nie ma Cię** jeszcze w __topce__ – pierwszy zakup i **wbijasz**! 🚀'));
+  P.sep().q(D('Twoje miejsce', moje ? k(`#${moje}`) : k('brak')));
   return P.foot('Panel Klienta');
 }
 
@@ -174,19 +170,19 @@ module.exports = {
   },
   commands: {
     zakup: async (i) => {
-      if (!m.isStaff(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isStaff(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       const sub = i.options.getSubcommand();
       if (sub === 'dodaj') {
         const user = i.options.getUser('klient');
         const amount = u.parseMoney(String(i.options.getNumber('kwota')));
-        if (!amount) return i.reply(err('Ups, coś tu nie gra 😅 – kwota musi być __większa od zera__.'));
+        if (!amount) return i.reply(err('Ups, coś tu nie gra – kwota musi być większa od zera.'));
         const z = await dodajZakup(i.guild, { userId: user.id, amount, product: i.options.getString('produkt') || 'Zakup', by: i.user.id });
         const lvl = poziom(user.id);
-        return i.reply(ok(`Dodano zakup ${k(`#${u.pad(z.num)}`)} dla <@${user.id}> — ${k(u.money(amount))}\n${L('trophy', `**Poziom klienta:** ${k(`${lvl.teraz.emoji} ${lvl.teraz.name}`)}`)}`, 'Zakupy'));
+        return i.reply(ok(`Dodano zakup ${k(`#${u.pad(z.num)}`)} dla <@${user.id}> — ${k(u.money(amount))}\n${D('Poziom klienta', k(lvl.teraz.name))}`, 'Zakupy'));
       }
       if (sub === 'usun') {
         const z = db.data.list.find((x) => x.num === i.options.getInteger('numer') && !x.removed);
-        if (!z) return i.reply(err('Ups, nie ma __zakupu__ o takim numerze 😅'));
+        if (!z) return i.reply(err('Ups, nie ma zakupu o takim numerze'));
         z.removed = true;
         db.save();
         return i.reply(ok(`Usunięto zakup ${k(`#${u.pad(z.num)}`)} (<@${z.userId}>, ${k(u.money(z.amount))}).`, 'Zakupy'));

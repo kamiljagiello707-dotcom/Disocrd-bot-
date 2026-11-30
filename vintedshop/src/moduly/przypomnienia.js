@@ -1,7 +1,7 @@
 // ⏰ PRZYPOMNIENIA – z ustawień ticketu albo komendą /przypomnij
 const client = require('../core/client');
 const { store } = require('../core/db');
-const { panel, ok, err, L, k } = require('../ui/panel');
+const { panel, ok, err, L, D, k } = require('../ui/panel');
 const m = require('../core/miejsca');
 const u = require('../core/util');
 
@@ -24,7 +24,7 @@ async function sprawdz() {
       .allow({ users: r.ping })
       .header('Przypomnienie')
       .sep()
-      .q(L('clock', `${r.ping.map((x) => `<@${x}>`).join(' ')} **Przypominajka!** ⏰ ${k(r.text)}`), L('user', `**Ustawił(a):** <@${r.by}> • <t:${r.createdAt}:R>`))
+      .q(L('clock', `${r.ping.map((x) => `<@${x}>`).join(' ')} **Przypominajka!** ${k(r.text)}`), D('Ustawił(a)', `<@${r.by}> • <t:${r.createdAt}:R>`))
       .foot('Przypomnienia');
     const ch = await client.channels.fetch(r.channelId).catch(() => null);
     if (ch) await ch.send(P.msg()).catch(() => {});
@@ -39,12 +39,12 @@ module.exports = {
   sprawdz,
   commands: {
     przypomnij: (i) => {
-      if (!m.isStaff(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isStaff(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       const ms = u.parseDuration(i.options.getString('za'));
-      if (!ms || ms < 60000 || ms > 30 * 86400000) return i.reply(err('Ups, coś tu nie gra 😅 – czas wpisz jak __30m__, __2h__ albo __1d 12h__.'));
+      if (!ms || ms < 60000 || ms > 30 * 86400000) return i.reply(err('Ups, coś tu nie gra – czas wpisz jak 30m, 2h albo 1d 12h.'));
       const osoba = i.options.getUser('osoba');
       const r = dodaj({ channelId: i.channelId, at: Date.now() + ms, text: i.options.getString('tresc'), by: i.user.id, ping: [i.user.id, ...(osoba ? [osoba.id] : [])] });
-      return i.reply(ok(`Przypomnę __tutaj__ <t:${Math.floor(r.at / 1000)}:R>: ${k(r.text)} ⏰`, 'Przypomnienie'));
+      return i.reply(ok(`Przypomnę tutaj <t:${Math.floor(r.at / 1000)}:R>: ${k(r.text)}`, 'Przypomnienie'));
     },
   },
 };

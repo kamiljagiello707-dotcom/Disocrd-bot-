@@ -1,5 +1,5 @@
 // Budowa KAŻDEGO panelu (stała kolejność):
-// [1] nagłówek  [2] separator  [3] treść w cytatach  [4] separator  [5] interakcja
+// [1] nagłówek # ```Tytuł```  [2] separator  [3] treść w cytatach  [4] separator  [5] interakcja
 // [6] separator  [7] banner  [8] separator  [9] stopka
 const fs = require('fs');
 const path = require('path');
@@ -27,7 +27,7 @@ const { nazwaNaglowek, nazwa } = require('./stylize');
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPH = MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral;
-const SEP = config.style?.separator || 'ˈ';
+const SEP = config.style?.separator || '︲';
 
 const txt = (s) => new TextDisplayBuilder().setContent(String(s).slice(0, 4000));
 const lista = (lines) =>
@@ -35,12 +35,14 @@ const lista = (lines) =>
     .flat(4)
     .filter((x) => x != null && x !== false)
     .map(String);
-// „<emoji> ˈ tekst”
-const L = (key, text) => `${e(key)} ${SEP} ${text}`;
+// „`🛒`︲tekst”
+const L = (key, text) => `${e(key)}${SEP}${text}`;
+// wiersz danych bez emotki: „**Cena**︲`249.99 PLN`”
+const D = (label, value) => `**${label}**${SEP}${value}`;
 // wartość w szarej pigułce
 const k = (v) => `\`${String(v ?? '—').replace(/`/g, 'ˋ').replace(/\s*\n+\s*/g, ' ').trim().slice(0, 200) || '—'}\``;
-// placeholder menu: „💡 ˈ Wybierz…”
-const ph = (text, key = 'bulb') => `${ez(key)} ${SEP} ${text}`.slice(0, 150);
+// placeholder menu: „💡︲Wybierz…”
+const ph = (text, key = 'bulb') => `${ez(key)}${SEP}${text}`.slice(0, 150);
 
 // banner z config.json: link https://… albo plik (np. banery/tickety.png). Brak → pomijamy.
 function banner(key) {
@@ -60,8 +62,10 @@ class Panel {
     this.mentions = { parse: [] };
     this.bannerKey = null;
   }
-  // [1] „## 💜 ˈ ᴍιssshᴏᴘ™ × TICKETY”
+  // [1] nagłówek – style.headerMode: "code" → # ```Tickety```  (stare: smallcaps / stylize / plain)
   header(title, logo = 'logo') {
+    const mode = config.style?.headerMode || 'code';
+    if (mode === 'code') return this.text(`# \`\`\`${String(title).replace(/`/g, '')}\`\`\``);
     return this.text(`## ${e(logo)} ${SEP} ${nazwaNaglowek()}™ × ${String(title).toUpperCase()}`);
   }
   text(...lines) {
@@ -122,10 +126,7 @@ class Panel {
     }
     this.sep();
     const rok = new Date().getFullYear();
-    const tekst =
-      config.style?.footerMode === 'section' && sekcja
-        ? `-# ${e('logo')} © ${rok} ${nazwa()}™ × ${sekcja}`
-        : `-# ${e('logo')} • ${nazwa()}™ © ${rok}`;
+    const tekst = config.style?.footerMode === 'section' && sekcja ? `-# ${nazwa()}™ × ${sekcja}${SEP}© ${rok}` : `-# ${nazwa()}™${SEP}© ${rok}`;
     return this.text(tekst);
   }
   allow(mentions) {
@@ -173,7 +174,7 @@ function btn(id, label, emoji, style = 'Secondary', disabled = false) {
     .setCustomId(id)
     .setStyle(ButtonStyle[style] || ButtonStyle.Secondary)
     .setDisabled(disabled);
-  if (label) b.setLabel((emoji ? `${SEP} ${label}` : label).slice(0, 80));
+  if (label) b.setLabel((emoji ? `${SEP}${label}` : label).slice(0, 80));
   if (emoji) b.setEmoji(eo(emoji));
   return b;
 }
@@ -181,7 +182,7 @@ function link(url, label, emoji) {
   const b = new ButtonBuilder()
     .setURL(url)
     .setStyle(ButtonStyle.Link)
-    .setLabel((emoji ? `${SEP} ${label}` : label).slice(0, 80));
+    .setLabel((emoji ? `${SEP}${label}` : label).slice(0, 80));
   if (emoji) b.setEmoji(eo(emoji));
   return b;
 }
@@ -199,4 +200,4 @@ function select(id, placeholder, options, { min = 1, max = 1, disabled = false }
   return s;
 }
 
-module.exports = { V2, EPH, SEP, panel, Panel, notice, ok, err, info, warn, btn, link, select, L, k, ph, banner, txt };
+module.exports = { V2, EPH, SEP, panel, Panel, notice, ok, err, info, warn, btn, link, select, L, D, k, ph, banner, txt };

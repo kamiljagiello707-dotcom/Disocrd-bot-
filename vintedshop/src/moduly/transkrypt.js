@@ -28,7 +28,7 @@ function makeMd(names) {
     h = h.replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, a, n, id) => (emojis.push(emojiImg(id, n, a)), `\u0001${emojis.length - 1}\u0001`));
     h = h
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(/__(.+?)__/g, '<u>$1</u>')
+      .replace(/(.+?)/g, '<u>$1</u>')
       .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
       .replace(/&lt;@!?(\d+)&gt;/g, (_, id) => `<span class="mention">@${esc(names.get(id) || id)}</span>`)
       .replace(/&lt;@&amp;(\d+)&gt;/g, () => '<span class="mention">@rola</span>')

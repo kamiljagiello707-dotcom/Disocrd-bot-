@@ -3,7 +3,7 @@
 const config = require('../core/config');
 const client = require('../core/client');
 const { store } = require('../core/db');
-const { panel, btn, ok, err, L, k, EPH } = require('../ui/panel');
+const { panel, btn, ok, err, L, D, k, EPH } = require('../ui/panel');
 const m = require('../core/miejsca');
 const u = require('../core/util');
 const f = require('../core/formularz');
@@ -25,23 +25,19 @@ function panelOpinii() {
     .banner('reviews')
     .header('Wystaw opinię')
     .sep()
-    .q(
-      L('arrow', '**Wystawiając** nam __opinię__ dajesz **innym** znać, co Cię u nas **__zadowoliło__**.'),
-      L('arrow', '**Będziemy super** __wdzięczni__ za każdą **__wystawioną__ opinię** – to buduje __zaufanie__ do naszego sklepu!'),
-      L('camera', '**Pochwal się** zakupem – możesz dorzucić __zdjęcie__ tego, co **przyszło** 📸'),
-    );
+    .q(L('star', 'Kupiłeś coś? Zostaw **opinię** – możesz dodać zdjęcie.'));
   if (n) {
     P.q(
-      L('star', `**Średnia:** ${k(`${avg.toFixed(2)}/5`)} ${k(u.gwiazdki(avg))} • **Opinii:** ${k(n)}`),
+      D('Średnia', `${k(`${avg.toFixed(2)}/5`)} ${k(u.gwiazdki(avg))}`),
+      D('Opinii', k(n)),
       [5, 4, 3, 2, 1].map((r) => {
         const ile = list.filter((o) => o.rating === r).length;
         return `${k(`${r}★`)} ${pasek(ile / n, 12)} ${k(`${Math.round((ile / n) * 100)}%`)}`;
       }),
     );
-  } else P.q(L('trophy', '**Jeszcze nikt** nie wystawił __opinii__ – **bądź pierwszy**! 🏆'));
-  return P.q(L('arrow', '**Opinię** możesz napisać __klikając__ w przycisk **poniżej**.'))
-    .sep()
-    .row(btn('op:open', 'Kliknij, aby wystawić opinię!', 'pencil'))
+  }
+  return P.sep()
+    .row(btn('op:open', 'Wystaw opinię', 'pencil'))
     .foot('Opinie');
 }
 
@@ -51,11 +47,11 @@ function kartaOpinii(o) {
     .sep()
     .section(
       [
-        L('user', `**Autor:** <@${o.userId}>`),
-        L('pencil', `**Opinia:** ${k(o.text)}`),
-        L('tag', `**Produkt:** ${k(o.product)}`),
-        L('star', `**Ocena:** ${k(u.gwiazdki(o.rating))}`),
-        o.verified ? L('check', `**Zweryfikowany** __zakup__ ✅`) : null,
+        D('Autor', `<@${o.userId}>${o.verified ? ` ${k('zweryfikowany zakup')}` : ''}`),
+        D('Ocena', k(u.gwiazdki(o.rating))),
+        D('Produkt', k(o.product)),
+        '',
+        u.clean(o.text, 600),
       ],
       o.avatar,
     );
@@ -69,15 +65,15 @@ module.exports = {
   panelOpinii,
   buttons: {
     open: (i) => {
-      if (require('./blacklista').naBliscie(i.user.id)) return i.reply(err('Ojj, osoby z **__blacklisty__** nie wystawiają opinii ⛔'));
+      if (require('./blacklista').naBliscie(i.user.id)) return i.reply(err('Ojj, osoby z **blacklisty** nie wystawiają opinii'));
       const kupil = require('./klient').zakupy(i.user.id).length > 0;
-      if (config.opinions?.onlyClients && !kupil) return i.reply(err('Opinię wystawia **osoba po zakupie** 🙂 Najpierw __upoluj__ coś w katalogu!'));
+      if (config.opinions?.onlyClients && !kupil) return i.reply(err('Opinię wystawia **osoba po zakupie**. Najpierw upoluj coś w katalogu!'));
       const next = (db.data.cooldowns[i.user.id] || 0) + (config.opinions?.cooldownHours || 12) * 3600;
-      if (u.now() < next) return i.reply(err(`Wolniej, wolniej 😄 Kolejną opinię wystawisz <t:${next}:R>.`, 'Opinie'));
+      if (u.now() < next) return i.reply(err(`Wolniej, wolniej. Kolejną opinię wystawisz <t:${next}:R>.`, 'Opinie'));
       return i.showModal(
         f.modal(
           'op:m',
-          '⭐ Wystaw opinię',
+          'Wystaw opinię',
           f.wybor(
             'Ocena',
             'ocena',
@@ -85,7 +81,7 @@ module.exports = {
           ),
           f.pole('Co kupiłeś?', 'produkt', { placeholder: 'np. Nike Air Max 90', max: 80 }),
           f.pole('Twoja opinia', 'tresc', { dlugie: true, placeholder: 'Jak przebiegł zakup? Jak produkt? Jak wysyłka?', max: 600, min: 5 }),
-          f.zdjecia('Zdjęcie zakupu (opcjonalnie)', 'zdjecia', { max: 3, opis: 'Pochwal się, co do Ciebie przyszło 📸' }),
+          f.zdjecia('Zdjęcie zakupu (opcjonalnie)', 'zdjecia', { max: 3, opis: 'Pochwal się, co do Ciebie przyszło' }),
         ),
       );
     },
@@ -109,7 +105,7 @@ module.exports = {
       };
       const P = kartaOpinii(o).msg();
       const msg = await ch.send({ ...P, files: [...P.files, ...files] }).catch((e) => e);
-      if (msg instanceof Error) return i.editReply(err('Ups, **coś się wysypało** 😬 Spróbuj __za chwilę__, a jak dalej nie działa – pisz na ticket.'));
+      if (msg instanceof Error) return i.editReply(err('Ups, **coś się wysypało**. Spróbuj za chwilę, a jak dalej nie działa – pisz na ticket.'));
       db.data.counter = num;
       Object.assign(o, { channelId: ch.id, messageId: msg.id });
       db.data.list.push(o);
@@ -119,14 +115,14 @@ module.exports = {
       naDole(ch, () => panelOpinii().msg(), '"custom_id":"op:open"', 1500);
       licznik(ch, aktywne().length);
       console.log(`⭐ Opinia #${u.pad(num)} od ${i.user.username} (${o.rating}/5)`);
-      return i.editReply(ok('**Dzięki wielkie** za __opinię__! 💙 To dla nas **serio dużo** znaczy.', 'Opinie'));
+      return i.editReply(ok('**Dzięki wielkie** za opinię! To dla nas **serio dużo** znaczy.', 'Opinie'));
     },
   },
   commands: {
     opinia: async (i) => {
-      if (!m.isStaff(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isStaff(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       const o = db.data.list.find((x) => x.num === i.options.getInteger('numer') && !x.removed);
-      if (!o) return i.reply(err('Ups, nie ma __opinii__ o takim numerze 😅'));
+      if (!o) return i.reply(err('Ups, nie ma opinii o takim numerze'));
       o.removed = true;
       db.save();
       const ch = await client.channels.fetch(o.channelId).catch(() => null);

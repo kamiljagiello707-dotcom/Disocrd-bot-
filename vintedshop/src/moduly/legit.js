@@ -2,7 +2,7 @@
 // licznik „legit-check→N”, panel ze wzorem zawsze na dole, auto-zamknięcie zrealizowanego ticketu
 const config = require('../core/config');
 const { store } = require('../core/db');
-const { panel, L, k } = require('../ui/panel');
+const { panel, L, D, k } = require('../ui/panel');
 const m = require('../core/miejsca');
 const { naDole, licznik } = require('../core/nadole');
 
@@ -14,9 +14,8 @@ function panelLegit() {
     .banner('vouch')
     .header('Legit check')
     .sep()
-    .q(L('pencil', '**Wzór:**'), k(LG.template))
-    .q(L('info', '**Przykład:**'), k(LG.example))
-    .q(L('arrow', '**Odebrałeś** paczkę? **Wystaw** legit checka __według wzoru__ – to buduje **zaufanie** do sklepu 💙'))
+    .q(L('check', 'Odebrałeś paczkę? Wystaw **legit check** według wzoru.'))
+    .q(D('Wzór', k(LG.template)), D('Przykład', k(LG.example)))
     .foot('Legit Check');
 }
 
@@ -33,7 +32,7 @@ async function wiadomosc(msg) {
       .send(
         panel()
           .allow({ users: [msg.author.id] })
-          .q(L('cross', `<@${msg.author.id}> Coś się **nie zgadza** we wzorze 🤔 Zerknij na __przykład__ i spróbuj jeszcze raz!`), k(LG.example))
+          .q(L('cross', `<@${msg.author.id}> coś się **nie zgadza** we wzorze. Przykład:`), k(LG.example))
           .msg(),
       )
       .catch(() => null);

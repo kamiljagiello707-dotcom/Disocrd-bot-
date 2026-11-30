@@ -1,7 +1,7 @@
 // 👥 NASZ ZESPÓŁ – lista ekipy + karta osoby (tickety, zrealizowane, obrót, ocena obsługi od klientów)
 const client = require('../core/client');
 const { store } = require('../core/db');
-const { panel, select, ok, err, L, k, ph, SEP } = require('../ui/panel');
+const { panel, select, ok, err, L, D, k, ph, SEP } = require('../ui/panel');
 const { e } = require('../ui/emoji');
 const m = require('../core/miejsca');
 const u = require('../core/util');
@@ -28,14 +28,13 @@ function panelZespolu() {
     .banner('team')
     .header('Nasz zespół')
     .sep()
-    .q(L('users', '**Poznaj** ekipę, która __ogarnia__ Twoje zamówienia 💪 Każdy z nas **odpisuje** na tickety i __pakuje__ paczki!'));
-  P.q(ekipa.length ? ekipa.map((x) => `• ${e(x.emoji || 'user')} ${SEP} <@${x.userId}> — ${k(x.stanowisko)} • od <t:${x.od}:R>`) : L('eyes', '**Ekipa** dopiero się __kompletuje__ – wpadnij później! 👀'));
-  P.q(L('arrow', '**Chcesz** zobaczyć __kartę__ osoby? **Wybierz** ją z menu __poniżej__!')).sep();
+    .q(L('users', 'Ekipa, która ogarnia Twoje **zamówienia**.'));
+  P.q(ekipa.map((x) => `<@${x.userId}>${SEP}${k(x.stanowisko)}`)).sep();
   P.row(
     ekipa.length
       ? select(
           'ze:view',
-          ph('Wybierz osobę z zespołu...', 'users'),
+          ph('Wybierz osobę...', 'users'),
           ekipa.slice(0, 25).map((x) => ({ label: x.name, value: x.userId, description: x.stanowisko, emoji: x.emoji || 'user' })),
         )
       : select('ze:view', ph('Ekipa w drodze...', 'users'), [{ label: 'Brak osób', value: '0' }], { disabled: true }),
@@ -51,15 +50,15 @@ async function karta(userId) {
     .header('Karta zespołu')
     .sep()
     .section(
-      [L('user', `**Osoba:** <@${userId}> (${k(x.name)})`), L(x.emoji || 'tag', `**Stanowisko:** ${k(x.stanowisko)}`), L('calendar', `**W zespole od:** <t:${x.od}:D> (<t:${x.od}:R>)`)],
+      [D('Osoba', `<@${userId}>`), D('Stanowisko', k(x.stanowisko)), D('W zespole od', `<t:${x.od}:D>`)],
       user?.displayAvatarURL({ size: 256, extension: 'png' }),
     )
     .sep()
     .q(
-      L('ticket', `**Obsłużone** tickety: ${k(s.tickety)}`),
-      L('check', `**Zrealizowane** zamówienia: ${k(s.zrealizowane)}`),
-      L('wallet', `**Obrót:** ${k(u.money(s.obrot))}`),
-      L('star', `**Ocena** obsługi: ${s.ocen ? `${k(u.gwiazdki(s.srednia))} ${k(`${s.srednia.toFixed(2)}/5`)} z ${k(s.ocen)} ocen` : k('jeszcze brak ocen')}`),
+      D('Tickety', k(s.tickety)),
+      D('Zrealizowane', k(s.zrealizowane)),
+      D('Obrót', k(u.money(s.obrot))),
+      D('Ocena', s.ocen ? `${k(u.gwiazdki(s.srednia))} ${k(`${s.srednia.toFixed(2)}/5`)}` : k('brak ocen')),
     )
     .foot('Nasz Zespół');
 }
@@ -79,21 +78,21 @@ module.exports = {
   selects: {
     view: async (i) => {
       i.message?.edit(panelZespolu().edit()).catch(() => {});
-      if (!db.data.members[i.values[0]]) return i.reply(err('Tej osoby **już nie ma** w __zespole__ 😕'));
+      if (!db.data.members[i.values[0]]) return i.reply(err('Tej osoby **już nie ma** w zespole'));
       return i.reply((await karta(i.values[0])).eph());
     },
   },
   commands: {
     zespol: async (i) => {
-      if (!m.isAdmin(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isAdmin(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       const sub = i.options.getSubcommand();
       const user = i.options.getUser('osoba');
       if (sub === 'dodaj') {
         const odStr = i.options.getString('od');
         const od = odStr ? data(odStr) : u.now();
-        if (!od) return i.reply(err('Ups, coś tu nie gra 😅 – datę wpisz jak __01.11.2026__.'));
+        if (!od) return i.reply(err('Ups, coś tu nie gra – datę wpisz jak 01.11.2026.'));
         const emoji = (i.options.getString('emoji') || '').trim();
-        if (emoji && !/^<a?:\w+:\d+>$/.test(emoji) && !/^\p{Extended_Pictographic}/u.test(emoji)) return i.reply(err('Ups, coś tu nie gra 😅 – w polu __emoji__ wklej **jedną emotkę**, np. 👑'));
+        if (emoji && !/^<a?:\w+:\d+>$/.test(emoji) && !/^\p{Extended_Pictographic}/u.test(emoji)) return i.reply(err('Ups, coś tu nie gra – w polu emoji wklej **jedną emotkę**, np.'));
         const member = await i.guild.members.fetch(user.id).catch(() => null);
         db.data.members[user.id] = {
           userId: user.id,
@@ -104,14 +103,14 @@ module.exports = {
         };
         db.save();
         await m.refreshPanel('zespol', panelZespolu().edit());
-        return i.reply(ok(`<@${user.id}> **wbił** do __zespołu__ jako ${k(db.data.members[user.id].stanowisko)} 💪`, 'Zespół'));
+        return i.reply(ok(`<@${user.id}> **wbił** do zespołu jako ${k(db.data.members[user.id].stanowisko)}`, 'Zespół'));
       }
       if (sub === 'usun') {
-        if (!db.data.members[user.id]) return i.reply(err(`<@${user.id}> **nie jest** w __zespole__.`));
+        if (!db.data.members[user.id]) return i.reply(err(`<@${user.id}> **nie jest** w zespole.`));
         delete db.data.members[user.id];
         db.save();
         await m.refreshPanel('zespol', panelZespolu().edit());
-        return i.reply(ok(`<@${user.id}> **wyleciał** z __zespołu__.`, 'Zespół'));
+        return i.reply(ok(`<@${user.id}> **wyleciał** z zespołu.`, 'Zespół'));
       }
       return null;
     },

@@ -49,7 +49,7 @@ client.on('interactionCreate', async (i) => {
   } catch (e) {
     console.error(`❌ Interakcja ${i.customId || i.commandName}:`, e);
     if (!i.isRepliable?.()) return;
-    const msg = err('Ups, **coś się wysypało** 😬 Spróbuj __za chwilę__, a jak dalej nie działa – pisz na ticket.');
+    const msg = err('Ups, **coś się wysypało**. Spróbuj za chwilę, a jak dalej nie działa – pisz na ticket.');
     if (i.deferred || i.replied) i.followUp(msg).catch(() => {});
     else i.reply(msg).catch(() => {});
   }

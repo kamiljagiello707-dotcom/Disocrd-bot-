@@ -6,11 +6,11 @@
     "timezone": "Europe/Warsaw"
   },
   "style": {
-    "headerMode": "smallcaps",
+    "headerMode": "code",
     "footerMode": "simple",
-    "separator": "ˈ",
+    "separator": "︲",
     "emojiInCode": true,
-    "charMap": { "e": "ε", "i": "ι", "E": "Ɛ" }
+    "charMap": {}
   },
   "emojis": {
     "logo": "",

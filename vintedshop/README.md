@@ -1,7 +1,7 @@
 # 🛍️ Vinted Shop™ – bot Discord sklepu
 
-Sklep z ciuchami i butami z Vinted. Panele w **Components V2** w stylu z `CLAUDE.md`:
-nagłówek `ᴠιɴᴛεᴅ sʜᴏᴘ™ × TYTUŁ`, treść w cytatach, zwykłe emotki w ramce `` `🛒` ``, baner i stopka `© 2026`.
+Sklep z ciuchami i butami z Vinted. Panele w **Components V2**, styl „clean”:
+nagłówek `# ```Tytuł````, krótkie linie `` `🛒`︲Tekst ``, dane `**Cena**︲`249.99 PLN``, baner i stopka `Vinted Shop™︲© 2026`.
 
 discord.js jest **wbudowany** (`src/core/discordjs.js`) – hosting nic nie instaluje, wrzucasz i klikasz Start.
 
@@ -73,10 +73,11 @@ Emotki wgrane do **aplikacji bota** działają na każdym serwerze. Puste pole =
 ## ⚙️ config.json
 - **shop** – nazwa, kolor, waluta, strefa czasu.
 - **style**:
-  - `headerMode`: `smallcaps` / `stylize` / `plain`,
+  - `headerMode`: `code` (nagłówek `# ```Tytuł````) albo stare `smallcaps` / `stylize` / `plain`,
+  - `separator`: znak między emotką a tekstem (domyślnie `︲`),
   - `footerMode`: `simple` / `section`,
   - `emojiInCode`: `true` = zwykłe emotki w ramce,
-  - `charMap`: podmiana liter, np. `e → ε`.
+  - `charMap`: podmiana liter, np. `e → ε` (puste = zwykła nazwa).
 - **banners** – plik z folderu `banery/` albo link `https://…`. Rozmiar **1100×300 px**. Puste = brak banera.
 - **roles / channels / categories** – zostaw puste, `/setup` uzupełni je sam (zapis w `dane/setup.json`).
 - **tickets** – limit otwartych, godziny pracy, kategorie, czasy przypomnień.

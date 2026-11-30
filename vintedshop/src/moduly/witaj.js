@@ -1,7 +1,6 @@
 // 👋 POWITANIE + ✅ WERYFIKACJA (jedno kliknięcie, blokada świeżych kont) + 📜 REGULAMIN
 const config = require('../core/config');
-const { panel, btn, ok, err, info, L, k, SEP } = require('../ui/panel');
-const { e } = require('../ui/emoji');
+const { panel, btn, ok, err, info, L, D, k, SEP } = require('../ui/panel');
 const { nazwa } = require('../ui/stylize');
 const m = require('../core/miejsca');
 
@@ -12,13 +11,9 @@ function panelWeryfikacji() {
     .banner('verify')
     .header('Weryfikacja')
     .sep()
-    .q(
-      L('shield', '**Siema!** Zanim zaczniesz **zakupy** – kliknij przycisk __poniżej__ i **odblokuj** cały serwer 🔓'),
-      L('info', 'Dzięki temu wiemy, że **nie jesteś botem** 🤖 – to __jedno kliknięcie__!'),
-    )
-    .q(L('rules', `**Klikając** akceptujesz __regulamin__${kan('regulamin') ? ` z ${kan('regulamin')}` : ''}.`))
+    .q(L('shield', 'Kliknij przycisk **poniżej**, żeby odblokować serwer.'), L('rules', `Klikając akceptujesz **regulamin**${kan('regulamin') ? ` ${kan('regulamin')}` : ''}.`))
     .sep()
-    .row(btn('wf:ok', 'Kliknij, aby się zweryfikować!', 'check', 'Success'))
+    .row(btn('wf:ok', 'Zweryfikuj się', 'check', 'Success'))
     .foot('Weryfikacja');
 }
 
@@ -27,31 +22,21 @@ function panelRegulaminu() {
     .banner('rules')
     .header('Regulamin')
     .sep()
-    .q(L('rules', '**Przeczytaj**, zanim zaczniesz – zajmie Ci to __minutę__ ⏳'))
-    .q((config.rules || []).map((r, n) => `${e(r.emoji)} ${SEP} **${n + 1}. ${r.title}** – ${r.text}`))
-    .q(L('arrow', kan('weryfikacja') ? `**Wszystko jasne?** Wbijaj na ${kan('weryfikacja')} i __odblokuj__ serwer!` : '**Wszystko jasne?** To **lecimy** z zakupami! 🛍️'))
+    .q((config.rules || []).map((r, n) => `**${n + 1}. ${r.title}**${SEP}${r.text}`))
+    .q(L('arrow', kan('weryfikacja') ? `Wszystko jasne? Wbijaj na ${kan('weryfikacja')}.` : 'Wszystko jasne? **Lecimy** z zakupami!'))
     .foot('Regulamin');
 }
 
 function powitanie(member) {
+  const dalej = [kan('weryfikacja'), kan('katalog')].filter(Boolean);
   return panel()
     .banner('welcome')
     .allow({ users: [member.id] })
     .header('Witamy')
     .sep()
     .section(
-      [
-        L('wave', `**Siema** <@${member.id}>! 👋 **Witaj** na __${nazwa()}™__!`),
-        L('users', `Jesteś naszym ${k(`${member.guild.memberCount}.`)} członkiem 🎉`),
-        L('calendar', `**Konto** założone: <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`),
-      ],
+      [L('wave', `Siema <@${member.id}>, witaj na **${nazwa()}™**!`), D('Jesteś', `${k(`${member.guild.memberCount}.`)} osobą na serwerze`), dalej.length ? D('Zacznij tu', dalej.join(' → ')) : null],
       member.user.displayAvatarURL({ size: 256, extension: 'png' }),
-    )
-    .sep()
-    .q(
-      kan('weryfikacja') ? L('shield', `**Zacznij** od ${kan('weryfikacja')} – jedno __kliknięcie__ i lecimy!`) : null,
-      kan('katalog') ? L('basket', `**Potem** zajrzyj do ${kan('katalog')} – co chwilę __nowy drop__ 🔥`) : null,
-      kan('tickety') ? L('ticket', `**Masz pytanie?** Wbijaj na ${kan('tickety')}!`) : null,
     )
     .foot('Witamy');
 }
@@ -64,15 +49,15 @@ module.exports = {
   buttons: {
     ok: async (i) => {
       const role = m.rolaId('zweryfikowany');
-      const dalej = kan('katalog') ? `\n${L('basket', `Zajrzyj teraz do ${kan('katalog')} 🛍️`)}` : '';
-      if (!role) return i.reply(ok(`**Gotowe!** Witamy na __pokładzie__ 🎉${dalej}`, 'Weryfikacja'));
-      if (i.member.roles.cache.has(role)) return i.reply(info(`**Spokojnie**, już jesteś __zweryfikowany__ 😉${dalej}`, 'Weryfikacja'));
+      const dalej = kan('katalog') ? `\n${L('basket', `Zajrzyj do ${kan('katalog')}`)}` : '';
+      if (!role) return i.reply(ok(`**Gotowe!** Witamy na pokładzie.${dalej}`, 'Weryfikacja'));
+      if (i.member.roles.cache.has(role)) return i.reply(info(`Spokojnie, już jesteś **zweryfikowany**.${dalej}`, 'Weryfikacja'));
       const dni = (Date.now() - i.user.createdTimestamp) / 86400000;
       const min = config.verification?.minAccountDays || 0;
-      if (dni < min) return i.reply(err(`Ojj, Twoje konto jest **za świeże** 😕 Minimum to ${k(`${min} dni`)} – napisz do __administracji__, to **ogarniemy**!`, 'Weryfikacja'));
+      if (dni < min) return i.reply(err(`Twoje konto jest **za świeże**. Minimum to ${k(`${min} dni`)} – napisz do administracji.`, 'Weryfikacja'));
       const res = await i.member.roles.add(role).catch(() => null);
-      if (!res) return i.reply(err('Ups, **nie mogę** nadać Ci roli 😬 Rola bota musi być __wyżej__ – daj znać administracji.', 'Weryfikacja'));
-      return i.reply(ok(`**Witamy na pokładzie!** 🎉 Cały serwer stoi przed Tobą __otworem__!${dalej}`, 'Weryfikacja'));
+      if (!res) return i.reply(err('**Nie mogę** nadać Ci roli. Rola bota musi być wyżej – daj znać administracji.', 'Weryfikacja'));
+      return i.reply(ok(`**Witamy na pokładzie!** Serwer odblokowany.${dalej}`, 'Weryfikacja'));
     },
   },
 };

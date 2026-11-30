@@ -92,6 +92,18 @@ statystyki → reszta. Po każdym module sprawdź składnię `node --check` na z
 
 ## 4. STYL WIZUALNY – NAJWAŻNIEJSZA CZĘŚĆ
 
+### 4.0 AKTUALNY STYL: „CLEAN” (nadpisuje 4.2–4.11 tam, gdzie się różni)
+- **Nagłówek:** `# ```Tytuł```` – bez emoji, bez nazwy sklepu (`style.headerMode: "code"`).
+- **Separator:** `︲` zamiast `ˈ`, bez spacji. Linie: `` `🛒`︲Tekst ``, przyciski `︲Zamknij`,
+  placeholdery `💡︲Wybierz…`, kanały `🎫︲tickety`.
+- **Mniej tekstu:** panel = 1–2 krótkie zdania + wiersze danych. Nie powtarzaj tego, co widać w menu
+  (np. listy kategorii, gdy jest select). Odpowiedzi ephemeral = 1 zdanie.
+- **Mniej emotek:** emotka tylko na początku linii-zdania. Wiersze danych bez emotki:
+  `**Cena**︲`249.99 PLN``. Zero emotek w środku zdań.
+- **Mniej ozdobników:** max 1 pogrubienie na linię, bez podkreśleń `__`.
+- **Stopka:** `-# Nazwa™︲© 2026` (bez emoji). Nazwa sklepu bez podmiany liter (`charMap` pusty).
+- Bannery tylko na stałych panelach i w tickecie – w odpowiedziach ephemeral bez bannera.
+
 ### 4.1 Technologia
 Panele budujesz z **Discord Components V2** (discord.js v14 – najnowsza wersja):
 `ContainerBuilder`, `TextDisplayBuilder`, `SeparatorBuilder`, `SectionBuilder`, `ThumbnailBuilder`,

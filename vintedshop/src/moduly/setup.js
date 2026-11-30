@@ -3,7 +3,7 @@
 const { ChannelType, OverwriteType, PermissionFlagsBits: P } = require('../core/lib');
 const config = require('../core/config');
 const client = require('../core/client');
-const { panel, ok, err, L, k, EPH } = require('../ui/panel');
+const { panel, ok, err, L, D, k, EPH } = require('../ui/panel');
 const m = require('../core/miejsca');
 const u = require('../core/util');
 
@@ -17,16 +17,16 @@ const ROLE = [
 
 // wszyscy = każdy czyta • ver = po weryfikacji czyta • verPisze = po weryfikacji pisze (legit) • zespol = tylko obsługa
 const PLAN = [
-  { cat: '📌 START', ch: [['regulamin', '📜・regulamin', 'wszyscy'], ['weryfikacja', '✅・weryfikacja', 'wszyscy'], ['powitania', '👋・powitania', 'wszyscy']] },
+  { cat: '📌 START', ch: [['regulamin', '📜︲regulamin', 'wszyscy'], ['weryfikacja', '✅︲weryfikacja', 'wszyscy'], ['powitania', '👋︲powitania', 'wszyscy']] },
   {
-    cat: '🛍️ SKLEP',
-    ch: [['katalog', '🛍️・katalog', 'ver'], ['produkty', '👕・produkty', 'ver'], ['klient', '👤・panel-klienta', 'ver'], ['zespol', '👥・nasz-zespół', 'ver']],
+    cat: 'SKLEP',
+    ch: [['katalog', '🛍️︲katalog', 'ver'], ['produkty', '👕︲produkty', 'ver'], ['klient', '👤︲panel-klienta', 'ver'], ['zespol', '👥︲nasz-zespół', 'ver']],
   },
-  { cat: '⭐ OPINIE', ch: [['opinie', '⭐・opinie→0', 'ver'], ['legit', '✅・legit-check→0', 'verPisze']] },
-  { cat: '🎫 POMOC', ch: [['tickety', '🎫・tickety', 'ver']] },
-  { cat: '🛡️ BEZPIECZEŃSTWO', ch: [['oszusci', '🚨・oszuści', 'ver'], ['blacklista', '⛔・blacklista', 'ver']] },
-  { cat: '🎉 KONKURSY', ch: [['konkursy', '🎉・konkursy', 'ver']] },
-  { cat: '🔒 ZESPÓŁ', ch: [['panelProduktow', '📦・panel-produktów', 'zespol'], ['zgloszenia', '📥・zgłoszenia', 'zespol'], ['logi', '📁・logi', 'zespol']] },
+  { cat: '⭐ OPINIE', ch: [['opinie', '⭐︲opinie→0', 'ver'], ['legit', '✅︲legit-check→0', 'verPisze']] },
+  { cat: '🎫 POMOC', ch: [['tickety', '🎫︲tickety', 'ver']] },
+  { cat: '🛡️ BEZPIECZEŃSTWO', ch: [['oszusci', '🚨︲oszuści', 'ver'], ['blacklista', '⛔︲blacklista', 'ver']] },
+  { cat: '🎉 KONKURSY', ch: [['konkursy', '🎉︲konkursy', 'ver']] },
+  { cat: '🔒 ZESPÓŁ', ch: [['panelProduktow', '📦︲panel-produktów', 'zespol'], ['zgloszenia', '📥︲zgłoszenia', 'zespol'], ['logi', '📁︲logi', 'zespol']] },
 ];
 
 const BOT = [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.ReadMessageHistory, P.ManageMessages, P.ManageChannels, P.AddReactions, P.MentionEveryone];
@@ -81,7 +81,7 @@ async function wyslijPanel(key, ch) {
 async function zbuduj(guild) {
   const raport = { role: [], kanaly: [], panele: [], bledy: [] };
   const me = guild.members.me || (await guild.members.fetchMe());
-  if (![P.ManageRoles, P.ManageChannels].every((x) => me.permissions.has(x))) throw new Error('Bot potrzebuje uprawnień **Zarządzanie rolami** i **Zarządzanie kanałami** (najprościej: __Administrator__).');
+  if (![P.ManageRoles, P.ManageChannels].every((x) => me.permissions.has(x))) throw new Error('Bot potrzebuje uprawnień **Zarządzanie rolami** i **Zarządzanie kanałami** (najprościej: Administrator).');
   m.setup.data.guildId = guild.id;
   const roles = await guild.roles.fetch();
   for (const r of ROLE) {
@@ -138,38 +138,37 @@ module.exports = {
   PANELE,
   commands: {
     setup: async (i) => {
-      if (!m.isAdmin(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isAdmin(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       await i.deferReply({ flags: EPH });
       try {
         const r = await zbuduj(i.guild);
-        const lista = (a) => (a.length ? a.map(k).join(' ') : k('nic nowego'));
         return i.editReply(
           panel(r.bledy.length ? config.colors.warn : config.colors.ok)
             .header('Setup')
             .sep()
-            .q(L('check', '**Serwer** postawiony – **lecimy**! 🔥'), L('users', `**Nowe role:** ${lista(r.role)}`), L('pin', `**Nowe kanały:** ${lista(r.kanaly)}`), L('box', `**Wysłane panele:** ${lista(r.panele)}`))
+            .q(L('check', 'Serwer **postawiony**.'), D('Nowe role', k(r.role.length)), D('Nowe kanały', k(r.kanaly.length)), D('Wysłane panele', k(r.panele.length)))
             .q(r.bledy.length ? [L('bell', '**Problemy:**'), ...r.bledy.map((x) => `• ${x}`)] : null)
             .q(
               L('arrow', '**Co dalej:**'),
               '1. Przeciągnij rolę bota **nad** role sklepu (Ustawienia serwera → Role)',
               `2. Daj ekipie rolę <@&${m.rolaId('support')}> i dodaj ją do panelu: **/zespol dodaj**`,
-              `3. Wrzuć pierwszy produkt na <#${m.kanalId('panelProduktow')}> 📦`,
+              `3. Wrzuć pierwszy produkt na <#${m.kanalId('panelProduktow')}>`,
             )
             .foot('Setup')
             .eph(),
         );
       } catch (e) {
         console.error('Setup:', e);
-        return i.editReply(err(`Ups, **coś się wysypało** 😬 ${e.message}`, 'Setup'));
+        return i.editReply(err(`Ups, **coś się wysypało** ${e.message}`, 'Setup'));
       }
     },
     panel: async (i) => {
-      if (!m.isAdmin(i.member)) return i.reply(err('Hola hola 😅 – to **tylko dla __administracji__**.'));
+      if (!m.isAdmin(i.member)) return i.reply(err('Hola hola – to **tylko dla administracji**.'));
       const key = i.options.getString('typ');
       await i.deferReply({ flags: EPH });
       const msg = await wyslijPanel(key, i.channel).catch((e) => e);
-      if (msg instanceof Error) return i.editReply(err(`Ups, **coś się wysypało** 😬 ${k(msg.message)}`));
-      return i.editReply(ok(`Panel **${PANELE()[key].name}** wysłany – od teraz bot __odświeża go tutaj__ 🔥`, 'Panel'));
+      if (msg instanceof Error) return i.editReply(err(`Ups, **coś się wysypało** ${k(msg.message)}`));
+      return i.editReply(ok(`Panel **${PANELE()[key].name}** wysłany – od teraz bot odświeża go tutaj`, 'Panel'));
     },
   },
 };

@@ -1,0 +1,13 @@
+node_modules/
+.env
+zakupy.json
+kadra.json
+opinie.json
+blacklista.json
+rekrutacja.json
+dane.json
+*.tmp
+*.uszkodzony-*
+dane-startowe/
+package-lock.json
+portfolio.json

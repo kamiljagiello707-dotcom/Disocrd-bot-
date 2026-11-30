@@ -1,0 +1,36 @@
+// 🌙 Notharis Studio ︲ lista paneli dla /panel (title = tytuł z nagłówka – po nim bot znajduje stare panele i je odświeża)
+// (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
+
+const PANELS = {
+  klient: { name: 'Panel Klienta', title: 'Panel Klienta', build: () => buildPanel() },
+  platnosci: { name: 'Metody Płatności', title: 'Metody Płatności', build: () => buildPayments() },
+  kadra: { name: 'Nasza Kadra', title: 'Nasza Kadra', build: (guildId) => buildKadra(guildId) },
+  opinie: { name: 'Opinie', title: 'Opinie', build: (guildId) => buildOpinionPanel(guildId) },
+  rekrutacja: { name: 'Dołącz do zespołu', title: 'Dołącz do zespołu', build: () => buildRecruitPanel() },
+  tickety: { name: 'Tickety', title: 'Tickety', build: () => buildTicketPanel() },
+  regulamin: { name: 'Regulamin', title: 'Regulamin', build: () => buildRulesPanel() },
+  legit: { name: 'Legit Check', title: 'Legit Check', build: () => buildLegitPanel() },
+  weryfikacja: { name: 'Weryfikacja', title: 'Weryfikacja', build: () => buildVerifyPanel() },
+  // nowe w Notharis Studio
+  czylegit: { name: 'Czy jesteśmy legit', title: 'Czy jesteśmy legit', build: () => buildCzyLegit() },
+  portfolio: { name: 'Portfolio', title: 'Portfolio', build: (guildId) => buildPortfolioPanel(guildId) },
+  cennik: { name: 'Cennik', title: 'Cennik', build: (guildId) => buildCennik(guildId) },
+};
+
+// po wysłaniu panelu: zapamiętaj go (bot sam go potem odświeża) + dodatki dla konkretnych paneli
+async function poWyslaniuPanelu(key, msg) {
+  sys.panels[key] = { channelId: msg.channelId, messageId: msg.id };
+  if (key === 'kadra') {
+    kadra.panels.push({ guildId: msg.guildId, channelId: msg.channelId, messageId: msg.id });
+    saveKadra();
+  }
+  if (key === 'opinie') {
+    opdb.sticky[msg.channelId] = msg.id;
+    saveOpinie();
+  }
+  if (key === 'legit' || key === 'portfolio') sys.sticky[msg.channelId] = msg.id;
+  saveSys();
+  if (key === 'czylegit') await przygotujCzyLegit(msg);
+}
+
+Object.assign(global, { PANELS, poWyslaniuPanelu });

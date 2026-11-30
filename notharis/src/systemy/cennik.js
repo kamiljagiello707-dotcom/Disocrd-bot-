@@ -15,6 +15,11 @@ function buildCennik(guildId) {
     text(TK().services.map((s) => `> • ${OE[s.emoji] || OE.arrow}${S}**${s.label}** — \`${s.price || 'wycena'}\` • \`${s.time || 'indywidualnie'}\``).join('\n')),
   );
   c.addSeparatorComponents(sep());
+  const paczki = liniePaczek();
+  if (paczki) {
+    c.addTextDisplayComponents(text(paczki));
+    c.addSeparatorComponents(sep());
+  }
   c.addTextDisplayComponents(
     text(
       `> ${OE.zegar}${S}**Kolejka:** \`${odmianaZlecen(kolejka(guildId))}\` w realizacji\n` +
@@ -31,19 +36,21 @@ function buildCennik(guildId) {
         .addOptions(TK().services.map((s) => ({ label: `${S}${s.label}`, value: s.id, description: `${s.price || 'wycena'} • ${s.time || 'indywidualnie'}`.slice(0, 100), emoji: ce(OE[s.emoji] || OE.koszyk) }))),
     ),
   );
+  for (const r of menuPaczek()) c.addActionRowComponents(r); // gotowe boty + „Wyceń swojego bota”
   const files = addBanner(c, 'cennik');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Cennik'));
   return { components: [c], files, flags: V2 };
 }
 
-// „Zamów” z cennika / portfolio: formularz zakupu z wybraną od razu usługą
-async function otworzZamowienie(interaction, serviceId) {
+// „Zamów” z cennika / portfolio / paczki bota / wyceny: formularz zakupu z wybraną od razu usługą
+// extra = { id: 'pk-shop-h' | 'wy', opis, budzet } – wypełnia formularz i trafia do ticketa
+async function otworzZamowienie(interaction, serviceId, extra) {
   if (blOf(interaction.guildId, interaction.user.id)) return interaction.reply(notice('Jesteś na blackliście – nie możesz otwierać ticketów.'));
   if (!sys.studio.open) return interaction.reply(notice(`Studio ma teraz **przerwę**${sys.studio.note ? ` – ${clean(sys.studio.note)}` : ''}. Wpadnij niedługo!`));
   const open = Object.values(sys.tickets).find((x) => !x.closed && x.ownerId === interaction.user.id && x.guildId === interaction.guildId);
   if (open && (await interaction.guild.channels.fetch(open.channelId).catch(() => null))) return interaction.reply(notice(`Masz już otwarty ticket: <#${open.channelId}>`));
-  return interaction.showModal(buildTicketModal('zakup', serviceId));
+  return interaction.showModal(buildTicketModal('zakup', serviceId, extra));
 }
 
 // panel cennika odświeża się sam, gdy zmieni się kolejka albo status (sprawdzane co 30 s)

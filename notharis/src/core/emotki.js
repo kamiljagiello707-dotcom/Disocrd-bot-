@@ -50,6 +50,12 @@ const OE = {
   lupa: '🔎',
   tarcza: '🛡️',
   ostrzezenie: '⚠️',
+  // cennik: gotowe boty i wycena
+  kasa: '💵',
+  rakieta: '🚀',
+  puzzle: '🧩',
+  odswiez: '🔄',
+  lista: '📋',
 };
 // emotki.zip obok index.js (jeden plik zamiast 42) → { klucz: Buffer }
 let zipCache = null;

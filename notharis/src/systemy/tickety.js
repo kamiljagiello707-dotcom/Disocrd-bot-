@@ -43,9 +43,9 @@ function buildTicketPanel() {
   return { components: [c], files, flags: V2 };
 }
 
-function buildTicketModal(catId, wybranaUsluga) {
+function buildTicketModal(catId, wybranaUsluga, extra) {
   const cat = TK().categories[catId];
-  const modal = new ModalBuilder().setCustomId(`mst_m:${catId}`).setTitle(cat.label.slice(0, 45));
+  const modal = new ModalBuilder().setCustomId(`mst_m:${catId}${extra?.id ? `:${extra.id}` : ''}`).setTitle(cat.label.slice(0, 45));
   const input = (id, style, placeholder, required = true, max = 1000) =>
     new TextInputBuilder().setCustomId(id).setStyle(style).setPlaceholder(placeholder).setRequired(required).setMaxLength(max);
   if (catId === 'zakup') {
@@ -58,7 +58,7 @@ function buildTicketModal(catId, wybranaUsluga) {
             .setPlaceholder('Wybierz usługę')
             .addOptions(TK().services.map((x) => ({ label: `${S}${x.label}`, value: x.id, description: x.description?.slice(0, 100), emoji: ce(OE[x.emoji] || OE.koszyk), default: x.id === wybranaUsluga }))),
         ),
-      new LabelBuilder().setLabel('Opisz, czego potrzebujesz').setTextInputComponent(input('opis', TextInputStyle.Paragraph, 'Im dokładniej, tym szybciej wycenimy')),
+      new LabelBuilder().setLabel('Opisz, czego potrzebujesz').setTextInputComponent(extra?.opis ? input('opis', TextInputStyle.Paragraph, 'Im dokładniej, tym szybciej wycenimy').setValue(extra.opis.slice(0, 1000)) : input('opis', TextInputStyle.Paragraph, 'Im dokładniej, tym szybciej wycenimy')),
       new LabelBuilder()
         .setLabel('Jakiej metody płatności użyjesz?')
         .setStringSelectMenuComponent(
@@ -67,7 +67,7 @@ function buildTicketModal(catId, wybranaUsluga) {
             .setPlaceholder('Wybierz metodę płatności')
             .addOptions(config.payments.map((p) => ({ label: `${S}${p.name}`, value: p.name, description: `${p.fee} prowizji`, emoji: ce(p.emoji) }))),
         ),
-      new LabelBuilder().setLabel('Budżet (PLN)').setTextInputComponent(input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20)),
+      new LabelBuilder().setLabel('Budżet (PLN)').setTextInputComponent(extra?.budzet ? input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20).setValue(String(extra.budzet)) : input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20)),
       new LabelBuilder().setLabel('Kod rabatowy (opcjonalnie)').setTextInputComponent(input('kod', TextInputStyle.Short, 'np. ZIMA10', false, 30)),
     );
   } else if (catId === 'reklamacja') {
@@ -106,6 +106,7 @@ function buildTicketSummary(t) {
   lines.push(`> - ${OE.arrow}${S}**${cat.service ? 'Opisz, czego potrzebujesz' : t.cat === 'reklamacja' ? 'Opis problemu' : 'Problem'}:** \`${clean(a.opis).replace(/\n+/g, ' ').slice(0, 900)}\``);
   if (cat.service) {
     lines.push(`> - ${OE.arrow}${S}**Jakiej metody płatności użyjesz?** \`${clean(a.platnosc)}\``);
+    lines.push(...liniePodsumowania(t)); // paczka bota / wycena z kalkulatora
     if (a.budzet) lines.push(`> - ${OE.arrow}${S}**Budżet:** \`${clean(a.budzet)} PLN\``);
     if (a.kod) lines.push(`> - ${OE.prezent}${S}**Kod rabatowy:** \`${a.kod.kod}\` ${a.kod.ok ? `**−${a.kod.procent}%**` : `– ${a.kod.powod}`}`);
     if (t.rabatOpis && !/^kod /.test(t.rabatOpis)) lines.push(`> - ${OE.prezent}${S}**Rabat:** **−${t.rabatProcent}%** – ${t.rabatOpis}`);
@@ -172,6 +173,18 @@ async function createTicket(interaction, catId) {
     ...(answers.kod?.ok ? { rabat: answers.kod.procent } : {}),
   };
   if (answers.kod?.ok) uzyjKod(answers.kod.kod);
+  // zamówienie z karty paczki bota („mst_m:zakup:pk-shop-h”) albo z „Wyceń swojego bota” („…:wy”)
+  if (cat.service) {
+    Object.assign(t, zamowienieZFormularza(interaction.customId.split(':')[2], guild.id, interaction.user.id));
+    if (t.paczka) {
+      // paczka ma stałą cenę → „Do zapłaty” od razu (z rabatem z kodu albo poziomu lojalności)
+      const r = najlepszyRabat(t);
+      t.cenaPrzed = r.procent ? t.paczka.cena : null;
+      t.price = r.procent ? poRabacie(t.paczka.cena, r.procent) : t.paczka.cena;
+      t.rabatProcent = r.procent || 0;
+      t.rabatOpis = r.procent ? r.opis : null;
+    }
+  }
   const parent = await privateChannel(guild, TK().parentId, nazwaKategorii('Tickety'), ChannelType.GuildCategory).catch((e) => console.error('Kategoria ticketów:', e.message));
   const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
   const staff = ticketStaffRoles(t);

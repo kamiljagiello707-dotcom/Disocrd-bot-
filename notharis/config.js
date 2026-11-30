@@ -33,6 +33,9 @@ const config = {
   // logo w nagłówkach – zwykła emotka (w ramce kodu custom emotki się nie wyświetlają)
   logo: '🌙',
   sep: '︲',
+  // Styl nazw kanałów zakładanych przez bota (jak AquaCode): kategoria „« 🌙 ˈ Nothαrιs • Tıckεty”, kanał „││🛒•zakup·nick”
+  // Discord nie pozwala na spacje w kanałach tekstowych – dlatego „•” i „·” bez spacji
+  nazwyKanalow: { marka: 'Nothαrιs', litery: { e: 'ε', i: 'ı' } },
   // Kolor paska kontenera (czarny; null = brak paska)
   color: 0x010101,
   // Ile spacji przed tekstem w dużych nagłówkach
@@ -79,35 +82,35 @@ const config = {
     kadra: '1576629081854976000',
     opinie: '1576629069028790367', // kanał opinii – tu trafiają opinie, a panel z przyciskiem zawsze wraca na dół
     blacklista: '1576629049550184650', // kanał blacklisty – puste = wpis trafi na kanał, na którym wpiszesz /wystaw_bl
-    odwolania: '1576629108731805746', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „⚖️︲odwołania-bl”
+    odwolania: '1576629108731805746', // kanał dla administracji z odwołaniami – puste = bot sam utworzy prywatny „││⚖️•odwołanıa·bl”
     rekrutacja: '1576629087605227761', // kanał z panelem „Dołącz do zespołu”
     weryfikacja: '1576628960538927134', // kanał z przyciskiem weryfikacji
     powitania: '1576628965227896883', // kanał z powitaniami nowych osób
     tickety: '1576629054939988069', // kanał z panelem ticketów
     konkursy: '1576629046870286529', // kanał konkursów – puste = konkurs wyśle się na kanale, gdzie wpiszesz /konkurs
     regulamin: '1576628972983423046',
-    legit: '1576629076100259990', // kanał legit checków – panel ze wzorem zawsze na dole + licznik w nazwie (np. legit-checki→0)
-    dowody: '1576629114146783422', // prywatny kanał, gdzie bot przechowuje screeny z dowodami – puste = bot sam utworzy „📁︲dowody-bl”
-    // NOWE – puste = bot sam założy kanał przy starcie (w kategorii z „newChannels”) i wyśle panel
-    czylegit: '', // „Czy jesteśmy legit?” – reakcje ✅ / ❌ + licznik w nazwie (zaznacz-reakcje→N)
-    portfolio: '', // portfolio – prace zespołu ze zdjęciami (panel zawsze na dole)
-    cennik: '', // cennik usług + kolejka zleceń
-    dzienne: '', // codzienny raport „Dzienne LC” o 00:00 + licznik w nazwie (dzienne-lc→N)
-    statystyki: '', // statystyki studia na żywo
+    legit: '1576629076100259990', // kanał legit checków – panel ze wzorem zawsze na dole + licznik w nazwie (np. 💧•lεgıt·chεckı→0)
+    dowody: '1576629114146783422', // prywatny kanał, gdzie bot przechowuje screeny z dowodami – puste = bot sam utworzy „││📁•dowody·bl”
+    // puste = bot sam założy kanał przy starcie (w kategorii z „newChannels”) i wyśle panel
+    czylegit: '1577039651787641002', // „Czy jesteśmy legit?” – reakcje ✅ / ❌ + licznik w nazwie (zaznacz·rεakcjε→N)
+    portfolio: '1577039663535759420', // portfolio – prace zespołu ze zdjęciami (panel zawsze na dole)
+    cennik: '1577039673845354506', // cennik usług + kolejka zleceń
+    dzienne: '1577039688953237684', // codzienny raport „Dzienne LC” o 00:00 + licznik w nazwie (dzıεnnε·lc→N)
+    statystyki: '1577039680443121864', // statystyki studia na żywo
     ogloszenia: '1576629043460051067', // domyślny kanał dla /ogloszenie
-    propozycje: '', // propozycje klientów z głosowaniem
-    faq: '', // najczęstsze pytania
+    propozycje: '1577051517503021176', // propozycje klientów z głosowaniem
+    faq: '1577051523030974528', // najczęstsze pytania
   },
 
   // Gdzie bot zakłada nowe kanały (ID kategorii) i jak je nazywa
   newChannels: {
-    czylegit: { parent: '1576628968914817134', name: '📌︲zaznacz-reakcje→0' },
-    portfolio: { parent: '1576629052264157254', name: '🖼️︲portfolio' },
-    cennik: { parent: '1576629052264157254', name: '💸︲cennik' },
-    dzienne: { parent: '1576628968914817134', name: '💜︲dzienne-lc→0' },
-    statystyki: { parent: '1576628968914817134', name: '📊︲statystyki' },
-    propozycje: { parent: '1576629090352631888', name: '💡︲propozycje' },
-    faq: { parent: '1576628968914817134', name: '❓︲faq' },
+    czylegit: { parent: '1576628968914817134', name: '📌•zaznacz·rεakcjε→0' },
+    portfolio: { parent: '1576629052264157254', name: '││🖼️•portfolıo' },
+    cennik: { parent: '1576629052264157254', name: '││💸•cεnnık' },
+    dzienne: { parent: '1576628968914817134', name: '💜•dzıεnnε·lc→0' },
+    statystyki: { parent: '1576628968914817134', name: '││📊•statystykı' },
+    propozycje: { parent: '1576629090352631888', name: '││💡•propozycjε' },
+    faq: { parent: '1576628968914817134', name: '││❓•faq' },
   },
 
   // Etapy zlecenia (Ustawienia ticketa → Zmień etap). Klient dostaje PV przy każdej zmianie.
@@ -169,9 +172,9 @@ const config = {
 
   // Tickety (zamówienia i pomoc). dept = stanowisko z rekrutacji – jego rola dostaje ping
   tickets: {
-    parentId: '1576629116940329171', // kategoria na tickety – puste = bot sam utworzy „🎫︲Tickety”
+    parentId: '1576629116940329171', // kategoria na tickety – puste = bot sam utworzy „« 🌙 ˈ Nothαrιs • Tıckεty”
     staffRoleIds: ['1576628911368831156', '1576628914002853939', '1576628920655290439'], // role, które widzą wszystkie tickety (np. Zarząd, Support)
-    logChannelId: '1576629105858707607', // logi z transkryptami – puste = bot sam utworzy „📁︲logi-ticketów”
+    logChannelId: '1576629105858707607', // logi z transkryptami – puste = bot sam utworzy „││📁•logı·tıckεtów”
     remindAfterMinutes: 10, // po ilu min bez wiadomości sprzedawcy pojawia się „Powiadom sprzedawców” (PV + ping)
     categories: {
       zakup: { label: 'Zakup', description: 'Zamów montaż, grafikę, bota, stronę…', emoji: 'koszyk', prefix: '🛒', service: true },
@@ -200,7 +203,7 @@ const config = {
 
   // Rekrutacja
   recruit: {
-    categoryId: '1576629119767281682', // kategoria na tickety rekrutacji – puste = bot sam utworzy „💼︲Rekrutacja”
+    categoryId: '1576629119767281682', // kategoria na tickety rekrutacji – puste = bot sam utworzy „« 🌙 ˈ Nothαrιs • Rεkrutacja”
     staffRoleIds: ['1576628911368831156', '1576628914002853939'], // role zarządu, które widzą tickety rekrutacji (administratorzy zawsze)
     // stanowiska: emotka z OE (klucz), opcjonalnie rola nadawana po przyjęciu
     positions: [

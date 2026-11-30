@@ -94,10 +94,10 @@ async function getProofChannel(guild) {
     if (ch) return ch;
   }
   const all = await guild.channels.fetch();
-  const found = all.find((c) => c && c.type === ChannelType.GuildText && c.name === '📁︲dowody-bl');
+  const found = all.find((c) => c && c.type === ChannelType.GuildText && c.name === nazwaKanalu('📁', 'dowody-bl'));
   if (found) return found;
   return guild.channels.create({
-    name: '📁︲dowody-bl',
+    name: nazwaKanalu('📁', 'dowody-bl'),
     type: ChannelType.GuildText,
     permissionOverwrites: [
       { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
@@ -202,10 +202,10 @@ async function getAppealChannel(guild) {
     if (ch) return ch;
   }
   const all = await guild.channels.fetch();
-  const found = all.find((c) => c && c.type === ChannelType.GuildText && c.name === '⚖️︲odwołania-bl');
+  const found = all.find((c) => c && c.type === ChannelType.GuildText && c.name === nazwaKanalu('⚖️', 'odwołania-bl'));
   if (found) return found;
   return guild.channels.create({
-    name: '⚖️︲odwołania-bl',
+    name: nazwaKanalu('⚖️', 'odwołania-bl'),
     type: ChannelType.GuildText,
     permissionOverwrites: [
       { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },

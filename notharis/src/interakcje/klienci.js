@@ -13,7 +13,7 @@ async function iOcena(interaction) {
     sys.oceny.push({ ticketId: t.id, guildId: t.guildId, sellerId: t.claimedBy || null, userId: interaction.user.id, n: ocena, at: now() });
     saveSys();
     const guild = client.guilds.cache.get(t.guildId);
-    const log = guild && (await privateChannel(guild, TK().logChannelId, '📁︲logi-ticketów').catch(() => null));
+    const log = guild && (await privateChannel(guild, TK().logChannelId, nazwaKanalu('📁', 'logi-ticketów')).catch(() => null));
     log
       ?.send(
         msPanel(

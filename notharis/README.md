@@ -8,14 +8,14 @@ a od tego update’u także **portfolio**, **cennik z kolejką**, **Czy jesteśm
 |---|---|
 | 🎨 Nowy wygląd | Logo, 23 banery i nagłówki `🌙︲NOTHARIS STUDIO™ × …`. Stopka: `<logo>︲© 2026 Notharis Studio™ × …` |
 | 🔄 Samo się przemaluje | Przy pierwszym starcie bot sam znajduje stare panele MewaStudio (tickety, płatności, regulamin, legit…) i podmienia je na nowe. Nazwa bota zmienia się na `Notharis Studio ヽ Bot`, a avatar na nowe logo |
-| 📁 Nowe kanały | Bot sam zakłada `📌︲zaznacz-reakcje→0`, `🖼️︲portfolio` i `💸︲cennik` (kategorie w `newChannels`) i wysyła na nie panele. Klienci je widzą, ale nie mogą tam pisać |
+| 📁 Nowe kanały | Bot sam zakłada `📌•zaznacz·rεakcjε→0`, `││🖼️•portfolıo` i `││💸•cεnnık` (kategorie w `newChannels`) i wysyła na nie panele. Klienci je widzą, ale nie mogą tam pisać |
 | 👋 Powitalnia | Układ jak AquaCode: powitanie z awatarem, przypomnienie o regulaminie, przyciski **Sprawdź Regulamin!** i **Nasze Portfolio** oraz szary przycisk „Jesteś naszym 1337. członkiem” |
 | ✅ Czy jesteśmy legit | Bot sam dodaje reakcje ✅ i ❌. Liczba ✅ trafia do nazwy kanału, a inne emotki znikają. Każde ❌ to PV do tej osoby i wpis w logach z przyciskami **Przerwa 7 dni** / **Ma dowód – zostaw** (`czyLegit.autoPrzerwa: true` daje przerwę od razu) |
 | 🖼️ Portfolio | `/portfolio dodaj` otwiera formularz: tytuł, usługa, opis, link i do 10 zdjęć. Praca ląduje na kanale, a panel z kategoriami zawsze wraca na dół. Klient przegląda prace ◀ ▶ i klika **Zamów podobne**, co otwiera ticket z wybraną usługą. Na karcie twórcy w kadrze widać liczbę prac i przycisk **Zobacz portfolio** |
 | 💸 Cennik | Usługi z cenami i czasem realizacji (`price`, `time` w `tickets.services`) i kolejka zleceń, która odświeża się sama. Wybranie usługi otwiera formularz zamówienia |
 | ⏸️ /studio | `/studio status:Przerwa info:Urlop do 10.12` blokuje zakupy (cennik, portfolio i tickety). `/studio status:Otwarte` je odblokowuje |
-| 📊 Dzienne LC | Codziennie o 00:00 raport na `💜︲dzienne-lc→N`: z jakiego dnia, ile legit checków, ile wydaliście, rekord LC i rekord kaski (z datą), „NOWY REKORD 🔥”. `/dzienne` wysyła raport od razu |
-| 📈 Statystyki | Panel na `📊︲statystyki`, który sam się odświeża: legit checki, zlecenia, obrót, klienci, opinie, portfolio, zespół, kolejka i rekordy |
+| 📊 Dzienne LC | Codziennie o 00:00 raport na `💜•dzıεnnε·lc→N`: z jakiego dnia, ile legit checków, ile wydaliście, rekord LC i rekord kaski (z datą), „NOWY REKORD 🔥”. `/dzienne` wysyła raport od razu |
+| 📈 Statystyki | Panel na `││📊•statystykı`, który sam się odświeża: legit checki, zlecenia, obrót, klienci, opinie, portfolio, zespół, kolejka i rekordy |
 | 🏷️ Kody rabatowe | `/kod dodaj kod:ZIMA10 procent:10 [limit] [dni]`. Klient wpisuje kod w formularzu zakupu, a przy wycenie bot sam odejmuje rabat (w tickecie widać ~~starą cenę~~). `/kod lista` pokazuje użycia |
 | 🧩 Etapy zlecenia | Ustawienia ticketa → **Zmień etap**: W kolejce → W realizacji → Poprawki → Gotowe do odbioru (pasek `▰▰▱▱`). Klient dostaje PV, a w Panelu Klienta ma opcję **Moje zlecenia** |
 | 📢 Ogłoszenia | `/ogloszenie [ping] [rola] [kanal]` otwiera formularz (tytuł, treść, link, obrazek). Każda linia treści to osobny punkt |
@@ -23,14 +23,15 @@ a od tego update’u także **portfolio**, **cennik z kolejką**, **Czy jesteśm
 | 🔔 Powiadom sprzedawców | Gdy po **10 min** (`tickets.remindAfterMinutes`) żaden sprzedawca nie napisał w tickecie, pojawia się panel. Samo przejęcie się nie liczy. Klient klika → bot wysyła **PV** do sprzedawcy, który przejął ticket (a jak nikt – do wszystkich z ról ticketa, bez osób na „Offline”) i **oznacza** ich w tickecie |
 | ⭐ Ocena obsługi | Po zamknięciu ticketa klient dostaje PV z przyciskami ⭐1–5 (działają w PV). Ocena trafia do logów i na kartę twórcy w kadrze |
 | 🥇 Poziomy lojalności | 🌱 Nowy → 🥉 Brąz (100 zł, −3%) → 🥈 Srebro (300 zł, −5%) → 🥇 Złoto (700 zł, −8%) → 💎 Diament (1500 zł, −12%). Przy wycenie bot sam nalicza lepszy rabat: z kodu albo z poziomu. Awans = PV (opcjonalnie rola). `/poziom` i „Mój poziom” w Panelu Klienta |
-| 💡 Propozycje | Kanał `💡︲propozycje`: klient zgłasza pomysł, wszyscy głosują 👍/👎 (pasek %), zespół przyjmuje albo odrzuca, a autor dostaje PV |
-| ❓ FAQ | Kanał `❓︲faq`: pytania w menu, odpowiedź prywatnie jednym kliknięciem i przycisk do ticketa. Pytania zmieniasz w `faq` |
+| 💡 Propozycje | Kanał `││💡•propozycjε`: klient zgłasza pomysł, wszyscy głosują 👍/👎 (pasek %), zespół przyjmuje albo odrzuca, a autor dostaje PV |
+| ❓ FAQ | Kanał `││❓•faq`: pytania w menu, odpowiedź prywatnie jednym kliknięciem i przycisk do ticketa. Pytania zmieniasz w `faq` |
 | 🟢 Dostępność zespołu | `/dostepnosc status:🟢/🟡/🔴 [info]` – widać w kadrze i na karcie twórcy. Osoby na „Offline” nie dostają PV z „Powiadom sprzedawców” |
 | 🗒️ Notatki o klientach | `/notatka dodaj / lista / usun` oraz „Notatki o kliencie” w Ustawieniach ticketa. Widzi tylko zespół |
 | 📝 Szablony odpowiedzi | `/szablon` albo „Wyślij szablon” w Ustawieniach ticketa. Gotowe wiadomości ({klient}, {kwota}, {usluga}) zmieniasz w `szablony` |
 | 📋 Raport | `/raport okres:Dzisiaj/7 dni/30 dni`: obrót, zlecenia, tickety, LC, opinie, ocena obsługi, nowi klienci, hit usług i ranking sprzedawców 🥇🥈🥉 |
 | 💤 Martwe tickety | Po 48 h ciszy ostrzeżenie z przyciskiem **Zostaw ticket otwarty**, a po kolejnych 24 h bez odzewu ticket zamyka się sam (z transkryptem). Czasy w `autoZamykanie` |
 | `🔥` Emotki w ramce | Każda zwykła emotka w tekście bota jest zawsze w ramce `🔥` – bot robi to sam |
+| 🔤 Nazwy kanałów jak AquaCode | Kategorie `« 🌙 ˈ Nothαrιs • Zamów`, kanały `││🎫•stwórz·tıckεt`, liczniki `💧•lεgıt·chεckı→3` (e→ε, i→ı, słowa łączone `·`). Tak samo nazywa nowe tickety (`││🛒•montaz·nick`) i kanały, które zakłada sam. Marka i litery są w `nazwyKanalow`. Discord nie przepuszcza spacji w kanałach tekstowych, dlatego `•` jest bez spacji (kategorie i kanały głosowe mogą mieć spacje) |
 | 🔒 Tylko nasz serwer | `dozwoloneSerwery` w `config.js`: bot działa wyłącznie na Notharis Studio, a z każdego innego serwera **sam od razu wychodzi**. Do tego profil bota nie ma przycisku „Dodaj aplikację” |
 
 
@@ -93,7 +94,7 @@ Zakupy dodają administratorzy albo role z `sellerRoleIds`. Dane w `zakupy.json`
 Realizacje twórcy = zakupy, które dodał przez `/zakup dodaj`. Opinie (liczba + średnia) pokazują się na karcie twórcy.
 
 ## Tickety
-Ticket `🛒︲montaz-nick` / `⚠️︲reklamacja-nick` / `❓︲pomoc-nick` z podsumowaniem (avatar, zlecenie, metoda płatności, budżet, **Do zapłaty**) i przyciskami
+Ticket `││🛒•montaz·nick` / `││⚠️•rεklamacja·nick` / `││❓•pomoc·nick` z podsumowaniem (avatar, zlecenie, metoda płatności, budżet, **Do zapłaty**) i przyciskami
 **Zamknij** (powód → PV z transkryptem HTML + log) / **Ustawienia** / **Przejmij ↔ Odprzejmij**.
 Ustawienia: dodaj / usuń osobę, wezwij klienta (PV), **ustaw cenę**, **oznacz jako zrealizowane** →
 zakup trafia do Panelu Klienta i realizacji twórcy, klient dostaje PV z wzorem legit checka.
@@ -104,7 +105,7 @@ Liczniki w nazwach: kanał legit checków i opinii – nazwa musi kończyć się
 **Włącz Message Content Intent** (discord.com/developers → Bot), inaczej transkrypty będą bez treści wiadomości.
 
 ## Rekrutacja
-Podanie tworzy ticket `💼︲rekrutacja-nick` (kategoria `recruit.categoryId` albo auto „💼︲Rekrutacja”)
+Podanie tworzy ticket `││💼•rεkrutacja·nick` (kategoria `recruit.categoryId` albo auto „« 🌙 ˈ Nothαrιs • Rεkrutacja”)
 z podsumowaniem i przyciskami: **Zamknij** (z powodem → PV), **Ustawienia** (dodaj/usuń osobę), **Przejmij**,
 **Przyjmij do zespołu** (wybór stanowiska → wpis do **Nasza Kadra**, opcjonalnie rola z `recruit.positions[].roleId`, gratulacje na PV).
 Stanowiska i emotki zmienisz w `recruit.positions`. Role zarządu: `recruit.staffRoleIds`.
@@ -112,8 +113,8 @@ Stanowiska i emotki zmienisz w `recruit.positions`. Role zarządu: `recruit.staf
 ## Blacklista
 Wpis z avatarem osoby obok danych i 3 przyciskami pod sobą: **Usuń z Blacklisty** (administracja),
 **Sprawdź Dodane Dowody** (administracja – screeny z formularza w galerii) i **Odwołaj Się** (tylko ta osoba).
-Screeny wgrane w `/wystaw_bl` bot kopiuje na prywatny kanał `📁︲dowody-bl` (albo `channels.dowody`), żeby nie wygasły.
-Odwołania trafiają na `channels.odwolania` (albo bot tworzy prywatny `⚖️︲odwołania-bl`) z przyciskami
+Screeny wgrane w `/wystaw_bl` bot kopiuje na prywatny kanał `││📁•dowody·bl` (albo `channels.dowody`), żeby nie wygasły.
+Odwołania trafiają na `channels.odwolania` (albo bot tworzy prywatny `││⚖️•odwołanıa·bl`) z przyciskami
 **Uwzględnij i usuń BL** / **Odrzuć** (z uzasadnieniem). Decyzja idzie do osoby na PV.
 Osoba z blacklisty nie może wystawiać opinii. Opcjonalnie: `blacklist.roleId` – rola nadawana osobom z BL.
 

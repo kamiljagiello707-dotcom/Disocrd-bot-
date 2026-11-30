@@ -1,7 +1,7 @@
 // 🌙 Notharis Studio ︲ „Czy jesteśmy legit?” – reakcje ✅ / ❌ pod panelem
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 //
-// ✅ → licznik w nazwie kanału (np. „📌︲zaznacz-reakcje→393”)
+// ✅ → licznik w nazwie kanału (np. „📌•zaznacz·rεakcjε→393”)
 // ❌ → wpis w logach z przyciskami dla zespołu: „Przerwa X dni” / „Ma dowód” (albo przerwa od razu – czyLegit.autoPrzerwa)
 // inne emotki pod panelem bot od razu zdejmuje
 
@@ -89,7 +89,7 @@ async function zglosMinus(guild, user) {
       ),
     )
     .catch(() => {});
-  const log = await privateChannel(guild, TK().logChannelId, '📁︲logi-ticketów').catch(() => null);
+  const log = await privateChannel(guild, TK().logChannelId, nazwaKanalu('📁', 'logi-ticketów')).catch(() => null);
   if (!log) return;
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Reakcja ❌`));

@@ -6,6 +6,11 @@ const SHOP = config.shopName;
 // logo w nagłówkach (zwykła emotka – w ramce kodu custom emotki się nie wyświetlają)
 const LOGO = config.logo || '🌙';
 const V2 = MessageFlags.IsComponentsV2;
+// nazwy kanałów w stylu AquaCode: e→ε, i→ı (polskie litery zostają), słowa łączone „·”
+const NK = () => config.nazwyKanalow || { marka: SHOP, litery: {} };
+const stylKanalu = (s) => [...String(s)].map((c) => NK().litery?.[c] ?? c).join('');
+const nazwaKategorii = (nazwa) => `« ${LOGO} ˈ ${NK().marka} • ${stylKanalu(nazwa)}`;
+const nazwaKanalu = (emoji, nazwa) => `││${emoji}•${stylKanalu(String(nazwa).toLowerCase()).replace(/[\s-]+/g, '·')}`;
 const EPH = MessageFlags.Ephemeral | MessageFlags.IsComponentsV2;
 
 const client = new Client({
@@ -32,4 +37,4 @@ const client = new Client({
   }),
 });
 
-Object.assign(global, { S, SHOP, LOGO, V2, EPH, client });
+Object.assign(global, { S, SHOP, LOGO, V2, EPH, client, stylKanalu, nazwaKategorii, nazwaKanalu });

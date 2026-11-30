@@ -172,11 +172,11 @@ async function createTicket(interaction, catId) {
     ...(answers.kod?.ok ? { rabat: answers.kod.procent } : {}),
   };
   if (answers.kod?.ok) uzyjKod(answers.kod.kod);
-  const parent = await privateChannel(guild, TK().parentId, '🎫︲Tickety', ChannelType.GuildCategory).catch((e) => console.error('Kategoria ticketów:', e.message));
+  const parent = await privateChannel(guild, TK().parentId, nazwaKategorii('Tickety'), ChannelType.GuildCategory).catch((e) => console.error('Kategoria ticketów:', e.message));
   const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
   const staff = ticketStaffRoles(t);
   const channel = await guild.channels.create({
-    name: `${cat.prefix}︲${service || cat.slug || catId}-${slug}`,
+    name: `${nazwaKanalu(cat.prefix, service || cat.slug || catId)}·${slug}`,
     type: ChannelType.GuildText,
     ...(parent ? { parent: parent.id } : {}),
     topic: `${ticketLabel(t)} • ${interaction.user.username} (${interaction.user.id}) • #${t.id}`,

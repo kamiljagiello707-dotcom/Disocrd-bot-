@@ -118,10 +118,10 @@ async function getRecruitCategory(guild) {
     if (c) return c;
   }
   const all = await guild.channels.fetch();
-  const found = all.find((c) => c && c.type === ChannelType.GuildCategory && c.name === '💼︲Rekrutacja');
+  const found = all.find((c) => c && c.type === ChannelType.GuildCategory && c.name === nazwaKategorii('Rekrutacja'));
   if (found) return found;
   return guild.channels.create({
-    name: '💼︲Rekrutacja',
+    name: nazwaKategorii('Rekrutacja'),
     type: ChannelType.GuildCategory,
     permissionOverwrites: [
       { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
@@ -150,7 +150,7 @@ async function createRecruitTicket(interaction) {
   const parent = await getRecruitCategory(guild).catch((e) => console.error('Kategoria rekrutacji:', e.message));
   const slug = interaction.user.username.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || interaction.user.id;
   const channel = await guild.channels.create({
-    name: `💼︲rekrutacja-${slug}`,
+    name: `${nazwaKanalu('💼', 'rekrutacja')}·${slug}`,
     type: ChannelType.GuildText,
     ...(parent ? { parent: parent.id } : {}),
     topic: `Rekrutacja • ${interaction.user.username} (${interaction.user.id}) • ${positions.join(', ')}`,

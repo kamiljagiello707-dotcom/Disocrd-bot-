@@ -156,6 +156,66 @@ const commands = [
     .addStringOption((o) => o.setName('opcje').setDescription('2–5 odpowiedzi oddzielone średnikiem, np. Tak; Nie; Nie wiem').setRequired(true).setMaxLength(300))
     .addStringOption((o) => o.setName('czas').setDescription('Jak długo, np. 1d, 12h, 30m (domyślnie 1d)').setMaxLength(30))
     .addChannelOption((o) => o.setName('kanal').setDescription('Gdzie wysłać (puste = tutaj)')),
+  new SlashCommandBuilder()
+    .setName('poziom')
+    .setDescription('Twój poziom lojalności i stały rabat')
+    .addUserOption((o) => o.setName('osoba').setDescription('Czyj poziom sprawdzić (puste = Twój)')),
+  new SlashCommandBuilder()
+    .setName('dostepnosc')
+    .setDescription('Ustaw swoją dostępność (kadra)')
+    .addStringOption((o) =>
+      o
+        .setName('status')
+        .setDescription('Jaki status?')
+        .setRequired(true)
+        .addChoices({ name: '🟢 Dostępny', value: 'dostepny' }, { name: '🟡 Zajęty', value: 'zajety' }, { name: '🔴 Offline', value: 'offline' }),
+    )
+    .addStringOption((o) => o.setName('info').setDescription('np. Wracam o 18:00').setMaxLength(60)),
+  new SlashCommandBuilder()
+    .setName('notatka')
+    .setDescription('Notatki o klientach (zespół)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+    .addSubcommand((s) =>
+      s
+        .setName('dodaj')
+        .setDescription('Dodaj notatkę o kliencie')
+        .addUserOption((o) => o.setName('osoba').setDescription('O kim').setRequired(true))
+        .addStringOption((o) => o.setName('tekst').setDescription('np. Płaci zawsze BLIKiem, lubi ciemne motywy').setRequired(true).setMaxLength(300)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('lista')
+        .setDescription('Notatki o kliencie')
+        .addUserOption((o) => o.setName('osoba').setDescription('O kim').setRequired(true)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('usun')
+        .setDescription('Usuń notatkę')
+        .addUserOption((o) => o.setName('osoba').setDescription('O kim').setRequired(true))
+        .addIntegerOption((o) => o.setName('numer').setDescription('Numer notatki').setRequired(true).setMinValue(1)),
+    ),
+  new SlashCommandBuilder()
+    .setName('szablon')
+    .setDescription('Wyślij gotową odpowiedź w tickecie (zespół)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+    .addStringOption((o) =>
+      o
+        .setName('nazwa')
+        .setDescription('Który szablon?')
+        .setRequired(true)
+        .addChoices(...(config.szablony || []).slice(0, 25).map((s) => ({ name: s.nazwa, value: s.id }))),
+    ),
+  new SlashCommandBuilder()
+    .setName('raport')
+    .setDescription('Raport studia: obrót, zlecenia, ranking sprzedawców (administracja)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addStringOption((o) =>
+      o
+        .setName('okres')
+        .setDescription('Za jaki czas?')
+        .addChoices({ name: 'Dzisiaj', value: 'dzien' }, { name: 'Ostatnie 7 dni', value: 'tydzien' }, { name: 'Ostatnie 30 dni', value: 'miesiac' }),
+    ),
 ].map((c) => c.toJSON());
 
 async function registerCommands(guild) {

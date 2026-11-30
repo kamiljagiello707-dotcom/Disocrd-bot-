@@ -16,6 +16,8 @@ const PANELS = {
   portfolio: { name: 'Portfolio', title: 'Portfolio', build: (guildId) => buildPortfolioPanel(guildId) },
   cennik: { name: 'Cennik', title: 'Cennik', build: (guildId) => buildCennik(guildId) },
   statystyki: { name: 'Statystyki', title: 'Statystyki', build: (guildId) => buildStatystyki(guildId) },
+  propozycje: { name: 'Propozycje', title: 'Propozycje', build: () => buildPropozycjePanel() },
+  faq: { name: 'FAQ', title: 'FAQ', build: () => buildFaqPanel() },
 };
 
 // po wysłaniu panelu: zapamiętaj go (bot sam go potem odświeża) + dodatki dla konkretnych paneli
@@ -29,7 +31,7 @@ async function poWyslaniuPanelu(key, msg) {
     opdb.sticky[msg.channelId] = msg.id;
     saveOpinie();
   }
-  if (key === 'legit' || key === 'portfolio') sys.sticky[msg.channelId] = msg.id;
+  if (key === 'legit' || key === 'portfolio' || key === 'propozycje') sys.sticky[msg.channelId] = msg.id;
   saveSys();
   if (key === 'czylegit') await przygotujCzyLegit(msg);
 }

@@ -25,16 +25,42 @@ async function iTickety(interaction) {
     if (now() - (t.lastPingAt || 0) < 1800) return interaction.reply(notice(`Zespół został już powiadomiony – kolejne powiadomienie <t:${(t.lastPingAt || 0) + 1800}:R>.`));
     t.lastPingAt = now();
     tArg === 'rk' ? saveRk() : saveSys();
-    const roles = tArg === 'rk' ? config.recruit.staffRoleIds.filter(isId) : ticketStaffRoles(t);
-    await interaction.reply({
-      ...msPanel(`${LOGO}${S}${SHOP}™ × Powiadomienie`, [`> ${OE.dzwonek}${S}${roles.length ? roles.map((r) => `<@&${r}>`).join(' ') : '**Zespół**'} – <@${interaction.user.id}> czeka na odpowiedź w tym tickecie!`], 'Zespół nie odpisuje?'),
-      allowedMentions: { roles },
+    if (tArg === 'rk') {
+      const roles = config.recruit.staffRoleIds.filter(isId);
+      await interaction.reply({
+        ...msPanel(`${LOGO}${S}${SHOP}™ × Powiadomienie`, [`> ${OE.dzwonek}${S}${roles.length ? roles.map((r) => `<@&${r}>`).join(' ') : '**Zespół**'} – <@${interaction.user.id}> czeka na odpowiedź w tym tickecie!`], 'Zespół nie odpisuje?'),
+        allowedMentions: { roles },
+      });
+      return;
+    }
+    // sprzedawcy: PV do każdego + ping na tickecie
+    await interaction.deferReply();
+    const sprzedawcy = await sprzedawcyTicketa(interaction.guild, t);
+    const dm = buildPowiadomDm(t, interaction.guild);
+    const ok = [];
+    for (const id of sprzedawcy) {
+      const u = await client.users.fetch(id).catch(() => null);
+      if (u && (await u.send(dm).then(() => true).catch(() => false))) ok.push(id);
+    }
+    const roles = sprzedawcy.length ? [] : ticketStaffRoles(t);
+    await interaction.editReply({
+      ...msPanel(
+        `${LOGO}${S}${SHOP}™ × Powiadomiono Sprzedawców`,
+        [
+          [
+            `> ${OE.dzwonek}${S}${sprzedawcy.length ? sprzedawcy.map((id) => `<@${id}>`).join(' ') : roles.length ? roles.map((r) => `<@&${r}>` ).join(' ') : '**Zespół**'} – **klient czeka** na odpowiedź od <t:${t.createdAt}:R>!`,
+            `> ${OE.check}${S}**PV** dostało: \`${ok.length}/${sprzedawcy.length}\` ${sprzedawcy.length === 1 ? 'sprzedawca' : 'sprzedawców'} • kolejne powiadomienie <t:${now() + 1800}:R>`,
+          ],
+        ],
+        'Sprzedawca nie odpisuje?',
+      ),
+      allowedMentions: { users: sprzedawcy, roles },
     });
     return;
   }
 
   // ── akcje w tickecie ──
-  const tIds = ['mst_close', 'mst_closem', 'mst_set', 'mst_setsel', 'mst_add', 'mst_remove', 'mst_claim', 'mst_unclaim', 'mst_pricem', 'mst_donem', 'mst_etap'];
+  const tIds = ['mst_close', 'mst_closem', 'mst_set', 'mst_setsel', 'mst_add', 'mst_remove', 'mst_claim', 'mst_unclaim', 'mst_pricem', 'mst_donem', 'mst_etap', 'mst_szablon'];
   if (tIds.includes(interaction.customId)) {
     const t = sys.tickets[interaction.channelId];
     if (!t || t.closed) return interaction.reply(notice('To nie jest aktywny ticket.'));
@@ -61,7 +87,6 @@ async function iTickety(interaction) {
         return interaction.reply(notice('Odprzejąć ticket może tylko osoba, która go przejęła.'));
       }
       t.claimedBy = claiming ? interaction.user.id : null;
-      if (claiming) t.lastStaffReplyAt = now();
       saveSys();
       await interaction.update(forEdit(buildTicketSummary(t)));
       return interaction.channel.send(
@@ -88,6 +113,8 @@ async function iTickety(interaction) {
         return interaction.update({ components: [newContainer().addTextDisplayComponents(text(ok ? `${OE.check}${S}Wezwano klienta – dostał wiadomość na PV.` : `${OE.x}${S}Klient ma zablokowane PV – oznaczyłem go na kanale.`))], flags: V2 });
       }
       if (action === 'etap') return interaction.update(buildEtapy(t));
+      if (action === 'szablon') return interaction.update(buildSzablonyWybor());
+      if (action === 'notatki') return interaction.update({ ...buildNotatki(t.guildId, t.ownerId), flags: V2 });
       if (action === 'price' || action === 'done') {
         const priceInput = new TextInputBuilder().setCustomId('kwota').setStyle(TextInputStyle.Short).setPlaceholder('np. 49.99').setMaxLength(12);
         if (t.price) priceInput.setValue(String(t.price));
@@ -105,6 +132,14 @@ async function iTickety(interaction) {
         return interaction.showModal(modal);
       }
       return;
+    }
+    if (interaction.customId === 'mst_szablon') {
+      const s = SZABLONY().find((x) => x.id === interaction.values[0]);
+      if (!s) return interaction.update({ components: [newContainer().addTextDisplayComponents(text(`${OE.x}${S}Nie ma takiego szablonu.`))], flags: V2 });
+      await interaction.channel.send(buildSzablon(s, t, interaction.user.id));
+      t.lastStaffReplyAt = now();
+      saveSys();
+      return interaction.update({ components: [newContainer().addTextDisplayComponents(text(`${OE.check}${S}Wysłano szablon **${s.nazwa}**.`))], flags: V2 });
     }
     if (interaction.customId === 'mst_etap') {
       t.etap = Number(interaction.values[0]) || 0;
@@ -137,17 +172,20 @@ async function iTickety(interaction) {
       const amount = Math.round(parseFloat(interaction.fields.getTextInputValue('kwota').replace(',', '.').replace(/[^\d.]/g, '')) * 100) / 100;
       if (!amount || amount <= 0) return interaction.reply(notice('Podaj poprawną kwotę, np. `49.99`.'));
       if (interaction.customId === 'mst_pricem') {
-        // kod rabatowy klienta: bot sam odejmuje rabat od wyceny
-        t.cenaPrzed = t.rabat ? amount : null;
-        t.price = t.rabat ? poRabacie(amount, t.rabat) : amount;
+        // rabat: lepszy z kodu rabatowego i stałego rabatu z poziomu lojalności – bot odejmuje go sam
+        const r = najlepszyRabat(t);
+        t.cenaPrzed = r.procent ? amount : null;
+        t.price = r.procent ? poRabacie(amount, r.procent) : amount;
+        t.rabatProcent = r.procent || 0;
+        t.rabatOpis = r.procent ? r.opis : null;
         saveSys();
         await refreshSummary(interaction.channel, t);
-        const rabatTxt = t.rabat ? ` – po rabacie **−${t.rabat}%** (kod \`${t.answers.kod.kod}\`), było ~~${zl(amount)}~~` : '';
+        const rabatTxt = r.procent ? ` – po rabacie **−${r.procent}%** (${r.opis}), było ~~${zl(amount)}~~` : '';
         await interaction.channel.send({
           ...msPanel(`${LOGO}${S}${SHOP}™ × Wycena`, [`> ${OE.paczka}${S}<@${t.ownerId}>, wycena Twojego zlecenia: **${zl(t.price)}**${rabatTxt} (${clean(t.answers.platnosc || '')}).`], 'Wycena'),
           allowedMentions: { users: [t.ownerId] },
         });
-        return interaction.reply(notice(`Ustawiono cenę: \`${zl(t.price)}\`${t.rabat ? ` (po rabacie −${t.rabat}%)` : ''}`, true));
+        return interaction.reply(notice(`Ustawiono cenę: \`${zl(t.price)}\`${r.procent ? ` (po rabacie −${r.procent}%, ${r.opis})` : ''}`, true));
       }
       if (t.completed) return interaction.reply(notice('To zlecenie jest już oznaczone jako zrealizowane.'));
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });

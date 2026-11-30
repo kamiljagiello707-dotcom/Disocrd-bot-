@@ -9,6 +9,8 @@ const OBSLUGA = () => [
   iCzyLegit,
   iPortfolio,
   iDodatki,
+  iKlienci,
+  iZespol,
   iTickety,
   iWeryfikacja,
   iEmotki,
@@ -23,7 +25,8 @@ const OBSLUGA = () => [
 ];
 
 async function handle(interaction) {
-  if (!interaction.inGuild()) return;
+  // w PV działa tylko ocena obsługi (⭐ po zamknięciu ticketa)
+  if (!interaction.inGuild()) return iOcena(interaction);
   for (const obsluz of OBSLUGA()) {
     const wynik = await obsluz(interaction);
     if (wynik !== DALEJ) return wynik;

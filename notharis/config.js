@@ -57,6 +57,9 @@ const config = {
     statystyki: 'banner-statystyki.jpg',
     ogloszenie: 'banner-ogloszenie.jpg',
     ankieta: 'banner-ankieta.jpg',
+    propozycje: 'banner-propozycje.jpg',
+    faq: 'banner-faq.jpg',
+    lojalnosc: 'banner-lojalnosc.jpg',
     t_montaz: 'banner-t-montaz.jpg',
     t_grafika: 'banner-t-grafika.jpg',
     t_bot: 'banner-t-bot.jpg',
@@ -90,6 +93,8 @@ const config = {
     dzienne: '', // codzienny raport „Dzienne LC” o 00:00 + licznik w nazwie (dzienne-lc→N)
     statystyki: '', // statystyki studia na żywo
     ogloszenia: '1576629043460051067', // domyślny kanał dla /ogloszenie
+    propozycje: '', // propozycje klientów z głosowaniem
+    faq: '', // najczęstsze pytania
   },
 
   // Gdzie bot zakłada nowe kanały (ID kategorii) i jak je nazywa
@@ -99,10 +104,48 @@ const config = {
     cennik: { parent: '1576629052264157254', name: '💸︲cennik' },
     dzienne: { parent: '1576628968914817134', name: '💜︲dzienne-lc→0' },
     statystyki: { parent: '1576628968914817134', name: '📊︲statystyki' },
+    propozycje: { parent: '1576629090352631888', name: '💡︲propozycje' },
+    faq: { parent: '1576628968914817134', name: '❓︲faq' },
   },
 
   // Etapy zlecenia (Ustawienia ticketa → Zmień etap). Klient dostaje PV przy każdej zmianie.
   etapy: ['W kolejce', 'W realizacji', 'Poprawki', 'Gotowe do odbioru'],
+
+  // Poziomy lojalności – liczone z wydanej kwoty. Rabat nalicza się sam przy wycenie (lepszy z: kod / poziom)
+  lojalnosc: {
+    rabatAutomatyczny: true,
+    poziomy: [
+      { nazwa: 'Nowy klient', od: 0, rabat: 0, emoji: '🌱', roleId: '' },
+      { nazwa: 'Brąz', od: 100, rabat: 3, emoji: '🥉', roleId: '' },
+      { nazwa: 'Srebro', od: 300, rabat: 5, emoji: '🥈', roleId: '' },
+      { nazwa: 'Złoto', od: 700, rabat: 8, emoji: '🥇', roleId: '' },
+      { nazwa: 'Diament', od: 1500, rabat: 12, emoji: '💎', roleId: '' },
+    ],
+  },
+
+  // FAQ – pytania w menu (emoji = klucz emotki bota albo zwykła emotka)
+  faq: [
+    { pytanie: 'Ile czeka się na zamówienie?', emoji: 'zegar', odpowiedz: 'Zależy od usługi – czasy są w **cenniku**. Grafika zwykle **1–2 dni**, bot **3–7 dni**, strona **5–10 dni**.' },
+    { pytanie: 'Jak zapłacić?', emoji: 'koszyk', odpowiedz: 'BLIK, PSC, PayPal, krypto i inne – lista z prowizjami jest na kanale **metod płatności**. Płacisz po **wycenie** w tickecie.' },
+    { pytanie: 'Czy mogę prosić o poprawki?', emoji: 'olowek', odpowiedz: 'Jasne! Poprawki robimy w ramach zlecenia – napisz w **tickecie**, co zmienić.' },
+    { pytanie: 'Czy jest rabat dla stałych klientów?', emoji: 'prezent', odpowiedz: 'Tak – **poziomy lojalności** (Brąz, Srebro, Złoto, Diament) dają stały rabat do **12%**. Sprawdzisz w **Panelu Klienta**.' },
+    { pytanie: 'Co jeśli coś jest nie tak z zamówieniem?', emoji: 'ostrzezenie', odpowiedz: 'Otwórz ticket **Reklamacja** – sprawdzimy i naprawimy. Bez stresu.' },
+  ],
+
+  // Szablony odpowiedzi dla zespołu (/szablon i Ustawienia ticketa). {klient} {sprzedawca} {usluga} {kwota}
+  szablony: [
+    { id: 'platnosc', nazwa: 'Prośba o płatność', emoji: 'koszyk', tresc: 'Hej {klient}! Wycena gotowa: **{kwota}**.\nPo płatności wrzuć **potwierdzenie** tutaj – od razu ruszamy z pracą!' },
+    { id: 'wtoku', nazwa: 'Praca w toku', emoji: 'zegar', tresc: '{klient}, **{usluga}** jest w trakcie robienia.\nDamy znać, jak tylko będzie gotowe – zwykle to **kwestia godzin**.' },
+    { id: 'podglad', nazwa: 'Podgląd do akceptacji', emoji: 'lupa', tresc: '{klient}, wrzucamy **podgląd** – zerknij i daj znać, czy wszystko gra.\nJak coś do poprawy – pisz śmiało!' },
+    { id: 'gotowe', nazwa: 'Zlecenie gotowe', emoji: 'check', tresc: 'Gotowe, {klient}! **{usluga}** czeka na Ciebie.\nBędzie nam miło, jak zostawisz **legit check** i **opinię**!' },
+    { id: 'czekamy', nazwa: 'Czekamy na odpowiedź', emoji: 'dzwonek', tresc: 'Hej {klient}, czekamy na Twoją **odpowiedź** w tickecie.\nBez niej nie możemy ruszyć dalej.' },
+  ],
+
+  // Martwe tickety: po X godzinach bez żadnej wiadomości ostrzeżenie, po kolejnych Y – zamknięcie
+  autoZamykanie: {
+    poGodzinach: 48,
+    ostrzezenieGodzin: 24,
+  },
 
   // „Czy jesteśmy legit?” – co robić z reakcją ❌
   czyLegit: {
@@ -127,7 +170,7 @@ const config = {
     parentId: '1576629116940329171', // kategoria na tickety – puste = bot sam utworzy „🎫︲Tickety”
     staffRoleIds: ['1576628911368831156', '1576628914002853939', '1576628920655290439'], // role, które widzą wszystkie tickety (np. Zarząd, Support)
     logChannelId: '1576629105858707607', // logi z transkryptami – puste = bot sam utworzy „📁︲logi-ticketów”
-    remindAfterMinutes: 30, // po ilu min bez odpowiedzi pojawia się „Zespół nie odpisuje?”
+    remindAfterMinutes: 10, // po ilu min bez wiadomości sprzedawcy pojawia się „Powiadom sprzedawców” (PV + ping)
     categories: {
       zakup: { label: 'Zakup', description: 'Zamów montaż, grafikę, bota, stronę…', emoji: 'koszyk', prefix: '🛒', service: true },
       reklamacja: { label: 'Reklamacja', description: 'Problem z zamówieniem', emoji: 'ostrzezenie', prefix: '⚠️', slug: 'reklamacja', dept: 'Support', banner: 't_reklamacja' },

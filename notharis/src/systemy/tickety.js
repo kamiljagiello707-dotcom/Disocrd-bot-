@@ -108,6 +108,7 @@ function buildTicketSummary(t) {
     lines.push(`> - ${OE.arrow}${S}**Jakiej metody płatności użyjesz?** \`${clean(a.platnosc)}\``);
     if (a.budzet) lines.push(`> - ${OE.arrow}${S}**Budżet:** \`${clean(a.budzet)} PLN\``);
     if (a.kod) lines.push(`> - ${OE.prezent}${S}**Kod rabatowy:** \`${a.kod.kod}\` ${a.kod.ok ? `**−${a.kod.procent}%**` : `– ${a.kod.powod}`}`);
+    if (t.rabatOpis && !/^kod /.test(t.rabatOpis)) lines.push(`> - ${OE.prezent}${S}**Rabat:** **−${t.rabatProcent}%** – ${t.rabatOpis}`);
     lines.push(
       `> - ${OE.arrow}${S}**Do zapłaty:** \`${t.price ? `${t.price.toFixed(2)} PLN` : 'Do ustalenia'}\`${t.price && t.cenaPrzed ? ` ~~${t.cenaPrzed.toFixed(2)} PLN~~` : ''}`,
     );
@@ -222,6 +223,10 @@ function buildTicketSettings(t) {
       { label: `${S}Oznacz jako zrealizowane`, value: 'done', emoji: ce(OE.check) },
     );
   }
+  opts.push(
+    { label: `${S}Wyślij szablon odpowiedzi`, value: 'szablon', description: SZABLONY().map((s) => s.nazwa).join(', ').slice(0, 100), emoji: ce(OE.olowek) },
+    { label: `${S}Notatki o kliencie (${notatkiOf(t.guildId, t.ownerId).length})`, value: 'notatki', description: 'Widzi tylko zespół', emoji: ce(OE.klodka) },
+  );
   c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('mst_setsel').setPlaceholder(`🔍${S}Wybierz akcję`).addOptions(opts)));
   return { components: [c], flags: EPH };
 }
@@ -288,13 +293,17 @@ function buildSummonDm(t, staffId) {
 
 function buildReminder(kind) {
   const c = newContainer();
-  c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Zespół nie odpisuje?`));
+  c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × ${kind === 'rk' ? 'Zespół nie odpisuje?' : 'Sprzedawca nie odpisuje?'}`));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
-    text(`> ${OE.info}${S}**Nikt z zespołu** jeszcze Ci nie odpisał? Nadal **czekasz** na odpowiedź?\n> Kliknij przycisk **poniżej**, aby **powiadomić** zespół${kind === 'rk' ? ' **Zarząd**' : ''}.`),
+    text(
+      kind === 'rk'
+        ? `> ${OE.info}${S}**Nikt z zespołu** jeszcze Ci nie odpisał? Nadal **czekasz** na odpowiedź?\n> Kliknij przycisk **poniżej**, aby **powiadomić** __Zarząd__.`
+        : `> ${OE.zegar}${S}**Sprzedawca** jeszcze nie odpisał? Pewnie właśnie __kończy__ inne zlecenie.\n> ${OE.dzwonek}${S}Kliknij **poniżej** – bot wyśle sprzedawcom **PV** i oznaczy ich __tutaj__!`,
+    ),
   );
   c.addSeparatorComponents(sep());
-  c.addActionRowComponents(stackBtn(`msn_ping:${kind}`, 'Powiadom zespół', OE.dzwonek));
+  c.addActionRowComponents(stackBtn(`msn_ping:${kind}`, kind === 'rk' ? 'Powiadom zespół' : 'Powiadom sprzedawców', OE.dzwonek));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Zespół nie odpisuje?'));
   return { components: [c], flags: V2 };

@@ -20,6 +20,17 @@ a od tego update’u także **portfolio**, **cennik z kolejką**, **Czy jesteśm
 | 🧩 Etapy zlecenia | Ustawienia ticketa → **Zmień etap**: W kolejce → W realizacji → Poprawki → Gotowe do odbioru (pasek `▰▰▱▱`). Klient dostaje PV, a w Panelu Klienta ma opcję **Moje zlecenia** |
 | 📢 Ogłoszenia | `/ogloszenie [ping] [rola] [kanal]` otwiera formularz (tytuł, treść, link, obrazek). Każda linia treści to osobny punkt |
 | 🗳️ Ankiety | `/ankieta pytanie opcje:"A; B; C" czas:1d`. Głosuje się przyciskami, wyniki z paskami odświeżają się na żywo, a na koniec bot wybiera zwycięzcę 🏆 |
+| 🔔 Powiadom sprzedawców | Gdy po **10 min** (`tickets.remindAfterMinutes`) żaden sprzedawca nie napisał w tickecie, pojawia się panel. Samo przejęcie się nie liczy. Klient klika → bot wysyła **PV** do sprzedawcy, który przejął ticket (a jak nikt – do wszystkich z ról ticketa, bez osób na „Offline”) i **oznacza** ich w tickecie |
+| ⭐ Ocena obsługi | Po zamknięciu ticketa klient dostaje PV z przyciskami ⭐1–5 (działają w PV). Ocena trafia do logów i na kartę twórcy w kadrze |
+| 🥇 Poziomy lojalności | 🌱 Nowy → 🥉 Brąz (100 zł, −3%) → 🥈 Srebro (300 zł, −5%) → 🥇 Złoto (700 zł, −8%) → 💎 Diament (1500 zł, −12%). Przy wycenie bot sam nalicza lepszy rabat: z kodu albo z poziomu. Awans = PV (opcjonalnie rola). `/poziom` i „Mój poziom” w Panelu Klienta |
+| 💡 Propozycje | Kanał `💡︲propozycje`: klient zgłasza pomysł, wszyscy głosują 👍/👎 (pasek %), zespół przyjmuje albo odrzuca, a autor dostaje PV |
+| ❓ FAQ | Kanał `❓︲faq`: pytania w menu, odpowiedź prywatnie jednym kliknięciem i przycisk do ticketa. Pytania zmieniasz w `faq` |
+| 🟢 Dostępność zespołu | `/dostepnosc status:🟢/🟡/🔴 [info]` – widać w kadrze i na karcie twórcy. Osoby na „Offline” nie dostają PV z „Powiadom sprzedawców” |
+| 🗒️ Notatki o klientach | `/notatka dodaj / lista / usun` oraz „Notatki o kliencie” w Ustawieniach ticketa. Widzi tylko zespół |
+| 📝 Szablony odpowiedzi | `/szablon` albo „Wyślij szablon” w Ustawieniach ticketa. Gotowe wiadomości ({klient}, {kwota}, {usluga}) zmieniasz w `szablony` |
+| 📋 Raport | `/raport okres:Dzisiaj/7 dni/30 dni`: obrót, zlecenia, tickety, LC, opinie, ocena obsługi, nowi klienci, hit usług i ranking sprzedawców 🥇🥈🥉 |
+| 💤 Martwe tickety | Po 48 h ciszy ostrzeżenie z przyciskiem **Zostaw ticket otwarty**, a po kolejnych 24 h bez odzewu ticket zamyka się sam (z transkryptem). Czasy w `autoZamykanie` |
+| `🔥` Emotki w ramce | Każda zwykła emotka w tekście bota jest zawsze w ramce `🔥` – bot robi to sam |
 
 
 ## Start (hosting Pterodactyl / NestHost)
@@ -58,6 +69,12 @@ Dane zapisują się atomowo (najpierw `.tmp`, potem podmiana), więc restart hos
 - `/kod dodaj | usun | lista` – kody rabatowe
 - `/ogloszenie` – ogłoszenie z obrazkiem i pingiem
 - `/ankieta pytanie opcje [czas] [kanal]` – ankieta z przyciskami
+- `/poziom [osoba]` – poziom lojalności
+- `/dostepnosc status [info]` – Twoja dostępność (kadra)
+- `/notatka dodaj | lista | usun` – notatki o klientach (zespół)
+- `/szablon nazwa` – gotowa odpowiedź w tickecie (zespół)
+- `/raport [okres]` – raport studia (administracja)
+- `/panel typ:Propozycje | FAQ` – ręczne wysłanie paneli (normalnie bot robi to sam)
 - `/panel typ:Czy jesteśmy legit | Portfolio | Cennik` – ręczne wysłanie nowych paneli (normalnie bot robi to sam)
 - `/panel typ:Dołącz do zespołu` – panel rekrutacji (wybór stanowisk, portfolio, doświadczenie, czas → ticket)
 - `/panel typ:Tickety` – panel ticketów (Montaż, Grafika, Bot, Strona, Server Design, Pomoc, Rekrutacja)

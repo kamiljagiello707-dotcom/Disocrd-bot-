@@ -17,6 +17,7 @@ client.once('clientReady', async () => {
     odswiezStatystyki().catch((e) => console.error('Statystyki:', e.message));
     sprawdzDzienne().catch((e) => console.error('Dzienne LC:', e.message));
     sprawdzAnkiety().catch((e) => console.error('Ankiety:', e.message));
+    sprawdzMartwe().catch((e) => console.error('Martwe tickety:', e.message));
   }, 30000);
 });
 client.on('guildCreate', registerCommands);

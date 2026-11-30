@@ -2,7 +2,14 @@
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 
 // ───────────── pomocnicze ─────────────
-const text = (c) => new TextDisplayBuilder().setContent(c);
+// każda zwykła emotka w tekście → w ramce `🔥` (poza kodem; custom emotki <:x:id> zostają bez ramki)
+const EMOTKA = /(?:[0-9#*]️?⃣|[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️)(?:️|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*)+/gu;
+const emotkiWRamce = (s) =>
+  String(s)
+    .split(/(```[\s\S]*?```|`[^`\n]*`)/)
+    .map((kawalek, i) => (i % 2 ? kawalek : kawalek.replace(EMOTKA, (e) => `\`${e}\``)))
+    .join('');
+const text = (c) => new TextDisplayBuilder().setContent(emotkiWRamce(c));
 const sep = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 // duży nagłówek: tytuł (#) + blok kodu, spacje z przodu, WIELKIE litery, E → Ɛ
 const fancy = (s) => s.toUpperCase().replace(/[EĘ]/g, 'Ɛ').replace(/`/g, 'ˋ');
@@ -47,4 +54,4 @@ function addBanner(c, key) {
 const isSeller = (member) =>
   member?.permissions?.has(PermissionFlagsBits.Administrator) || config.sellerRoleIds.some((r) => member?.roles?.cache?.has(r));
 
-Object.assign(global, { text, sep, fancy, head, foot, clean, pad, now, zl, ce, isId, forEdit, newContainer, notice, bannerOf, addBanner, isSeller });
+Object.assign(global, { emotkiWRamce, text, sep, fancy, head, foot, clean, pad, now, zl, ce, isId, forEdit, newContainer, notice, bannerOf, addBanner, isSeller });

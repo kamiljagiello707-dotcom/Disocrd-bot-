@@ -22,8 +22,9 @@ client.on('messageCreate', (msg) => {
       autoCloseAfterLegit(msg).catch((e) => console.error('Auto-zamknięcie:', e.message));
     }
   }
-  // odpowiedź zespołu w tickecie (wyłącza „Zespół nie odpisuje?”)
+  // odpowiedź zespołu w tickecie (wyłącza „Sprzedawca nie odpisuje?”) + aktywność (auto-zamykanie martwych ticketów)
   const t = sys.tickets[msg.channelId];
+  if (t && !t.closed) aktywnoscTicketu(t);
   if (t && !t.closed && msg.author.id !== t.ownerId && canHandleTicket(msg.member, t)) {
     t.lastStaffReplyAt = now();
     saveSys();

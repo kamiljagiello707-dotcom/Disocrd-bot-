@@ -42,6 +42,7 @@ async function finishClose(guild, channel, t, closedById, reason, delayMs) {
   const buffer = Buffer.from(renderTranscript({ guild, channel, messages, t }), 'utf8');
   const owner = await client.users.fetch(t.ownerId).catch(() => null);
   if (owner) await owner.send(buildClosedDm(t, guild, fileName, buffer)).catch(() => {});
+  if (owner && !t.oceniony) await owner.send(buildOcenaDm(t)).catch(() => {}); // ⭐ ocena obsługi
   const log = await privateChannel(guild, TK().logChannelId, '📁︲logi-ticketów').catch(() => null);
   if (log) await log.send(buildClosedDm(t, guild, fileName, buffer)).catch(() => {});
   await sleepMs(Math.max(0, delayMs - (Date.now() - started)));

@@ -19,6 +19,7 @@ function buildPanel() {
           { label: `${S}Sprawdź ile wydałeś`, value: 'wydane', emoji: ce(E.e29) },
           { label: `${S}Historia zakupów`, value: 'historia', emoji: ce(E.e22) },
           { label: `${S}Moje zlecenia`, value: 'zlecenia', description: 'Na jakim etapie są Twoje zamówienia', emoji: ce(OE.statystyki) },
+          { label: `${S}Mój poziom`, value: 'poziom', description: 'Poziom lojalności i stały rabat', emoji: ce(OE.medal) },
         ),
     ),
   );

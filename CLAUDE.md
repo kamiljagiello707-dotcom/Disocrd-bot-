@@ -101,6 +101,10 @@ statystyki → reszta. Po każdym module sprawdź składnię `node --check` na z
 - **Mniej emotek:** emotka tylko na początku linii-zdania. Wiersze danych bez emotki:
   `**Cena**︲`249.99 PLN``. Zero emotek w środku zdań.
 - **Mniej ozdobników:** max 1 pogrubienie na linię, bez podkreśleń `__`.
+- **KAŻDA zwykła emotka ZAWSZE w ramce** `` `🔥` `` – w całym tekście bota: na początku linii, w środku zdania,
+  w gwiazdkach `` `⭐⭐⭐⭐☆` ``, w liczbach `` `1️⃣` `` i w treściach od klientów. Rób to w jednym miejscu
+  (funkcja budująca tekst, np. `text()`), żeby nic się nie prześlizgnęło. Bez ramki tylko: custom emotki `<:x:id>`,
+  emotki w przyciskach i menu (obiekt emoji), placeholdery menu i emotka w nagłówku (już jest w bloku kodu).
 - **Stopka:** `-# Nazwa™︲© 2026` (bez emoji). Nazwa sklepu bez podmiany liter (`charMap` pusty).
 - Bannery tylko na stałych panelach i w tickecie – w odpowiedziach ephemeral bez bannera.
 

@@ -26,10 +26,10 @@ function buildTicketPanel() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('mst_cat')
-        .setPlaceholder(`Kliknij, aby wybrać, w czym możemy pomóc`)
+        .setPlaceholder(`🔍${S}Kliknij, aby wybrać, w czym możemy pomóc`)
         .addOptions(
           Object.entries(TK().categories).map(([id, cat]) => ({
-            label: `${cat.label}`,
+            label: `${S}${cat.label}`,
             value: id,
             description: cat.description?.slice(0, 100),
             emoji: ce(OE[cat.emoji] || OE.ticket),
@@ -56,7 +56,7 @@ function buildTicketModal(catId, wybranaUsluga, extra) {
           new StringSelectMenuBuilder()
             .setCustomId('usluga')
             .setPlaceholder('Wybierz usługę')
-            .addOptions(TK().services.map((x) => ({ label: `${x.label}`, value: x.id, description: x.description?.slice(0, 100), emoji: ce(OE[x.emoji] || OE.koszyk), default: x.id === wybranaUsluga }))),
+            .addOptions(TK().services.map((x) => ({ label: `${S}${x.label}`, value: x.id, description: x.description?.slice(0, 100), emoji: ce(OE[x.emoji] || OE.koszyk), default: x.id === wybranaUsluga }))),
         ),
       new LabelBuilder().setLabel('Opisz, czego potrzebujesz').setTextInputComponent(extra?.opis ? input('opis', TextInputStyle.Paragraph, 'Im dokładniej, tym szybciej wycenimy').setValue(extra.opis.slice(0, 1000)) : input('opis', TextInputStyle.Paragraph, 'Im dokładniej, tym szybciej wycenimy')),
       new LabelBuilder()
@@ -65,7 +65,7 @@ function buildTicketModal(catId, wybranaUsluga, extra) {
           new StringSelectMenuBuilder()
             .setCustomId('platnosc')
             .setPlaceholder('Wybierz metodę płatności')
-            .addOptions(config.payments.map((p) => ({ label: `${p.name}`, value: p.name, description: `${p.fee} prowizji`, emoji: ce(p.emoji) }))),
+            .addOptions(config.payments.map((p) => ({ label: `${S}${p.name}`, value: p.name, description: `${p.fee} prowizji`, emoji: ce(p.emoji) }))),
         ),
       new LabelBuilder().setLabel('Budżet (PLN)').setTextInputComponent(extra?.budzet ? input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20).setValue(String(extra.budzet)) : input('budzet', TextInputStyle.Short, 'Opcjonalnie, np. 50', false, 20)),
       new LabelBuilder().setLabel('Kod rabatowy (opcjonalnie)').setTextInputComponent(input('kod', TextInputStyle.Short, 'np. ZIMA10', false, 30)),
@@ -87,41 +87,42 @@ function buildTicketSummary(t) {
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Podsumowanie Ticketa`));
   c.addSeparatorComponents(sep());
   const userInfo = text(
-    `### ${OE.osoba}${S}Klient\n` + `> **Ping:** <@${t.ownerId}>\n` + `> **ID:** \`${t.ownerId}\``,
+    `### ${OE.osoba}${S}Informacje o Użytkowniku:\n` +
+      `> - ${OE.arrow}${S}**Ping:** <@${t.ownerId}>\n` +
+      `> - ${OE.arrow}${S}**TAG:** \`${clean(t.ownerTag)}\`\n` +
+      `> - ${OE.arrow}${S}**ID Użytkownika:** \`${t.ownerId}\``,
   );
   if (t.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(userInfo).setThumbnailAccessory(new ThumbnailBuilder().setURL(t.avatar)));
   else c.addTextDisplayComponents(userInfo);
   c.addSeparatorComponents(sep());
   const a = t.answers;
   const lines = [
-    `### ${OE.info}${S}${cat.service ? 'Zlecenie' : 'Zgłoszenie'}`,
-    `> **ID:** \`${t.id}\` • \`${cat.label}\``,
+    `### ${OE.info}${S}Informacje o ${cat.service ? 'Zleceniu' : 'Zgłoszeniu'}:`,
+    `> - ${OE.arrow}${S}**ID ${cat.service ? 'Zlecenia' : 'Ticketa'}:** \`${t.id}\``,
+    `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`${cat.label}\``,
   ];
-  if (cat.service) lines.push(`> **Usługa:** \`${ticketLabel(t)}\``);
-  if (a.dotyczy) lines.push(`> **Czego dotyczy:** \`${clean(a.dotyczy)}\``);
-  lines.push(`> **${cat.service ? 'Opis' : t.cat === 'reklamacja' ? 'Opis problemu' : 'Problem'}:** \`${clean(a.opis).replace(/\n+/g, ' ').slice(0, 900)}\``);
+  if (cat.service) lines.push(`> - ${OE.arrow}${S}**Usługa:** \`${ticketLabel(t)}\``);
+  if (a.dotyczy) lines.push(`> - ${OE.arrow}${S}**Czego dotyczy:** \`${clean(a.dotyczy)}\``);
+  lines.push(`> - ${OE.arrow}${S}**${cat.service ? 'Opisz, czego potrzebujesz' : t.cat === 'reklamacja' ? 'Opis problemu' : 'Problem'}:** \`${clean(a.opis).replace(/\n+/g, ' ').slice(0, 900)}\``);
   if (cat.service) {
-    lines.push(`> **Płatność:** \`${clean(a.platnosc)}\``);
+    lines.push(`> - ${OE.arrow}${S}**Jakiej metody płatności użyjesz?** \`${clean(a.platnosc)}\``);
     lines.push(...liniePodsumowania(t)); // paczka bota / wycena z kalkulatora
     const sz = liniaSzczegolow(t); // „Wypisz funkcje” z panelu w tickecie
     if (sz) lines.push(sz);
-    if (a.budzet) lines.push(`> **Budżet:** \`${clean(a.budzet)} PLN\``);
-    if (a.kod) lines.push(`> **Kod rabatowy:** \`${a.kod.kod}\` ${a.kod.ok ? `**−${a.kod.procent}%**` : `– ${a.kod.powod}`}`);
-    if (t.rabatOpis && !/^kod /.test(t.rabatOpis)) lines.push(`> **Rabat:** **−${t.rabatProcent}%** – ${t.rabatOpis}`);
+    if (a.budzet) lines.push(`> - ${OE.arrow}${S}**Budżet:** \`${clean(a.budzet)} PLN\``);
+    if (a.kod) lines.push(`> - ${OE.prezent}${S}**Kod rabatowy:** \`${a.kod.kod}\` ${a.kod.ok ? `**−${a.kod.procent}%**` : `– ${a.kod.powod}`}`);
+    if (t.rabatOpis && !/^kod /.test(t.rabatOpis)) lines.push(`> - ${OE.prezent}${S}**Rabat:** **−${t.rabatProcent}%** – ${t.rabatOpis}`);
     lines.push(
-      `> **Do zapłaty:** \`${t.price ? `${t.price.toFixed(2)} PLN` : 'Do ustalenia'}\`${t.price && t.cenaPrzed ? ` ~~${t.cenaPrzed.toFixed(2)} PLN~~` : ''}`,
+      `> - ${OE.arrow}${S}**Do zapłaty:** \`${t.price ? `${t.price.toFixed(2)} PLN` : 'Do ustalenia'}\`${t.price && t.cenaPrzed ? ` ~~${t.cenaPrzed.toFixed(2)} PLN~~` : ''}`,
     );
-    lines.push(`> **Etap:** ${t.completed ? `\`Zrealizowane\` \`${pasekEtapu(ETAPY().length - 1)}\`` : etapTekst(t)}`);
+    lines.push(`> - ${OE.statystyki}${S}**Etap:** ${t.completed ? `\`Zrealizowane\` \`${pasekEtapu(ETAPY().length - 1)}\`` : etapTekst(t)}`);
   }
   c.addTextDisplayComponents(text(lines.join('\n')));
   c.addSeparatorComponents(sep());
-  // smooth: trzy przyciski w jednym rzędzie
   c.addActionRowComponents(
-    wierszBtn([
-      ['mst_close', 'Zamknij', OE.x],
-      ['mst_set', 'Ustawienia', OE.ustawienia],
-      t.claimedBy ? ['mst_unclaim', 'Odprzejmij', OE.klodka_otwarta] : ['mst_claim', 'Przejmij', OE.klodka],
-    ]),
+    stackBtn('mst_close', 'Zamknij Ticketa', OE.x),
+    stackBtn('mst_set', 'Ustawienia Ticketa', OE.ustawienia),
+    t.claimedBy ? stackBtn('mst_unclaim', 'Odprzejmij Ticketa', OE.klodka_otwarta) : stackBtn('mst_claim', 'Przejmij Ticketa', OE.klodka),
   );
   const files = addBanner(c, serviceOf(t)?.banner || cat.banner || 'tickety');
   c.addSeparatorComponents(sep());
@@ -230,22 +231,22 @@ function buildTicketSettings(t) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(text(`${OE.ustawienia}${S}Co chcesz zrobić z ticketem? Wybierz akcję poniżej.`));
   const opts = [
-    { label: `Dodaj do ticketa`, value: 'add', emoji: ce(OE.osoba) },
-    { label: `Usuń z ticketa`, value: 'remove', emoji: ce(OE.x) },
-    { label: `Wezwij klienta`, value: 'summon', emoji: ce(OE.dzwonek) },
+    { label: `${S}Dodaj do ticketa`, value: 'add', emoji: ce(OE.osoba) },
+    { label: `${S}Usuń z ticketa`, value: 'remove', emoji: ce(OE.x) },
+    { label: `${S}Wezwij klienta`, value: 'summon', emoji: ce(OE.dzwonek) },
   ];
   if (TK().categories[t.cat].service) {
     opts.push(
-      { label: `Ustaw cenę`, value: 'price', emoji: ce(OE.paczka) },
-      { label: `Zmień etap zlecenia`, value: 'etap', description: ETAPY().join(' → ').slice(0, 100), emoji: ce(OE.statystyki) },
-      { label: `Oznacz jako zrealizowane`, value: 'done', emoji: ce(OE.check) },
+      { label: `${S}Ustaw cenę`, value: 'price', emoji: ce(OE.paczka) },
+      { label: `${S}Zmień etap zlecenia`, value: 'etap', description: ETAPY().join(' → ').slice(0, 100), emoji: ce(OE.statystyki) },
+      { label: `${S}Oznacz jako zrealizowane`, value: 'done', emoji: ce(OE.check) },
     );
   }
   opts.push(
-    { label: `Wyślij szablon odpowiedzi`, value: 'szablon', description: SZABLONY().map((s) => s.nazwa).join(', ').slice(0, 100), emoji: ce(OE.olowek) },
-    { label: `Notatki o kliencie (${notatkiOf(t.guildId, t.ownerId).length})`, value: 'notatki', description: 'Widzi tylko zespół', emoji: ce(OE.klodka) },
+    { label: `${S}Wyślij szablon odpowiedzi`, value: 'szablon', description: SZABLONY().map((s) => s.nazwa).join(', ').slice(0, 100), emoji: ce(OE.olowek) },
+    { label: `${S}Notatki o kliencie (${notatkiOf(t.guildId, t.ownerId).length})`, value: 'notatki', description: 'Widzi tylko zespół', emoji: ce(OE.klodka) },
   );
-  c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('mst_setsel').setPlaceholder(`Wybierz akcję`).addOptions(opts)));
+  c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('mst_setsel').setPlaceholder(`🔍${S}Wybierz akcję`).addOptions(opts)));
   return { components: [c], flags: EPH };
 }
 
@@ -268,7 +269,7 @@ function buildDoneDm(t, sellerName, amount) {
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${t.guildId}/${t.channelId}`).setEmoji(ce(OE.klodka)).setLabel(`Przejdź do ticketa`),
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${t.guildId}/${t.channelId}`).setEmoji(ce(OE.klodka)).setLabel(`${S}Przejdź do ticketa`),
     ),
   );
   c.addSeparatorComponents(sep());
@@ -294,14 +295,14 @@ function buildSummonDm(t, staffId) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.dzwonek}${S}**Zostałeś wezwany** do swojego __ticketa__!\n\n` +
-        `> **Wezwał Cię:** <@${staffId}> \`${ticketLabel(t)}\`\n` +
-        `> **Kliknij** przycisk poniżej, aby __przejść__ do ticketa.`,
+        `> - ${OE.arrow}${S}**Wezwał Cię:** <@${staffId}> \`${ticketLabel(t)}\`\n` +
+        `> - ${OE.arrow}${S}**Kliknij** przycisk poniżej, aby __przejść__ do ticketa.`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${t.guildId}/${t.channelId}`).setEmoji(ce(OE.klodka)).setLabel(`Przejdź do ticketa`),
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${t.guildId}/${t.channelId}`).setEmoji(ce(OE.klodka)).setLabel(`${S}Przejdź do ticketa`),
     ),
   );
   c.addSeparatorComponents(sep());

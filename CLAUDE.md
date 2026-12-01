@@ -109,6 +109,9 @@ statystyki → reszta. Po każdym module sprawdź składnię `node --check` na z
 - Bannery tylko na stałych panelach i w tickecie – w odpowiedziach ephemeral bez bannera.
 
 ### 4.0a SMOOTH (od WaveStudio – nadpisuje 4.0 tam, gdzie się różni)
+- **Wyjątek: tickety, podsumowania ticketów i legit check NIE są skracane** – zostają w pełnym wyglądzie
+  (nagłówek z logo i nazwą, wszystkie pola z formularza, emotki w wierszach, przyciski `︲Zamknij Ticketa` jeden pod drugim).
+  Smooth dotyczy tylko pozostałych paneli.
 - **Nagłówek = sam tytuł sekcji** (`CENNIK`, `PANEL OWNERA`), bez logo i nazwy sklepu – nazwa jest tylko w stopce.
   Długi tytuł ma mniejsze wcięcie, żeby się nie łamał.
 - **Wiersze danych bez emotek i bez `•`/`»`**: `> **Cena:** `60 PLN``. Emotka tylko przy zdaniu i przy `###`.

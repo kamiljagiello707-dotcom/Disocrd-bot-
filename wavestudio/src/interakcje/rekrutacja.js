@@ -42,7 +42,7 @@ async function iRekrutacja(interaction) {
           .send(
             rkPanel(`${LOGO}${S}${SHOP}™ × Rekrutacja`, [
               `${OE.ticket}${S}Twoje podanie do **${SHOP}** zostało zamknięte${t.accepted?.length ? ` – przyjęto Cię na: **${t.accepted.join(', ')}**` : ''}.`,
-              ...(reason ? [`> **Powód:** \`${clean(reason).replace(/\n+/g, ' ')}\``] : []),
+              ...(reason ? [`> ${OE.arrow}${S}**Powód:** \`${clean(reason).replace(/\n+/g, ' ')}\``] : []),
             ]),
           )
           .catch(() => {});
@@ -56,7 +56,7 @@ async function iRekrutacja(interaction) {
       saveRk();
       return interaction.reply({
         ...rkPanel(`${LOGO}${S}${SHOP}™ × Powiadomienie`, [
-          `> **Ticketa przejął:** <@${interaction.user.id}>`,
+          `> ${OE.arrow}${S}**Ticketa przejął:** <@${interaction.user.id}>`,
           `${OE.klodka}${S}Od teraz ta osoba zajmie się Twoim podaniem.`,
         ]),
         allowedMentions: { parse: [] },
@@ -91,8 +91,8 @@ async function iRekrutacja(interaction) {
         new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder()
             .setCustomId('msrk_setsel')
-            .setPlaceholder(`Wybierz akcję`)
-            .addOptions({ label: `Dodaj do ticketa`, value: 'add', emoji: ce(OE.osoba) }, { label: `Usuń z ticketa`, value: 'remove', emoji: ce(OE.x) }),
+            .setPlaceholder(`🔍${S}Wybierz akcję`)
+            .addOptions({ label: `${S}Dodaj do ticketa`, value: 'add', emoji: ce(OE.osoba) }, { label: `${S}Usuń z ticketa`, value: 'remove', emoji: ce(OE.x) }),
         ),
       );
       return interaction.reply({ components: [c], flags: EPH });

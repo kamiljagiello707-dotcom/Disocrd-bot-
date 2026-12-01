@@ -42,6 +42,12 @@ const config = {
   color: 0xffffff,
   // Ile spacji przed tekstem w dużych nagłówkach
   headerPad: 10,
+  // nagłówek z samym tytułem (smooth) – te sekcje zostają z pełnym „🌊︲WAVƐSTUDIO™ × …” (tickety, podsumowania, legit check)
+  naglowekPelnyDla: [
+    'Tickety', 'Podsumowanie Ticketa', 'Ustawienia Ticketa', 'Ticket Zamknięty', 'Zamykanie', 'Wezwanie', 'Powiadomienie', 'Powiadomiono Sprzedawców',
+    'Zespół nie odpisuje?', 'Sprzedawca nie odpisuje?', 'Cisza w Tickecie', 'Klient Czeka', 'Oceń Obsługę', 'Ocena Obsługi', 'Notatki o kliencie',
+    'Etap Zlecenia', 'Wycena', 'Zlecenie Zrealizowane', 'Rekrutacja', 'Legit Check', 'Legit Check Wystawiony', 'Czy jesteśmy legit', 'Reakcja ❌', 'Dzienne LC',
+  ],
 
   // Banery: nazwa pliku obok index.js albo link https://...
   banners: {

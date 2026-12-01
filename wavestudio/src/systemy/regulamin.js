@@ -12,7 +12,7 @@ function buildRulesPanel() {
     ),
   );
   c.addSeparatorComponents(sep());
-  c.addActionRowComponents(stackBtn('msr_read', 'Kliknij, aby zapoznać się z regulaminem', OE.info), stackBtn('msr_report', 'Kliknij, aby zgłosić problem', OE.x));
+  c.addActionRowComponents(wierszBtn([['msr_read', 'Przeczytaj regulamin', OE.info], ['msr_report', 'Zgłoś problem', OE.x]]));
   const files = addBanner(c, 'regulamin');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Regulamin'));

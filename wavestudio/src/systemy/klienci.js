@@ -26,9 +26,9 @@ function buildPowiadomDm(t, guild) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.dzwonek}${S}**Klient czeka** na Twoją odpowiedź w __tickecie__!\n` +
-        `> **Klient:** <@${t.ownerId}> \`${clean(t.ownerTag)}\`\n` +
-        `> **Ticket:** \`${ticketLabel(t)}\` \`#${t.id}\`\n` +
-        `> **Czeka od:** <t:${t.createdAt}:R>`,
+        `> - ${OE.arrow}${S}**Klient:** <@${t.ownerId}> \`${clean(t.ownerTag)}\`\n` +
+        `> - ${OE.arrow}${S}**Ticket:** \`${ticketLabel(t)}\` \`#${t.id}\`\n` +
+        `> - ${OE.zegar}${S}**Czeka od:** <t:${t.createdAt}:R>`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -45,7 +45,7 @@ function buildOcenaDm(t) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.gwiazda}${S}**Jak oceniasz** naszą __obsługę__ w tickecie \`#${t.id}\`?${t.claimedBy ? `\n> **Obsługiwał(a):** <@${t.claimedBy}>` : ''}\n` +
+      `> ${OE.gwiazda}${S}**Jak oceniasz** naszą __obsługę__ w tickecie \`#${t.id}\`?${t.claimedBy ? `\n> ${OE.osoba}${S}**Obsługiwał(a):** <@${t.claimedBy}>` : ''}\n` +
         `> ${OE.arrow}${S}Jedno **kliknięcie** – to bardzo nam __pomaga__!`,
     ),
   );
@@ -168,7 +168,7 @@ function buildPropozycjePanel() {
     ),
   );
   c.addSeparatorComponents(sep());
-  c.addActionRowComponents(stackBtn('mspr_new', 'Zgłoś propozycję', OE.pomysl));
+  c.addActionRowComponents(wierszBtn([['mspr_new', 'Zgłoś propozycję', OE.pomysl]]));
   const files = addBanner(c, 'propozycje');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Propozycje'));

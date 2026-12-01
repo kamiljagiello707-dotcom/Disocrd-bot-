@@ -16,7 +16,7 @@ function liniaZlecenia(t) {
     (t.paczka ? `> **Paczka:** \`${t.paczka.nazwa}\`${t.paczka.hosting ? ' + hosting' : ''}\n` : '') +
     (t.wycena ? `> **${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : 'Wycena'}:** \`${t.wycena.od}–${t.wycena.do} PLN\`\n` : '') +
     `> **Budżet:** \`${a.budzet ? `${clean(a.budzet)} PLN` : 'brak'}\`${t.price ? ` • **Do zapłaty:** \`${pln(t.price)}\`` : ''}\n` +
-    (liniaSzczegolow(t) ? `${liniaSzczegolow(t)}\n` : '') +
+    (liniaSzczegolow(t, '') ? `${liniaSzczegolow(t, '')}\n` : '') +
     `> **Klient:** <@${t.ownerId}> • **Ticket:** <#${t.channelId}>\n` +
     `> **Opis:** ${clean(a.opis || '').replace(/\n+/g, ' ').slice(0, 300) || '`brak`'}`
   );

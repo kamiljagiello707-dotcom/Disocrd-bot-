@@ -14,18 +14,22 @@ const sep = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSp
 // duży nagłówek: tytuł (#) + blok kodu, spacje z przodu, WIELKIE litery, E → Ɛ
 const fancy = (s) => s.toUpperCase().replace(/[EĘ]/g, 'Ɛ').replace(/`/g, 'ˋ');
 // smooth: w nagłówku sam tytuł sekcji (logo i nazwa sklepu są już w stopce) – config.naglowek: 'pelny' przywraca stary układ
-const tytulSekcji = (t) => {
+// wyjątek: tickety, podsumowania i legit check (config.naglowekPelnyDla) zostają z pełnym nagłówkiem, jak wcześniej
+const krotkiTytul = (t) => {
   let s = String(t);
-  if (config.naglowek === 'pelny') return s;
   const i = s.indexOf(' × ');
   if (i !== -1 && s.slice(0, i).includes(SHOP)) s = s.slice(i + 3);
   for (const l of [LOGO, OE.logo]) if (l && s.startsWith(l + S)) s = s.slice(l.length + S.length);
   return s.trim();
 };
+const pelnyNaglowek = (t) =>
+  config.naglowek === 'pelny' || [...(config.naglowekPelnyDla || []), ...(config.szablony || []).map((x) => x.nazwa)].includes(krotkiTytul(t)); // + szablony odpowiedzi w tickecie
+const tytulSekcji = (t) => (pelnyNaglowek(t) ? String(t) : krotkiTytul(t));
 const head = (t) => {
   const tytul = fancy(tytulSekcji(t));
-  // krótki tytuł → wcięcie z configu, długi → mniejsze (żeby nie łamał się na dwie linie)
-  return text('# ```' + ' '.repeat(Math.max(1, Math.min(config.headerPad, 30 - tytul.length))) + tytul + '```');
+  // pełny nagłówek – stałe wcięcie; krótki tytuł → wcięcie z configu, długi → mniejsze (żeby nie łamał się na dwie linie)
+  const wciecie = pelnyNaglowek(t) ? config.headerPad : Math.max(1, Math.min(config.headerPad, 30 - tytul.length));
+  return text('# ```' + ' '.repeat(wciecie) + tytul + '```');
 };
 const foot = (t) => text(`-# ${OE.logo}${S}© ${new Date().getFullYear()} ${SHOP}™ × ${t}`);
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').trim();
@@ -67,4 +71,4 @@ function addBanner(c, key) {
 const isSeller = (member) =>
   member?.permissions?.has(PermissionFlagsBits.Administrator) || config.sellerRoleIds.some((r) => member?.roles?.cache?.has(r));
 
-Object.assign(global, { emotkiWRamce, text, sep, fancy, tytulSekcji, head, foot, clean, pad, now, zl, ce, isId, forEdit, newContainer, notice, bannerOf, addBanner, isSeller });
+Object.assign(global, { emotkiWRamce, text, sep, fancy, krotkiTytul, pelnyNaglowek, tytulSekcji, head, foot, clean, pad, now, zl, ce, isId, forEdit, newContainer, notice, bannerOf, addBanner, isSeller });

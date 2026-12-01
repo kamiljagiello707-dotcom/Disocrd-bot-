@@ -15,7 +15,7 @@ function buildVerifyPanel() {
     ),
   );
   c.addSeparatorComponents(sep());
-  c.addActionRowComponents(stackBtn('msv_verify', 'Kliknij, aby się zweryfikować', OE.check));
+  c.addActionRowComponents(wierszBtn([['msv_verify', 'Kliknij, aby się zweryfikować', OE.check]]));
   const files = addBanner(c, 'weryfikacja');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Weryfikacja'));

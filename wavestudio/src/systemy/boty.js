@@ -271,10 +271,10 @@ function zamowienieZFormularza(extra, guildId, userId) {
 }
 function liniePodsumowania(t) {
   const l = [];
-  if (t.paczka) l.push(`> **Paczka:** \`${t.paczka.nazwa}\` • \`${kwota(t.paczka.cena)}\`${t.paczka.hosting ? ` + hosting \`${kwota(BD().hosting)} / miesiąc\`` : ''}`);
+  if (t.paczka) l.push(`> - ${OE.arrow}${S}**Paczka:** \`${t.paczka.nazwa}\` • \`${kwota(t.paczka.cena)}\`${t.paczka.hosting ? ` + hosting \`${kwota(BD().hosting)} / miesiąc\`` : ''}`);
   if (t.wycena) {
-    l.push(`> **${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : t.wycena.zrodlo === 'auto' ? 'Wycena automatyczna' : 'Wycena z kalkulatora'}:** \`${t.wycena.od} PLN – ${t.wycena.do} PLN\` • ok. \`${t.wycena.dni} ${odmDni(t.wycena.dni)}\``);
-    l.push(`> **Funkcje:** ${t.wycena.funkcje.length ? t.wycena.funkcje.map((f) => `\`${f}\``).join(' ') : '`brak`'}${t.wycena.hosting ? ` • **Hosting:** \`${t.wycena.hosting}\`` : ''}`);
+    l.push(`> - ${OE.arrow}${S}**${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : t.wycena.zrodlo === 'auto' ? 'Wycena automatyczna' : 'Wycena z kalkulatora'}:** \`${t.wycena.od} PLN – ${t.wycena.do} PLN\` • ok. \`${t.wycena.dni} ${odmDni(t.wycena.dni)}\``);
+    l.push(`> - ${OE.arrow}${S}**Funkcje:** ${t.wycena.funkcje.length ? t.wycena.funkcje.map((f) => `\`${f}\``).join(' ') : '`brak`'}${t.wycena.hosting ? ` • **Hosting:** \`${t.wycena.hosting}\`` : ''}`);
   }
   return l;
 }

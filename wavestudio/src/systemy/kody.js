@@ -52,8 +52,8 @@ function buildEtapy(t) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('mst_etap')
-        .setPlaceholder(`Wybierz etap`)
-        .addOptions(ETAPY().map((e, i) => ({ label: `${e}`, value: String(i), description: pasekEtapu(i), emoji: ce(i === ETAPY().length - 1 ? OE.check : OE.arrow), default: i === (t.etap || 0) }))),
+        .setPlaceholder(`🧩${S}Wybierz etap`)
+        .addOptions(ETAPY().map((e, i) => ({ label: `${S}${e}`, value: String(i), description: pasekEtapu(i), emoji: ce(i === ETAPY().length - 1 ? OE.check : OE.arrow), default: i === (t.etap || 0) }))),
     ),
   );
   return { components: [c], flags: V2 };

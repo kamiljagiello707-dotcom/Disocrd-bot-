@@ -22,7 +22,7 @@ function buildNotatki(guildId, userId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Klient:** <@${userId}>\n` +
+      `> ${OE.osoba}${S}**Klient:** <@${userId}>\n` +
         (lista.length
           ? lista.map((x) => `> \`${x.n}.\`${S}${clean(x.tekst)} — <@${x.by}> <t:${x.at}:R>`).join('\n')
           : `> ${OE.info}${S}Brak notatek – dodasz przez \`/notatka dodaj\`.`),
@@ -54,8 +54,8 @@ function buildSzablonyWybor() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('mst_szablon')
-        .setPlaceholder(`Wybierz szablon`)
-        .addOptions(SZABLONY().map((s) => ({ label: `${s.nazwa}`, value: s.id, description: s.tresc.replace(/\n/g, ' ').replace(/\*\*/g, '').replace(/\{\w+\}/g, '…').slice(0, 100), emoji: ce(OE[s.emoji] || OE.info) }))),
+        .setPlaceholder(`📝${S}Wybierz szablon`)
+        .addOptions(SZABLONY().map((s) => ({ label: `${S}${s.nazwa}`, value: s.id, description: s.tresc.replace(/\n/g, ' ').replace(/\*\*/g, '').replace(/\{\w+\}/g, '…').slice(0, 100), emoji: ce(OE[s.emoji] || OE.info) }))),
     ),
   );
   return { components: [c], flags: V2 };

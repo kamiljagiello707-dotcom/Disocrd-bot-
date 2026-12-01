@@ -105,9 +105,9 @@ async function zglosMinus(guild, user) {
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       przerwa
-        ? new ButtonBuilder().setCustomId(`mscl_un:${user.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.klodka_otwarta)).setLabel(`Cofnij przerwę`)
-        : new ButtonBuilder().setCustomId(`mscl_tm:${user.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zegar)).setLabel(`Przerwa ${dni} dni`),
-      new ButtonBuilder().setCustomId(`mscl_ok:${user.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.check)).setLabel(`Ma dowód – zostaw`),
+        ? new ButtonBuilder().setCustomId(`mscl_un:${user.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.klodka_otwarta)).setLabel(`${S}Cofnij przerwę`)
+        : new ButtonBuilder().setCustomId(`mscl_tm:${user.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zegar)).setLabel(`${S}Przerwa ${dni} dni`),
+      new ButtonBuilder().setCustomId(`mscl_ok:${user.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.check)).setLabel(`${S}Ma dowód – zostaw`),
     ),
   );
   c.addSeparatorComponents(sep());

@@ -12,9 +12,12 @@ function buildClosedDm(t, guild, fileName, buffer) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Ticket:** \`${t.id}\` • \`${cat?.label || t.cat}${t.service ? ` • ${ticketLabel(t)}` : ''}\`\n` +
-        `> **Zamknięty:** <t:${t.closedAt}:F> przez <@${t.closedBy}>\n` +
-        `> **Powód:** \`${clean(t.closeReason)}\``,
+      `### ${OE.info}${S}Informacje o Tickecie:\n` +
+        `> - ${OE.arrow}${S}**ID Ticketa:** \`${t.id}\`\n` +
+        `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`${cat?.label || t.cat}${t.service ? ` • ${ticketLabel(t)}` : ''}\`\n` +
+        `> - ${OE.arrow}${S}**Zamknięto Ticketa:** <t:${t.closedAt}:F>\n` +
+        `> - ${OE.arrow}${S}**Zamknięto Przez:** <@${t.closedBy}>\n` +
+        `> - ${OE.arrow}${S}**Powód:** \`${clean(t.closeReason)}\``,
     ),
   );
   c.addSeparatorComponents(sep());

@@ -39,18 +39,18 @@ function buildDzienne(guildId, d) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **LCki** są z dnia: \`${dzienKropki(d)}\`\n` +
-        `> **__Zdobyliśmy__ tego dnia:** \`${odmianaLc(lc)}\`\n` +
-        `> **__Wydaliście__** u nas **tego dnia:** \`${pln(kasa)}\``,
+      `> • ${OE.arrow}${S}**LCki** są z dnia: \`${dzienKropki(d)}\`\n` +
+        `> • ${OE.arrow}${S}**__Zdobyliśmy__ tego dnia:** \`${odmianaLc(lc)}\`\n` +
+        `> • ${OE.arrow}${S}**__Wydaliście__** u nas **tego dnia:** \`${pln(kasa)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   const nowy = [lc > 0 && r.lc.d === d ? 'LC' : null, kasa > 0 && r.kasa.d === d ? 'kaski' : null].filter(Boolean);
   c.addTextDisplayComponents(
     text(
-      `> **__Aktualny__ rekord** LC to: \`${odmianaLc(r.lc.n)}\`${kiedy(r.lc)}\n` +
-        `> Oraz **rekord** wydanej **kaski** to: \`${pln(r.kasa.n)}\`${kiedy(r.kasa)}` +
-        (nowy.length ? `\n> **NOWY REKORD** ${nowy.join(' i ')} – __właśnie dziś__! 🔥` : ''),
+      `> • ${OE.arrow}${S}**__Aktualny__ rekord** LC to: \`${odmianaLc(r.lc.n)}\`${kiedy(r.lc)}\n` +
+        `> • ${OE.arrow}${S}Oraz **rekord** wydanej **kaski** to: \`${pln(r.kasa.n)}\`${kiedy(r.kasa)}` +
+        (nowy.length ? `\n> • ${OE.konfetti}${S}**NOWY REKORD** ${nowy.join(' i ')} – __właśnie dziś__! 🔥` : ''),
     ),
   );
   c.addTextDisplayComponents(text(`${OE.check}${S}**Dziękujemy** że jesteście **__z nami__**! To __dzięki wam__ \`${lekko(SHOP)}™\` osiąga **takie** __wyniki__!`));

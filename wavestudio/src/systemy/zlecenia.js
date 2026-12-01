@@ -5,20 +5,20 @@
 function stanZlecenia(t) {
   if (t.closed) return `> ${OE.x}${S}**Zamknięte**${t.claimedBy ? ` – obsługiwał <@${t.claimedBy}>` : ''}`;
   if (t.completed) return `> ${OE.check}${S}**Zrealizowane** przez <@${t.claimedBy || '0'}>`;
-  if (t.claimedBy) return `> ${OE.klodka}${S}**Wziął:** <@${t.claimedBy}>${t.claimedAt ? ` <t:${t.claimedAt}:R>` : ''}`;
+  if (t.claimedBy) return `> **Wziął:** <@${t.claimedBy}>${t.claimedAt ? ` <t:${t.claimedAt}:R>` : ''}`;
   return `> ${OE.zegar}${S}**Wolne** – kto pierwszy, ten bierze!`;
 }
 
 function liniaZlecenia(t) {
   const a = t.answers || {};
   return (
-    `> • ${strzalka()}${S}**ID:** \`${t.id}\` • **Usługa:** \`${ticketLabel(t)}\`\n` +
-    (t.paczka ? `> • ${strzalka()}${S}**Paczka:** \`${t.paczka.nazwa}\`${t.paczka.hosting ? ' + hosting' : ''}\n` : '') +
-    (t.wycena ? `> • ${strzalka()}${S}**${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : 'Wycena'}:** \`${t.wycena.od}–${t.wycena.do} PLN\`\n` : '') +
-    `> • ${strzalka()}${S}**Budżet:** \`${a.budzet ? `${clean(a.budzet)} PLN` : 'brak'}\`${t.price ? ` • **Do zapłaty:** \`${pln(t.price)}\`` : ''}\n` +
-    (liniaSzczegolow(t, '•') ? `${liniaSzczegolow(t, '•')}\n` : '') +
-    `> • ${strzalka()}${S}**Klient:** <@${t.ownerId}> • **Ticket:** <#${t.channelId}>\n` +
-    `> • ${strzalka()}${S}**Opis:** ${clean(a.opis || '').replace(/\n+/g, ' ').slice(0, 300) || '`brak`'}`
+    `> **ID:** \`${t.id}\` • **Usługa:** \`${ticketLabel(t)}\`\n` +
+    (t.paczka ? `> **Paczka:** \`${t.paczka.nazwa}\`${t.paczka.hosting ? ' + hosting' : ''}\n` : '') +
+    (t.wycena ? `> **${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : 'Wycena'}:** \`${t.wycena.od}–${t.wycena.do} PLN\`\n` : '') +
+    `> **Budżet:** \`${a.budzet ? `${clean(a.budzet)} PLN` : 'brak'}\`${t.price ? ` • **Do zapłaty:** \`${pln(t.price)}\`` : ''}\n` +
+    (liniaSzczegolow(t) ? `${liniaSzczegolow(t)}\n` : '') +
+    `> **Klient:** <@${t.ownerId}> • **Ticket:** <#${t.channelId}>\n` +
+    `> **Opis:** ${clean(a.opis || '').replace(/\n+/g, ' ').slice(0, 300) || '`brak`'}`
   );
 }
 
@@ -41,10 +41,10 @@ function kartaZlecenia(t, { odOwnera = false, odrzucone = false } = {}) {
       new ActionRowBuilder().addComponents(
         odOwnera
           ? [
-              new ButtonBuilder().setCustomId(`nzl_przyjmij:${t.channelId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Przyjmij`),
-              new ButtonBuilder().setCustomId(`nzl_odrzuc:${t.channelId}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Odrzuć`),
+              new ButtonBuilder().setCustomId(`nzl_przyjmij:${t.channelId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Przyjmij`),
+              new ButtonBuilder().setCustomId(`nzl_odrzuc:${t.channelId}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Odrzuć`),
             ]
-          : [new ButtonBuilder().setCustomId(`nzl_biore:${t.channelId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.koszyk)).setLabel(`${S}Biorę to zlecenie`)],
+          : [new ButtonBuilder().setCustomId(`nzl_biore:${t.channelId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.koszyk)).setLabel(`Biorę to zlecenie`)],
       ),
     );
   }
@@ -151,7 +151,7 @@ function buildPanelZlecen(guildId) {
     ),
   );
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> • ${strzalka()}${S}**Wolne teraz:** \`${zl.filter((t) => !t.claimedBy).length}\` • **W realizacji:** \`${zl.filter((t) => t.claimedBy).length}\``));
+  c.addTextDisplayComponents(text(`> **Wolne teraz:** \`${zl.filter((t) => !t.claimedBy).length}\` • **W realizacji:** \`${zl.filter((t) => t.claimedBy).length}\``));
   const files = addBanner(c, 'zlecenia');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Giełda Zleceń'));

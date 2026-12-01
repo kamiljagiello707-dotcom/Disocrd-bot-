@@ -221,23 +221,23 @@ function buildWycenaAI(w) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.lista}${S}Twój bot (\`${n}\` ${n === 1 ? 'funkcja' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'funkcje' : 'funkcji'})\n` +
-        `> • ${strzalka()}${S}**Baza:** ${w.baza?.nazwa} – \`${w.baza?.cena || 0} PLN\`\n` +
-        (w.funkcje.length ? `> • ${strzalka()}${S}**Funkcje:** ${w.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> • ${strzalka()}${S}Nie rozpoznaliśmy funkcji z cennika – dopisz więcej __szczegółów__.\n`) +
-        (w.dodatkowe.length ? `> • ${strzalka()}${S}**Dodatkowo:** ${w.dodatkowe.map((d) => `\`${d.nazwa} +${d.cena} PLN\``).join(' ')}\n` : '') +
-        `> • ${strzalka()}${S}**Szacunkowa cena:** \`${w.od} PLN – ${w.do} PLN\` • ok. \`${w.dni} ${w.dni === 1 ? 'dzień' : 'dni'}\``,
+        `> **Baza:** ${w.baza?.nazwa} – \`${w.baza?.cena || 0} PLN\`\n` +
+        (w.funkcje.length ? `> **Funkcje:** ${w.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> Nie rozpoznaliśmy funkcji z cennika – dopisz więcej __szczegółów__.\n`) +
+        (w.dodatkowe.length ? `> **Dodatkowo:** ${w.dodatkowe.map((d) => `\`${d.nazwa} +${d.cena} PLN\``).join(' ')}\n` : '') +
+        `> **Szacunkowa cena:** \`${w.od} PLN – ${w.do} PLN\` • ok. \`${w.dni} ${w.dni === 1 ? 'dzień' : 'dni'}\``,
     ),
   );
   if (w.komentarz) {
     c.addSeparatorComponents(sep());
-    c.addTextDisplayComponents(text(`> ${OE.czat}${S}**Komentarz AI:** ${w.komentarz}`));
+    c.addTextDisplayComponents(text(`> **Komentarz AI:** ${w.komentarz}`));
   }
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(text(`> ${OE.info}${S}Wycena jest **orientacyjna** – ostateczną cenę ustala zespół na tickecie.`));
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('nbd_ai_zamow').setStyle(ButtonStyle.Success).setEmoji(ce(OE.koszyk)).setLabel(`${S}Zamów z tą wyceną`).setDisabled(!sys.studio.open),
-      new ButtonBuilder().setCustomId('nbd_ai_kalk').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.puzzle)).setLabel(`${S}Popraw w kalkulatorze`),
+      new ButtonBuilder().setCustomId('nbd_ai_zamow').setStyle(ButtonStyle.Success).setEmoji(ce(OE.koszyk)).setLabel(`Zamów z tą wyceną`).setDisabled(!sys.studio.open),
+      new ButtonBuilder().setCustomId('nbd_ai_kalk').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.puzzle)).setLabel(`Popraw w kalkulatorze`),
     ),
   );
   c.addSeparatorComponents(sep());

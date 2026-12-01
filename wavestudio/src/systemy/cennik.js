@@ -9,21 +9,13 @@ function buildCennik(guildId) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Cennik`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> ${OE.paczka}${S}**Sprawdź**, ile kosztują nasze __usługi__ – dokładną **wycenę** dostaniesz na tickecie!`));
-  c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(
-    text(TK().services.map((s) => `> • ${OE[s.emoji] || OE.arrow}${S}**${s.label}** — \`${s.price || 'wycena'}\` • \`${s.time || 'indywidualnie'}\``).join('\n')),
-  );
-  c.addSeparatorComponents(sep());
   const paczki = liniePaczek();
-  if (paczki) {
-    c.addTextDisplayComponents(text(paczki));
-    c.addSeparatorComponents(sep());
-  }
+  c.addTextDisplayComponents(text(`> ${OE.paczka}${S}**Wybierz usługę** z menu – dokładną __wycenę__ dostaniesz na tickecie.${paczki ? `\n${paczki}` : ''}`));
+  c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.zegar}${S}**Kolejka:** \`${odmianaZlecen(kolejka(guildId))}\` w realizacji\n` +
-        `> ${st.open ? OE.check : OE.x}${S}**Status:** \`${st.open ? 'Przyjmujemy zamówienia' : 'Przerwa'}\`${!st.open && st.note ? ` – ${clean(st.note)}` : ''}`,
+      `> **Kolejka:** \`${odmianaZlecen(kolejka(guildId))}\` w realizacji\n` +
+        `> **Status:** \`${st.open ? 'Przyjmujemy zamówienia' : 'Przerwa'}\`${!st.open && st.note ? ` – ${clean(st.note)}` : ''}`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -31,9 +23,9 @@ function buildCennik(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('msc_order')
-        .setPlaceholder(st.open ? `🛒${S}Wybierz usługę, żeby zamówić` : `⏸️${S}Teraz nie przyjmujemy zamówień`)
+        .setPlaceholder(st.open ? `Wybierz usługę, żeby zamówić` : `Teraz nie przyjmujemy zamówień`)
         .setDisabled(!st.open)
-        .addOptions(TK().services.map((s) => ({ label: `${S}${s.label}`, value: s.id, description: `${s.price || 'wycena'} • ${s.time || 'indywidualnie'}`.slice(0, 100), emoji: ce(OE[s.emoji] || OE.koszyk) }))),
+        .addOptions(TK().services.map((s) => ({ label: `${s.label}`, value: s.id, description: `${s.price || 'wycena'} • ${s.time || 'indywidualnie'}`.slice(0, 100), emoji: ce(OE[s.emoji] || OE.koszyk) }))),
     ),
   );
   for (const r of menuPaczek()) c.addActionRowComponents(r); // gotowe boty + „Wyceń swojego bota”

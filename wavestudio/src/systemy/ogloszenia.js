@@ -85,7 +85,7 @@ function buildAnkieta(a) {
           .setCustomId(`msan_v:${a.id}:${i}`)
           .setStyle(ButtonStyle.Secondary)
           .setEmoji(CYFRY[i])
-          .setLabel(`${S}${o}`.slice(0, 80))
+          .setLabel(`${o}`.slice(0, 80))
           .setDisabled(Boolean(a.ended)),
       ),
     ),

@@ -26,18 +26,18 @@ function buildGiveaway(g) {
     text(
       `> ${OE.serce}${S}**Nagrodą** w __Konkursie__ jest: \`${clean(g.prize)}\`\n` +
         `> ${OE.osoba}${S}__**Nagrodę może**__ wygrać: \`${g.winners} ${osob(g.winners)}\`!\n` +
-        `> ${OE.kalendarz}${S}**Koniec:** <t:${end}:R> (**<t:${end}:F>**)` +
-        (g.ended ? `\n> ${OE.gwiazda}${S}**Wygrali:** ${g.result?.length ? g.result.map((id) => `<@${id}>`).join(', ') : 'Brak uczestników'}` : '') +
+        `> **Koniec:** <t:${end}:R> (**<t:${end}:F>**)` +
+        (g.ended ? `\n> **Wygrali:** ${g.result?.length ? g.result.map((id) => `<@${id}>`).join(', ') : 'Brak uczestników'}` : '') +
         `\n\n> ${OE.arrow}${S}${g.ended ? 'Konkurs **zakończony** – dziękujemy za udział!' : 'Kliknij przycisk poniżej, aby **wziąć udział**!'}`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`msg_join:${g.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.prezent)).setLabel(`${S}Kliknij, aby dołączyć do konkursu!`).setDisabled(!!g.ended),
+      new ButtonBuilder().setCustomId(`msg_join:${g.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.prezent)).setLabel(`Kliknij, aby dołączyć do konkursu!`).setDisabled(!!g.ended),
     ),
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`msg_count:${g.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.osoba)).setLabel(`${S}W konkursie wzięło udział ${g.users.length} ${osob(g.users.length)}!`).setDisabled(true),
+      new ButtonBuilder().setCustomId(`msg_count:${g.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.osoba)).setLabel(`W konkursie wzięło udział ${g.users.length} ${osob(g.users.length)}!`).setDisabled(true),
     ),
   );
   const files = addBanner(c, 'konkurs');

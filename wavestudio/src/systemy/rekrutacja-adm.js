@@ -72,53 +72,30 @@ const linieWymagan = (lista) => lista.map((x) => `> ${x.ok ? '✅' : '❌'}${S}$
 // ╭──────────────── PANEL PUBLICZNY ────────────────╮
 function buildPanelRekrutacjiAdm(guildId) {
   const st = RA().stanowiska;
-  const ostatni = RAD.historia.filter((h) => h.guildId === guildId && ['przyjecie', 'powolanie', 'awans'].includes(h.typ)).slice(-3).reverse();
+  const wolneNa = (s) => Math.max(0, (s.miejsca || 0) - skladNa(guildId, s.id).length);
+  const statusSt = (s) => (s.tylkoPowolanie ? 'tylko z powołania' : !otwarteAdm(s) ? 'Zamknięta' : wolneNa(s) ? 'Otwarta' : 'Brak miejsc');
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Rekrutacja do Administracji`));
   c.addSeparatorComponents(sep());
+  c.addTextDisplayComponents(text(`> ${OE.tarcza}${S}**Chcesz dołączyć do administracji?** Wybierz stanowisko __poniżej__ – resztę ogarniemy krok po kroku.`));
+  c.addSeparatorComponents(sep());
+  // smooth: jedna linijka na stanowisko – opis i wymagania są po wybraniu z menu
   c.addTextDisplayComponents(
-    text(
-      `> ${OE.tarcza}${S}**Chcesz dołączyć do administracji?** Pomagaj klientom, pilnuj porządku i rozwijaj serwer __razem z nami__!\n` +
-        `> ${OE.arrow}${S}**Wybierz** stanowisko __poniżej__ – sprawdzimy wymagania i przeprowadzimy Cię przez podanie krok po kroku.`,
-    ),
+    text(st.map((s) => `> **${s.nazwa}** — \`${statusSt(s)}\`${s.tylkoPowolanie ? '' : ` • wolne \`${wolneNa(s)}/${s.miejsca || 0}\``}`).join('\n')),
   );
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(
-    text(
-      st
-        .map((s) => {
-          const w = s.wymagania || {};
-          const wolne = Math.max(0, (s.miejsca || 0) - skladNa(guildId, s.id).length);
-          if (s.tylkoPowolanie) return `### ${ikAdm(s)}${S}${s.nazwa} — \`tylko z powołania\`\n> ${s.opis}`;
-          return (
-            `### ${ikAdm(s)}${S}${s.nazwa} — \`${otwarteAdm(s) ? (wolne ? 'Otwarta' : 'Brak miejsc') : 'Zamknięta'}\` • wolne \`${wolne}/${s.miejsca || 0}\`\n` +
-            `> ${s.opis}\n` +
-            `> • ${strzalka()}${S}**Wymagania:** \`${w.wiek || 13}+ lat\` • konto \`${w.dniKonta || 0} dni\` • na serwerze \`${w.dniNaSerwerze || 0} dni\`${w.wiadomosci ? ` • \`${w.wiadomosci} wiad.\`` : ''}${w.zeStanowiska ? ` • tylko z **${stAdm(w.zeStanowiska)?.nazwa}**` : ''}`
-          );
-        })
-        .join('\n'),
-    ),
-  );
-  c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(
-    text(
-      `### ${OE.lista}${S}Jak to wygląda?\n` +
-        `> \`1️⃣\` Podanie w 3 krokach → \`2️⃣\` Głosowanie zarządu → \`3️⃣\` Rozmowa → \`4️⃣\` Okres próbny \`${odmDniAdm(RA().okresProbnyDni)}\`\n` +
-        `> ${OE.dzwonek}${S}O każdej zmianie statusu dostaniesz **PV** – nie musisz nic sprawdzać.` +
-        (ostatni.length ? `\n> ${OE.konfetti}${S}**Ostatnio dołączyli:** ${ostatni.map((h) => `<@${h.userId}> (\`${stAdm(h.na)?.nazwa || h.na}\`)`).join(' • ')}` : ''),
-    ),
-  );
+  c.addTextDisplayComponents(text(`> ${OE.lista}${S}Podanie → głosowanie → rozmowa → okres próbny \`${odmDniAdm(RA().okresProbnyDni)}\`. Każdą zmianę dostaniesz na **PV**.`));
   c.addSeparatorComponents(sep());
   const doWyboru = st.filter((s) => !s.tylkoPowolanie);
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('nra_wybierz')
-        .setPlaceholder(`🛡️${S}Wybierz stanowisko i sprawdź wymagania`)
-        .addOptions(doWyboru.map((s) => ({ label: `${S}${s.nazwa}`, value: s.id, description: `${otwarteAdm(s) ? 'Otwarta' : 'Zamknięta'} • ${s.opis}`.slice(0, 100), emoji: ce(ikAdm(s)) }))),
+        .setPlaceholder(`Wybierz stanowisko i sprawdź wymagania`)
+        .addOptions(doWyboru.map((s) => ({ label: `${s.nazwa}`, value: s.id, description: `${statusSt(s)} • wolne ${wolneNa(s)}/${s.miejsca || 0}`.slice(0, 100), emoji: ce(ikAdm(s)) }))),
     ),
   );
-  c.addActionRowComponents(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('nra_moje').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.lupa)).setLabel(`${S}Moje podanie`)));
+  c.addActionRowComponents(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('nra_moje').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.lupa)).setLabel(`Moje podanie`)));
   const files = addBanner(c, 'rekrutacjaadm');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Rekrutacja do Administracji'));
@@ -143,7 +120,7 @@ function buildKartaStanowiska(st, w) {
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
-    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`nra_start:${st.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.olowek)).setLabel(`${S}Wypełnij podanie`).setDisabled(!w.ok)),
+    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`nra_start:${st.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.olowek)).setLabel(`Wypełnij podanie`).setDisabled(!w.ok)),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Rekrutacja do Administracji'));
@@ -205,8 +182,8 @@ function buildPostep(st, krok) {
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`nra_dalej:${st.id}:${krok}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.arrow)).setLabel(`${S}Dalej: ${KROKI[krok - 1]}`),
-      new ButtonBuilder().setCustomId('nra_anuluj').setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Anuluj`),
+      new ButtonBuilder().setCustomId(`nra_dalej:${st.id}:${krok}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.arrow)).setLabel(`Dalej: ${KROKI[krok - 1]}`),
+      new ButtonBuilder().setCustomId('nra_anuluj').setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Anuluj`),
     ),
   );
   c.addSeparatorComponents(sep());
@@ -234,10 +211,10 @@ function buildKartaPodania(p) {
   c.addSeparatorComponents(sep());
   const info = text(
     `### ${ikAdm(st)}${S}${clean(o.imie || p.nazwa)} → ${st?.nazwa}\n` +
-      `> • ${strzalka()}${S}**Osoba:** <@${p.userId}> • **Wiek:** \`${clean(o.wiek)}\`\n` +
-      `> • ${strzalka()}${S}**Dostępność:** \`${clean(o.godziny)}\` • \`${clean(o.kiedy)}\`\n` +
-      `> • ${strzalka()}${S}**Konto:** \`${odmDniAdm(p.metryki.kontoDni)}\` • **Na serwerze:** \`${odmDniAdm(p.metryki.serwerDni)}\` • **Wiadomości:** \`${p.metryki.wiad}\`\n` +
-      `> • ${strzalka()}${S}**Ostrzeżenia:** \`${ostrzezeniaOf(p.guildId, p.userId).length}\` • **Wcześniejsze podania:** \`${poprzednie.length}\`${poprzednie.length ? ` (${poprzednie.map((x) => `\`#${x.id} ${x.status}\``).join(', ')})` : ''}`,
+      `> **Osoba:** <@${p.userId}> • **Wiek:** \`${clean(o.wiek)}\`\n` +
+      `> **Dostępność:** \`${clean(o.godziny)}\` • \`${clean(o.kiedy)}\`\n` +
+      `> **Konto:** \`${odmDniAdm(p.metryki.kontoDni)}\` • **Na serwerze:** \`${odmDniAdm(p.metryki.serwerDni)}\` • **Wiadomości:** \`${p.metryki.wiad}\`\n` +
+      `> **Ostrzeżenia:** \`${ostrzezeniaOf(p.guildId, p.userId).length}\` • **Wcześniejsze podania:** \`${poprzednie.length}\`${poprzednie.length ? ` (${poprzednie.map((x) => `\`#${x.id} ${x.status}\``).join(', ')})` : ''}`,
   );
   if (p.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(p.avatar)));
   else c.addTextDisplayComponents(info);
@@ -258,30 +235,31 @@ function buildKartaPodania(p) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.like}${S}Głosowanie zarządu\n` +
-        `> • ${strzalka()}${S}**Za:** \`${g.za.length}\` • **Przeciw:** \`${g.przeciw.length}\` • **Wstrzymuję się:** \`${g.wstrz.length}\`${prog ? ` • próg \`${prog}\` ${g.za.length >= prog ? '✅' : '⏳'}` : ''}\n` +
-        (g.za.length || g.przeciw.length ? `> • ${strzalka()}${S}${[...g.za.map((u) => `👍 <@${u}>`), ...g.przeciw.map((u) => `👎 <@${u}>`)].join(' ')}\n` : '') +
-        `> • ${strzalka()}${S}**Status:** \`${statusTxt}\`${p.kanalRozmowy ? ` • rozmowa: <#${p.kanalRozmowy}>` : ''}${p.decyzja ? ` • decyzja: <@${p.decyzja.by}> <t:${p.decyzja.at}:R>` : ''}` +
-        (p.powod ? `\n> • ${strzalka()}${S}**Powód:** ${skrot(p.powod, 200)}` : '') +
-        (p.notatki?.length ? `\n> • ${strzalka()}${S}**Notatki (\`${p.notatki.length}\`):** ${skrot(p.notatki.at(-1).tekst, 150)} — <@${p.notatki.at(-1).by}>` : ''),
+        `> **Za:** \`${g.za.length}\` • **Przeciw:** \`${g.przeciw.length}\` • **Wstrzymuję się:** \`${g.wstrz.length}\`${prog ? ` • próg \`${prog}\` ${g.za.length >= prog ? '✅' : '⏳'}` : ''}\n` +
+        (g.za.length || g.przeciw.length ? `> ${[...g.za.map((u) => `👍 <@${u}>`), ...g.przeciw.map((u) => `👎 <@${u}>`)].join(' ')}\n` : '') +
+        `> **Status:** \`${statusTxt}\`${p.kanalRozmowy ? ` • rozmowa: <#${p.kanalRozmowy}>` : ''}${p.decyzja ? ` • decyzja: <@${p.decyzja.by}> <t:${p.decyzja.at}:R>` : ''}` +
+        (p.powod ? `\n> **Powód:** ${skrot(p.powod, 200)}` : '') +
+        (p.notatki?.length ? `\n> **Notatki (\`${p.notatki.length}\`):** ${skrot(p.notatki.at(-1).tekst, 150)} — <@${p.notatki.at(-1).by}>` : ''),
     ),
   );
   c.addSeparatorComponents(sep());
   const aktywne = AKTYWNE.includes(p.status);
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`nra_za:${p.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.like)).setLabel(`${S}Za`).setDisabled(!aktywne),
-      new ButtonBuilder().setCustomId(`nra_przeciw:${p.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Przeciw`).setDisabled(!aktywne),
-      new ButtonBuilder().setCustomId(`nra_wstrz:${p.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zegar)).setLabel(`${S}Wstrzymuję się`).setDisabled(!aktywne),
-      new ButtonBuilder().setCustomId(`nra_pelne:${p.id}:1`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zwoj)).setLabel(`${S}Pełne odpowiedzi`),
+      new ButtonBuilder().setCustomId(`nra_za:${p.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.like)).setLabel(`Za`).setDisabled(!aktywne),
+      new ButtonBuilder().setCustomId(`nra_przeciw:${p.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Przeciw`).setDisabled(!aktywne),
+      new ButtonBuilder().setCustomId(`nra_wstrz:${p.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zegar)).setLabel(`Wstrzymuję się`).setDisabled(!aktywne),
     ),
   );
+  const decyzje = [
+    p.status === 'nowe' && { label: 'Zaproś na rozmowę', value: 'rozmowa', emoji: ce(OE.czat) },
+    aktywne && { label: 'Przyjmij', value: 'przyjmij', emoji: ce(OE.check) },
+    aktywne && { label: 'Odrzuć', value: 'odrzuc', emoji: ce(OE.zakaz) },
+    { label: 'Dodaj notatkę', value: 'notatka', emoji: ce(OE.olowek) },
+    { label: 'Pełne odpowiedzi', value: 'pelne', emoji: ce(OE.zwoj) },
+  ].filter(Boolean);
   c.addActionRowComponents(
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`nra_rozmowa:${p.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.czat)).setLabel(`${S}Zaproś na rozmowę`).setDisabled(p.status !== 'nowe'),
-      new ButtonBuilder().setCustomId(`nra_przyjmij:${p.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Przyjmij`).setDisabled(!aktywne),
-      new ButtonBuilder().setCustomId(`nra_odrzuc:${p.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zakaz)).setLabel(`${S}Odrzuć`).setDisabled(!aktywne),
-      new ButtonBuilder().setCustomId(`nra_notatka:${p.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`${S}Notatka`),
-    ),
+    new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`nra_decyzja:${p.id}`).setPlaceholder(aktywne ? 'Decyzja i więcej' : 'Więcej').addOptions(decyzje)),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot(`Podanie #${p.id} • ${statusTxt}`));
@@ -322,48 +300,43 @@ function buildPanelPodanAdm(guildId) {
   const podania = Object.values(RAD.podania).filter((p) => p.guildId === guildId);
   const od30 = now() - 30 * 86400;
   const probne = Object.entries(RAD.sklad).filter(([k, v]) => k.startsWith(`${guildId}:`) && v.probnyDo);
+  const ile = (st) => podania.filter((p) => p.status === st).length;
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Podania do Administracji`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> ${OE.tarcza}${S}**Tu ogarniasz administrację** – podania, rozmowy, okres próbny, powołania i awanse.`));
+  c.addTextDisplayComponents(text(`> ${OE.tarcza}${S}**Tu ogarniasz administrację** – podania, rozmowy, powołania i awanse.`));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `### ${OE.statystyki}${S}Statystyki\n` +
-        `> • ${strzalka()}${S}**Nowe:** \`${podania.filter((p) => p.status === 'nowe').length}\` • **Rozmowy:** \`${podania.filter((p) => p.status === 'rozmowa').length}\` • **Okres próbny:** \`${probne.length}\`\n` +
-        `> • ${strzalka()}${S}**Ostatnie 30 dni:** przyjęci \`${podania.filter((p) => p.status === 'przyjete' && p.decyzja?.at >= od30).length}\` • odrzuceni \`${podania.filter((p) => p.status === 'odrzucone' && p.decyzja?.at >= od30).length}\` • powołania \`${RAD.historia.filter((h) => h.guildId === guildId && h.typ === 'powolanie' && h.at >= od30).length}\``,
-    ),
-  );
-  c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(
-    text(
-      `### ${OE.members}${S}Stanowiska\n` +
-        RA()
-          .stanowiska.map((s) => `> • ${ikAdm(s)}${S}**${s.nazwa}** — \`${s.tylkoPowolanie ? 'z powołania' : otwarteAdm(s) ? 'otwarta' : 'zamknięta'}\` • skład \`${skladNa(guildId, s.id).length}/${s.miejsca || '∞'}\``)
-          .join('\n'),
+      `> **Czeka:** nowe \`${ile('nowe')}\` • rozmowy \`${ile('rozmowa')}\` • okres próbny \`${probne.length}\`\n` +
+        `> **30 dni:** przyjęci \`${podania.filter((p) => p.status === 'przyjete' && p.decyzja?.at >= od30).length}\` • odrzuceni \`${podania.filter((p) => p.status === 'odrzucone' && p.decyzja?.at >= od30).length}\` • powołania \`${RAD.historia.filter((h) => h.guildId === guildId && h.typ === 'powolanie' && h.at >= od30).length}\`\n` +
+        `> **Skład:** ${RA()
+          .stanowiska.map((s) => `${s.nazwa} \`${skladNa(guildId, s.id).length}/${s.miejsca || '∞'}\``)
+          .join(' • ')}`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
+        .setCustomId('nra_akcja')
+        .setPlaceholder('Co chcesz zrobić?')
+        .addOptions(
+          { label: 'Powołaj do administracji', value: 'powolaj', emoji: ce(OE.korona) },
+          { label: 'Awans', value: 'awans', emoji: ce(OE.rakieta) },
+          { label: 'Degradacja', value: 'degradacja', emoji: ce(OE.ostrzezenie) },
+          { label: 'Zdejmij z administracji', value: 'zdejmij', emoji: ce(OE.zakaz) },
+          { label: 'Skład administracji', value: 'sklad', emoji: ce(OE.members) },
+          { label: 'Historia zmian', value: 'historia', emoji: ce(OE.zwoj) },
+        ),
+    ),
+  );
+  c.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder()
         .setCustomId('nra_przelacz')
-        .setPlaceholder(`🔓${S}Otwórz / zamknij rekrutację na stanowisko`)
-        .addOptions(RA().stanowiska.filter((s) => !s.tylkoPowolanie).map((s) => ({ label: `${S}${s.nazwa}`, value: s.id, description: otwarteAdm(s) ? 'teraz otwarta – kliknij, żeby zamknąć' : 'teraz zamknięta – kliknij, żeby otworzyć', emoji: ce(otwarteAdm(s) ? OE.klodka_otwarta : OE.klodka) }))),
-    ),
-  );
-  c.addActionRowComponents(
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('nra_powolaj').setStyle(ButtonStyle.Success).setEmoji(ce(OE.korona)).setLabel(`${S}Powołaj do administracji`),
-      new ButtonBuilder().setCustomId('nra_awans').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.rakieta)).setLabel(`${S}Awans`),
-      new ButtonBuilder().setCustomId('nra_degradacja').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.ostrzezenie)).setLabel(`${S}Degradacja`),
-      new ButtonBuilder().setCustomId('nra_zdejmij').setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zakaz)).setLabel(`${S}Zdejmij z ADM`),
-    ),
-  );
-  c.addActionRowComponents(
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('nra_sklad').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.members)).setLabel(`${S}Skład administracji`),
-      new ButtonBuilder().setCustomId('nra_historia').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zwoj)).setLabel(`${S}Historia zmian`),
+        .setPlaceholder(`Otwórz / zamknij rekrutację`)
+        .addOptions(RA().stanowiska.filter((s) => !s.tylkoPowolanie).map((s) => ({ label: `${s.nazwa}`, value: s.id, description: otwarteAdm(s) ? 'Otwarta – kliknij, żeby zamknąć' : 'Zamknięta – kliknij, żeby otworzyć', emoji: ce(otwarteAdm(s) ? OE.klodka_otwarta : OE.klodka) }))),
     ),
   );
   const files = addBanner(c, 'podaniaadm');
@@ -508,17 +481,17 @@ function kartaPowolania(pw) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.korona}${S}**Zostałeś powołany do administracji!** <@${pw.by}> chce, żebyś został **${st?.nazwa}**.\n` +
-        (pw.powod ? `> ${OE.czat}${S}**Dlaczego Ty:** ${skrot(pw.powod, 300)}\n` : '') +
-        `> • ${strzalka()}${S}**Stanowisko:** \`${st?.nazwa}\`${pw.probny ? ` • okres próbny \`${odmDniAdm(RA().okresProbnyDni)}\`` : ''}\n` +
-        `> • ${strzalka()}${S}**Ważne do:** <t:${pw.wygasa}:R>`,
+        (pw.powod ? `> **Dlaczego Ty:** ${skrot(pw.powod, 300)}\n` : '') +
+        `> **Stanowisko:** \`${st?.nazwa}\`${pw.probny ? ` • okres próbny \`${odmDniAdm(RA().okresProbnyDni)}\`` : ''}\n` +
+        `> **Ważne do:** <t:${pw.wygasa}:R>`,
     ),
   );
   c.addSeparatorComponents(sep());
   if (pw.status === 'czeka') {
     c.addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`nra_pok:${pw.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Przyjmuję`),
-        new ButtonBuilder().setCustomId(`nra_pnie:${pw.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Odmawiam`),
+        new ButtonBuilder().setCustomId(`nra_pok:${pw.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Przyjmuję`),
+        new ButtonBuilder().setCustomId(`nra_pnie:${pw.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Odmawiam`),
       ),
     );
   } else {
@@ -542,16 +515,16 @@ function buildKoniecProby(k, v) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.zegar}${S}<@${userId}> kończy okres próbny jako **${st?.nazwa}**. Zostaje?\n` +
-        `> • ${strzalka()}${S}**Od:** <t:${v.od}:D> • **Wiadomości w tym czasie:** \`${(RAD.aktywnosc[k] || 0) - (v.startWiad || 0)}\`\n` +
-        `> • ${strzalka()}${S}**Obsłużone tickety:** \`${tickety}\` • **Ocena obsługi:** ${ocenaObslugi(guildId, userId)} • **Ostrzeżenia:** \`${ostrzezeniaOf(guildId, userId).length}\``,
+        `> **Od:** <t:${v.od}:D> • **Wiadomości w tym czasie:** \`${(RAD.aktywnosc[k] || 0) - (v.startWiad || 0)}\`\n` +
+        `> **Obsłużone tickety:** \`${tickety}\` • **Ocena obsługi:** ${ocenaObslugi(guildId, userId)} • **Ostrzeżenia:** \`${ostrzezeniaOf(guildId, userId).length}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`nra_zatw:${userId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Zatwierdź`),
-      new ButtonBuilder().setCustomId(`nra_przedl:${userId}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zegar)).setLabel(`${S}Przedłuż o ${odmDniAdm(RA().okresProbnyDni)}`),
-      new ButtonBuilder().setCustomId(`nra_zdejmijp:${userId}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zakaz)).setLabel(`${S}Zdejmij`),
+      new ButtonBuilder().setCustomId(`nra_zatw:${userId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Zatwierdź`),
+      new ButtonBuilder().setCustomId(`nra_przedl:${userId}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zegar)).setLabel(`Przedłuż o ${odmDniAdm(RA().okresProbnyDni)}`),
+      new ButtonBuilder().setCustomId(`nra_zdejmijp:${userId}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zakaz)).setLabel(`Zdejmij`),
     ),
   );
   c.addSeparatorComponents(sep());

@@ -39,18 +39,18 @@ function buildDzienne(guildId, d) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${OE.arrow}${S}**LCki** są z dnia: \`${dzienKropki(d)}\`\n` +
-        `> • ${OE.arrow}${S}**__Zdobyliśmy__ tego dnia:** \`${odmianaLc(lc)}\`\n` +
-        `> • ${OE.arrow}${S}**__Wydaliście__** u nas **tego dnia:** \`${pln(kasa)}\``,
+      `> **LCki** są z dnia: \`${dzienKropki(d)}\`\n` +
+        `> **__Zdobyliśmy__ tego dnia:** \`${odmianaLc(lc)}\`\n` +
+        `> **__Wydaliście__** u nas **tego dnia:** \`${pln(kasa)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   const nowy = [lc > 0 && r.lc.d === d ? 'LC' : null, kasa > 0 && r.kasa.d === d ? 'kaski' : null].filter(Boolean);
   c.addTextDisplayComponents(
     text(
-      `> • ${OE.arrow}${S}**__Aktualny__ rekord** LC to: \`${odmianaLc(r.lc.n)}\`${kiedy(r.lc)}\n` +
-        `> • ${OE.arrow}${S}Oraz **rekord** wydanej **kaski** to: \`${pln(r.kasa.n)}\`${kiedy(r.kasa)}` +
-        (nowy.length ? `\n> • ${OE.konfetti}${S}**NOWY REKORD** ${nowy.join(' i ')} – __właśnie dziś__! 🔥` : ''),
+      `> **__Aktualny__ rekord** LC to: \`${odmianaLc(r.lc.n)}\`${kiedy(r.lc)}\n` +
+        `> Oraz **rekord** wydanej **kaski** to: \`${pln(r.kasa.n)}\`${kiedy(r.kasa)}` +
+        (nowy.length ? `\n> **NOWY REKORD** ${nowy.join(' i ')} – __właśnie dziś__! 🔥` : ''),
     ),
   );
   c.addTextDisplayComponents(text(`${OE.check}${S}**Dziękujemy** że jesteście **__z nami__**! To __dzięki wam__ \`${lekko(SHOP)}™\` osiąga **takie** __wyniki__!`));
@@ -99,26 +99,26 @@ function buildStatystyki(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${OE.legit}${S}**Legit checki:** \`${sys.counters.legit || 0}\`\n` +
-        `> • ${OE.check}${S}**Zrealizowane zlecenia:** \`${zakupy.length}\`\n` +
-        `> • ${OE.koszyk}${S}**Obrót studia:** \`${pln(obrot)}\`\n` +
-        `> • ${OE.members}${S}**Klienci:** \`${klienci}\``,
+      `> **Legit checki:** \`${sys.counters.legit || 0}\`\n` +
+        `> **Zrealizowane zlecenia:** \`${zakupy.length}\`\n` +
+        `> **Obrót studia:** \`${pln(obrot)}\`\n` +
+        `> **Klienci:** \`${klienci}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${OE.gwiazda}${S}**Opinie:** \`${opinie.length}\`${opinie.length ? ` • średnio \`${srednia.toFixed(2)}/5\` ${'⭐'.repeat(Math.round(srednia))}` : ''}\n` +
-        `> • ${OE.pomysl}${S}**Prace w portfolio:** \`${pracePf(guildId).length}\`\n` +
-        `> • ${OE.osoba}${S}**Zespół:** \`${zespol}\`\n` +
-        `> • ${OE.zegar}${S}**W kolejce:** \`${odmianaZlecen(kolejka(guildId))}\``,
+      `> **Opinie:** \`${opinie.length}\`${opinie.length ? ` • średnio \`${srednia.toFixed(2)}/5\` ${'⭐'.repeat(Math.round(srednia))}` : ''}\n` +
+        `> **Prace w portfolio:** \`${pracePf(guildId).length}\`\n` +
+        `> **Zespół:** \`${zespol}\`\n` +
+        `> **W kolejce:** \`${odmianaZlecen(kolejka(guildId))}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${OE.medal}${S}**Rekord LC:** \`${odmianaLc(r.lc.n)}\`${r.lc.d ? ` *(z ${dzienSlownie(r.lc.d)})*` : ''}\n` +
-        `> • ${OE.medal}${S}**Rekord kaski:** \`${pln(r.kasa.n)}\`${r.kasa.d ? ` *(z ${dzienSlownie(r.kasa.d)})*` : ''}\n` +
+      `> **Rekord LC:** \`${odmianaLc(r.lc.n)}\`${r.lc.d ? ` *(z ${dzienSlownie(r.lc.d)})*` : ''}\n` +
+        `> **Rekord kaski:** \`${pln(r.kasa.n)}\`${r.kasa.d ? ` *(z ${dzienSlownie(r.kasa.d)})*` : ''}\n` +
         `-# ${OE.zegar}${S}Aktualizacja <t:${now()}:R> – panel odświeża się sam`,
     ),
   );

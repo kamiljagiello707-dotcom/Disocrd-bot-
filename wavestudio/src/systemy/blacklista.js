@@ -39,7 +39,7 @@ function buildBlModal() {
 }
 
 const blButton = (id, label, emoji, style = ButtonStyle.Secondary) =>
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(id).setStyle(style).setEmoji(ce(emoji)).setLabel(`${S}${label}`));
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(id).setStyle(style).setEmoji(ce(emoji)).setLabel(`${label}`));
 
 // wpis na blackliście – układ jak na wzorze: dane z avatarem obok, 3 przyciski pod sobą, baner, stopka
 function buildBlEntry(b) {
@@ -47,10 +47,10 @@ function buildBlEntry(b) {
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Blacklista`));
   c.addSeparatorComponents(sep());
   const info = text(
-    `> ${OE.arrow}${S}**Ping:** <@${b.userId}>\n` +
-      `> ${OE.arrow}${S}**ID:** \`${b.userId}\`\n` +
-      `> ${OE.arrow}${S}**Data:** <t:${b.createdAt}:F>\n` +
-      `> ${OE.arrow}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
+    `> **Ping:** <@${b.userId}>\n` +
+      `> **ID:** \`${b.userId}\`\n` +
+      `> **Data:** <t:${b.createdAt}:F>\n` +
+      `> **Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
   );
   if (b.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(b.avatar)));
   else c.addTextDisplayComponents(info);
@@ -114,8 +114,8 @@ function buildBlDm(b, guildId) {
   c.addTextDisplayComponents(
     text(
       `${OE.x}${S}Zostałeś wpisany na **blacklistę ${SHOP}**. Do odwołania współpraca z Tobą jest zablokowana.\n` +
-        `> ${OE.arrow}${S}**Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
-        `> ${OE.arrow}${S}**Data:** <t:${b.createdAt}:F>\n` +
+        `> **Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
+        `> **Data:** <t:${b.createdAt}:F>\n` +
         `-# ${OE.ostrzezenie}${S}Jeśli uważasz, że to pomyłka, możesz złożyć odwołanie pod wpisem na blackliście.`,
     ),
   );
@@ -126,7 +126,7 @@ function buildBlDm(b, guildId) {
           .setStyle(ButtonStyle.Link)
           .setURL(`https://discord.com/channels/${guildId}/${b.channelId}/${b.messageId}`)
           .setEmoji(ce(OE.tarcza))
-          .setLabel(`${S}Przejdź do wpisu`),
+          .setLabel(`Przejdź do wpisu`),
       ),
     );
   }
@@ -169,9 +169,9 @@ function buildAppeal(a, b, status) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.arrow}${S}**Użytkownik:** <@${a.userId}> \`${clean(b?.tag || '')}\`\n` +
-        `> ${OE.arrow}${S}**Blacklista:** \`#${pad(b?.number || 0)}\` • <t:${b?.createdAt || now()}:D>\n` +
-        `> ${OE.arrow}${S}**Powód blacklisty:** \`${clean(b?.reason || '?').replace(/\n+/g, ' ')}\``,
+      `> **Użytkownik:** <@${a.userId}> \`${clean(b?.tag || '')}\`\n` +
+        `> **Blacklista:** \`#${pad(b?.number || 0)}\` • <t:${b?.createdAt || now()}:D>\n` +
+        `> **Powód blacklisty:** \`${clean(b?.reason || '?').replace(/\n+/g, ' ')}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -186,8 +186,8 @@ function buildAppeal(a, b, status) {
   else {
     c.addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`msbl_acc:${a.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Uwzględnij i usuń BL`),
-        new ButtonBuilder().setCustomId(`msbl_rej:${a.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Odrzuć`),
+        new ButtonBuilder().setCustomId(`msbl_acc:${a.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Uwzględnij i usuń BL`),
+        new ButtonBuilder().setCustomId(`msbl_rej:${a.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Odrzuć`),
       ),
     );
   }

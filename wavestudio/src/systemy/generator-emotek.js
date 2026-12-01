@@ -9,7 +9,7 @@ const GEN = () => ({
   domyslny: 'bialy',
   prefiks: '',
   kolory: {
-    bialy: { nazwa: 'Biały (WaveStudio)', emoji: '⚪', gradient: ['#FFFFFF', '#F4F4F5', '#E2E2E8', '#9696A0'] },
+    bialy: { nazwa: 'Biały (WaveStudio)', emoji: '⚪', gradient: ['#FFFFFF', '#FAFAFC', '#F1F1F5', '#C8C8D0'] },
     fiolet: { nazwa: 'Fioletowy', emoji: '🟣', gradient: ['#F3EFFF', '#C3A9FA', '#8A5FE4', '#3E1985'] },
     niebieski: { nazwa: 'Niebieski', emoji: '🔵', gradient: ['#EFF6FF', '#93C5FD', '#3B82F6', '#1E3A8A'] },
     czerwony: { nazwa: 'Czerwony', emoji: '🔴', gradient: ['#FEF2F2', '#FCA5A5', '#E11D2E', '#7F1D1D'] },
@@ -258,7 +258,7 @@ async function zrobZestaw(kolor, hex, prefiks = '') {
 const opcjeKolorow = (wybrany) =>
   Object.entries(GEN().kolory)
     .slice(0, 25)
-    .map(([id, k]) => ({ label: `${S}${k.nazwa}`, value: id, emoji: ce(k.emoji), default: id === wybrany }));
+    .map(([id, k]) => ({ label: `${k.nazwa}`, value: id, emoji: ce(k.emoji), default: id === wybrany }));
 
 function buildPanelGeneratora(guildId) {
   const guild = client.guilds.cache.get(guildId);
@@ -276,16 +276,16 @@ function buildPanelGeneratora(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${strzalka()}${S}**Ikon w bibliotece:** \`${Object.keys(ikony()).length}\` • **Kolory:** \`${Object.keys(GEN().kolory).length}\` + własny hex\n` +
-        `> • ${strzalka()}${S}**Emotki serwera:** \`${statyczne}/${max}\` • **Emotki bota:** \`${client.application?.emojis?.cache?.size || 0}/2000\``,
+      `> **Ikon w bibliotece:** \`${Object.keys(ikony()).length}\` • **Kolory:** \`${Object.keys(GEN().kolory).length}\` + własny hex\n` +
+        `> **Emotki serwera:** \`${statyczne}/${max}\` • **Emotki bota:** \`${client.application?.emojis?.cache?.size || 0}/2000\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('nge_szukaj').setStyle(ButtonStyle.Success).setEmoji(ce(OE.lupa)).setLabel(`${S}Szukaj ikony`),
-      new ButtonBuilder().setCustomId('nge_przemaluj').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`${S}Przemaluj obrazek`),
-      new ButtonBuilder().setCustomId('nge_zestaw').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.paczka)).setLabel(`${S}Zestaw do bota`),
+      new ButtonBuilder().setCustomId('nge_szukaj').setStyle(ButtonStyle.Success).setEmoji(ce(OE.lupa)).setLabel(`Szukaj ikony`),
+      new ButtonBuilder().setCustomId('nge_przemaluj').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`Przemaluj obrazek`),
+      new ButtonBuilder().setCustomId('nge_zestaw').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.paczka)).setLabel(`Zestaw do bota`),
     ),
   );
   const files = addBanner(c, 'emotki');
@@ -301,14 +301,14 @@ async function buildWynikiIkon(st) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Generator Emotek`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> ${OE.lupa}${S}**Szukałeś:** \`${clean(st.fraza)}\` • kolor \`${nazwaKoloru(st.kolor, st.hex)}\` – wybierz ikonę z __listy__ (kolejność jak w galerii).`));
+  c.addTextDisplayComponents(text(`> **Szukałeś:** \`${clean(st.fraza)}\` • kolor \`${nazwaKoloru(st.kolor, st.hex)}\` – wybierz ikonę z __listy__ (kolejność jak w galerii).`));
   c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(...files.map((f, i) => new MediaGalleryItemBuilder().setURL(`attachment://${f.name}`).setDescription(`${i + 1}. ${st.wyniki[i]}`))));
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('nge_wybierz')
-        .setPlaceholder(`🎨${S}Wybierz ikonę`)
-        .addOptions(st.wyniki.map((n, i) => ({ label: `${S}${i + 1}. ${n}`, value: n, description: (ikony()[n].t || []).slice(0, 4).join(', ').slice(0, 100) || undefined }))),
+        .setPlaceholder(`Wybierz ikonę`)
+        .addOptions(st.wyniki.map((n, i) => ({ label: `${i + 1}. ${n}`, value: n, description: (ikony()[n].t || []).slice(0, 4).join(', ').slice(0, 100) || undefined }))),
     ),
   );
   c.addSeparatorComponents(sep());
@@ -328,10 +328,10 @@ async function buildPodgladEmotki(st, wynik = '') {
     new SectionBuilder()
       .addTextDisplayComponents(
         text(
-          `> • ${strzalka()}${S}**${st.obrazek ? 'Źródło' : 'Ikona'}:** \`${st.obrazek ? 'Twój obrazek' : st.ikona}\`\n` +
-            `> • ${strzalka()}${S}**Kolor:** \`${nazwaKoloru(st.kolor, st.hex)}\`\n` +
-            `> • ${strzalka()}${S}**Nazwa:** \`${st.nazwa}\`\n` +
-            `> • ${strzalka()}${S}**Plik:** \`128×128 PNG\` • \`${Math.max(1, Math.round(png.length / 1024))} KB\``,
+          `> **${st.obrazek ? 'Źródło' : 'Ikona'}:** \`${st.obrazek ? 'Twój obrazek' : st.ikona}\`\n` +
+            `> **Kolor:** \`${nazwaKoloru(st.kolor, st.hex)}\`\n` +
+            `> **Nazwa:** \`${st.nazwa}\`\n` +
+            `> **Plik:** \`128×128 PNG\` • \`${Math.max(1, Math.round(png.length / 1024))} KB\``,
         ),
       )
       .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://emotka.png')),
@@ -341,13 +341,13 @@ async function buildPodgladEmotki(st, wynik = '') {
     c.addTextDisplayComponents(text(wynik));
   }
   c.addSeparatorComponents(sep());
-  c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('nge_kolor').setPlaceholder(`🎨${S}Zmień kolor`).addOptions(opcjeKolorow(st.hex ? null : st.kolor))));
+  c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('nge_kolor').setPlaceholder(`Zmień kolor`).addOptions(opcjeKolorow(st.hex ? null : st.kolor))));
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('nge_serwer').setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Wgraj na serwer`),
-      new ButtonBuilder().setCustomId('nge_bot').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.pos_bot)).setLabel(`${S}Wgraj do bota`),
-      new ButtonBuilder().setCustomId('nge_nazwa').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`${S}Nazwa i hex`),
-      new ButtonBuilder().setCustomId('nge_png').setStyle(ButtonStyle.Secondary).setEmoji(ce(E.e29 || OE.paczka)).setLabel(`${S}Pobierz PNG`),
+      new ButtonBuilder().setCustomId('nge_serwer').setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Wgraj na serwer`),
+      new ButtonBuilder().setCustomId('nge_bot').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.pos_bot)).setLabel(`Wgraj do bota`),
+      new ButtonBuilder().setCustomId('nge_nazwa').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`Nazwa i hex`),
+      new ButtonBuilder().setCustomId('nge_png').setStyle(ButtonStyle.Secondary).setEmoji(ce(E.e29 || OE.paczka)).setLabel(`Pobierz PNG`),
     ),
   );
   c.addSeparatorComponents(sep());

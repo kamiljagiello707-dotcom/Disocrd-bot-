@@ -23,10 +23,10 @@ function buildKadra(guildId) {
   }
   c.addSeparatorComponents(sep());
   const list = staffList(guildId).slice(0, 25);
-  const menu = new StringSelectMenuBuilder().setCustomId('ms_kadra').setPlaceholder(`🔍${S}Wybierz twórcę`);
+  const menu = new StringSelectMenuBuilder().setCustomId('ms_kadra').setPlaceholder(`Wybierz twórcę`);
   if (list.length) {
     menu.addOptions(
-      list.map((m) => ({ label: `${S}${m.name}`.slice(0, 100), value: m.userId, description: m.role.slice(0, 100), emoji: ce(E.e12) })),
+      list.map((m) => ({ label: `${m.name}`.slice(0, 100), value: m.userId, description: m.role.slice(0, 100) })),
     );
   } else {
     menu.addOptions({ label: 'Brak twórców', value: 'brak' }).setDisabled(true);
@@ -49,11 +49,11 @@ function buildCreator(m, avatarUrl) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${E.e27}${S}**Osoba:** <@${m.userId}>\n` +
-        `> • ${E.e27}${S}**Stanowisko:** \`${clean(m.role)}\`\n` +
-        `> • ${E.e27}${S}**W zespole od:** <t:${m.since}:D> (<t:${m.since}:R>)\n` +
-        `> • ${E.e27}${S}**Status:** \`${clean(m.status || 'Aktywny')}\`\n` +
-        `> • ${E.e27}${S}**Dostępność:** \`${dostepnoscTekst(m)}\``,
+      `> **Osoba:** <@${m.userId}>\n` +
+        `> **Stanowisko:** \`${clean(m.role)}\`\n` +
+        `> **W zespole od:** <t:${m.since}:D> (<t:${m.since}:R>)\n` +
+        `> **Status:** \`${clean(m.status || 'Aktywny')}\`\n` +
+        `> **Dostępność:** \`${dostepnoscTekst(m)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -62,16 +62,16 @@ function buildCreator(m, avatarUrl) {
   c.addTextDisplayComponents(
     text(
       `${E.e25}${S}**__Statystyki__**\n` +
-        `> • ${E.e27}${S}**Realizacje:** \`${done}\`\n` +
-        `> • ${E.e27}${S}**Opinie:** \`${op.count}\`${op.count ? ` • średnio ${'⭐'.repeat(Math.round(op.avg))} \`${op.avg.toFixed(1)}/5\`` : ''}\n` +
-        `> • ${E.e27}${S}**Portfolio:** \`${odmianaPrac(pracePf(m.guildId, `u-${m.userId}`).length)}\`\n` +
-        `> • ${E.e27}${S}**Ocena obsługi:** ${ocenyOf(m.userId, m.guildId).count ? `\`${gwiazdki(Math.round(ocenyOf(m.userId, m.guildId).avg))}\` \`${ocenyOf(m.userId, m.guildId).avg.toFixed(1)}/5\` (\`${ocenyOf(m.userId, m.guildId).count}\`)` : '`brak ocen`'}`,
+        `> **Realizacje:** \`${done}\`\n` +
+        `> **Opinie:** \`${op.count}\`${op.count ? ` • średnio ${'⭐'.repeat(Math.round(op.avg))} \`${op.avg.toFixed(1)}/5\`` : ''}\n` +
+        `> **Portfolio:** \`${odmianaPrac(pracePf(m.guildId, `u-${m.userId}`).length)}\`\n` +
+        `> **Ocena obsługi:** ${ocenyOf(m.userId, m.guildId).count ? `\`${gwiazdki(Math.round(ocenyOf(m.userId, m.guildId).avg))}\` \`${ocenyOf(m.userId, m.guildId).avg.toFixed(1)}/5\` (\`${ocenyOf(m.userId, m.guildId).count}\`)` : '`brak ocen`'}`,
     ),
   );
   c.addSeparatorComponents(sep());
   if (pracePf(m.guildId, `u-${m.userId}`).length) {
     c.addActionRowComponents(
-      new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`mspf_u:${m.userId}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.pomysl)).setLabel(`${S}Zobacz portfolio`)),
+      new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`mspf_u:${m.userId}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.pomysl)).setLabel(`Zobacz portfolio`)),
     );
     c.addSeparatorComponents(sep());
   }

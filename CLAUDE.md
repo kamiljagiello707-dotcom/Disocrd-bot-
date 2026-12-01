@@ -108,6 +108,18 @@ statystyki → reszta. Po każdym module sprawdź składnię `node --check` na z
 - **Stopka:** `-# Nazwa™︲© 2026` (bez emoji). Nazwa sklepu bez podmiany liter (`charMap` pusty).
 - Bannery tylko na stałych panelach i w tickecie – w odpowiedziach ephemeral bez bannera.
 
+### 4.0a SMOOTH (od WaveStudio – nadpisuje 4.0 tam, gdzie się różni)
+- **Nagłówek = sam tytuł sekcji** (`CENNIK`, `PANEL OWNERA`), bez logo i nazwy sklepu – nazwa jest tylko w stopce.
+  Długi tytuł ma mniejsze wcięcie, żeby się nie łamał.
+- **Wiersze danych bez emotek i bez `•`/`»`**: `> **Cena:** `60 PLN``. Emotka tylko przy zdaniu i przy `###`.
+- **Przyciski i opcje menu bez `︲`**: `Zamknij`, `Ustawienia`. Placeholder menu = sam tekst, bez emotki.
+- **Nie powtarzaj tej samej ikonki** przy każdej opcji menu (lista osób, funkcji, zleceń → bez emotek).
+- **Nie dubluj menu tekstem**: jak coś jest w select menu, panel tego nie wypisuje (max 1 zdanie zamiast listy).
+- **Max ~4 przyciski w rzędzie i max 2 rzędy przycisków**. Więcej akcji → jedno menu „Co chcesz zrobić?”.
+  Przyciski w jednym rzędzie, nie jeden pod drugim.
+- Panel = 1 zdanie + blok danych (max ~5 wierszy) + interakcja. Długie listy → osobny widok (ephemeral / strony).
+- Logo i emotki w kolorze akcentu: przy białym motywie **czysta biel**, bez szarego cieniowania.
+
 ### 4.1 Technologia
 Panele budujesz z **Discord Components V2** (discord.js v14 – najnowsza wersja):
 `ContainerBuilder`, `TextDisplayBuilder`, `SeparatorBuilder`, `SectionBuilder`, `ThumbnailBuilder`,

@@ -19,7 +19,7 @@ const NA_STRONE = 3; // modułów na stronę w „Wszystkie funkcje”
 const stronyFunkcji = (p) => Math.max(1, Math.ceil((p.moduly || []).length / NA_STRONE));
 const pracBotow = (guildId) => pracePf(guildId, 's-bot').length;
 const przycisk = (id, label, emoji, style = ButtonStyle.Secondary, disabled = false) =>
-  new ButtonBuilder().setCustomId(id).setStyle(style).setEmoji(ce(emoji)).setLabel(`${S}${label}`).setDisabled(disabled);
+  new ButtonBuilder().setCustomId(id).setStyle(style).setEmoji(ce(emoji)).setLabel(`${label}`).setDisabled(disabled);
 const rzad = (...b) => new ActionRowBuilder().addComponents(...b);
 
 // ╭──────────────── W CENNIKU ────────────────╮
@@ -27,12 +27,8 @@ function liniePaczek() {
   const paczki = BD().paczki;
   if (!paczki.length) return null;
   const ceny = paczki.map((p) => p.cena).filter((x) => typeof x === 'number');
-  return (
-    `### ${OE.pos_bot}${S}Gotowe boty\n` +
-    `> ${OE.paczka}${S}**Szukasz gotowego bota?** Paczki od \`${kwota(Math.min(...ceny))}\` – postawione, skonfigurowane i __hostowane u nas__!\n` +
-    paczki.map((p) => `> • ${ik(p.emoji)}${S}**${p.nazwa}** — \`${p.cena == null ? 'wycena indywidualna' : kwota(p.cena)}\`${p.dopisek ? ` • ${clean(p.dopisek)}` : ''}`).join('\n') +
-    (BD().hosting ? `\n> ${OE.rakieta}${S}**Hosting u nas:** \`${kwota(BD().hosting)} / miesiąc\` – bot śmiga 24/7, a my pilnujemy, żeby działał.` : '')
-  );
+  // smooth: jedno zdanie – same paczki są w menu poniżej
+  return `> ${OE.pos_bot}${S}**Gotowe boty** od \`${kwota(Math.min(...ceny))}\`${BD().hosting ? ` + hosting \`${kwota(BD().hosting)} / miesiąc\`` : ''} – postawimy i __skonfigurujemy__ za Ciebie.`;
 }
 function menuPaczek() {
   const paczki = BD().paczki;
@@ -41,10 +37,10 @@ function menuPaczek() {
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_paczka')
-        .setPlaceholder(`🤖${S}Kliknij, aby wybrać bota i zobaczyć funkcje`)
+        .setPlaceholder(`Gotowe boty – zobacz, co potrafią`)
         .addOptions(
           paczki.map((p) => ({
-            label: `${S}${p.nazwa}`,
+            label: `${p.nazwa}`,
             value: p.id,
             description: `${p.cena == null ? 'wycena indywidualna' : kwota(p.cena)}${p.dopisek ? ` • ${p.dopisek}` : ''}`.slice(0, 100),
             emoji: ce(ik(p.emoji)),
@@ -61,7 +57,6 @@ function miniaturka(p) {
   const logo = path.join(ROOT, 'logo', 'logo-ikona.png');
   return fs.existsSync(logo) ? { url: 'attachment://logo-ikona.png', files: [new AttachmentBuilder(logo, { name: 'logo-ikona.png' })] } : { url: null, files: [] };
 }
-const modulyTekst = (moduly) => moduly.map((m) => `### ${ik(m.emoji)}${S}${m.nazwa}\n${m.funkcje.map((f) => `\`${f}\``).join(' ')}`).join('\n');
 
 function buildPaczka(guildId, id) {
   const p = paczkaBota(id);
@@ -70,23 +65,20 @@ function buildPaczka(guildId, id) {
   c.addSeparatorComponents(sep());
   const n = ileFunkcji(p);
   const info = text(
-    `### ${ik(p.emoji)}${S}${p.nazwa}\n` +
-      `> • ${strz()}${S}**Cena:** \`${kwota(p.cena)}\` jednorazowo\n` +
-      (BD().hosting ? `> • ${strz()}${S}**Hosting:** \`${kwota(BD().hosting)} / miesiąc\` (płatny osobno)\n` : '') +
-      `> • ${strz()}${S}**W paczce:** \`${n}+\` ${odmFunkcji(n)} w \`${p.moduly.length}\` ${odmModulow(p.moduly.length)}`,
+    `> **Cena:** \`${kwota(p.cena)}\` jednorazowo\n` +
+      (BD().hosting ? `> **Hosting:** \`${kwota(BD().hosting)} / miesiąc\` (osobno)\n` : '') +
+      `> **W paczce:** \`${n}+\` ${odmFunkcji(n)} w \`${p.moduly.length}\` ${odmModulow(p.moduly.length)}\n` +
+      `> ${p.opis}`,
   );
   const mini = miniaturka(p);
   if (mini.url) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(mini.url)));
   else c.addTextDisplayComponents(info);
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> ${p.opis}`));
-  c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(modulyTekst(p.moduly)));
-  c.addSeparatorComponents(sep());
+  // smooth: same nazwy modułów – pełna lista funkcji jest pod „Funkcje”
   c.addTextDisplayComponents(
     text(
-      `> ${OE.info}${S}Nie wszystko jest tu wypisane – bot ma **więcej funkcji**. Chcesz dopytać o coś konkretnego? **Otwórz ticket**, odpowiemy na luzie.\n` +
-        `> ${OE.info}${S}Listę rzeczy, które musisz przygotować (grafiki, emotki, teksty), **dostaniesz na tickecie** po zakupie.`,
+      `> **Moduły:** ${p.moduly.map((m) => `\`${m.nazwa}\``).join(' ')}\n` +
+        `> ${OE.info}${S}Pełna lista pod **Funkcje** – a jak o coś chcesz dopytać, **otwórz ticket**.`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -95,18 +87,22 @@ function buildPaczka(guildId, id) {
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId(`nbd_kup:${p.id}`)
-        .setPlaceholder(sys.studio.open ? `🛒${S}Kliknij, aby zakupić tego bota!` : `⏸️${S}Teraz nie przyjmujemy zamówień`)
+        .setPlaceholder(sys.studio.open ? `Kup tego bota` : `Teraz nie przyjmujemy zamówień`)
         .setDisabled(!sys.studio.open)
         .addOptions(
-          { label: `${S}Bez hostingu`, value: 'bez', description: `${kwota(p.cena)} jednorazowo`, emoji: ce(OE.koszyk) },
-          ...(h ? [{ label: `${S}Z hostingiem u nas`, value: 'host', description: `${kwota(p.cena)} + ${kwota(h)} / miesiąc`, emoji: ce(OE.rakieta) }] : []),
+          { label: `Bez hostingu`, value: 'bez', description: `${kwota(p.cena)} jednorazowo`, emoji: ce(OE.koszyk) },
+          ...(h ? [{ label: `Z hostingiem u nas`, value: 'host', description: `${kwota(p.cena)} + ${kwota(h)} / miesiąc`, emoji: ce(OE.rakieta) }] : []),
         ),
     ),
   );
   const prace = pracBotow(guildId);
-  c.addActionRowComponents(rzad(przycisk(`nbd_fun:${p.id}:0:k`, `Wszystkie funkcje (${stronyFunkcji(p)} str.)`, E.e29 || OE.paczka)));
-  c.addActionRowComponents(rzad(przycisk(`nbd_pf:${p.id}`, `Portfolio (${prace})`, OE.lupa, ButtonStyle.Secondary, !prace)));
-  c.addActionRowComponents(rzad(przycisk(`nbd_prz:${p.id}`, 'Co przygotować', OE.zwoj)));
+  c.addActionRowComponents(
+    rzad(
+      przycisk(`nbd_fun:${p.id}:0:k`, 'Funkcje', E.e29 || OE.paczka),
+      przycisk(`nbd_pf:${p.id}`, `Portfolio (${prace})`, OE.lupa, ButtonStyle.Secondary, !prace),
+      przycisk(`nbd_prz:${p.id}`, 'Co przygotować', OE.zwoj),
+    ),
+  );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot(p.nazwa));
   return { components: [c], files: mini.files, flags: EPH, allowedMentions: { parse: [] } };
@@ -126,7 +122,7 @@ function buildFunkcjePaczki(id, strona) {
     text(
       p.moduly
         .slice(s * NA_STRONE, (s + 1) * NA_STRONE)
-        .map((m) => `### ${ik(m.emoji)}${S}${m.nazwa}\n` + m.funkcje.map((f) => `> • ${strz()}${S}**${f}**${BD().opisy?.[f] ? ` – ${BD().opisy[f]}` : ''}`).join('\n'))
+        .map((m) => `### ${ik(m.emoji)}${S}${m.nazwa}\n` + m.funkcje.map((f) => `> **${f}**${BD().opisy?.[f] ? ` – ${BD().opisy[f]}` : ''}`).join('\n'))
         .join('\n'),
     ),
   );
@@ -149,7 +145,7 @@ function buildPrzygotuj(id) {
     `${LOGO}${S}${SHOP}™ × Co przygotować`,
     [
       [`> ${OE.zwoj}${S}Pełną listę **dostaniesz na tickecie** po zakupie. Na start przyda się:`],
-      lista.map((x) => `> • ${strz()}${S}${x}`),
+      lista.map((x) => `> ${x}`),
       [`> ${OE.info}${S}Czegoś nie masz? **Spoko** – grafiki, emotki i serwer też ogarniemy.`],
     ],
     'Co przygotować',
@@ -209,18 +205,18 @@ function buildWycena(st) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.lista}${S}Twój bot (\`${n}\` ${odmFunkcji(n)})\n` +
-        `> • ${strz()}${S}**Baza:** ${x.baza?.nazwa} – \`${kwota(x.baza?.cena || 0)}\`\n` +
-        (n ? `> • ${strz()}${S}**Funkcje:** ${x.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> • ${strz()}${S}Nie wybrano jeszcze funkcji – zaznacz je na liście **poniżej**.\n`) +
-        `> • ${strz()}${S}**Hosting:** ${x.hosting?.cena ? `${x.hosting.nazwa.replace(/^Hosting /, '')} – \`${kwota(x.hosting.cena)}\`` : `\`${x.hosting?.nazwa || 'Bez hostingu'}\``}`,
+        `> **Baza:** ${x.baza?.nazwa} – \`${kwota(x.baza?.cena || 0)}\`\n` +
+        (n ? `> **Funkcje:** ${x.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> Nie wybrano jeszcze funkcji – zaznacz je na liście **poniżej**.\n`) +
+        `> **Hosting:** ${x.hosting?.cena ? `${x.hosting.nazwa.replace(/^Hosting /, '')} – \`${kwota(x.hosting.cena)}\`` : `\`${x.hosting?.nazwa || 'Bez hostingu'}\``}`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
       `### ${OE.kasa}${S}Szacunkowa cena\n` +
-        `> • ${strz()}${S}**Bot:** \`${x.od} PLN – ${x.do} PLN\`\n` +
-        (x.hosting?.cena ? `> • ${strz()}${S}**Hosting:** \`${kwota(x.hosting.cena)}\` (${x.hosting.nazwa.replace(/^Hosting /, '')})\n` : '') +
-        `> • ${strz()}${S}**Czas realizacji:** ok. \`${x.dni} ${odmDni(x.dni)}\``,
+        `> **Bot:** \`${x.od} PLN – ${x.do} PLN\`\n` +
+        (x.hosting?.cena ? `> **Hosting:** \`${kwota(x.hosting.cena)}\` (${x.hosting.nazwa.replace(/^Hosting /, '')})\n` : '') +
+        `> **Czas realizacji:** ok. \`${x.dni} ${odmDni(x.dni)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -230,22 +226,22 @@ function buildWycena(st) {
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_w_baza')
-        .setPlaceholder(`✏️${S}Wybierz bazę bota`)
-        .addOptions(w.bazy.map((b) => ({ label: `${S}${b.nazwa} - ${kwota(b.cena)}`, value: b.id, emoji: ce(ik(b.emoji)), default: b.id === x.baza?.id }))),
+        .setPlaceholder(`Wybierz bazę bota`)
+        .addOptions(w.bazy.map((b) => ({ label: `${b.nazwa} - ${kwota(b.cena)}`, value: b.id, emoji: ce(ik(b.emoji)), default: b.id === x.baza?.id }))),
     ),
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_w_fun')
-        .setPlaceholder(`🧩${S}Kliknij, aby zaznaczyć funkcje`)
+        .setPlaceholder(`Kliknij, aby zaznaczyć funkcje`)
         .setMinValues(0)
         .setMaxValues(w.funkcje.length)
-        .addOptions(w.funkcje.map((f) => ({ label: `${S}${f.nazwa}`, value: f.id, description: `+${kwota(f.cena)}`, emoji: ce(OE.puzzle), default: st.funkcje.includes(f.id) }))),
+        .addOptions(w.funkcje.map((f) => ({ label: `${f.nazwa}`, value: f.id, description: `+${kwota(f.cena)}`, default: st.funkcje.includes(f.id) }))),
     ),
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_w_host')
-        .setPlaceholder(`🚀${S}Hosting`)
-        .addOptions(w.hosting.map((h) => ({ label: `${S}${h.nazwa}`, value: h.id, description: h.cena ? kwota(h.cena) : 'sam hostujesz bota', emoji: ce(ik(h.emoji)), default: h.id === x.hosting?.id }))),
+        .setPlaceholder(`Hosting`)
+        .addOptions(w.hosting.map((h) => ({ label: `${h.nazwa}`, value: h.id, description: h.cena ? kwota(h.cena) : 'sam hostujesz bota', emoji: ce(ik(h.emoji)), default: h.id === x.hosting?.id }))),
     ),
   );
   c.addActionRowComponents(rzad(przycisk('nbd_w_zamow', 'Zamów z tą wyceną', OE.koszyk, ButtonStyle.Success, !sys.studio.open)));
@@ -275,10 +271,10 @@ function zamowienieZFormularza(extra, guildId, userId) {
 }
 function liniePodsumowania(t) {
   const l = [];
-  if (t.paczka) l.push(`> - ${OE.arrow}${S}**Paczka:** \`${t.paczka.nazwa}\` • \`${kwota(t.paczka.cena)}\`${t.paczka.hosting ? ` + hosting \`${kwota(BD().hosting)} / miesiąc\`` : ''}`);
+  if (t.paczka) l.push(`> **Paczka:** \`${t.paczka.nazwa}\` • \`${kwota(t.paczka.cena)}\`${t.paczka.hosting ? ` + hosting \`${kwota(BD().hosting)} / miesiąc\`` : ''}`);
   if (t.wycena) {
-    l.push(`> - ${OE.arrow}${S}**${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : t.wycena.zrodlo === 'auto' ? 'Wycena automatyczna' : 'Wycena z kalkulatora'}:** \`${t.wycena.od} PLN – ${t.wycena.do} PLN\` • ok. \`${t.wycena.dni} ${odmDni(t.wycena.dni)}\``);
-    l.push(`> - ${OE.arrow}${S}**Funkcje:** ${t.wycena.funkcje.length ? t.wycena.funkcje.map((f) => `\`${f}\``).join(' ') : '`brak`'}${t.wycena.hosting ? ` • **Hosting:** \`${t.wycena.hosting}\`` : ''}`);
+    l.push(`> **${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : t.wycena.zrodlo === 'auto' ? 'Wycena automatyczna' : 'Wycena z kalkulatora'}:** \`${t.wycena.od} PLN – ${t.wycena.do} PLN\` • ok. \`${t.wycena.dni} ${odmDni(t.wycena.dni)}\``);
+    l.push(`> **Funkcje:** ${t.wycena.funkcje.length ? t.wycena.funkcje.map((f) => `\`${f}\``).join(' ') : '`brak`'}${t.wycena.hosting ? ` • **Hosting:** \`${t.wycena.hosting}\`` : ''}`);
   }
   return l;
 }

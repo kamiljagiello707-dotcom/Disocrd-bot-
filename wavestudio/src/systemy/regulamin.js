@@ -23,7 +23,7 @@ function buildRulesText() {
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Regulamin`));
   config.rules.forEach((sec, i) => {
     c.addSeparatorComponents(sep());
-    c.addTextDisplayComponents(text(`### ${OE.zwoj}${S}${i + 1}. ${sec.title}\n` + sec.rules.map((r, j) => `> ${OE.arrow}${S}**${i + 1}.${j + 1}** ${r}`).join('\n')));
+    c.addTextDisplayComponents(text(`### ${OE.zwoj}${S}${i + 1}. ${sec.title}\n` + sec.rules.map((r, j) => `> **${i + 1}.${j + 1}** ${r}`).join('\n')));
   });
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Regulamin'));

@@ -12,14 +12,14 @@ function buildPanelTworcow(guildId) {
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Panel Twórców`));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
-    text(`> ${OE.ustawienia}${S}**Wszystko do pracy w jednym miejscu** – zlecenia, statystyki i rozliczenia.\n> ${OE.arrow}${S}**Wybierz** opcję __poniżej__ – odpowiedź zobaczysz tylko Ty.`),
+    text(`> ${OE.ustawienia}${S}**Wszystko do pracy w jednym miejscu** – zlecenia, statystyki i rozliczenia.`),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${strzalka()}${S}**Wolne zlecenia:** \`${zl.filter((t) => !t.claimedBy).length}\`\n` +
-        `> • ${strzalka()}${S}**W realizacji:** \`${zl.filter((t) => t.claimedBy).length}\`\n` +
-        `> • ${strzalka()}${S}**Zespół dostępny:** \`${d.dostepni}/${d.razem}\``,
+      `> **Wolne zlecenia:** \`${zl.filter((t) => !t.claimedBy).length}\`\n` +
+        `> **W realizacji:** \`${zl.filter((t) => t.claimedBy).length}\`\n` +
+        `> **Zespół dostępny:** \`${d.dostepni}/${d.razem}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -27,14 +27,14 @@ function buildPanelTworcow(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('ntw_menu')
-        .setPlaceholder(`💡${S}Wybierz opcję`)
+        .setPlaceholder(`Wybierz opcję`)
         .addOptions(
-          { label: `${S}Moje statystyki`, value: 'staty', description: 'Zlecenia, obrót, zarobek, oceny', emoji: ce(OE.statystyki) },
-          { label: `${S}Moje zlecenia`, value: 'moje', description: 'Tickety, które obsługujesz', emoji: ce(OE.ticket) },
-          { label: `${S}Wolne zlecenia`, value: 'wolne', description: 'Weź zlecenie jednym kliknięciem', emoji: ce(OE.koszyk) },
-          { label: `${S}Ranking zespołu`, value: 'ranking', description: 'Kto robi najwięcej w tym miesiącu', emoji: ce(OE.medal) },
-          { label: `${S}Moje rozliczenie`, value: 'rozliczenie', description: 'Ile oddajesz studiu + zgłoś wpłatę', emoji: ce(OE.kasa) },
-          { label: `${S}Zgłoś urlop`, value: 'urlop', description: 'Nie dostaniesz zleceń na PV', emoji: ce(OE.kalendarz) },
+          { label: `Moje statystyki`, value: 'staty', description: 'Zlecenia, obrót, zarobek, oceny', emoji: ce(OE.statystyki) },
+          { label: `Moje zlecenia`, value: 'moje', description: 'Tickety, które obsługujesz', emoji: ce(OE.ticket) },
+          { label: `Wolne zlecenia`, value: 'wolne', description: 'Weź zlecenie jednym kliknięciem', emoji: ce(OE.koszyk) },
+          { label: `Ranking zespołu`, value: 'ranking', description: 'Kto robi najwięcej w tym miesiącu', emoji: ce(OE.medal) },
+          { label: `Moje rozliczenie`, value: 'rozliczenie', description: 'Ile oddajesz studiu + zgłoś wpłatę', emoji: ce(OE.kasa) },
+          { label: `Zgłoś urlop`, value: 'urlop', description: 'Nie dostaniesz zleceń na PV', emoji: ce(OE.kalendarz) },
         ),
     ),
   );
@@ -42,8 +42,8 @@ function buildPanelTworcow(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('ntw_dost')
-        .setPlaceholder(`🟢${S}Ustaw swoją dostępność`)
-        .addOptions(Object.entries(DOSTEPNOSC).map(([v, [label, kropka]]) => ({ label: `${S}${label}`, value: v, emoji: ce(kropka) }))),
+        .setPlaceholder(`Ustaw swoją dostępność`)
+        .addOptions(Object.entries(DOSTEPNOSC).map(([v, [label, kropka]]) => ({ label: `${label}`, value: v, emoji: ce(kropka) }))),
     ),
   );
   const files = addBanner(c, 'tworcy');
@@ -62,9 +62,9 @@ function buildMojeStaty(guildId, userId) {
     msPanel(
       `${LOGO}${S}${SHOP}™ × Moje Statystyki`,
       [
-        `### ${OE.kalendarz}${S}Ten miesiąc\n> • ${strzalka()}${S}**Zlecenia:** \`${mies.zlecenia}\` • **Obrót:** \`${pln(mies.obrot)}\`\n> • ${strzalka()}${S}**Twój zarobek:** \`${pln(mies.zarobek)}\` (po prowizji \`${mies.prowizja}%\`)`,
-        `### ${OE.statystyki}${S}Od początku\n> • ${strzalka()}${S}**Zlecenia:** \`${all.zlecenia}\` • **Obrót:** \`${pln(all.obrot)}\`\n> • ${strzalka()}${S}**Twój zarobek:** \`${pln(all.zarobek)}\``,
-        `### ${OE.gwiazda}${S}Jakość\n> • ${strzalka()}${S}**Ocena obsługi:** ${ocenaObslugi(guildId, userId)}\n> • ${strzalka()}${S}**Opinie:** \`${opinionsOf(userId).count}\` • **Portfolio:** \`${prace}\` • **Ostrzeżenia:** \`${ostrzezeniaOf(guildId, userId).length}\``,
+        `### ${OE.kalendarz}${S}Ten miesiąc\n> **Zlecenia:** \`${mies.zlecenia}\` • **Obrót:** \`${pln(mies.obrot)}\`\n> **Twój zarobek:** \`${pln(mies.zarobek)}\` (po prowizji \`${mies.prowizja}%\`)`,
+        `### ${OE.statystyki}${S}Od początku\n> **Zlecenia:** \`${all.zlecenia}\` • **Obrót:** \`${pln(all.obrot)}\`\n> **Twój zarobek:** \`${pln(all.zarobek)}\``,
+        `### ${OE.gwiazda}${S}Jakość\n> **Ocena obsługi:** ${ocenaObslugi(guildId, userId)}\n> **Opinie:** \`${opinionsOf(userId).count}\` • **Portfolio:** \`${prace}\` • **Ostrzeżenia:** \`${ostrzezeniaOf(guildId, userId).length}\``,
       ],
       'Moje Statystyki',
     ),
@@ -105,7 +105,7 @@ function buildWolneZlecenia(guildId) {
     c.addSeparatorComponents(sep());
     c.addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        wolne.map((t) => new ButtonBuilder().setCustomId(`nzl_biore:${t.channelId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.koszyk)).setLabel(`${S}#${t.id}`)),
+        wolne.map((t) => new ButtonBuilder().setCustomId(`nzl_biore:${t.channelId}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.koszyk)).setLabel(`#${t.id}`)),
       ),
     );
   }
@@ -141,10 +141,10 @@ function buildMojeRozliczenie(guildId, userId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${strzalka()}${S}**Prowizja studia:** \`${b.prowizja}%\` od każdego zlecenia\n` +
-        `> • ${strzalka()}${S}**Należne studiu:** \`${pln(b.naleznosc)}\` (z \`${odmianaZlecen(b.zlecenia)}\`)\n` +
-        `> • ${strzalka()}${S}**Wpłacone:** \`${pln(b.wplaty)}\` • **Premie:** \`${pln(b.premie)}\`\n` +
-        `> • ${strzalka()}${S}**Do zapłaty:** \`${pln(b.doZaplaty)}\``,
+      `> **Prowizja studia:** \`${b.prowizja}%\` od każdego zlecenia\n` +
+        `> **Należne studiu:** \`${pln(b.naleznosc)}\` (z \`${odmianaZlecen(b.zlecenia)}\`)\n` +
+        `> **Wpłacone:** \`${pln(b.wplaty)}\` • **Premie:** \`${pln(b.premie)}\`\n` +
+        `> **Do zapłaty:** \`${pln(b.doZaplaty)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -153,7 +153,7 @@ function buildMojeRozliczenie(guildId, userId) {
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
-    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ntw_zglos').setStyle(ButtonStyle.Success).setEmoji(ce(OE.kasa)).setLabel(`${S}Zgłoś wpłatę`).setDisabled(b.doZaplaty <= 0)),
+    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ntw_zglos').setStyle(ButtonStyle.Success).setEmoji(ce(OE.kasa)).setLabel(`Zgłoś wpłatę`).setDisabled(b.doZaplaty <= 0)),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Moje Rozliczenie'));

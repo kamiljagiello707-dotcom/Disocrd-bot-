@@ -32,15 +32,15 @@ function buildDrop(d) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${strzalka()}${S}**Nagroda:** \`${d.nagroda}\`\n` +
-        `> • ${strzalka()}${S}**Zostało:** \`${Math.max(0, zostalo)}/${d.ilosc}\`\n` +
-        `> • ${strzalka()}${S}**${koniec ? 'Zakończony' : 'Koniec'}:** <t:${koniec && d.zakonczonyAt ? d.zakonczonyAt : d.koniec}:R>`,
+      `> **Nagroda:** \`${d.nagroda}\`\n` +
+        `> **Zostało:** \`${Math.max(0, zostalo)}/${d.ilosc}\`\n` +
+        `> **${koniec ? 'Zakończony' : 'Koniec'}:** <t:${koniec && d.zakonczonyAt ? d.zakonczonyAt : d.koniec}:R>`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`ndr_odbierz:${d.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.prezent)).setLabel(`${S}${koniec ? 'Drop zakończony' : 'Odbierz drop!'}`).setDisabled(koniec),
+      new ButtonBuilder().setCustomId(`ndr_odbierz:${d.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.prezent)).setLabel(`${koniec ? 'Drop zakończony' : 'Odbierz drop!'}`).setDisabled(koniec),
     ),
   );
   c.addSeparatorComponents(sep());
@@ -62,8 +62,8 @@ function buildPanelDropow() {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      (a.wlaczone ? `> • ${strzalka()}${S}**Auto-drop:** losowo co \`${a.coGodzin[0]}–${a.coGodzin[1]} h\` • kod \`−${a.procent}%\`\n` : '') +
-        `> • ${strzalka()}${S}**Kod ważny:** \`${DR().dniWaznosci} dni\` • jeden kod na osobę w każdym dropie`,
+      (a.wlaczone ? `> **Auto-drop:** losowo co \`${a.coGodzin[0]}–${a.coGodzin[1]} h\` • kod \`−${a.procent}%\`\n` : '') +
+        `> **Kod ważny:** \`${DR().dniWaznosci} dni\` • jeden kod na osobę w każdym dropie`,
     ),
   );
   const files = addBanner(c, 'dropy');

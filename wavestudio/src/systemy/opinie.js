@@ -22,7 +22,7 @@ function buildOpinionPanel(guildId) {
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('ms_op').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`${S}Kliknij, aby wystawić opinię!`),
+      new ButtonBuilder().setCustomId('ms_op').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.olowek)).setLabel(`Kliknij, aby wystawić opinię!`),
     ),
   );
   const files = addBanner(c, 'opinie');
@@ -37,7 +37,7 @@ function buildOpinionModal(guildId) {
     .setCustomId('tworca')
     .setPlaceholder('Wybierz twórcę')
     .addOptions(
-      ...team.map((m) => ({ label: m.name.slice(0, 100), value: m.userId, description: m.role.slice(0, 100), emoji: ce(OE.osoba) })),
+      ...team.map((m) => ({ label: m.name.slice(0, 100), value: m.userId, description: m.role.slice(0, 100) })),
       { label: `Cały zespół ${SHOP}`, value: 'zespol', emoji: ce(OE.members) },
     );
   const rating = new StringSelectMenuBuilder()
@@ -71,10 +71,10 @@ function buildOpinion(o, avatarUrl) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${OE.osoba}${S}**Autor:** <@${o.authorId}>\n` +
-        `> • ${OE.members}${S}**Twórca:** ${o.creatorId === 'zespol' ? `Cały zespół **${SHOP}**` : `<@${o.creatorId}>${team ? ` • \`${clean(team.role)}\`` : ''}`}\n` +
-        `> • ${OE.paczka}${S}**Zamówienie:** \`${clean(o.service)}\`\n` +
-        `> • ${OE.gwiazda}${S}**Ocena:** ${stars(o.rating)}`,
+      `> **Autor:** <@${o.authorId}>\n` +
+        `> **Twórca:** ${o.creatorId === 'zespol' ? `Cały zespół **${SHOP}**` : `<@${o.creatorId}>${team ? ` • \`${clean(team.role)}\`` : ''}`}\n` +
+        `> **Zamówienie:** \`${clean(o.service)}\`\n` +
+        `> **Ocena:** ${stars(o.rating)}`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -97,9 +97,9 @@ function buildCreatorNotice(o) {
   c.addTextDisplayComponents(
     text(
       `${OE.dziekujemy}${S}Hejka! Ktoś Cię właśnie ocenił – <@${o.authorId}> wystawił Ci opinię!\n` +
-        `> • ${OE.gwiazda}${S}**Ocena:** ${stars(o.rating)}\n` +
-        `> • ${OE.paczka}${S}**Zamówienie:** \`${clean(o.service)}\`\n` +
-        `> • ${OE.czat}${S}**Opinia:** ${clean(o.text).replace(/\n+/g, ' ').slice(0, 300)}`,
+        `> **Ocena:** ${stars(o.rating)}\n` +
+        `> **Zamówienie:** \`${clean(o.service)}\`\n` +
+        `> **Opinia:** ${clean(o.text).replace(/\n+/g, ' ').slice(0, 300)}`,
     ),
   );
   c.addSeparatorComponents(sep());

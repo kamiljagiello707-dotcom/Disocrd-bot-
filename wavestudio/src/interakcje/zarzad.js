@@ -234,7 +234,7 @@ async function iZarzad(interaction) {
     if (klucz === 'nown_p_usun') {
       const c = newContainer();
       c.addTextDisplayComponents(text(`${OE.ostrzezenie}${S}Na pewno **usunąć** <@${uid}> z kadry? Historia zleceń i rozliczeń zostaje.`));
-      c.addActionRowComponents(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`nown_p_usunok:${uid}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Tak, usuń`)));
+      c.addActionRowComponents(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`nown_p_usunok:${uid}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Tak, usuń`)));
       return interaction.reply({ components: [c], flags: EPH, allowedMentions: { parse: [] } });
     }
     if (klucz === 'nown_p_usunok') {

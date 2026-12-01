@@ -44,7 +44,7 @@ async function zmienSzczebel(interaction, kto, kierunek, powod) {
     kierunek > 0 ? 'Awans' : 'Zmiana Stanowiska',
     kierunek > 0
       ? [`> ${OE.rakieta}${S}**Awans!** 🚀 Od teraz jesteś **${nowy.nazwa}** (było: \`${stAdm(teraz)?.nazwa}\`). Dzięki za robotę!`, ...(powod ? [`> ${OE.czat}${S}${clean(powod)}`] : [])]
-      : [`> ${OE.ostrzezenie}${S}Twoje stanowisko zmienia się na **${nowy.nazwa}** (było: \`${stAdm(teraz)?.nazwa}\`).`, `> ${OE.czat}${S}**Powód:** ${clean(powod || 'brak')}`],
+      : [`> ${OE.ostrzezenie}${S}Twoje stanowisko zmienia się na **${nowy.nazwa}** (było: \`${stAdm(teraz)?.nazwa}\`).`, `> **Powód:** ${clean(powod || 'brak')}`],
   );
   odswiezPaneleZarzadu().catch(() => {});
   return interaction.reply(notice(`${kierunek > 0 ? 'Awans' : 'Degradacja'}: <@${kto.id}> \`${stAdm(teraz)?.nazwa} → ${nowy.nazwa}\`.`, true));
@@ -55,7 +55,7 @@ async function zdejmij(interaction, kto, powod) {
   const teraz = aktualneStanowisko(guild.id, kto.id, await guild.members.fetch(kto.id).catch(() => null));
   if (teraz === 'zarzad' && !ownerInt(interaction)) return interaction.reply(notice('Z **Zarządu** zdejmuje tylko __owner__.'));
   const z = await zdejmijZAdm(guild, kto.id, { by: interaction.user.id, powod });
-  await pvAdm(kto.id, 'Administracja', [`> ${OE.zakaz}${S}Nie jesteś już w administracji${z ? ` (\`${stAdm(z)?.nazwa}\`)` : ''}.`, `> ${OE.czat}${S}**Powód:** ${clean(powod || 'brak')}`, `> ${OE.serce}${S}Dzięki za czas, który nam dałeś.`]);
+  await pvAdm(kto.id, 'Administracja', [`> ${OE.zakaz}${S}Nie jesteś już w administracji${z ? ` (\`${stAdm(z)?.nazwa}\`)` : ''}.`, `> **Powód:** ${clean(powod || 'brak')}`, `> ${OE.serce}${S}Dzięki za czas, który nam dałeś.`]);
   odswiezPaneleZarzadu().catch(() => {});
   return interaction.reply(notice(`Zdjęto <@${kto.id}> z administracji${z ? ` (\`${stAdm(z)?.nazwa}\`)` : ''}.`, true));
 }
@@ -82,7 +82,16 @@ async function iRekrutacjaAdm(interaction) {
   const id = interaction.customId || '';
   const cmd = interaction.isChatInputCommand() && interaction.commandName === 'adm' ? interaction.options.getSubcommand() : null;
   if (!cmd && !id.startsWith('nra_')) return DALEJ; // nie moja interakcja
-  const [klucz, a1, a2] = id.split(':');
+  let [klucz, a1, a2] = id.split(':');
+  // karta podania: menu „Decyzja” (rozmowa / przyjmij / odrzuć / notatka / pełne odpowiedzi) działa jak dawne przyciski
+  const zMenu = interaction.isStringSelectMenu?.() && klucz === 'nra_decyzja';
+  if (zMenu) {
+    klucz = `nra_${interaction.values[0]}`;
+    if (klucz === 'nra_pelne') a2 = '1';
+    // przy oknach i podglądzie menu od razu wraca do pustego (decyzje i tak odświeżają kartę)
+    if (['nra_pelne', 'nra_notatka', 'nra_odrzuc'].includes(klucz) && RAD.podania[a1]) interaction.message?.edit(forEdit(buildKartaPodania(RAD.podania[a1]))).catch(() => {});
+  }
+  const klik = interaction.isButton() || zMenu;
 
   // ── powołanie na PV: „Przyjmuję / Odmawiam” ──
   if (klucz === 'nra_pok' || klucz === 'nra_pnie') {
@@ -201,15 +210,15 @@ async function iRekrutacjaAdm(interaction) {
     c.addSeparatorComponents(sep());
     c.addTextDisplayComponents(
       text(
-        `> • ${strzalka()}${S}**Podanie:** \`#${p.id}\` na **${stAdm(p.stanowisko)?.nazwa}** • złożone <t:${p.at}:R>\n` +
-          `> • ${ikonaStatusu(p)}${S}**Status:** \`${STATUSY[p.status]?.[0] || p.status}\`${p.kanalRozmowy ? ` – rozmowa: <#${p.kanalRozmowy}>` : ''}` +
-          (p.status === 'odrzucone' && p.powod ? `\n> • ${strzalka()}${S}**Powód:** ${clean(p.powod)}` : '') +
-          (moje.length > 1 ? `\n> • ${strzalka()}${S}**Wcześniej:** ${moje.slice(1, 4).map((x) => `\`#${x.id} ${STATUSY[x.status]?.[0] || x.status}\``).join(', ')}` : ''),
+        `> **Podanie:** \`#${p.id}\` na **${stAdm(p.stanowisko)?.nazwa}** • złożone <t:${p.at}:R>\n` +
+          `> **Status:** \`${STATUSY[p.status]?.[0] || p.status}\`${p.kanalRozmowy ? ` – rozmowa: <#${p.kanalRozmowy}>` : ''}` +
+          (p.status === 'odrzucone' && p.powod ? `\n> **Powód:** ${clean(p.powod)}` : '') +
+          (moje.length > 1 ? `\n> **Wcześniej:** ${moje.slice(1, 4).map((x) => `\`#${x.id} ${STATUSY[x.status]?.[0] || x.status}\``).join(', ')}` : ''),
       ),
     );
     if (AKTYWNE.includes(p.status)) {
       c.addSeparatorComponents(sep());
-      c.addActionRowComponents(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`nra_wycofaj:${p.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Wycofaj podanie`)));
+      c.addActionRowComponents(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`nra_wycofaj:${p.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Wycofaj podanie`)));
     }
     c.addSeparatorComponents(sep());
     c.addTextDisplayComponents(foot('Moje Podanie'));
@@ -248,13 +257,19 @@ async function iRekrutacjaAdm(interaction) {
     odswiezPaneleZarzadu(true).catch(() => {});
     return interaction.followUp(notice(`Rekrutacja na **${st.nazwa}** jest teraz **${otwarteAdm(st) ? 'otwarta' : 'zamknięta'}**.`, true));
   }
-  if (interaction.isButton() && id === 'nra_sklad') return interaction.reply(buildSkladAdm(guild.id));
-  if (interaction.isButton() && id === 'nra_historia') return interaction.reply(buildHistoriaAdm(guild.id));
+  // menu „Co chcesz zrobić?” w panelu zarządu (dawne przyciski) – po wyborze menu wraca do pustego
+  let akcja = interaction.isButton() ? id : null;
+  if (interaction.isStringSelectMenu() && id === 'nra_akcja') {
+    akcja = `nra_${interaction.values[0]}`;
+    interaction.message?.edit(forEdit(buildPanelPodanAdm(guild.id))).catch(() => {});
+  }
+  if (akcja === 'nra_sklad') return interaction.reply(buildSkladAdm(guild.id));
+  if (akcja === 'nra_historia') return interaction.reply(buildHistoriaAdm(guild.id));
   const kto = () => new LabelBuilder().setLabel('Kto?').setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId('kto').setMaxValues(1));
   const powodPole = (wymagany) =>
     new LabelBuilder().setLabel(wymagany ? 'Powód' : 'Powód (opcjonalnie)').setTextInputComponent(new TextInputBuilder().setCustomId('powod').setStyle(TextInputStyle.Paragraph).setRequired(wymagany).setMaxLength(300).setPlaceholder('Krótko i konkretnie'));
   const wybor = (cid, label, opcje) => new LabelBuilder().setLabel(label).setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId(cid).setMinValues(1).setMaxValues(1).addOptions(opcje));
-  if (interaction.isButton() && id === 'nra_powolaj') {
+  if (akcja === 'nra_powolaj') {
     return interaction.showModal(
       new ModalBuilder()
         .setCustomId('nra_powolajm')
@@ -274,9 +289,9 @@ async function iRekrutacjaAdm(interaction) {
         ),
     );
   }
-  if (interaction.isButton() && ['nra_awans', 'nra_degradacja', 'nra_zdejmij'].includes(id)) {
-    const tytul = { nra_awans: 'Awans', nra_degradacja: 'Degradacja', nra_zdejmij: 'Zdejmij z administracji' }[id];
-    return interaction.showModal(new ModalBuilder().setCustomId(`${id}m`).setTitle(tytul).addLabelComponents(kto(), powodPole(id !== 'nra_awans')));
+  if (['nra_awans', 'nra_degradacja', 'nra_zdejmij'].includes(akcja)) {
+    const tytul = { nra_awans: 'Awans', nra_degradacja: 'Degradacja', nra_zdejmij: 'Zdejmij z administracji' }[akcja];
+    return interaction.showModal(new ModalBuilder().setCustomId(`${akcja}m`).setTitle(tytul).addLabelComponents(kto(), powodPole(akcja !== 'nra_awans')));
   }
   if (interaction.isModalSubmit() && ['nra_powolajm', 'nra_awansm', 'nra_degradacjam', 'nra_zdejmijm'].includes(id)) {
     const osoba = interaction.fields.getSelectedUsers('kto')?.first();
@@ -330,11 +345,11 @@ async function iRekrutacjaAdm(interaction) {
     saveSys();
     return interaction.update(forEdit(buildKartaPodania(p)));
   }
-  if (interaction.isButton() && klucz === 'nra_pelne') {
+  if (klik && klucz === 'nra_pelne') {
     const widok = buildPelnePodanie(p, Number(a2) || 1);
     return interaction.message?.flags?.has?.(MessageFlags.Ephemeral) ? interaction.update(naUpdateRa(widok)) : interaction.reply(widok);
   }
-  if (interaction.isButton() && klucz === 'nra_notatka') {
+  if (klik && klucz === 'nra_notatka') {
     return interaction.showModal(
       new ModalBuilder()
         .setCustomId(`nra_notatkam:${p.id}`)
@@ -348,7 +363,7 @@ async function iRekrutacjaAdm(interaction) {
     await odswiezPodanie(p);
     return interaction.reply(notice(`Notatka dodana do podania \`#${p.id}\`.`, true));
   }
-  if (interaction.isButton() && klucz === 'nra_odrzuc') {
+  if (klik && klucz === 'nra_odrzuc') {
     if (!AKTYWNE.includes(p.status)) return interaction.reply(notice('To podanie jest już **rozpatrzone**.'));
     return interaction.showModal(
       new ModalBuilder()
@@ -365,7 +380,7 @@ async function iRekrutacjaAdm(interaction) {
     await odswiezPodanie(p);
     await pvAdm(p.userId, 'Decyzja Rekrutacji', [
       `> ${OE.x}${S}Tym razem **nie udało się** – podanie \`#${p.id}\` na **${stAdm(p.stanowisko)?.nazwa}** zostało odrzucone.`,
-      `> ${OE.czat}${S}**Powód:** ${clean(p.powod)}`,
+      `> **Powód:** ${clean(p.powod)}`,
       `> ${OE.zegar}${S}Kolejne podanie złożysz <t:${now() + RA().odstepPoOdrzuceniuDni * 86400}:R> – nie poddawaj się!`,
     ]);
     if (p.kanalRozmowy) {
@@ -375,14 +390,14 @@ async function iRekrutacjaAdm(interaction) {
     odswiezPaneleZarzadu().catch(() => {});
     return interaction.reply(notice(`Podanie \`#${p.id}\` odrzucone – kandydat dostał PV z powodem.`, true));
   }
-  if (interaction.isButton() && klucz === 'nra_przyjmij') {
+  if (klik && klucz === 'nra_przyjmij') {
     if (!AKTYWNE.includes(p.status)) return interaction.reply(notice('To podanie jest już **rozpatrzone**.'));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     await przyjmijPodanie(interaction, p);
     await odswiezPodanie(p);
     return interaction.editReply(notice(`Przyjęto <@${p.userId}> na **${stAdm(p.stanowisko)?.nazwa}** (okres próbny \`${odmDniAdm(RA().okresProbnyDni)}\`).`, true));
   }
-  if (interaction.isButton() && klucz === 'nra_rozmowa') {
+  if (klik && klucz === 'nra_rozmowa') {
     if (p.status !== 'nowe') return interaction.reply(notice('Rozmowa już trwa albo podanie jest rozpatrzone.'));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const parent = await getRecruitCategory(guild).catch(() => null);
@@ -419,9 +434,9 @@ async function iRekrutacjaAdm(interaction) {
     c.addSeparatorComponents(sep());
     c.addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`nra_przyjmij:${p.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Przyjmij`),
-        new ButtonBuilder().setCustomId(`nra_odrzuc:${p.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zakaz)).setLabel(`${S}Odrzuć`),
-        new ButtonBuilder().setCustomId(`nra_zamknij:${p.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.klodka)).setLabel(`${S}Zamknij rozmowę`),
+        new ButtonBuilder().setCustomId(`nra_przyjmij:${p.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Przyjmij`),
+        new ButtonBuilder().setCustomId(`nra_odrzuc:${p.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.zakaz)).setLabel(`Odrzuć`),
+        new ButtonBuilder().setCustomId(`nra_zamknij:${p.id}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.klodka)).setLabel(`Zamknij rozmowę`),
       ),
     );
     c.addSeparatorComponents(sep());

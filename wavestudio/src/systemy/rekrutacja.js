@@ -7,8 +7,11 @@
 const posEmoji = (name) => OE[config.recruit.positions.find((p) => p.name === name)?.emoji] || OE.arrow;
 const isRecruiter = (member) =>
   member?.permissions?.has(PermissionFlagsBits.Administrator) || config.recruit.staffRoleIds.some((r) => member?.roles?.cache?.has(r));
+// kilka szarych przycisków w jednym rzędzie: [[id, etykieta, emotka], …]
+const wierszBtn = (lista) =>
+  new ActionRowBuilder().addComponents(lista.map(([id, label, emoji]) => new ButtonBuilder().setCustomId(id).setStyle(ButtonStyle.Secondary).setEmoji(ce(emoji)).setLabel(label)));
 const stackBtn = (id, label, emoji) =>
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(id).setStyle(ButtonStyle.Secondary).setEmoji(ce(emoji)).setLabel(`${S}${label}`));
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(id).setStyle(ButtonStyle.Secondary).setEmoji(ce(emoji)).setLabel(`${label}`));
 
 function buildRecruitPanel() {
   const c = newContainer();
@@ -17,7 +20,7 @@ function buildRecruitPanel() {
   c.addTextDisplayComponents(
     text(
       `> ${OE.osoba}${S}**Chcesz tworzyć** z nami **montaże**, **grafiki** i **projekty**? Dołącz do zespołu **${SHOP}**!\n` +
-        `> ${OE.arrow}${S}**Szukamy:** ${config.recruit.positions.filter((p) => p.name !== 'Inne').map((p) => `\`${p.name}\``).join(' . ')}\n\n` +
+        `> **Szukamy:** ${config.recruit.positions.filter((p) => p.name !== 'Inne').map((p) => `\`${p.name}\``).join(' . ')}\n\n` +
         `> ${OE.olowek}${S}**Kliknij** przycisk __poniżej__ – wybierzesz stanowiska (możesz kilka) i podasz portfolio. **Zarząd** odpisze na tickecie.`,
     ),
   );
@@ -44,7 +47,7 @@ function buildRecruitModal() {
             .setPlaceholder('Wybierz stanowiska')
             .setMinValues(1)
             .setMaxValues(config.recruit.positions.length)
-            .addOptions(config.recruit.positions.map((p) => ({ label: `${S}${p.name}`, value: p.name, emoji: ce(OE[p.emoji] || OE.arrow) }))),
+            .addOptions(config.recruit.positions.map((p) => ({ label: `${p.name}`, value: p.name, emoji: ce(OE[p.emoji] || OE.arrow) }))),
         ),
       new LabelBuilder().setLabel('Czy masz portfolio? Jeśli tak – jakie?').setTextInputComponent(input('portfolio', TextInputStyle.Paragraph, 'Link do portfolio / prac')),
       new LabelBuilder().setLabel('Doświadczenie / o sobie').setTextInputComponent(input('omnie', TextInputStyle.Paragraph, 'Napisz coś o sobie i swoim doświadczeniu', 800)),
@@ -57,10 +60,7 @@ function buildRecruitSummary(t) {
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Podsumowanie Ticketa`));
   c.addSeparatorComponents(sep());
   const userInfo = text(
-    `### ${OE.osoba}${S}Informacje o Użytkowniku:\n` +
-      `> - ${OE.arrow}${S}**Ping:** <@${t.userId}>\n` +
-      `> - ${OE.arrow}${S}**TAG:** \`${clean(t.tag)}\`\n` +
-      `> - ${OE.arrow}${S}**ID Użytkownika:** \`${t.userId}\``,
+    `### ${OE.osoba}${S}Kandydat\n` + `> **Ping:** <@${t.userId}>\n` + `> **ID:** \`${t.userId}\``,
   );
   if (t.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(userInfo).setThumbnailAccessory(new ThumbnailBuilder().setURL(t.avatar)));
   else c.addTextDisplayComponents(userInfo);
@@ -68,21 +68,22 @@ function buildRecruitSummary(t) {
   const a = t.answers;
   c.addTextDisplayComponents(
     text(
-      `### ${OE.info}${S}Podanie do Zespołu:\n` +
-        `> - ${OE.arrow}${S}**ID Ticketa:** \`${t.id}\`\n` +
-        `> - ${OE.arrow}${S}**Kategoria Ticketa:** \`Rekrutacja\`\n` +
-        `> - ${OE.arrow}${S}**Na jakie stanowisko aplikujesz?** ${a.positions.map((p) => `\`${p}\``).join(' ')}\n` +
-        `> - ${OE.arrow}${S}**Czy masz portfolio? Jeśli tak – jakie?** \`${clean(a.portfolio).replace(/\n+/g, ' ')}\`\n` +
-        `> - ${OE.arrow}${S}**Doświadczenie / o sobie:** \`${clean(a.about).replace(/\n+/g, ' ')}\`\n` +
-        `> - ${OE.arrow}${S}**Ile czasu tygodniowo możesz poświęcić?** \`${clean(a.time)}\``,
+      `### ${OE.info}${S}Podanie\n` +
+        `> **ID:** \`${t.id}\` • \`Rekrutacja\`\n` +
+        `> **Stanowisko:** ${a.positions.map((p) => `\`${p}\``).join(' ')}\n` +
+        `> **Portfolio:** \`${clean(a.portfolio).replace(/\n+/g, ' ')}\`\n` +
+        `> **O sobie:** \`${clean(a.about).replace(/\n+/g, ' ')}\`\n` +
+        `> **Czas w tygodniu:** \`${clean(a.time)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
-    stackBtn('msrk_close', 'Zamknij Ticketa', OE.x),
-    stackBtn('msrk_set', 'Ustawienia Ticketa', OE.ustawienia),
-    stackBtn('msrk_claim', 'Przejmij Ticketa', OE.klodka),
-    stackBtn('msrk_acc', 'Przyjmij do zespołu', OE.serce),
+    wierszBtn([
+      ['msrk_close', 'Zamknij', OE.x],
+      ['msrk_set', 'Ustawienia', OE.ustawienia],
+      ['msrk_claim', 'Przejmij', OE.klodka],
+      ['msrk_acc', 'Przyjmij', OE.serce],
+    ]),
   );
   const files = addBanner(c, 'rekrutacja');
   c.addSeparatorComponents(sep());
@@ -210,4 +211,4 @@ async function acceptRecruit(interaction, t, position) {
   if (user) await user.send(buildNewPosition(t, position)).catch(() => {});
 }
 
-Object.assign(global, { posEmoji, isRecruiter, stackBtn, buildRecruitPanel, buildRecruitModal, buildRecruitSummary, rkPanel, buildNewPosition, getRecruitCategory, RK_VIEW, createRecruitTicket, acceptRecruit });
+Object.assign(global, { posEmoji, isRecruiter, wierszBtn, stackBtn, buildRecruitPanel, buildRecruitModal, buildRecruitSummary, rkPanel, buildNewPosition, getRecruitCategory, RK_VIEW, createRecruitTicket, acceptRecruit });

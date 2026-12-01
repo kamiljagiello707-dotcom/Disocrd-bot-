@@ -26,9 +26,9 @@ function buildPowiadomDm(t, guild) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.dzwonek}${S}**Klient czeka** na Twoją odpowiedź w __tickecie__!\n` +
-        `> - ${OE.arrow}${S}**Klient:** <@${t.ownerId}> \`${clean(t.ownerTag)}\`\n` +
-        `> - ${OE.arrow}${S}**Ticket:** \`${ticketLabel(t)}\` \`#${t.id}\`\n` +
-        `> - ${OE.zegar}${S}**Czeka od:** <t:${t.createdAt}:R>`,
+        `> **Klient:** <@${t.ownerId}> \`${clean(t.ownerTag)}\`\n` +
+        `> **Ticket:** \`${ticketLabel(t)}\` \`#${t.id}\`\n` +
+        `> **Czeka od:** <t:${t.createdAt}:R>`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -45,7 +45,7 @@ function buildOcenaDm(t) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.gwiazda}${S}**Jak oceniasz** naszą __obsługę__ w tickecie \`#${t.id}\`?${t.claimedBy ? `\n> ${OE.osoba}${S}**Obsługiwał(a):** <@${t.claimedBy}>` : ''}\n` +
+      `> ${OE.gwiazda}${S}**Jak oceniasz** naszą __obsługę__ w tickecie \`#${t.id}\`?${t.claimedBy ? `\n> **Obsługiwał(a):** <@${t.claimedBy}>` : ''}\n` +
         `> ${OE.arrow}${S}Jedno **kliknięcie** – to bardzo nam __pomaga__!`,
     ),
   );
@@ -101,10 +101,10 @@ function buildPoziom(userId, guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.medal}${S}**Twój poziom:** \`${p.poziom.emoji} ${p.poziom.nazwa}\`${p.poziom.rabat ? ` • stały rabat **−${p.poziom.rabat}%**` : ''}\n` +
-        `> ${OE.koszyk}${S}**Wydałeś u nas:** \`${pln(p.wydane)}\`\n` +
+      `> **Twój poziom:** \`${p.poziom.emoji} ${p.poziom.nazwa}\`${p.poziom.rabat ? ` • stały rabat **−${p.poziom.rabat}%**` : ''}\n` +
+        `> **Wydałeś u nas:** \`${pln(p.wydane)}\`\n` +
         (p.nastepny
-          ? `> ${OE.statystyki}${S}**Do ${p.nastepny.nazwa}:** \`${pasek10(p.frac)}\` \`${Math.round(p.frac * 100)}%\` – brakuje \`${pln(p.brakuje)}\``
+          ? `> **Do ${p.nastepny.nazwa}:** \`${pasek10(p.frac)}\` \`${Math.round(p.frac * 100)}%\` – brakuje \`${pln(p.brakuje)}\``
           : `> ${OE.konfetti}${S}Masz **najwyższy** poziom – jesteś __legendą__ studia!`),
     ),
   );
@@ -193,14 +193,14 @@ function buildPropozycja(p, avatar) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Propozycja #${pad(p.n)}`));
   c.addSeparatorComponents(sep());
-  const info = text(`### ${OE.pomysl}${S}${clean(p.tytul)}\n> ${clean(p.opis).replace(/\n+/g, '\n> ')}\n> \n> ${OE.osoba}${S}**Autor:** <@${p.userId}> • <t:${p.at}:R>`);
+  const info = text(`### ${OE.pomysl}${S}${clean(p.tytul)}\n> ${clean(p.opis).replace(/\n+/g, '\n> ')}\n> \n> **Autor:** <@${p.userId}> • <t:${p.at}:R>`);
   if (avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)));
   else c.addTextDisplayComponents(info);
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.like}${S}**Za:** \`${za}\` • **Przeciw:** \`${przeciw}\`${razem ? ` • \`${pasek10(za / razem)}\` \`${Math.round((za / razem) * 100)}%\`` : ''}\n` +
-        `> ${OE[stEmoji]}${S}**Status:** \`${stLabel}\`${p.decyzjaBy ? ` – <@${p.decyzjaBy}>` : ''}${p.powod ? ` • ${clean(p.powod)}` : ''}`,
+      `> **Za:** \`${za}\` • **Przeciw:** \`${przeciw}\`${razem ? ` • \`${pasek10(za / razem)}\` \`${Math.round((za / razem) * 100)}%\`` : ''}\n` +
+        `> **Status:** \`${stLabel}\`${p.decyzjaBy ? ` – <@${p.decyzjaBy}>` : ''}${p.powod ? ` • ${clean(p.powod)}` : ''}`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -209,8 +209,8 @@ function buildPropozycja(p, avatar) {
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId(`mspr_v:${p.n}:1`).setStyle(ButtonStyle.Success).setEmoji('👍').setLabel(String(za)).setDisabled(koniec),
       new ButtonBuilder().setCustomId(`mspr_v:${p.n}:-1`).setStyle(ButtonStyle.Danger).setEmoji('👎').setLabel(String(przeciw)).setDisabled(koniec),
-      new ButtonBuilder().setCustomId(`mspr_ok:${p.n}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.check)).setLabel(`${S}Przyjmij`).setDisabled(koniec),
-      new ButtonBuilder().setCustomId(`mspr_no:${p.n}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.x)).setLabel(`${S}Odrzuć`).setDisabled(koniec),
+      new ButtonBuilder().setCustomId(`mspr_ok:${p.n}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.check)).setLabel(`Przyjmij`).setDisabled(koniec),
+      new ButtonBuilder().setCustomId(`mspr_no:${p.n}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.x)).setLabel(`Odrzuć`).setDisabled(koniec),
     ),
   );
   c.addSeparatorComponents(sep());
@@ -245,8 +245,8 @@ function buildFaqPanel() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('msfaq')
-        .setPlaceholder(`❓${S}Wybierz pytanie`)
-        .addOptions(FAQ().slice(0, 25).map((x, i) => ({ label: `${S}${x.pytanie}`.slice(0, 100), value: String(i), emoji: ce(emotkaFaq(x)) }))),
+        .setPlaceholder(`Wybierz pytanie`)
+        .addOptions(FAQ().slice(0, 25).map((x, i) => ({ label: `${x.pytanie}`.slice(0, 100), value: String(i), emoji: ce(emotkaFaq(x)) }))),
     ),
   );
   const files = addBanner(c, 'faq');

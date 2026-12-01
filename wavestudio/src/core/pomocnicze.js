@@ -13,7 +13,20 @@ const text = (c) => new TextDisplayBuilder().setContent(emotkiWRamce(c));
 const sep = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 // duży nagłówek: tytuł (#) + blok kodu, spacje z przodu, WIELKIE litery, E → Ɛ
 const fancy = (s) => s.toUpperCase().replace(/[EĘ]/g, 'Ɛ').replace(/`/g, 'ˋ');
-const head = (t) => text('# ```' + ' '.repeat(config.headerPad) + fancy(t) + '```');
+// smooth: w nagłówku sam tytuł sekcji (logo i nazwa sklepu są już w stopce) – config.naglowek: 'pelny' przywraca stary układ
+const tytulSekcji = (t) => {
+  let s = String(t);
+  if (config.naglowek === 'pelny') return s;
+  const i = s.indexOf(' × ');
+  if (i !== -1 && s.slice(0, i).includes(SHOP)) s = s.slice(i + 3);
+  for (const l of [LOGO, OE.logo]) if (l && s.startsWith(l + S)) s = s.slice(l.length + S.length);
+  return s.trim();
+};
+const head = (t) => {
+  const tytul = fancy(tytulSekcji(t));
+  // krótki tytuł → wcięcie z configu, długi → mniejsze (żeby nie łamał się na dwie linie)
+  return text('# ```' + ' '.repeat(Math.max(1, Math.min(config.headerPad, 30 - tytul.length))) + tytul + '```');
+};
 const foot = (t) => text(`-# ${OE.logo}${S}© ${new Date().getFullYear()} ${SHOP}™ × ${t}`);
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').trim();
 const pad = (n) => String(n).padStart(4, '0');
@@ -54,4 +67,4 @@ function addBanner(c, key) {
 const isSeller = (member) =>
   member?.permissions?.has(PermissionFlagsBits.Administrator) || config.sellerRoleIds.some((r) => member?.roles?.cache?.has(r));
 
-Object.assign(global, { emotkiWRamce, text, sep, fancy, head, foot, clean, pad, now, zl, ce, isId, forEdit, newContainer, notice, bannerOf, addBanner, isSeller });
+Object.assign(global, { emotkiWRamce, text, sep, fancy, tytulSekcji, head, foot, clean, pad, now, zl, ce, isId, forEdit, newContainer, notice, bannerOf, addBanner, isSeller });

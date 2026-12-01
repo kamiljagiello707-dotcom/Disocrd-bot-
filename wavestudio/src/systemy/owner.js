@@ -4,7 +4,7 @@
 const kadraSerwera = (guildId) => Object.values(kadra.members).filter((m) => m.guildId === guildId);
 const otwarteZlecenia = (guildId) => Object.values(sys.tickets).filter((t) => t.guildId === guildId && !t.closed && !t.completed && t.cat === 'zakup');
 const btn = (id, label, emoji, style = ButtonStyle.Secondary, disabled = false) =>
-  new ButtonBuilder().setCustomId(id).setStyle(style).setEmoji(ce(emoji)).setLabel(`${S}${label}`).setDisabled(disabled);
+  new ButtonBuilder().setCustomId(id).setStyle(style).setEmoji(ce(emoji)).setLabel(`${label}`).setDisabled(disabled);
 const wiersz = (...b) => new ActionRowBuilder().addComponents(...b);
 
 function liczDostepnosc(guildId) {
@@ -22,36 +22,27 @@ function buildOwnerPanel(guildId) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Panel Ownera`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> ${OE.ustawienia}${S}**Twoje centrum dowodzenia** – zespół, kasa i zlecenia w jednym miejscu. Wszystko klikasz __poniżej__.`));
+  c.addTextDisplayComponents(text(`> ${OE.ustawienia}${S}**Twoje centrum dowodzenia** – zespół, kasa i zlecenia w jednym miejscu.`));
   c.addSeparatorComponents(sep());
+  const wolne = zl.filter((t) => !t.claimedBy).length;
   c.addTextDisplayComponents(
     text(
-      `### ${OE.kasa}${S}Ten miesiąc\n` +
-        `> • ${strzalka()}${S}**Obrót:** \`${pln(s.obrotMies)}\` • **Zlecenia:** \`${s.zleceniaMies}\`\n` +
-        `> • ${strzalka()}${S}**Prowizja studia:** \`${pln(s.prowizjaMies)}\`\n` +
-        `> • ${strzalka()}${S}**Do odebrania od zespołu:** \`${pln(s.doOdebrania)}\`` +
-        (cel ? `\n> • ${strzalka()}${S}**Cel miesiąca:** \`${pln(s.obrotMies)} / ${pln(cel)}\` \`${pasekProc(proc)} ${proc}%\`` : ''),
-    ),
-  );
-  c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(
-    text(
-      `### ${OE.members}${S}Zespół i zlecenia\n` +
-        `> • ${strzalka()}${S}**Zespół:** \`${d.razem} os.\` • dostępni \`${d.dostepni}\` • zajęci \`${d.zajeci}\` • offline \`${d.offline}\`${d.zawieszeni ? ` • zawieszeni \`${d.zawieszeni}\`` : ''}\n` +
-        `> • ${strzalka()}${S}**Zlecenia:** otwarte \`${zl.length}\` • wolne \`${zl.filter((t) => !t.claimedBy).length}\` • w realizacji \`${zl.filter((t) => t.claimedBy).length}\`\n` +
-        `> • ${strzalka()}${S}**Studio:** \`${sys.studio.open ? 'Przyjmujemy zamówienia' : 'Przerwa'}\``,
+      `> **Ten miesiąc:** \`${pln(s.obrotMies)}\` • \`${odmianaZlecen(s.zleceniaMies)}\`\n` +
+        `> **Do odebrania:** \`${pln(s.doOdebrania)}\` • prowizja \`${pln(s.prowizjaMies)}\`\n` +
+        (cel ? `> **Cel:** \`${pasekProc(proc)} ${proc}%\` z \`${pln(cel)}\`\n` : '') +
+        `> **Zespół:** \`${d.dostepni}/${d.razem}\` dostępnych${d.zawieszeni ? ` • zawieszeni \`${d.zawieszeni}\`` : ''}\n` +
+        `> **Zlecenia:** wolne \`${wolne}\` • w realizacji \`${zl.length - wolne}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   const k = kadraSerwera(guildId).slice(0, 25);
-  const menu = new StringSelectMenuBuilder().setCustomId('nown_prac').setPlaceholder(`👤${S}Wybierz pracownika, żeby nim zarządzać`);
+  const menu = new StringSelectMenuBuilder().setCustomId('nown_prac').setPlaceholder(`Wybierz pracownika, żeby nim zarządzać`);
   if (k.length) {
     menu.addOptions(
       k.map((m) => ({
-        label: `${S}${String(m.name || m.userId).slice(0, 90)}`,
+        label: `${String(m.name || m.userId).slice(0, 90)}`,
         value: m.userId,
         description: `${m.role || 'Twórca'} • do zapłaty ${pln(bilans(guildId, m.userId).doZaplaty)}${zawieszony(guildId, m.userId) ? ' • zawieszony' : ''}`.slice(0, 100),
-        emoji: ce(OE.osoba),
       })),
     );
   } else menu.addOptions({ label: 'Brak kadry – dodaj pracownika', value: 'brak' }).setDisabled(true);
@@ -61,10 +52,9 @@ function buildOwnerPanel(guildId) {
       btn('nown_fin', 'Finanse', OE.kasa),
       btn('nown_zl', 'Zlecenia', OE.ticket),
       btn('nown_studio', sys.studio.open ? 'Zamknij studio' : 'Otwórz studio', sys.studio.open ? OE.klodka : OE.klodka_otwarta),
-      btn('nown_przyp', 'Przypomnij o wpłatach', OE.zegar),
     ),
   );
-  c.addActionRowComponents(wiersz(btn('nown_drop', 'Nowy drop', OE.prezent), btn('nown_ogl', 'Ogłoszenie do zespołu', OE.dzwonek), btn('nown_dodaj', 'Dodaj pracownika', OE.pos_plus)));
+  c.addActionRowComponents(wiersz(btn('nown_dodaj', 'Dodaj osobę', OE.pos_plus), btn('nown_ogl', 'Ogłoszenie', OE.dzwonek), btn('nown_drop', 'Drop', OE.prezent), btn('nown_przyp', 'Przypomnij', OE.zegar)));
   const files = addBanner(c, 'owner');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Panel Ownera'));
@@ -90,10 +80,10 @@ function buildKartaPracownika(guildId, userId, avatar) {
   c.addSeparatorComponents(sep());
   const info = text(
     `### ${OE.osoba}${S}${clean(m?.name || 'Pracownik')}\n` +
-      `> • ${strzalka()}${S}**Osoba:** <@${userId}>\n` +
-      `> • ${strzalka()}${S}**Stanowisko:** \`${clean(m?.role || 'spoza kadry')}\`${m?.since ? ` • od <t:${m.since}:D>` : ''}\n` +
-      (m ? `> • ${strzalka()}${S}**Dostępność:** \`${dostepnoscTekst(m)}\`\n` : '') +
-      `> • ${strzalka()}${S}**Status:** \`${zaw ? 'Zawieszony' : 'Aktywny'}\` • **Ostrzeżenia:** \`${ostr.length}/${max}\``,
+      `> **Osoba:** <@${userId}>\n` +
+      `> **Stanowisko:** \`${clean(m?.role || 'spoza kadry')}\`${m?.since ? ` • od <t:${m.since}:D>` : ''}\n` +
+      (m ? `> **Dostępność:** \`${dostepnoscTekst(m)}\`\n` : '') +
+      `> **Status:** \`${zaw ? 'Zawieszony' : 'Aktywny'}\` • **Ostrzeżenia:** \`${ostr.length}/${max}\``,
   );
   if (avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)));
   else c.addTextDisplayComponents(info);
@@ -101,20 +91,20 @@ function buildKartaPracownika(guildId, userId, avatar) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.kasa}${S}Finanse\n` +
-        `> • ${strzalka()}${S}**Ten miesiąc:** \`${odmianaZlecen(mies.zlecenia)}\` • obrót \`${pln(mies.obrot)}\`\n` +
-        `> • ${strzalka()}${S}**Łącznie:** \`${odmianaZlecen(all.zlecenia)}\` • obrót \`${pln(all.obrot)}\`\n` +
-        `> • ${strzalka()}${S}**Prowizja studia:** \`${all.prowizja}%\` → należne \`${pln(all.naleznosc)}\`\n` +
-        `> • ${strzalka()}${S}**Wpłacone:** \`${pln(all.wplaty)}\` • **Premie:** \`${pln(all.premie)}\`\n` +
-        `> • ${strzalka()}${S}**Do zapłaty:** \`${pln(all.doZaplaty)}\``,
+        `> **Ten miesiąc:** \`${odmianaZlecen(mies.zlecenia)}\` • obrót \`${pln(mies.obrot)}\`\n` +
+        `> **Łącznie:** \`${odmianaZlecen(all.zlecenia)}\` • obrót \`${pln(all.obrot)}\`\n` +
+        `> **Prowizja studia:** \`${all.prowizja}%\` → należne \`${pln(all.naleznosc)}\`\n` +
+        `> **Wpłacone:** \`${pln(all.wplaty)}\` • **Premie:** \`${pln(all.premie)}\`\n` +
+        `> **Do zapłaty:** \`${pln(all.doZaplaty)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
       `### ${OE.gwiazda}${S}Jakość\n` +
-        `> • ${strzalka()}${S}**Ocena obsługi:** ${ocenaObslugi(guildId, userId)}\n` +
-        `> • ${strzalka()}${S}**Opinie:** \`${opinionsOf(userId).count}\` • **Prace w portfolio:** \`${prace}\`` +
-        (ostr.length ? `\n> • ${strzalka()}${S}**Ostatnie ostrzeżenie:** ${clean(ostr.at(-1).powod)} <t:${ostr.at(-1).at}:R>` : ''),
+        `> **Ocena obsługi:** ${ocenaObslugi(guildId, userId)}\n` +
+        `> **Opinie:** \`${opinionsOf(userId).count}\` • **Prace w portfolio:** \`${prace}\`` +
+        (ostr.length ? `\n> **Ostatnie ostrzeżenie:** ${clean(ostr.at(-1).powod)} <t:${ostr.at(-1).at}:R>` : ''),
     ),
   );
   if (ostr.length >= max && !zaw) {
@@ -145,8 +135,8 @@ function buildFinanseOwnera(guildId) {
     ...msPanel(
       `${LOGO}${S}${SHOP}™ × Finanse`,
       [
-        `### ${OE.kalendarz}${S}Ten miesiąc\n> • ${strzalka()}${S}**Obrót:** \`${pln(s.obrotMies)}\` • **Zlecenia:** \`${s.zleceniaMies}\`\n> • ${strzalka()}${S}**Prowizja studia:** \`${pln(s.prowizjaMies)}\``,
-        `### ${OE.statystyki}${S}Od początku\n> • ${strzalka()}${S}**Obrót:** \`${pln(s.obrotAll)}\`\n> • ${strzalka()}${S}**Prowizja studia:** \`${pln(s.prowizjaAll)}\` • **Wpłacone:** \`${pln(s.wplatyAll)}\`\n> • ${strzalka()}${S}**Do odebrania:** \`${pln(s.doOdebrania)}\``,
+        `### ${OE.kalendarz}${S}Ten miesiąc\n> **Obrót:** \`${pln(s.obrotMies)}\` • **Zlecenia:** \`${s.zleceniaMies}\`\n> **Prowizja studia:** \`${pln(s.prowizjaMies)}\``,
+        `### ${OE.statystyki}${S}Od początku\n> **Obrót:** \`${pln(s.obrotAll)}\`\n> **Prowizja studia:** \`${pln(s.prowizjaAll)}\` • **Wpłacone:** \`${pln(s.wplatyAll)}\`\n> **Do odebrania:** \`${pln(s.doOdebrania)}\``,
         `### ${OE.medal}${S}Zespół w tym miesiącu\n` +
           (top.length
             ? top.map((x, i) => `> ${MED[i] || `\`${i + 1}.\``}${S}<@${x.id}> — obrót \`${pln(x.m.obrot)}\` • \`${odmianaZlecen(x.m.zlecenia)}\` • do zapłaty \`${pln(x.all.doZaplaty)}\``).join('\n')
@@ -192,8 +182,8 @@ function buildWyborZlecenia(guildId, userId) {
     wiersz(
       new StringSelectMenuBuilder()
         .setCustomId(`nown_zlsel:${userId}`)
-        .setPlaceholder(`🎫${S}Wybierz zlecenie`)
-        .addOptions(zl.map((t) => ({ label: `${S}#${t.id} • ${ticketLabel(t)}`.slice(0, 100), value: t.channelId, description: `${t.claimedBy ? 'ktoś już obsługuje' : 'wolne'} • ${t.ownerName || 'klient'}`.slice(0, 100), emoji: ce(OE.ticket) }))),
+        .setPlaceholder(`Wybierz zlecenie`)
+        .addOptions(zl.map((t) => ({ label: `#${t.id} • ${ticketLabel(t)}`.slice(0, 100), value: t.channelId, description: `${t.claimedBy ? 'ktoś już obsługuje' : 'wolne'} • ${t.ownerName || 'klient'}`.slice(0, 100) }))),
     ),
   );
   return { components: [c], flags: EPH, allowedMentions: { parse: [] } };

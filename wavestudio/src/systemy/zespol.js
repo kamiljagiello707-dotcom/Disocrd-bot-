@@ -22,7 +22,7 @@ function buildNotatki(guildId, userId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.osoba}${S}**Klient:** <@${userId}>\n` +
+      `> **Klient:** <@${userId}>\n` +
         (lista.length
           ? lista.map((x) => `> \`${x.n}.\`${S}${clean(x.tekst)} — <@${x.by}> <t:${x.at}:R>`).join('\n')
           : `> ${OE.info}${S}Brak notatek – dodasz przez \`/notatka dodaj\`.`),
@@ -54,8 +54,8 @@ function buildSzablonyWybor() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('mst_szablon')
-        .setPlaceholder(`📝${S}Wybierz szablon`)
-        .addOptions(SZABLONY().map((s) => ({ label: `${S}${s.nazwa}`, value: s.id, description: s.tresc.replace(/\n/g, ' ').replace(/\*\*/g, '').replace(/\{\w+\}/g, '…').slice(0, 100), emoji: ce(OE[s.emoji] || OE.info) }))),
+        .setPlaceholder(`Wybierz szablon`)
+        .addOptions(SZABLONY().map((s) => ({ label: `${s.nazwa}`, value: s.id, description: s.tresc.replace(/\n/g, ' ').replace(/\*\*/g, '').replace(/\{\w+\}/g, '…').slice(0, 100), emoji: ce(OE[s.emoji] || OE.info) }))),
     ),
   );
   return { components: [c], flags: V2 };
@@ -96,15 +96,15 @@ function buildRaport(guildId, okres) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Raport`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> ${OE.kalendarz}${S}**Okres:** \`${nazwa}\` • od <t:${od}:f>`));
+  c.addTextDisplayComponents(text(`> **Okres:** \`${nazwa}\` • od <t:${od}:f>`));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${OE.koszyk}${S}**Obrót:** \`${pln(obrot)}\` • **Zlecenia:** \`${zakupy.length}\`\n` +
-        `> • ${OE.ticket}${S}**Nowe tickety:** \`${nowe.length}\` • **Zamknięte:** \`${zamkniete}\` • **Otwarte teraz:** \`${otwarte}\`\n` +
-        `> • ${OE.legit}${S}**Legit checki:** \`${lc}\` • **Nowe opinie:** \`${opinie}\`\n` +
-        `> • ${OE.gwiazda}${S}**Ocena obsługi:** ${oceny.length ? `\`${srOcen.toFixed(2)}/5\` z \`${oceny.length} ${oceny.length === 1 ? 'oceny' : 'ocen'}\`` : '`brak ocen`'}\n` +
-        `> • ${OE.members}${S}**Nowi klienci:** \`${nowiKlienci}\`${hit ? ` • **Hit:** \`${TK().services.find((s) => s.id === hit[0])?.label || hit[0]}\` (\`${hit[1]}×\`)` : ''}`,
+      `> **Obrót:** \`${pln(obrot)}\` • **Zlecenia:** \`${zakupy.length}\`\n` +
+        `> **Nowe tickety:** \`${nowe.length}\` • **Zamknięte:** \`${zamkniete}\` • **Otwarte teraz:** \`${otwarte}\`\n` +
+        `> **Legit checki:** \`${lc}\` • **Nowe opinie:** \`${opinie}\`\n` +
+        `> **Ocena obsługi:** ${oceny.length ? `\`${srOcen.toFixed(2)}/5\` z \`${oceny.length} ${oceny.length === 1 ? 'oceny' : 'ocen'}\`` : '`brak ocen`'}\n` +
+        `> **Nowi klienci:** \`${nowiKlienci}\`${hit ? ` • **Hit:** \`${TK().services.find((s) => s.id === hit[0])?.label || hit[0]}\` (\`${hit[1]}×\`)` : ''}`,
     ),
   );
   c.addSeparatorComponents(sep());

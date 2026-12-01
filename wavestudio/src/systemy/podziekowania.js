@@ -15,9 +15,9 @@ async function podziekujZaZakup(guild, t, sellerId, amount) {
           [
             [`> ${OE.serce}${S}**Dzięki za zaufanie!** 🧡 Twoje zlecenie \`#${t.id}\` (**${ticketLabel(t)}**) jest gotowe – było nam mega miło.`],
             [
-              ...(kod ? [`> • ${strzalka()}${S}**Kod na następne zamówienie:** \`${kod}\` (**−${p.kodRabat}%**, ważny \`${p.dniWaznosci} dni\`)`] : []),
-              ...(isId(config.channels.opinie) ? [`> • ${strzalka()}${S}**Opinia:** zostaw ją na <#${config.channels.opinie}> – to dla nas serio dużo znaczy`] : []),
-              `> • ${strzalka()}${S}**Wracaj śmiało** – zawsze pomożemy 😉`,
+              ...(kod ? [`> **Kod na następne zamówienie:** \`${kod}\` (**−${p.kodRabat}%**, ważny \`${p.dniWaznosci} dni\`)`] : []),
+              ...(isId(config.channels.opinie) ? [`> **Opinia:** zostaw ją na <#${config.channels.opinie}> – to dla nas serio dużo znaczy`] : []),
+              `> **Wracaj śmiało** – zawsze pomożemy 😉`,
             ],
           ],
           'Dziękujemy',
@@ -37,9 +37,9 @@ async function podziekujZaZakup(guild, t, sellerId, amount) {
           [
             [`> ${OE.medal}${S}**Brawo!** 💪 Zlecenie \`#${t.id}\` (**${ticketLabel(t)}**) zrealizowane – dzięki, że jesteś z nami!`],
             [
-              `> • ${strzalka()}${S}**Kwota zlecenia:** \`${pln(amount)}\``,
-              ...(proc ? [`> • ${strzalka()}${S}**Prowizja studia:** \`${pln(prow)}\` (\`${proc}%\`)`] : []),
-              `> • ${strzalka()}${S}**Twój zarobek:** \`${pln(amount - prow)}\``,
+              `> **Kwota zlecenia:** \`${pln(amount)}\``,
+              ...(proc ? [`> **Prowizja studia:** \`${pln(prow)}\` (\`${proc}%\`)`] : []),
+              `> **Twój zarobek:** \`${pln(amount - prow)}\``,
             ],
           ],
           'Dobra Robota',

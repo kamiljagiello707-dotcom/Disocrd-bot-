@@ -29,7 +29,7 @@ function buildKodyLista() {
         ? lista
             .map(([kod, k]) => {
               const stan = k.wazneDo && Date.now() > k.wazneDo ? 'wygasł' : k.limit && k.uzyte >= k.limit ? 'wykorzystany' : 'aktywny';
-              return `> • ${OE.prezent}${S}\`${kod}\` — **−${k.procent}%** • użyty \`${k.uzyte || 0}${k.limit ? `/${k.limit}` : ''}\`${k.wazneDo ? ` • do <t:${Math.floor(k.wazneDo / 1000)}:f>` : ''} • \`${stan}\``;
+              return `> \`${kod}\` — **−${k.procent}%** • użyty \`${k.uzyte || 0}${k.limit ? `/${k.limit}` : ''}\`${k.wazneDo ? ` • do <t:${Math.floor(k.wazneDo / 1000)}:f>` : ''} • \`${stan}\``;
             })
             .join('\n')
         : `> ${OE.info}${S}Nie ma jeszcze **żadnych kodów** – dodaj pierwszy: \`/kod dodaj\``,
@@ -52,8 +52,8 @@ function buildEtapy(t) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('mst_etap')
-        .setPlaceholder(`🧩${S}Wybierz etap`)
-        .addOptions(ETAPY().map((e, i) => ({ label: `${S}${e}`, value: String(i), description: pasekEtapu(i), emoji: ce(i === ETAPY().length - 1 ? OE.check : OE.arrow), default: i === (t.etap || 0) }))),
+        .setPlaceholder(`Wybierz etap`)
+        .addOptions(ETAPY().map((e, i) => ({ label: `${e}`, value: String(i), description: pasekEtapu(i), emoji: ce(i === ETAPY().length - 1 ? OE.check : OE.arrow), default: i === (t.etap || 0) }))),
     ),
   );
   return { components: [c], flags: V2 };
@@ -79,8 +79,8 @@ function buildMojeZlecenia(userId, guildId) {
         ? moje
             .map(
               (t) =>
-                `> • ${OE.paczka}${S}**${ticketLabel(t)}** \`#${t.id}\` – <#${t.channelId}>\n` +
-                `>   ${OE.arrow}${S}**Etap:** ${t.completed ? `\`Zrealizowane\` \`${pasekEtapu(ETAPY().length - 1)}\`` : etapTekst(t)} • **Do zapłaty:** \`${t.price ? pln(t.price) : 'do ustalenia'}\``,
+                `> **${ticketLabel(t)}** \`#${t.id}\` – <#${t.channelId}>\n` +
+                `>   **Etap:** ${t.completed ? `\`Zrealizowane\` \`${pasekEtapu(ETAPY().length - 1)}\`` : etapTekst(t)} • **Do zapłaty:** \`${t.price ? pln(t.price) : 'do ustalenia'}\``,
             )
             .join('\n')
         : `> ${OE.info}${S}Nie masz teraz **otwartych zleceń** – zamów coś w __cenniku__ albo __portfolio__!`,

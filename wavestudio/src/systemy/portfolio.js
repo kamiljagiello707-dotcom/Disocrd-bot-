@@ -32,16 +32,16 @@ function buildPortfolioPanel(guildId) {
   c.addTextDisplayComponents(
     text(
       linie.length
-        ? linie.map(({ s, n }) => `> • ${OE[s.emoji] || OE.arrow}${S}**${s.label}** — \`${odmianaPrac(n)}\``).join('\n')
+        ? linie.map(({ s, n }) => `> **${s.label}** — \`${odmianaPrac(n)}\``).join('\n')
         : `> ${OE.zegar}${S}Pierwsze **realizacje** już __niedługo__ – zajrzyj za chwilę!`,
     ),
   );
   c.addSeparatorComponents(sep());
-  const menu = new StringSelectMenuBuilder().setCustomId('mspf_cat').setPlaceholder(`🔍${S}Wybierz kategorię, żeby zobaczyć prace`);
+  const menu = new StringSelectMenuBuilder().setCustomId('mspf_cat').setPlaceholder(`Wybierz kategorię, żeby zobaczyć prace`);
   if (linie.length) {
     menu.addOptions(
-      { label: `${S}Wszystkie prace`, value: 'all', description: odmianaPrac(wszystkie.length), emoji: ce(OE.pomysl) },
-      ...linie.map(({ s, n }) => ({ label: `${S}${s.label}`, value: s.id, description: odmianaPrac(n), emoji: ce(OE[s.emoji] || OE.arrow) })),
+      { label: `Wszystkie prace`, value: 'all', description: odmianaPrac(wszystkie.length), emoji: ce(OE.pomysl) },
+      ...linie.map(({ s, n }) => ({ label: `${s.label}`, value: s.id, description: odmianaPrac(n), emoji: ce(OE[s.emoji] || OE.arrow) })),
     );
   } else menu.addOptions({ label: 'Brak prac', value: 'brak' }).setDisabled(true);
   c.addActionRowComponents(new ActionRowBuilder().addComponents(menu));
@@ -55,16 +55,16 @@ function buildPortfolioPanel(guildId) {
 function liniePracy(p) {
   const s = uslugaPf(p.service);
   return [
-    `> • ${OE.pomysl}${S}**Projekt:** \`${clean(p.title)}\``,
-    `> • ${OE.osoba}${S}**Twórca:** <@${p.creatorId}>`,
-    `> • ${OE[s.emoji] || OE.arrow}${S}**Usługa:** \`${s.label}\``,
-    p.desc ? `> • ${OE.olowek}${S}**Opis:** ${clean(p.desc).replace(/\n+/g, ' ').slice(0, 600)}` : null,
+    `> **Projekt:** \`${clean(p.title)}\``,
+    `> **Twórca:** <@${p.creatorId}>`,
+    `> **Usługa:** \`${s.label}\``,
+    p.desc ? `> **Opis:** ${clean(p.desc).replace(/\n+/g, ' ').slice(0, 600)}` : null,
   ]
     .filter(Boolean)
     .join('\n');
 }
 const przyciskZamow = (service) =>
-  new ButtonBuilder().setCustomId(`msp_order:${service}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.koszyk)).setLabel(`${S}Zamów podobne`);
+  new ButtonBuilder().setCustomId(`msp_order:${service}`).setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.koszyk)).setLabel(`Zamów podobne`);
 
 function buildPortfolioPost(p) {
   const s = uslugaPf(p.service);
@@ -129,7 +129,7 @@ function buildPortfolioModal(creatorId) {
           new StringSelectMenuBuilder()
             .setCustomId('usluga')
             .setPlaceholder('Wybierz usługę')
-            .addOptions(TK().services.map((x) => ({ label: `${S}${x.label}`, value: x.id, emoji: ce(OE[x.emoji] || OE.koszyk) }))),
+            .addOptions(TK().services.map((x) => ({ label: `${x.label}`, value: x.id, emoji: ce(OE[x.emoji] || OE.koszyk) }))),
         ),
       new LabelBuilder().setLabel('Opis (opcjonalnie)').setTextInputComponent(input('opis', TextInputStyle.Paragraph, 'Co było do zrobienia, jakie efekty, czas realizacji…', false, 600)),
       new LabelBuilder().setLabel('Link (opcjonalnie)').setTextInputComponent(input('link', TextInputStyle.Short, 'np. https://youtube.com/… albo strona', false, 300)),

@@ -7,8 +7,8 @@ function buildLegitPanel() {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> ${OE.olowek}${S}**Wzór:**\n\`+rep @realizator Usługa [Kwota PLN] [Metoda Płatności]\`\n` +
-        `> ${OE.info}${S}**Przykład:**\n\`+rep @wavestudio Montaż filmu na YT [50 PLN] [BLIK]\``,
+      `> **Wzór:**\n\`+rep @realizator Usługa [Kwota PLN] [Metoda Płatności]\`\n` +
+        `> **Przykład:**\n\`+rep @wavestudio Montaż filmu na YT [50 PLN] [BLIK]\``,
     ),
   );
   const files = addBanner(c, 'legit');

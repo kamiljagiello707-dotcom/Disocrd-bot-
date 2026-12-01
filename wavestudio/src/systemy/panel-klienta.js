@@ -14,12 +14,12 @@ function buildPanel() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('ms_panel')
-        .setPlaceholder(`🔍${S}Wybierz Odpowiednią Sekcję`)
+        .setPlaceholder(`Wybierz Odpowiednią Sekcję`)
         .addOptions(
-          { label: `${S}Sprawdź ile wydałeś`, value: 'wydane', emoji: ce(E.e29) },
-          { label: `${S}Historia zakupów`, value: 'historia', emoji: ce(E.e22) },
-          { label: `${S}Moje zlecenia`, value: 'zlecenia', description: 'Na jakim etapie są Twoje zamówienia', emoji: ce(OE.statystyki) },
-          { label: `${S}Mój poziom`, value: 'poziom', description: 'Poziom lojalności i stały rabat', emoji: ce(OE.medal) },
+          { label: `Sprawdź ile wydałeś`, value: 'wydane', emoji: ce(E.e29) },
+          { label: `Historia zakupów`, value: 'historia', emoji: ce(E.e22) },
+          { label: `Moje zlecenia`, value: 'zlecenia', description: 'Na jakim etapie są Twoje zamówienia', emoji: ce(OE.statystyki) },
+          { label: `Mój poziom`, value: 'poziom', description: 'Poziom lojalności i stały rabat', emoji: ce(OE.medal) },
         ),
     ),
   );
@@ -44,10 +44,10 @@ function buildSpent(userId, guildId) {
     const last = mine[mine.length - 1];
     c.addTextDisplayComponents(
       text(
-        `> • ${E.e12}${S}**Wydałeś łącznie:** \`${zl(total)}\`\n` +
-          `> • ${E.e22}${S}**Liczba zakupów:** \`${mine.length}\`\n` +
-          `> • ${E.e3}${S}**Średnio na zakup:** \`${zl(total / mine.length)}\`\n` +
-          `> • ${E.e29}${S}**Ostatni zakup:** <t:${last.createdAt}:R>`,
+        `> **Wydałeś łącznie:** \`${zl(total)}\`\n` +
+          `> **Liczba zakupów:** \`${mine.length}\`\n` +
+          `> **Średnio na zakup:** \`${zl(total / mine.length)}\`\n` +
+          `> **Ostatni zakup:** <t:${last.createdAt}:R>`,
       ),
     );
   }

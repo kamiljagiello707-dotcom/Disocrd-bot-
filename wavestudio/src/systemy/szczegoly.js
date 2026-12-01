@@ -57,8 +57,8 @@ function buildPanelSzczegolow(t) {
       text(
         `### ${OE.puzzle}${S}${cfg.etykieta || 'Szczegóły'} (\`${nazwy.length}\`)\n` +
           (nazwy.length ? `> ${nazwy.map((n) => `\`${n}\``).join(' ')}\n` : '') +
-          (sz.opis ? `> ${OE.olowek}${S}**Własnymi słowami:** ${clean(sz.opis).replace(/\n+/g, ' ').slice(0, 600)}\n` : '') +
-          (wycena ? `> ${OE.kasa}${S}${wycena}\n` : '') +
+          (sz.opis ? `> **Własnymi słowami:** ${clean(sz.opis).replace(/\n+/g, ' ').slice(0, 600)}\n` : '') +
+          (wycena ? `> ${wycena}\n` : '') +
           `-# ${OE.check}${S}Zapisane <t:${sz.at}:R> przez <@${sz.by}> • zmienisz w każdej chwili`,
       ),
     );
@@ -68,16 +68,15 @@ function buildPanelSzczegolow(t) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('nsz_wybor')
-        .setPlaceholder(`🧩${S}${cfg.zKalkulatora ? 'Zaznacz funkcje bota' : 'Zaznacz, co trzeba zrobić'}`)
+        .setPlaceholder(`${cfg.zKalkulatora ? 'Zaznacz funkcje bota' : 'Zaznacz, co trzeba zrobić'}`)
         .setMinValues(0)
         .setMaxValues(opcje.length)
         .setDisabled(Boolean(t.completed || t.closed))
         .addOptions(
           opcje.map((o) => ({
-            label: `${S}${o.nazwa}`.slice(0, 100),
+            label: `${o.nazwa}`.slice(0, 100),
             value: o.id,
             ...(o.cena ? { description: `+${o.cena} PLN` } : {}),
-            emoji: ce(OE.puzzle),
             default: (sz.wybrane || []).includes(o.id),
           })),
         ),
@@ -89,7 +88,7 @@ function buildPanelSzczegolow(t) {
         .setCustomId('nsz_dopisz')
         .setStyle(ButtonStyle.Secondary)
         .setEmoji(ce(OE.olowek))
-        .setLabel(`${S}${sz.opis ? 'Zmień opis' : 'Dopisz własnymi słowami'}`)
+        .setLabel(`${sz.opis ? 'Zmień opis' : 'Dopisz własnymi słowami'}`)
         .setDisabled(Boolean(t.completed || t.closed)),
     ),
   );
@@ -115,7 +114,7 @@ const modalSzczegolow = (t) => {
 function buildPingDzialu(t, rolaId) {
   const c = newContainer();
   c.addTextDisplayComponents(
-    text(`> ${OE[serviceOf(t)?.emoji] || OE.dzwonek}${S}<@&${rolaId}> **nowe zlecenie:** \`${ticketLabel(t)}\` – kto pierwszy, ten bierze! Kliknij **Przejmij Ticketa** w podsumowaniu __wyżej__.`),
+    text(`> ${OE[serviceOf(t)?.emoji] || OE.dzwonek}${S}<@&${rolaId}> **nowe zlecenie:** \`${ticketLabel(t)}\` – kto pierwszy, ten bierze! Kliknij **Przejmij** w podsumowaniu __wyżej__.`),
   );
   return { components: [c], flags: V2, allowedMentions: { roles: [rolaId] } };
 }
@@ -134,11 +133,11 @@ async function poOtwarciuTicketa(channel, t) {
 }
 
 // linia do podsumowania ticketa i karty w giełdzie zleceń
-function liniaSzczegolow(t, znak = '-') {
+function liniaSzczegolow(t) {
   const cfg = szczegolyDla(t);
   if (!cfg || (!t.szczegoly?.wybrane?.length && !t.szczegoly?.opis)) return null;
   const nazwy = wybraneNazwy(t, cfg);
-  return `> ${znak} ${znak === '-' ? OE.arrow : strzalka()}${S}**${cfg.etykieta || 'Szczegóły'}:** ${nazwy.length ? nazwy.map((n) => `\`${n}\``).join(' ') : ''}${t.szczegoly.opis ? `${nazwy.length ? ' • ' : ''}${clean(t.szczegoly.opis).replace(/\n+/g, ' ').slice(0, 200)}` : ''}`;
+  return `> **${cfg.etykieta || 'Szczegóły'}:** ${nazwy.length ? nazwy.map((n) => `\`${n}\``).join(' ') : ''}${t.szczegoly.opis ? `${nazwy.length ? ' • ' : ''}${clean(t.szczegoly.opis).replace(/\n+/g, ' ').slice(0, 200)}` : ''}`;
 }
 
 Object.assign(global, { szczegolyDla, opcjeSzczegolow, buildPanelSzczegolow, modalSzczegolow, buildPingDzialu, poOtwarciuTicketa, liniaSzczegolow });

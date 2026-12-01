@@ -27,7 +27,7 @@ const kanalUrl = (guildId, key) => {
   const id = config.channels[key] || sys.channels?.[key];
   return isId(id) ? `https://discord.com/channels/${guildId}/${id}` : null;
 };
-const linkBtn = (url, label, emoji) => new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setEmoji(ce(emoji)).setLabel(`${S}${label}`);
+const linkBtn = (url, label, emoji) => new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setEmoji(ce(emoji)).setLabel(`${label}`);
 
 function buildWelcome(member) {
   const c = newContainer();
@@ -56,7 +56,7 @@ function buildWelcome(member) {
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(true)
         .setEmoji(ce(OE.osoba))
-        .setLabel(`${S}Dzięki, że wbiłeś! Jesteś naszym ${member.guild.memberCount}. członkiem`.slice(0, 80)),
+        .setLabel(`Dzięki, że wbiłeś! Jesteś naszym ${member.guild.memberCount}. członkiem`.slice(0, 80)),
     ),
   );
   const files = addBanner(c, 'witamy');

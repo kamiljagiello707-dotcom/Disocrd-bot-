@@ -23,15 +23,15 @@ function buildPanelBoosterow(guildId) {
   c.addTextDisplayComponents(
     text(
       BOOST()
-        .nagrody.map((n) => `> • ${strzalka()}${S}**${n.boosty} ${odmBoost(n.boosty)}** — ${isId(n.rolaId) ? `rola <@&${n.rolaId}> + ` : ''}kod \`−${n.rabat}%\` na PV`)
+        .nagrody.map((n) => `> **${n.boosty} ${odmBoost(n.boosty)}** — ${isId(n.rolaId) ? `rola <@&${n.rolaId}> + ` : ''}kod \`−${n.rabat}%\` na PV`)
         .join('\n') || `> ${OE.prezent}${S}Za każdy boost **podziękowanie** od nas!`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${strzalka()}${S}**Boosty serwera:** \`${guild?.premiumSubscriptionCount || 0}\` • **Poziom:** \`${guild?.premiumTier || 0}\`\n` +
-        `> • ${strzalka()}${S}**Najwięksi boosterzy:** ${top.length ? top.map(([k, v]) => `<@${k.split(':')[1]}> \`${v.ile}×\``).join(' • ') : '`bądź pierwszy!`'}`,
+      `> **Boosty serwera:** \`${guild?.premiumSubscriptionCount || 0}\` • **Poziom:** \`${guild?.premiumTier || 0}\`\n` +
+        `> **Najwięksi boosterzy:** ${top.length ? top.map(([k, v]) => `<@${k.split(':')[1]}> \`${v.ile}×\``).join(' • ') : '`bądź pierwszy!`'}`,
     ),
   );
   const files = addBanner(c, 'boosterzy');
@@ -65,9 +65,9 @@ async function obsluzBoost(msg) {
         [
           [`> ${OE.serce}${S}**Dzięki wielkie za boosta!** 💜 Serio, to dla nas __ogromne__ wsparcie.`],
           [
-            ...(rola ? [`> • ${strzalka()}${S}**Nowa rola:** <@&${rola.rolaId}>`] : []),
-            ...(kod ? [`> • ${strzalka()}${S}**Twój kod:** \`${kod}\` (**−${najlepsza.rabat}%**, ważny \`${BOOST().dniWaznosci} dni\`) – wpisz go w formularzu zakupu`] : []),
-            `> • ${strzalka()}${S}**Twoje boosty:** \`${rec.ile}\``,
+            ...(rola ? [`> **Nowa rola:** <@&${rola.rolaId}>`] : []),
+            ...(kod ? [`> **Twój kod:** \`${kod}\` (**−${najlepsza.rabat}%**, ważny \`${BOOST().dniWaznosci} dni\`) – wpisz go w formularzu zakupu`] : []),
+            `> **Twoje boosty:** \`${rec.ile}\``,
           ],
         ],
         'Dzięki Za Boosta',
@@ -83,7 +83,7 @@ async function obsluzBoost(msg) {
           `${LOGO}${S}${SHOP}™ × Nowy Booster`,
           [
             `> ${OE.serce}${S}**Dzięki za boosta!** 💜 <@${user.id}> właśnie wbił${ile > 1 ? ` \`${ile}\` boosty` : ' boosta'} – serwer ma teraz \`${guild.premiumSubscriptionCount || rec.ile}\` ${odmBoost(guild.premiumSubscriptionCount || rec.ile)}!`,
-            ...(rola || kod ? [`> ${OE.prezent}${S}**Nagroda:** ${[rola ? `rola <@&${rola.rolaId}>` : null, kod ? `kod \`−${najlepsza.rabat}%\` na PV` : null].filter(Boolean).join(' + ')}`] : []),
+            ...(rola || kod ? [`> **Nagroda:** ${[rola ? `rola <@&${rola.rolaId}>` : null, kod ? `kod \`−${najlepsza.rabat}%\` na PV` : null].filter(Boolean).join(' + ')}`] : []),
           ],
           'Nowy Booster',
         ),

@@ -1,4 +1,4 @@
-// 🌊 WaveStudio ︲ emotki bota (fioletowe + logo, wgrywane jako emotki aplikacji)
+// 🌊 WaveStudio ︲ emotki bota (białe + logo, wgrywane jako emotki aplikacji)
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 
 // Emotki do opinii – bot sam wgra je jako swoje (emotki aplikacji) z folderu „emotki”.
@@ -20,7 +20,7 @@ const OE = {
   statystyki: '📊',
   like: '👍',
   zakaz: '⛔',
-  // blacklista, arrow = animowana fioletowa strzałka (GIF)
+  // blacklista, arrow = animowana biała strzałka (GIF)
   arrow: '»',
   x: '✖️',
   check: '✔️',
@@ -107,7 +107,7 @@ async function syncAppEmojis() {
     for (const p of config.payments || []) if (zamiany[p.emoji]) p.emoji = zamiany[p.emoji];
     const wszystkie = Object.keys(OE).length + Object.keys(E).length;
     const custom = [...Object.values(OE), ...Object.values(E)].filter((v) => String(v).startsWith(`<:${PREFIX}`) || String(v).startsWith(`<a:${PREFIX}`)).length;
-    console.log(`✅ Emotki bota: ${custom}/${wszystkie} fioletowych${added ? ` (wgrano ${added} nowych)` : ''}`);
+    console.log(`✅ Emotki bota: ${custom}/${wszystkie} białych${added ? ` (wgrano ${added} nowych)` : ''}`);
     if (custom < wszystkie) console.log('⚠️ Części emotek brakuje – wgraj emotki.zip (albo folder „emotki”) obok index.js i zrestartuj bota.');
   } catch (e) {
     console.error('⚠️ Nie udało się pobrać emotek bota – używam zwykłych emoji:', e.message);

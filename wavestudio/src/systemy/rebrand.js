@@ -1,7 +1,7 @@
 // 🌊 WaveStudio ︲ pierwszy start po update: nowe kanały + panele, przemalowanie starych paneli, nazwa i avatar bota
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 
-const WERSJA_WYGLADU = 'wave-1'; // zmień, żeby bot jeszcze raz przemalował wszystkie panele
+const WERSJA_WYGLADU = 'wave-2'; // zmień, żeby bot jeszcze raz przemalował wszystkie panele
 const NOWE_KANALY = ['czylegit', 'portfolio', 'cennik', 'statystyki', 'dzienne', 'propozycje', 'faq', 'owner', 'rozliczenia', 'tworcy', 'zlecenia', 'dropy', 'boosterzy', 'emotki', 'rekrutacjaadm', 'podaniaadm']; // dzienne = sam kanał (raporty o 00:00)
 const P = PermissionFlagsBits;
 const swiezePanele = new Set(); // wysłane przy tym starcie – nie trzeba ich przemalowywać

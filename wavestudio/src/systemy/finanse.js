@@ -109,23 +109,23 @@ function buildRozliczenia(guildId) {
   c.addTextDisplayComponents(
     text(
       winni.length
-        ? winni.map((x) => `> • ${OE.osoba}${S}<@${x.id}> — do zapłaty \`${pln(x.all.doZaplaty)}\` • prowizja \`${x.all.prowizja}%\` • ten miesiąc \`${odmZlecen(x.m.zlecenia)}\``).join('\n')
+        ? winni.map((x) => `> <@${x.id}> — do zapłaty \`${pln(x.all.doZaplaty)}\` • prowizja \`${x.all.prowizja}%\` • ten miesiąc \`${odmZlecen(x.m.zlecenia)}\``).join('\n')
         : `> ${OE.check}${S}**Wszyscy rozliczeni** – nikt nic nie wisi studiu.`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${strzalka()}${S}**Do odebrania łącznie:** \`${pln(s.doOdebrania)}\`\n` +
-        `> • ${strzalka()}${S}**Ten miesiąc:** obrót \`${pln(s.obrotMies)}\` • prowizja studia \`${pln(s.prowizjaMies)}\``,
+      `> **Do odebrania łącznie:** \`${pln(s.doOdebrania)}\`\n` +
+        `> **Ten miesiąc:** obrót \`${pln(s.obrotMies)}\` • prowizja studia \`${pln(s.prowizjaMies)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('nfin_wplata').setStyle(ButtonStyle.Success).setEmoji(ce(OE.kasa)).setLabel(`${S}Dodaj wpłatę`),
-      new ButtonBuilder().setCustomId('nfin_przyp').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zegar)).setLabel(`${S}Przypomnij o wpłatach`),
-      new ButtonBuilder().setCustomId('nfin_hist').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.lista)).setLabel(`${S}Historia wpłat`),
+      new ButtonBuilder().setCustomId('nfin_wplata').setStyle(ButtonStyle.Success).setEmoji(ce(OE.kasa)).setLabel(`Dodaj wpłatę`),
+      new ButtonBuilder().setCustomId('nfin_przyp').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.zegar)).setLabel(`Przypomnij o wpłatach`),
+      new ButtonBuilder().setCustomId('nfin_hist').setStyle(ButtonStyle.Secondary).setEmoji(ce(OE.lista)).setLabel(`Historia wpłat`),
     ),
   );
   const files = addBanner(c, 'rozliczenia');
@@ -183,9 +183,9 @@ function buildZgloszenie(z) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> • ${strzalka()}${S}**Kto:** <@${z.userId}>\n` +
-        `> • ${strzalka()}${S}**Kwota:** \`${pln(z.kwota)}\`${z.notatka ? ` – ${clean(z.notatka)}` : ''}\n` +
-        `> • ${strzalka()}${S}**Saldo teraz:** \`${pln(b.doZaplaty)}\` do zapłaty`,
+      `> **Kto:** <@${z.userId}>\n` +
+        `> **Kwota:** \`${pln(z.kwota)}\`${z.notatka ? ` – ${clean(z.notatka)}` : ''}\n` +
+        `> **Saldo teraz:** \`${pln(b.doZaplaty)}\` do zapłaty`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -194,8 +194,8 @@ function buildZgloszenie(z) {
     c.addSeparatorComponents(sep());
     c.addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`nfin_zok:${z.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`${S}Potwierdź`),
-        new ButtonBuilder().setCustomId(`nfin_zno:${z.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`${S}Odrzuć`),
+        new ButtonBuilder().setCustomId(`nfin_zok:${z.id}`).setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Potwierdź`),
+        new ButtonBuilder().setCustomId(`nfin_zno:${z.id}`).setStyle(ButtonStyle.Danger).setEmoji(ce(OE.x)).setLabel(`Odrzuć`),
       ),
     );
   }

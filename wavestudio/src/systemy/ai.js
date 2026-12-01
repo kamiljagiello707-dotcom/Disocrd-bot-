@@ -221,15 +221,15 @@ function buildWycenaAI(w) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.lista}${S}Twój bot (\`${n}\` ${n === 1 ? 'funkcja' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'funkcje' : 'funkcji'})\n` +
-        `> **Baza:** ${w.baza?.nazwa} – \`${w.baza?.cena || 0} PLN\`\n` +
-        (w.funkcje.length ? `> **Funkcje:** ${w.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> Nie rozpoznaliśmy funkcji z cennika – dopisz więcej __szczegółów__.\n`) +
-        (w.dodatkowe.length ? `> **Dodatkowo:** ${w.dodatkowe.map((d) => `\`${d.nazwa} +${d.cena} PLN\``).join(' ')}\n` : '') +
-        `> **Szacunkowa cena:** \`${w.od} PLN – ${w.do} PLN\` • ok. \`${w.dni} ${w.dni === 1 ? 'dzień' : 'dni'}\``,
+        `> **Baza**${S}${w.baza?.nazwa} – \`${w.baza?.cena || 0} PLN\`\n` +
+        (w.funkcje.length ? `> **Funkcje**${S}${w.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> Nie rozpoznaliśmy funkcji z cennika – dopisz więcej __szczegółów__.\n`) +
+        (w.dodatkowe.length ? `> **Dodatkowo**${S}${w.dodatkowe.map((d) => `\`${d.nazwa} +${d.cena} PLN\``).join(' ')}\n` : '') +
+        `> **Szacunkowa cena**${S}\`${w.od} PLN – ${w.do} PLN\` • ok. \`${w.dni} ${w.dni === 1 ? 'dzień' : 'dni'}\``,
     ),
   );
   if (w.komentarz) {
     c.addSeparatorComponents(sep());
-    c.addTextDisplayComponents(text(`> **Komentarz AI:** ${w.komentarz}`));
+    c.addTextDisplayComponents(text(`> **Komentarz AI**${S}${w.komentarz}`));
   }
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(text(`> ${OE.info}${S}Wycena jest **orientacyjna** – ostateczną cenę ustala zespół na tickecie.`));

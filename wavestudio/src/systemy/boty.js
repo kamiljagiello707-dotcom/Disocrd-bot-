@@ -37,7 +37,7 @@ function menuPaczek() {
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_paczka')
-        .setPlaceholder(`Gotowe boty – zobacz, co potrafią`)
+        .setPlaceholder(`🤖${S}Gotowe boty – zobacz, co potrafią`)
         .addOptions(
           paczki.map((p) => ({
             label: `${p.nazwa}`,
@@ -65,9 +65,9 @@ function buildPaczka(guildId, id) {
   c.addSeparatorComponents(sep());
   const n = ileFunkcji(p);
   const info = text(
-    `> **Cena:** \`${kwota(p.cena)}\` jednorazowo\n` +
-      (BD().hosting ? `> **Hosting:** \`${kwota(BD().hosting)} / miesiąc\` (osobno)\n` : '') +
-      `> **W paczce:** \`${n}+\` ${odmFunkcji(n)} w \`${p.moduly.length}\` ${odmModulow(p.moduly.length)}\n` +
+    `> **Cena**${S}\`${kwota(p.cena)}\` jednorazowo\n` +
+      (BD().hosting ? `> **Hosting**${S}\`${kwota(BD().hosting)} / miesiąc\` (osobno)\n` : '') +
+      `> **W paczce**${S}\`${n}+\` ${odmFunkcji(n)} w \`${p.moduly.length}\` ${odmModulow(p.moduly.length)}\n` +
       `> ${p.opis}`,
   );
   const mini = miniaturka(p);
@@ -77,7 +77,7 @@ function buildPaczka(guildId, id) {
   // smooth: same nazwy modułów – pełna lista funkcji jest pod „Funkcje”
   c.addTextDisplayComponents(
     text(
-      `> **Moduły:** ${p.moduly.map((m) => `\`${m.nazwa}\``).join(' ')}\n` +
+      `> **Moduły**${S}${p.moduly.map((m) => `\`${m.nazwa}\``).join(' ')}\n` +
         `> ${OE.info}${S}Pełna lista pod **Funkcje** – a jak o coś chcesz dopytać, **otwórz ticket**.`,
     ),
   );
@@ -87,7 +87,7 @@ function buildPaczka(guildId, id) {
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId(`nbd_kup:${p.id}`)
-        .setPlaceholder(sys.studio.open ? `Kup tego bota` : `Teraz nie przyjmujemy zamówień`)
+        .setPlaceholder(sys.studio.open ? `🛒${S}Kup tego bota` : `Teraz nie przyjmujemy zamówień`)
         .setDisabled(!sys.studio.open)
         .addOptions(
           { label: `Bez hostingu`, value: 'bez', description: `${kwota(p.cena)} jednorazowo`, emoji: ce(OE.koszyk) },
@@ -205,18 +205,18 @@ function buildWycena(st) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.lista}${S}Twój bot (\`${n}\` ${odmFunkcji(n)})\n` +
-        `> **Baza:** ${x.baza?.nazwa} – \`${kwota(x.baza?.cena || 0)}\`\n` +
-        (n ? `> **Funkcje:** ${x.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> Nie wybrano jeszcze funkcji – zaznacz je na liście **poniżej**.\n`) +
-        `> **Hosting:** ${x.hosting?.cena ? `${x.hosting.nazwa.replace(/^Hosting /, '')} – \`${kwota(x.hosting.cena)}\`` : `\`${x.hosting?.nazwa || 'Bez hostingu'}\``}`,
+        `> **Baza**${S}${x.baza?.nazwa} – \`${kwota(x.baza?.cena || 0)}\`\n` +
+        (n ? `> **Funkcje**${S}${x.funkcje.map((f) => `\`${f.nazwa}\``).join(' ')}\n` : `> Nie wybrano jeszcze funkcji – zaznacz je na liście **poniżej**.\n`) +
+        `> **Hosting**${S}${x.hosting?.cena ? `${x.hosting.nazwa.replace(/^Hosting /, '')} – \`${kwota(x.hosting.cena)}\`` : `\`${x.hosting?.nazwa || 'Bez hostingu'}\``}`,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
       `### ${OE.kasa}${S}Szacunkowa cena\n` +
-        `> **Bot:** \`${x.od} PLN – ${x.do} PLN\`\n` +
-        (x.hosting?.cena ? `> **Hosting:** \`${kwota(x.hosting.cena)}\` (${x.hosting.nazwa.replace(/^Hosting /, '')})\n` : '') +
-        `> **Czas realizacji:** ok. \`${x.dni} ${odmDni(x.dni)}\``,
+        `> **Bot**${S}\`${x.od} PLN – ${x.do} PLN\`\n` +
+        (x.hosting?.cena ? `> **Hosting**${S}\`${kwota(x.hosting.cena)}\` (${x.hosting.nazwa.replace(/^Hosting /, '')})\n` : '') +
+        `> **Czas realizacji**${S}ok. \`${x.dni} ${odmDni(x.dni)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -226,13 +226,13 @@ function buildWycena(st) {
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_w_baza')
-        .setPlaceholder(`Wybierz bazę bota`)
+        .setPlaceholder(`✏️${S}Wybierz bazę bota`)
         .addOptions(w.bazy.map((b) => ({ label: `${b.nazwa} - ${kwota(b.cena)}`, value: b.id, emoji: ce(ik(b.emoji)), default: b.id === x.baza?.id }))),
     ),
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_w_fun')
-        .setPlaceholder(`Kliknij, aby zaznaczyć funkcje`)
+        .setPlaceholder(`🧩${S}Kliknij, aby zaznaczyć funkcje`)
         .setMinValues(0)
         .setMaxValues(w.funkcje.length)
         .addOptions(w.funkcje.map((f) => ({ label: `${f.nazwa}`, value: f.id, description: `+${kwota(f.cena)}`, default: st.funkcje.includes(f.id) }))),
@@ -240,7 +240,7 @@ function buildWycena(st) {
     rzad(
       new StringSelectMenuBuilder()
         .setCustomId('nbd_w_host')
-        .setPlaceholder(`Hosting`)
+        .setPlaceholder(`🚀${S}Hosting`)
         .addOptions(w.hosting.map((h) => ({ label: `${h.nazwa}`, value: h.id, description: h.cena ? kwota(h.cena) : 'sam hostujesz bota', emoji: ce(ik(h.emoji)), default: h.id === x.hosting?.id }))),
     ),
   );

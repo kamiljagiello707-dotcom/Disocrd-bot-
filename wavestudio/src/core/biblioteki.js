@@ -20,6 +20,7 @@ const NAZWY = [
   'ButtonBuilder',
   'ButtonStyle',
   'StringSelectMenuBuilder',
+  'StringSelectMenuOptionBuilder',
   'ModalBuilder',
   'LabelBuilder',
   'TextInputBuilder',

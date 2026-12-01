@@ -71,10 +71,10 @@ function buildOpinion(o, avatarUrl) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Autor:** <@${o.authorId}>\n` +
-        `> **Twórca:** ${o.creatorId === 'zespol' ? `Cały zespół **${SHOP}**` : `<@${o.creatorId}>${team ? ` • \`${clean(team.role)}\`` : ''}`}\n` +
-        `> **Zamówienie:** \`${clean(o.service)}\`\n` +
-        `> **Ocena:** ${stars(o.rating)}`,
+      `> **Autor**${S}<@${o.authorId}>\n` +
+        `> **Twórca**${S}${o.creatorId === 'zespol' ? `Cały zespół **${SHOP}**` : `<@${o.creatorId}>${team ? ` • \`${clean(team.role)}\`` : ''}`}\n` +
+        `> **Zamówienie**${S}\`${clean(o.service)}\`\n` +
+        `> **Ocena**${S}${stars(o.rating)}`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -97,9 +97,9 @@ function buildCreatorNotice(o) {
   c.addTextDisplayComponents(
     text(
       `${OE.dziekujemy}${S}Hejka! Ktoś Cię właśnie ocenił – <@${o.authorId}> wystawił Ci opinię!\n` +
-        `> **Ocena:** ${stars(o.rating)}\n` +
-        `> **Zamówienie:** \`${clean(o.service)}\`\n` +
-        `> **Opinia:** ${clean(o.text).replace(/\n+/g, ' ').slice(0, 300)}`,
+        `> **Ocena**${S}${stars(o.rating)}\n` +
+        `> **Zamówienie**${S}\`${clean(o.service)}\`\n` +
+        `> **Opinia**${S}${clean(o.text).replace(/\n+/g, ' ').slice(0, 300)}`,
     ),
   );
   c.addSeparatorComponents(sep());

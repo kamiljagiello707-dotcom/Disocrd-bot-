@@ -139,7 +139,7 @@ function liniaSzczegolow(t, znak = '-') {
   const cfg = szczegolyDla(t);
   if (!cfg || (!t.szczegoly?.wybrane?.length && !t.szczegoly?.opis)) return null;
   const nazwy = wybraneNazwy(t, cfg);
-  return `> ${znak === '' ? '' : `${znak} ${znak === '-' ? OE.arrow : strzalka()}${S}`}**${cfg.etykieta || 'Szczegóły'}:** ${nazwy.length ? nazwy.map((n) => `\`${n}\``).join(' ') : ''}${t.szczegoly.opis ? `${nazwy.length ? ' • ' : ''}${clean(t.szczegoly.opis).replace(/\n+/g, ' ').slice(0, 200)}` : ''}`;
+  return `> ${znak === '' ? `**${cfg.etykieta || 'Szczegóły'}**${S}` : `${znak} ${znak === '-' ? OE.arrow : strzalka()}${S}**${cfg.etykieta || 'Szczegóły'}:** `}${nazwy.length ? nazwy.map((n) => `\`${n}\``).join(' ') : ''}${t.szczegoly.opis ? `${nazwy.length ? ' • ' : ''}${clean(t.szczegoly.opis).replace(/\n+/g, ' ').slice(0, 200)}` : ''}`;
 }
 
 Object.assign(global, { szczegolyDla, opcjeSzczegolow, buildPanelSzczegolow, modalSzczegolow, buildPingDzialu, poOtwarciuTicketa, liniaSzczegolow });

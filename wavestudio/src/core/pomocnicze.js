@@ -68,6 +68,34 @@ function addBanner(c, key) {
   c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(b.url || `attachment://${b.name}`)));
   return b.file ? [new AttachmentBuilder(b.file, { name: b.name })] : [];
 }
+// ︲ WSZĘDZIE – w jednym miejscu, żeby nic się nie prześlizgnęło: każdy przycisk i opcja menu zaczyna się od „︲”,
+// a placeholder menu od emotki + „︲” (np. „💡︲Wybierz…”). Etykiety, które już mają „︲”, zostają jak są.
+const zSep = (l, max) => (typeof l === 'string' && l && !l.startsWith(S) ? `${S}${l}`.slice(0, max) : l);
+const zSepPlaceholder = (p) => (typeof p === 'string' && p && !p.includes(S) ? `💡${S}${p}`.slice(0, 150) : p);
+if (config.sepWszedzie !== false) {
+  const etykietaPrzycisku = ButtonBuilder.prototype.setLabel;
+  ButtonBuilder.prototype.setLabel = function (l) {
+    return etykietaPrzycisku.call(this, zSep(l, 80));
+  };
+  const etykietaOpcji = StringSelectMenuOptionBuilder.prototype.setLabel;
+  StringSelectMenuOptionBuilder.prototype.setLabel = function (l) {
+    return etykietaOpcji.call(this, zSep(l, 100));
+  };
+  const opcja = (o) => (o instanceof StringSelectMenuOptionBuilder ? o.setLabel(o.data.label) : o && typeof o === 'object' ? { ...o, label: zSep(o.label, 100) } : o);
+  for (const m of ['addOptions', 'setOptions']) {
+    const org = StringSelectMenuBuilder.prototype[m];
+    StringSelectMenuBuilder.prototype[m] = function (...opcje) {
+      return org.call(this, ...opcje.flat().map(opcja));
+    };
+  }
+  for (const K of [StringSelectMenuBuilder, UserSelectMenuBuilder]) {
+    const org = K.prototype.setPlaceholder;
+    K.prototype.setPlaceholder = function (p) {
+      return org.call(this, zSepPlaceholder(p));
+    };
+  }
+}
+
 const isSeller = (member) =>
   member?.permissions?.has(PermissionFlagsBits.Administrator) || config.sellerRoleIds.some((r) => member?.roles?.cache?.has(r));
 

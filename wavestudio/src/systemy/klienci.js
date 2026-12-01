@@ -101,10 +101,10 @@ function buildPoziom(userId, guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Twój poziom:** \`${p.poziom.emoji} ${p.poziom.nazwa}\`${p.poziom.rabat ? ` • stały rabat **−${p.poziom.rabat}%**` : ''}\n` +
-        `> **Wydałeś u nas:** \`${pln(p.wydane)}\`\n` +
+      `> **Twój poziom**${S}\`${p.poziom.emoji} ${p.poziom.nazwa}\`${p.poziom.rabat ? ` • stały rabat **−${p.poziom.rabat}%**` : ''}\n` +
+        `> **Wydałeś u nas**${S}\`${pln(p.wydane)}\`\n` +
         (p.nastepny
-          ? `> **Do ${p.nastepny.nazwa}:** \`${pasek10(p.frac)}\` \`${Math.round(p.frac * 100)}%\` – brakuje \`${pln(p.brakuje)}\``
+          ? `> **Do ${p.nastepny.nazwa}**${S}\`${pasek10(p.frac)}\` \`${Math.round(p.frac * 100)}%\` – brakuje \`${pln(p.brakuje)}\``
           : `> ${OE.konfetti}${S}Masz **najwyższy** poziom – jesteś __legendą__ studia!`),
     ),
   );
@@ -193,14 +193,14 @@ function buildPropozycja(p, avatar) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Propozycja #${pad(p.n)}`));
   c.addSeparatorComponents(sep());
-  const info = text(`### ${OE.pomysl}${S}${clean(p.tytul)}\n> ${clean(p.opis).replace(/\n+/g, '\n> ')}\n> \n> **Autor:** <@${p.userId}> • <t:${p.at}:R>`);
+  const info = text(`### ${OE.pomysl}${S}${clean(p.tytul)}\n> ${clean(p.opis).replace(/\n+/g, '\n> ')}\n> \n> **Autor**${S}<@${p.userId}> • <t:${p.at}:R>`);
   if (avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)));
   else c.addTextDisplayComponents(info);
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Za:** \`${za}\` • **Przeciw:** \`${przeciw}\`${razem ? ` • \`${pasek10(za / razem)}\` \`${Math.round((za / razem) * 100)}%\`` : ''}\n` +
-        `> **Status:** \`${stLabel}\`${p.decyzjaBy ? ` – <@${p.decyzjaBy}>` : ''}${p.powod ? ` • ${clean(p.powod)}` : ''}`,
+      `> **Za**${S}\`${za}\` • **Przeciw**${S}\`${przeciw}\`${razem ? ` • \`${pasek10(za / razem)}\` \`${Math.round((za / razem) * 100)}%\`` : ''}\n` +
+        `> **Status**${S}\`${stLabel}\`${p.decyzjaBy ? ` – <@${p.decyzjaBy}>` : ''}${p.powod ? ` • ${clean(p.powod)}` : ''}`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -245,7 +245,7 @@ function buildFaqPanel() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('msfaq')
-        .setPlaceholder(`Wybierz pytanie`)
+        .setPlaceholder(`❓${S}Wybierz pytanie`)
         .addOptions(FAQ().slice(0, 25).map((x, i) => ({ label: `${x.pytanie}`.slice(0, 100), value: String(i), emoji: ce(emotkaFaq(x)) }))),
     ),
   );

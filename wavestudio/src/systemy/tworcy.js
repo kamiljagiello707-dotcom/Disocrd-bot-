@@ -17,9 +17,9 @@ function buildPanelTworcow(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Wolne zlecenia:** \`${zl.filter((t) => !t.claimedBy).length}\`\n` +
-        `> **W realizacji:** \`${zl.filter((t) => t.claimedBy).length}\`\n` +
-        `> **Zespół dostępny:** \`${d.dostepni}/${d.razem}\``,
+      `> **Wolne zlecenia**${S}\`${zl.filter((t) => !t.claimedBy).length}\`\n` +
+        `> **W realizacji**${S}\`${zl.filter((t) => t.claimedBy).length}\`\n` +
+        `> **Zespół dostępny**${S}\`${d.dostepni}/${d.razem}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -27,7 +27,7 @@ function buildPanelTworcow(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('ntw_menu')
-        .setPlaceholder(`Wybierz opcję`)
+        .setPlaceholder(`💡${S}Wybierz opcję`)
         .addOptions(
           { label: `Moje statystyki`, value: 'staty', description: 'Zlecenia, obrót, zarobek, oceny', emoji: ce(OE.statystyki) },
           { label: `Moje zlecenia`, value: 'moje', description: 'Tickety, które obsługujesz', emoji: ce(OE.ticket) },
@@ -42,7 +42,7 @@ function buildPanelTworcow(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('ntw_dost')
-        .setPlaceholder(`Ustaw swoją dostępność`)
+        .setPlaceholder(`🟢${S}Ustaw swoją dostępność`)
         .addOptions(Object.entries(DOSTEPNOSC).map(([v, [label, kropka]]) => ({ label: `${label}`, value: v, emoji: ce(kropka) }))),
     ),
   );
@@ -62,9 +62,9 @@ function buildMojeStaty(guildId, userId) {
     msPanel(
       `${LOGO}${S}${SHOP}™ × Moje Statystyki`,
       [
-        `### ${OE.kalendarz}${S}Ten miesiąc\n> **Zlecenia:** \`${mies.zlecenia}\` • **Obrót:** \`${pln(mies.obrot)}\`\n> **Twój zarobek:** \`${pln(mies.zarobek)}\` (po prowizji \`${mies.prowizja}%\`)`,
-        `### ${OE.statystyki}${S}Od początku\n> **Zlecenia:** \`${all.zlecenia}\` • **Obrót:** \`${pln(all.obrot)}\`\n> **Twój zarobek:** \`${pln(all.zarobek)}\``,
-        `### ${OE.gwiazda}${S}Jakość\n> **Ocena obsługi:** ${ocenaObslugi(guildId, userId)}\n> **Opinie:** \`${opinionsOf(userId).count}\` • **Portfolio:** \`${prace}\` • **Ostrzeżenia:** \`${ostrzezeniaOf(guildId, userId).length}\``,
+        `### ${OE.kalendarz}${S}Ten miesiąc\n> **Zlecenia**${S}\`${mies.zlecenia}\` • **Obrót**${S}\`${pln(mies.obrot)}\`\n> **Twój zarobek**${S}\`${pln(mies.zarobek)}\` (po prowizji \`${mies.prowizja}%\`)`,
+        `### ${OE.statystyki}${S}Od początku\n> **Zlecenia**${S}\`${all.zlecenia}\` • **Obrót**${S}\`${pln(all.obrot)}\`\n> **Twój zarobek**${S}\`${pln(all.zarobek)}\``,
+        `### ${OE.gwiazda}${S}Jakość\n> **Ocena obsługi**${S}${ocenaObslugi(guildId, userId)}\n> **Opinie**${S}\`${opinionsOf(userId).count}\` • **Portfolio**${S}\`${prace}\` • **Ostrzeżenia**${S}\`${ostrzezeniaOf(guildId, userId).length}\``,
       ],
       'Moje Statystyki',
     ),
@@ -141,10 +141,10 @@ function buildMojeRozliczenie(guildId, userId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Prowizja studia:** \`${b.prowizja}%\` od każdego zlecenia\n` +
-        `> **Należne studiu:** \`${pln(b.naleznosc)}\` (z \`${odmianaZlecen(b.zlecenia)}\`)\n` +
-        `> **Wpłacone:** \`${pln(b.wplaty)}\` • **Premie:** \`${pln(b.premie)}\`\n` +
-        `> **Do zapłaty:** \`${pln(b.doZaplaty)}\``,
+      `> **Prowizja studia**${S}\`${b.prowizja}%\` od każdego zlecenia\n` +
+        `> **Należne studiu**${S}\`${pln(b.naleznosc)}\` (z \`${odmianaZlecen(b.zlecenia)}\`)\n` +
+        `> **Wpłacone**${S}\`${pln(b.wplaty)}\` • **Premie**${S}\`${pln(b.premie)}\`\n` +
+        `> **Do zapłaty**${S}\`${pln(b.doZaplaty)}\``,
     ),
   );
   c.addSeparatorComponents(sep());

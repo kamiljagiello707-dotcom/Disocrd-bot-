@@ -30,8 +30,8 @@ function buildPanelBoosterow(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Boosty serwera:** \`${guild?.premiumSubscriptionCount || 0}\` • **Poziom:** \`${guild?.premiumTier || 0}\`\n` +
-        `> **Najwięksi boosterzy:** ${top.length ? top.map(([k, v]) => `<@${k.split(':')[1]}> \`${v.ile}×\``).join(' • ') : '`bądź pierwszy!`'}`,
+      `> **Boosty serwera**${S}\`${guild?.premiumSubscriptionCount || 0}\` • **Poziom**${S}\`${guild?.premiumTier || 0}\`\n` +
+        `> **Najwięksi boosterzy**${S}${top.length ? top.map(([k, v]) => `<@${k.split(':')[1]}> \`${v.ile}×\``).join(' • ') : '`bądź pierwszy!`'}`,
     ),
   );
   const files = addBanner(c, 'boosterzy');
@@ -65,9 +65,9 @@ async function obsluzBoost(msg) {
         [
           [`> ${OE.serce}${S}**Dzięki wielkie za boosta!** 💜 Serio, to dla nas __ogromne__ wsparcie.`],
           [
-            ...(rola ? [`> **Nowa rola:** <@&${rola.rolaId}>`] : []),
-            ...(kod ? [`> **Twój kod:** \`${kod}\` (**−${najlepsza.rabat}%**, ważny \`${BOOST().dniWaznosci} dni\`) – wpisz go w formularzu zakupu`] : []),
-            `> **Twoje boosty:** \`${rec.ile}\``,
+            ...(rola ? [`> **Nowa rola**${S}<@&${rola.rolaId}>`] : []),
+            ...(kod ? [`> **Twój kod**${S}\`${kod}\` (**−${najlepsza.rabat}%**, ważny \`${BOOST().dniWaznosci} dni\`) – wpisz go w formularzu zakupu`] : []),
+            `> **Twoje boosty**${S}\`${rec.ile}\``,
           ],
         ],
         'Dzięki Za Boosta',
@@ -83,7 +83,7 @@ async function obsluzBoost(msg) {
           `${LOGO}${S}${SHOP}™ × Nowy Booster`,
           [
             `> ${OE.serce}${S}**Dzięki za boosta!** 💜 <@${user.id}> właśnie wbił${ile > 1 ? ` \`${ile}\` boosty` : ' boosta'} – serwer ma teraz \`${guild.premiumSubscriptionCount || rec.ile}\` ${odmBoost(guild.premiumSubscriptionCount || rec.ile)}!`,
-            ...(rola || kod ? [`> **Nagroda:** ${[rola ? `rola <@&${rola.rolaId}>` : null, kod ? `kod \`−${najlepsza.rabat}%\` na PV` : null].filter(Boolean).join(' + ')}`] : []),
+            ...(rola || kod ? [`> **Nagroda**${S}${[rola ? `rola <@&${rola.rolaId}>` : null, kod ? `kod \`−${najlepsza.rabat}%\` na PV` : null].filter(Boolean).join(' + ')}`] : []),
           ],
           'Nowy Booster',
         ),

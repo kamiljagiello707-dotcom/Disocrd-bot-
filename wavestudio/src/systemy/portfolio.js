@@ -37,7 +37,7 @@ function buildPortfolioPanel(guildId) {
     ),
   );
   c.addSeparatorComponents(sep());
-  const menu = new StringSelectMenuBuilder().setCustomId('mspf_cat').setPlaceholder(`Wybierz kategorię, żeby zobaczyć prace`);
+  const menu = new StringSelectMenuBuilder().setCustomId('mspf_cat').setPlaceholder(`🔍${S}Wybierz kategorię, żeby zobaczyć prace`);
   if (linie.length) {
     menu.addOptions(
       { label: `Wszystkie prace`, value: 'all', description: odmianaPrac(wszystkie.length), emoji: ce(OE.pomysl) },
@@ -55,10 +55,10 @@ function buildPortfolioPanel(guildId) {
 function liniePracy(p) {
   const s = uslugaPf(p.service);
   return [
-    `> **Projekt:** \`${clean(p.title)}\``,
-    `> **Twórca:** <@${p.creatorId}>`,
-    `> **Usługa:** \`${s.label}\``,
-    p.desc ? `> **Opis:** ${clean(p.desc).replace(/\n+/g, ' ').slice(0, 600)}` : null,
+    `> **Projekt**${S}\`${clean(p.title)}\``,
+    `> **Twórca**${S}<@${p.creatorId}>`,
+    `> **Usługa**${S}\`${s.label}\``,
+    p.desc ? `> **Opis**${S}${clean(p.desc).replace(/\n+/g, ' ').slice(0, 600)}` : null,
   ]
     .filter(Boolean)
     .join('\n');

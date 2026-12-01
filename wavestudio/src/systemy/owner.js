@@ -27,16 +27,16 @@ function buildOwnerPanel(guildId) {
   const wolne = zl.filter((t) => !t.claimedBy).length;
   c.addTextDisplayComponents(
     text(
-      `> **Ten miesiąc:** \`${pln(s.obrotMies)}\` • \`${odmianaZlecen(s.zleceniaMies)}\`\n` +
-        `> **Do odebrania:** \`${pln(s.doOdebrania)}\` • prowizja \`${pln(s.prowizjaMies)}\`\n` +
-        (cel ? `> **Cel:** \`${pasekProc(proc)} ${proc}%\` z \`${pln(cel)}\`\n` : '') +
-        `> **Zespół:** \`${d.dostepni}/${d.razem}\` dostępnych${d.zawieszeni ? ` • zawieszeni \`${d.zawieszeni}\`` : ''}\n` +
-        `> **Zlecenia:** wolne \`${wolne}\` • w realizacji \`${zl.length - wolne}\``,
+      `> **Ten miesiąc**${S}\`${pln(s.obrotMies)}\` • \`${odmianaZlecen(s.zleceniaMies)}\`\n` +
+        `> **Do odebrania**${S}\`${pln(s.doOdebrania)}\` • prowizja \`${pln(s.prowizjaMies)}\`\n` +
+        (cel ? `> **Cel**${S}\`${pasekProc(proc)} ${proc}%\` z \`${pln(cel)}\`\n` : '') +
+        `> **Zespół**${S}\`${d.dostepni}/${d.razem}\` dostępnych${d.zawieszeni ? ` • zawieszeni \`${d.zawieszeni}\`` : ''}\n` +
+        `> **Zlecenia**${S}wolne \`${wolne}\` • w realizacji \`${zl.length - wolne}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   const k = kadraSerwera(guildId).slice(0, 25);
-  const menu = new StringSelectMenuBuilder().setCustomId('nown_prac').setPlaceholder(`Wybierz pracownika, żeby nim zarządzać`);
+  const menu = new StringSelectMenuBuilder().setCustomId('nown_prac').setPlaceholder(`👤${S}Wybierz pracownika, żeby nim zarządzać`);
   if (k.length) {
     menu.addOptions(
       k.map((m) => ({
@@ -80,10 +80,10 @@ function buildKartaPracownika(guildId, userId, avatar) {
   c.addSeparatorComponents(sep());
   const info = text(
     `### ${OE.osoba}${S}${clean(m?.name || 'Pracownik')}\n` +
-      `> **Osoba:** <@${userId}>\n` +
-      `> **Stanowisko:** \`${clean(m?.role || 'spoza kadry')}\`${m?.since ? ` • od <t:${m.since}:D>` : ''}\n` +
-      (m ? `> **Dostępność:** \`${dostepnoscTekst(m)}\`\n` : '') +
-      `> **Status:** \`${zaw ? 'Zawieszony' : 'Aktywny'}\` • **Ostrzeżenia:** \`${ostr.length}/${max}\``,
+      `> **Osoba**${S}<@${userId}>\n` +
+      `> **Stanowisko**${S}\`${clean(m?.role || 'spoza kadry')}\`${m?.since ? ` • od <t:${m.since}:D>` : ''}\n` +
+      (m ? `> **Dostępność**${S}\`${dostepnoscTekst(m)}\`\n` : '') +
+      `> **Status**${S}\`${zaw ? 'Zawieszony' : 'Aktywny'}\` • **Ostrzeżenia**${S}\`${ostr.length}/${max}\``,
   );
   if (avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)));
   else c.addTextDisplayComponents(info);
@@ -91,20 +91,20 @@ function buildKartaPracownika(guildId, userId, avatar) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.kasa}${S}Finanse\n` +
-        `> **Ten miesiąc:** \`${odmianaZlecen(mies.zlecenia)}\` • obrót \`${pln(mies.obrot)}\`\n` +
-        `> **Łącznie:** \`${odmianaZlecen(all.zlecenia)}\` • obrót \`${pln(all.obrot)}\`\n` +
-        `> **Prowizja studia:** \`${all.prowizja}%\` → należne \`${pln(all.naleznosc)}\`\n` +
-        `> **Wpłacone:** \`${pln(all.wplaty)}\` • **Premie:** \`${pln(all.premie)}\`\n` +
-        `> **Do zapłaty:** \`${pln(all.doZaplaty)}\``,
+        `> **Ten miesiąc**${S}\`${odmianaZlecen(mies.zlecenia)}\` • obrót \`${pln(mies.obrot)}\`\n` +
+        `> **Łącznie**${S}\`${odmianaZlecen(all.zlecenia)}\` • obrót \`${pln(all.obrot)}\`\n` +
+        `> **Prowizja studia**${S}\`${all.prowizja}%\` → należne \`${pln(all.naleznosc)}\`\n` +
+        `> **Wpłacone**${S}\`${pln(all.wplaty)}\` • **Premie**${S}\`${pln(all.premie)}\`\n` +
+        `> **Do zapłaty**${S}\`${pln(all.doZaplaty)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
       `### ${OE.gwiazda}${S}Jakość\n` +
-        `> **Ocena obsługi:** ${ocenaObslugi(guildId, userId)}\n` +
-        `> **Opinie:** \`${opinionsOf(userId).count}\` • **Prace w portfolio:** \`${prace}\`` +
-        (ostr.length ? `\n> **Ostatnie ostrzeżenie:** ${clean(ostr.at(-1).powod)} <t:${ostr.at(-1).at}:R>` : ''),
+        `> **Ocena obsługi**${S}${ocenaObslugi(guildId, userId)}\n` +
+        `> **Opinie**${S}\`${opinionsOf(userId).count}\` • **Prace w portfolio**${S}\`${prace}\`` +
+        (ostr.length ? `\n> **Ostatnie ostrzeżenie**${S}${clean(ostr.at(-1).powod)} <t:${ostr.at(-1).at}:R>` : ''),
     ),
   );
   if (ostr.length >= max && !zaw) {
@@ -135,8 +135,8 @@ function buildFinanseOwnera(guildId) {
     ...msPanel(
       `${LOGO}${S}${SHOP}™ × Finanse`,
       [
-        `### ${OE.kalendarz}${S}Ten miesiąc\n> **Obrót:** \`${pln(s.obrotMies)}\` • **Zlecenia:** \`${s.zleceniaMies}\`\n> **Prowizja studia:** \`${pln(s.prowizjaMies)}\``,
-        `### ${OE.statystyki}${S}Od początku\n> **Obrót:** \`${pln(s.obrotAll)}\`\n> **Prowizja studia:** \`${pln(s.prowizjaAll)}\` • **Wpłacone:** \`${pln(s.wplatyAll)}\`\n> **Do odebrania:** \`${pln(s.doOdebrania)}\``,
+        `### ${OE.kalendarz}${S}Ten miesiąc\n> **Obrót**${S}\`${pln(s.obrotMies)}\` • **Zlecenia**${S}\`${s.zleceniaMies}\`\n> **Prowizja studia**${S}\`${pln(s.prowizjaMies)}\``,
+        `### ${OE.statystyki}${S}Od początku\n> **Obrót**${S}\`${pln(s.obrotAll)}\`\n> **Prowizja studia**${S}\`${pln(s.prowizjaAll)}\` • **Wpłacone**${S}\`${pln(s.wplatyAll)}\`\n> **Do odebrania**${S}\`${pln(s.doOdebrania)}\``,
         `### ${OE.medal}${S}Zespół w tym miesiącu\n` +
           (top.length
             ? top.map((x, i) => `> ${MED[i] || `\`${i + 1}.\``}${S}<@${x.id}> — obrót \`${pln(x.m.obrot)}\` • \`${odmianaZlecen(x.m.zlecenia)}\` • do zapłaty \`${pln(x.all.doZaplaty)}\``).join('\n')
@@ -182,7 +182,7 @@ function buildWyborZlecenia(guildId, userId) {
     wiersz(
       new StringSelectMenuBuilder()
         .setCustomId(`nown_zlsel:${userId}`)
-        .setPlaceholder(`Wybierz zlecenie`)
+        .setPlaceholder(`🎫${S}Wybierz zlecenie`)
         .addOptions(zl.map((t) => ({ label: `#${t.id} • ${ticketLabel(t)}`.slice(0, 100), value: t.channelId, description: `${t.claimedBy ? 'ktoś już obsługuje' : 'wolne'} • ${t.ownerName || 'klient'}`.slice(0, 100) }))),
     ),
   );

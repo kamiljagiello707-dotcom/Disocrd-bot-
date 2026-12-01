@@ -23,7 +23,7 @@ function buildKadra(guildId) {
   }
   c.addSeparatorComponents(sep());
   const list = staffList(guildId).slice(0, 25);
-  const menu = new StringSelectMenuBuilder().setCustomId('ms_kadra').setPlaceholder(`Wybierz twórcę`);
+  const menu = new StringSelectMenuBuilder().setCustomId('ms_kadra').setPlaceholder(`🔍${S}Wybierz twórcę`);
   if (list.length) {
     menu.addOptions(
       list.map((m) => ({ label: `${m.name}`.slice(0, 100), value: m.userId, description: m.role.slice(0, 100) })),
@@ -49,11 +49,11 @@ function buildCreator(m, avatarUrl) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Osoba:** <@${m.userId}>\n` +
-        `> **Stanowisko:** \`${clean(m.role)}\`\n` +
-        `> **W zespole od:** <t:${m.since}:D> (<t:${m.since}:R>)\n` +
-        `> **Status:** \`${clean(m.status || 'Aktywny')}\`\n` +
-        `> **Dostępność:** \`${dostepnoscTekst(m)}\``,
+      `> **Osoba**${S}<@${m.userId}>\n` +
+        `> **Stanowisko**${S}\`${clean(m.role)}\`\n` +
+        `> **W zespole od**${S}<t:${m.since}:D> (<t:${m.since}:R>)\n` +
+        `> **Status**${S}\`${clean(m.status || 'Aktywny')}\`\n` +
+        `> **Dostępność**${S}\`${dostepnoscTekst(m)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -62,10 +62,10 @@ function buildCreator(m, avatarUrl) {
   c.addTextDisplayComponents(
     text(
       `${E.e25}${S}**__Statystyki__**\n` +
-        `> **Realizacje:** \`${done}\`\n` +
-        `> **Opinie:** \`${op.count}\`${op.count ? ` • średnio ${'⭐'.repeat(Math.round(op.avg))} \`${op.avg.toFixed(1)}/5\`` : ''}\n` +
-        `> **Portfolio:** \`${odmianaPrac(pracePf(m.guildId, `u-${m.userId}`).length)}\`\n` +
-        `> **Ocena obsługi:** ${ocenyOf(m.userId, m.guildId).count ? `\`${gwiazdki(Math.round(ocenyOf(m.userId, m.guildId).avg))}\` \`${ocenyOf(m.userId, m.guildId).avg.toFixed(1)}/5\` (\`${ocenyOf(m.userId, m.guildId).count}\`)` : '`brak ocen`'}`,
+        `> **Realizacje**${S}\`${done}\`\n` +
+        `> **Opinie**${S}\`${op.count}\`${op.count ? ` • średnio ${'⭐'.repeat(Math.round(op.avg))} \`${op.avg.toFixed(1)}/5\`` : ''}\n` +
+        `> **Portfolio**${S}\`${odmianaPrac(pracePf(m.guildId, `u-${m.userId}`).length)}\`\n` +
+        `> **Ocena obsługi**${S}${ocenyOf(m.userId, m.guildId).count ? `\`${gwiazdki(Math.round(ocenyOf(m.userId, m.guildId).avg))}\` \`${ocenyOf(m.userId, m.guildId).avg.toFixed(1)}/5\` (\`${ocenyOf(m.userId, m.guildId).count}\`)` : '`brak ocen`'}`,
     ),
   );
   c.addSeparatorComponents(sep());

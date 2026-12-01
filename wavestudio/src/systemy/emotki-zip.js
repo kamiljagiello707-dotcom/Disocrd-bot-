@@ -102,7 +102,7 @@ async function uploadEmojis(interaction) {
   const lines = [
     `### ${OE.check}${S}Wgrano ${added.length}/${files.length} emotek ${target === 'bot' ? 'do bota' : 'na serwer'}`,
     added.length ? added.slice(0, 40).join(' ') + (added.length > 40 ? ` …i ${added.length - 40} więcej` : '') : '',
-    skipped.istnieje.length ? `> **Już były:** ${skipped.istnieje.length}` : '',
+    skipped.istnieje.length ? `> **Już były**${S}${skipped.istnieje.length}` : '',
     skipped.brakMiejsca.length ? `> ${OE.x}${S}**Brak miejsca na serwerze:** ${skipped.brakMiejsca.length} – ${target === 'serwer' ? 'wgraj resztę do bota (`gdzie: Do bota`) albo zboostuj serwer' : ''}` : '',
     skipped.zaDuze.length ? `> ${OE.x}${S}**Za duże (>256 KB):** ${skipped.zaDuze.slice(0, 10).join(', ')}` : '',
     skipped.blad.length ? `> ${OE.x}${S}**Błąd przy:** ${skipped.blad.slice(0, 10).join(', ')}` : '',

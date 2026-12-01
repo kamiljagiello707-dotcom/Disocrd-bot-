@@ -99,26 +99,26 @@ function buildStatystyki(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Legit checki:** \`${sys.counters.legit || 0}\`\n` +
-        `> **Zrealizowane zlecenia:** \`${zakupy.length}\`\n` +
-        `> **Obrót studia:** \`${pln(obrot)}\`\n` +
-        `> **Klienci:** \`${klienci}\``,
+      `> **Legit checki**${S}\`${sys.counters.legit || 0}\`\n` +
+        `> **Zrealizowane zlecenia**${S}\`${zakupy.length}\`\n` +
+        `> **Obrót studia**${S}\`${pln(obrot)}\`\n` +
+        `> **Klienci**${S}\`${klienci}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Opinie:** \`${opinie.length}\`${opinie.length ? ` • średnio \`${srednia.toFixed(2)}/5\` ${'⭐'.repeat(Math.round(srednia))}` : ''}\n` +
-        `> **Prace w portfolio:** \`${pracePf(guildId).length}\`\n` +
-        `> **Zespół:** \`${zespol}\`\n` +
-        `> **W kolejce:** \`${odmianaZlecen(kolejka(guildId))}\``,
+      `> **Opinie**${S}\`${opinie.length}\`${opinie.length ? ` • średnio \`${srednia.toFixed(2)}/5\` ${'⭐'.repeat(Math.round(srednia))}` : ''}\n` +
+        `> **Prace w portfolio**${S}\`${pracePf(guildId).length}\`\n` +
+        `> **Zespół**${S}\`${zespol}\`\n` +
+        `> **W kolejce**${S}\`${odmianaZlecen(kolejka(guildId))}\``,
     ),
   );
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Rekord LC:** \`${odmianaLc(r.lc.n)}\`${r.lc.d ? ` *(z ${dzienSlownie(r.lc.d)})*` : ''}\n` +
-        `> **Rekord kaski:** \`${pln(r.kasa.n)}\`${r.kasa.d ? ` *(z ${dzienSlownie(r.kasa.d)})*` : ''}\n` +
+      `> **Rekord LC**${S}\`${odmianaLc(r.lc.n)}\`${r.lc.d ? ` *(z ${dzienSlownie(r.lc.d)})*` : ''}\n` +
+        `> **Rekord kaski**${S}\`${pln(r.kasa.n)}\`${r.kasa.d ? ` *(z ${dzienSlownie(r.kasa.d)})*` : ''}\n` +
         `-# ${OE.zegar}${S}Aktualizacja <t:${now()}:R> – panel odświeża się sam`,
     ),
   );

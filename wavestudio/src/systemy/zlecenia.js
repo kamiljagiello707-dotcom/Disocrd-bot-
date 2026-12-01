@@ -5,20 +5,20 @@
 function stanZlecenia(t) {
   if (t.closed) return `> ${OE.x}${S}**Zamknięte**${t.claimedBy ? ` – obsługiwał <@${t.claimedBy}>` : ''}`;
   if (t.completed) return `> ${OE.check}${S}**Zrealizowane** przez <@${t.claimedBy || '0'}>`;
-  if (t.claimedBy) return `> **Wziął:** <@${t.claimedBy}>${t.claimedAt ? ` <t:${t.claimedAt}:R>` : ''}`;
+  if (t.claimedBy) return `> **Wziął**${S}<@${t.claimedBy}>${t.claimedAt ? ` <t:${t.claimedAt}:R>` : ''}`;
   return `> ${OE.zegar}${S}**Wolne** – kto pierwszy, ten bierze!`;
 }
 
 function liniaZlecenia(t) {
   const a = t.answers || {};
   return (
-    `> **ID:** \`${t.id}\` • **Usługa:** \`${ticketLabel(t)}\`\n` +
-    (t.paczka ? `> **Paczka:** \`${t.paczka.nazwa}\`${t.paczka.hosting ? ' + hosting' : ''}\n` : '') +
-    (t.wycena ? `> **${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : 'Wycena'}:** \`${t.wycena.od}–${t.wycena.do} PLN\`\n` : '') +
-    `> **Budżet:** \`${a.budzet ? `${clean(a.budzet)} PLN` : 'brak'}\`${t.price ? ` • **Do zapłaty:** \`${pln(t.price)}\`` : ''}\n` +
+    `> **ID**${S}\`${t.id}\` • **Usługa**${S}\`${ticketLabel(t)}\`\n` +
+    (t.paczka ? `> **Paczka**${S}\`${t.paczka.nazwa}\`${t.paczka.hosting ? ' + hosting' : ''}\n` : '') +
+    (t.wycena ? `> **${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : 'Wycena'}**${S}\`${t.wycena.od}–${t.wycena.do} PLN\`\n` : '') +
+    `> **Budżet**${S}\`${a.budzet ? `${clean(a.budzet)} PLN` : 'brak'}\`${t.price ? ` • **Do zapłaty**${S}\`${pln(t.price)}\`` : ''}\n` +
     (liniaSzczegolow(t, '') ? `${liniaSzczegolow(t, '')}\n` : '') +
-    `> **Klient:** <@${t.ownerId}> • **Ticket:** <#${t.channelId}>\n` +
-    `> **Opis:** ${clean(a.opis || '').replace(/\n+/g, ' ').slice(0, 300) || '`brak`'}`
+    `> **Klient**${S}<@${t.ownerId}> • **Ticket**${S}<#${t.channelId}>\n` +
+    `> **Opis**${S}${clean(a.opis || '').replace(/\n+/g, ' ').slice(0, 300) || '`brak`'}`
   );
 }
 
@@ -151,7 +151,7 @@ function buildPanelZlecen(guildId) {
     ),
   );
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> **Wolne teraz:** \`${zl.filter((t) => !t.claimedBy).length}\` • **W realizacji:** \`${zl.filter((t) => t.claimedBy).length}\``));
+  c.addTextDisplayComponents(text(`> **Wolne teraz**${S}\`${zl.filter((t) => !t.claimedBy).length}\` • **W realizacji**${S}\`${zl.filter((t) => t.claimedBy).length}\``));
   const files = addBanner(c, 'zlecenia');
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(foot('Giełda Zleceń'));

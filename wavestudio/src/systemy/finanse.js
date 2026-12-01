@@ -116,8 +116,8 @@ function buildRozliczenia(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Do odebrania łącznie:** \`${pln(s.doOdebrania)}\`\n` +
-        `> **Ten miesiąc:** obrót \`${pln(s.obrotMies)}\` • prowizja studia \`${pln(s.prowizjaMies)}\``,
+      `> **Do odebrania łącznie**${S}\`${pln(s.doOdebrania)}\`\n` +
+        `> **Ten miesiąc**${S}obrót \`${pln(s.obrotMies)}\` • prowizja studia \`${pln(s.prowizjaMies)}\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -183,9 +183,9 @@ function buildZgloszenie(z) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Kto:** <@${z.userId}>\n` +
-        `> **Kwota:** \`${pln(z.kwota)}\`${z.notatka ? ` – ${clean(z.notatka)}` : ''}\n` +
-        `> **Saldo teraz:** \`${pln(b.doZaplaty)}\` do zapłaty`,
+      `> **Kto**${S}<@${z.userId}>\n` +
+        `> **Kwota**${S}\`${pln(z.kwota)}\`${z.notatka ? ` – ${clean(z.notatka)}` : ''}\n` +
+        `> **Saldo teraz**${S}\`${pln(b.doZaplaty)}\` do zapłaty`,
     ),
   );
   c.addSeparatorComponents(sep());

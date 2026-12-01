@@ -14,8 +14,8 @@ function buildCennik(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Kolejka:** \`${odmianaZlecen(kolejka(guildId))}\` w realizacji\n` +
-        `> **Status:** \`${st.open ? 'Przyjmujemy zamówienia' : 'Przerwa'}\`${!st.open && st.note ? ` – ${clean(st.note)}` : ''}`,
+      `> **Kolejka**${S}\`${odmianaZlecen(kolejka(guildId))}\` w realizacji\n` +
+        `> **Status**${S}\`${st.open ? 'Przyjmujemy zamówienia' : 'Przerwa'}\`${!st.open && st.note ? ` – ${clean(st.note)}` : ''}`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -23,7 +23,7 @@ function buildCennik(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('msc_order')
-        .setPlaceholder(st.open ? `Wybierz usługę, żeby zamówić` : `Teraz nie przyjmujemy zamówień`)
+        .setPlaceholder(st.open ? `🛒${S}Wybierz usługę, żeby zamówić` : `Teraz nie przyjmujemy zamówień`)
         .setDisabled(!st.open)
         .addOptions(TK().services.map((s) => ({ label: `${s.label}`, value: s.id, description: `${s.price || 'wycena'} • ${s.time || 'indywidualnie'}`.slice(0, 100), emoji: ce(OE[s.emoji] || OE.koszyk) }))),
     ),

@@ -47,10 +47,10 @@ function buildBlEntry(b) {
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Blacklista`));
   c.addSeparatorComponents(sep());
   const info = text(
-    `> **Ping:** <@${b.userId}>\n` +
-      `> **ID:** \`${b.userId}\`\n` +
-      `> **Data:** <t:${b.createdAt}:F>\n` +
-      `> **Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
+    `> **Ping**${S}<@${b.userId}>\n` +
+      `> **ID**${S}\`${b.userId}\`\n` +
+      `> **Data**${S}<t:${b.createdAt}:F>\n` +
+      `> **Powód**${S}\`${clean(b.reason).replace(/\n+/g, ' ')}\``,
   );
   if (b.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(b.avatar)));
   else c.addTextDisplayComponents(info);
@@ -114,8 +114,8 @@ function buildBlDm(b, guildId) {
   c.addTextDisplayComponents(
     text(
       `${OE.x}${S}Zostałeś wpisany na **blacklistę ${SHOP}**. Do odwołania współpraca z Tobą jest zablokowana.\n` +
-        `> **Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
-        `> **Data:** <t:${b.createdAt}:F>\n` +
+        `> **Powód**${S}\`${clean(b.reason).replace(/\n+/g, ' ')}\`\n` +
+        `> **Data**${S}<t:${b.createdAt}:F>\n` +
         `-# ${OE.ostrzezenie}${S}Jeśli uważasz, że to pomyłka, możesz złożyć odwołanie pod wpisem na blackliście.`,
     ),
   );
@@ -169,9 +169,9 @@ function buildAppeal(a, b, status) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Użytkownik:** <@${a.userId}> \`${clean(b?.tag || '')}\`\n` +
-        `> **Blacklista:** \`#${pad(b?.number || 0)}\` • <t:${b?.createdAt || now()}:D>\n` +
-        `> **Powód blacklisty:** \`${clean(b?.reason || '?').replace(/\n+/g, ' ')}\``,
+      `> **Użytkownik**${S}<@${a.userId}> \`${clean(b?.tag || '')}\`\n` +
+        `> **Blacklista**${S}\`#${pad(b?.number || 0)}\` • <t:${b?.createdAt || now()}:D>\n` +
+        `> **Powód blacklisty**${S}\`${clean(b?.reason || '?').replace(/\n+/g, ' ')}\``,
     ),
   );
   c.addSeparatorComponents(sep());

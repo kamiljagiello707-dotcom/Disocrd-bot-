@@ -32,9 +32,9 @@ function buildDrop(d) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Nagroda:** \`${d.nagroda}\`\n` +
-        `> **Zostało:** \`${Math.max(0, zostalo)}/${d.ilosc}\`\n` +
-        `> **${koniec ? 'Zakończony' : 'Koniec'}:** <t:${koniec && d.zakonczonyAt ? d.zakonczonyAt : d.koniec}:R>`,
+      `> **Nagroda**${S}\`${d.nagroda}\`\n` +
+        `> **Zostało**${S}\`${Math.max(0, zostalo)}/${d.ilosc}\`\n` +
+        `> **${koniec ? 'Zakończony' : 'Koniec'}**${S}<t:${koniec && d.zakonczonyAt ? d.zakonczonyAt : d.koniec}:R>`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -62,8 +62,8 @@ function buildPanelDropow() {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      (a.wlaczone ? `> **Auto-drop:** losowo co \`${a.coGodzin[0]}–${a.coGodzin[1]} h\` • kod \`−${a.procent}%\`\n` : '') +
-        `> **Kod ważny:** \`${DR().dniWaznosci} dni\` • jeden kod na osobę w każdym dropie`,
+      (a.wlaczone ? `> **Auto-drop**${S}losowo co \`${a.coGodzin[0]}–${a.coGodzin[1]} h\` • kod \`−${a.procent}%\`\n` : '') +
+        `> **Kod ważny**${S}\`${DR().dniWaznosci} dni\` • jeden kod na osobę w każdym dropie`,
     ),
   );
   const files = addBanner(c, 'dropy');

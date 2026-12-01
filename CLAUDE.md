@@ -114,8 +114,9 @@ statystyki → reszta. Po każdym module sprawdź składnię `node --check` na z
   Smooth dotyczy tylko pozostałych paneli.
 - **Nagłówek = sam tytuł sekcji** (`CENNIK`, `PANEL OWNERA`), bez logo i nazwy sklepu – nazwa jest tylko w stopce.
   Długi tytuł ma mniejsze wcięcie, żeby się nie łamał.
-- **Wiersze danych bez emotek i bez `•`/`»`**: `> **Cena:** `60 PLN``. Emotka tylko przy zdaniu i przy `###`.
-- **Przyciski i opcje menu bez `︲`**: `Zamknij`, `Ustawienia`. Placeholder menu = sam tekst, bez emotki.
+- **`︲` WSZĘDZIE** (robione w jednym miejscu w kodzie, żeby nic się nie prześlizgnęło):
+  przyciski i opcje menu `︲Finanse`, placeholdery `💡︲Wybierz…` (emotka + `︲`), wiersze danych `> **Cena**︲`60 PLN``.
+- **Wiersze danych bez emotek i bez `•`/`»`** – emotka tylko przy zdaniu i przy `###`.
 - **Nie powtarzaj tej samej ikonki** przy każdej opcji menu (lista osób, funkcji, zleceń → bez emotek).
 - **Nie dubluj menu tekstem**: jak coś jest w select menu, panel tego nie wypisuje (max 1 zdanie zamiast listy).
 - **Max ~4 przyciski w rzędzie i max 2 rzędy przycisków**. Więcej akcji → jedno menu „Co chcesz zrobić?”.

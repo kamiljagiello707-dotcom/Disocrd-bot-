@@ -276,8 +276,8 @@ function buildPanelGeneratora(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Ikon w bibliotece:** \`${Object.keys(ikony()).length}\` • **Kolory:** \`${Object.keys(GEN().kolory).length}\` + własny hex\n` +
-        `> **Emotki serwera:** \`${statyczne}/${max}\` • **Emotki bota:** \`${client.application?.emojis?.cache?.size || 0}/2000\``,
+      `> **Ikon w bibliotece**${S}\`${Object.keys(ikony()).length}\` • **Kolory**${S}\`${Object.keys(GEN().kolory).length}\` + własny hex\n` +
+        `> **Emotki serwera**${S}\`${statyczne}/${max}\` • **Emotki bota**${S}\`${client.application?.emojis?.cache?.size || 0}/2000\``,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -301,13 +301,13 @@ async function buildWynikiIkon(st) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Generator Emotek`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> **Szukałeś:** \`${clean(st.fraza)}\` • kolor \`${nazwaKoloru(st.kolor, st.hex)}\` – wybierz ikonę z __listy__ (kolejność jak w galerii).`));
+  c.addTextDisplayComponents(text(`> **Szukałeś**${S}\`${clean(st.fraza)}\` • kolor \`${nazwaKoloru(st.kolor, st.hex)}\` – wybierz ikonę z __listy__ (kolejność jak w galerii).`));
   c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(...files.map((f, i) => new MediaGalleryItemBuilder().setURL(`attachment://${f.name}`).setDescription(`${i + 1}. ${st.wyniki[i]}`))));
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('nge_wybierz')
-        .setPlaceholder(`Wybierz ikonę`)
+        .setPlaceholder(`🎨${S}Wybierz ikonę`)
         .addOptions(st.wyniki.map((n, i) => ({ label: `${i + 1}. ${n}`, value: n, description: (ikony()[n].t || []).slice(0, 4).join(', ').slice(0, 100) || undefined }))),
     ),
   );
@@ -328,10 +328,10 @@ async function buildPodgladEmotki(st, wynik = '') {
     new SectionBuilder()
       .addTextDisplayComponents(
         text(
-          `> **${st.obrazek ? 'Źródło' : 'Ikona'}:** \`${st.obrazek ? 'Twój obrazek' : st.ikona}\`\n` +
-            `> **Kolor:** \`${nazwaKoloru(st.kolor, st.hex)}\`\n` +
-            `> **Nazwa:** \`${st.nazwa}\`\n` +
-            `> **Plik:** \`128×128 PNG\` • \`${Math.max(1, Math.round(png.length / 1024))} KB\``,
+          `> **${st.obrazek ? 'Źródło' : 'Ikona'}**${S}\`${st.obrazek ? 'Twój obrazek' : st.ikona}\`\n` +
+            `> **Kolor**${S}\`${nazwaKoloru(st.kolor, st.hex)}\`\n` +
+            `> **Nazwa**${S}\`${st.nazwa}\`\n` +
+            `> **Plik**${S}\`128×128 PNG\` • \`${Math.max(1, Math.round(png.length / 1024))} KB\``,
         ),
       )
       .setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://emotka.png')),
@@ -341,7 +341,7 @@ async function buildPodgladEmotki(st, wynik = '') {
     c.addTextDisplayComponents(text(wynik));
   }
   c.addSeparatorComponents(sep());
-  c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('nge_kolor').setPlaceholder(`Zmień kolor`).addOptions(opcjeKolorow(st.hex ? null : st.kolor))));
+  c.addActionRowComponents(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('nge_kolor').setPlaceholder(`🎨${S}Zmień kolor`).addOptions(opcjeKolorow(st.hex ? null : st.kolor))));
   c.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('nge_serwer').setStyle(ButtonStyle.Success).setEmoji(ce(OE.check)).setLabel(`Wgraj na serwer`),

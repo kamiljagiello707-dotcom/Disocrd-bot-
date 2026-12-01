@@ -21,8 +21,8 @@ async function iBlacklista(interaction) {
         b
           ? [
               `${OE.x}${S}<@${u.id}> **jest na blackliście** (\`#${pad(b.number)}\`).`,
-              `> **Powód:** \`${clean(b.reason).replace(/\n+/g, ' ')}\``,
-              `> **Od:** <t:${b.createdAt}:D>`,
+              `> **Powód**${S}\`${clean(b.reason).replace(/\n+/g, ' ')}\``,
+              `> **Od**${S}<t:${b.createdAt}:D>`,
             ]
           : [`${OE.check}${S}<@${u.id}> **nie jest** na blackliście.`],
       ),
@@ -193,7 +193,7 @@ async function iBlacklista(interaction) {
           .send(
             simpleBl(`${LOGO}${S}${SHOP}™ × Odwołanie`, [
               `${OE.x}${S}Twoje odwołanie od blacklisty zostało **rozpatrzone negatywnie**.`,
-              `> **Uzasadnienie:** \`${clean(reason).replace(/\n+/g, ' ')}\``,
+              `> **Uzasadnienie**${S}\`${clean(reason).replace(/\n+/g, ' ')}\``,
               `-# ${OE.ostrzezenie}${S}Kolejne odwołanie możesz złożyć za ${config.blacklist.appealCooldownHours} h.`,
             ]),
           )

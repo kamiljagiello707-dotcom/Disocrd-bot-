@@ -44,7 +44,7 @@ async function zmienSzczebel(interaction, kto, kierunek, powod) {
     kierunek > 0 ? 'Awans' : 'Zmiana Stanowiska',
     kierunek > 0
       ? [`> ${OE.rakieta}${S}**Awans!** 🚀 Od teraz jesteś **${nowy.nazwa}** (było: \`${stAdm(teraz)?.nazwa}\`). Dzięki za robotę!`, ...(powod ? [`> ${OE.czat}${S}${clean(powod)}`] : [])]
-      : [`> ${OE.ostrzezenie}${S}Twoje stanowisko zmienia się na **${nowy.nazwa}** (było: \`${stAdm(teraz)?.nazwa}\`).`, `> **Powód:** ${clean(powod || 'brak')}`],
+      : [`> ${OE.ostrzezenie}${S}Twoje stanowisko zmienia się na **${nowy.nazwa}** (było: \`${stAdm(teraz)?.nazwa}\`).`, `> **Powód**${S}${clean(powod || 'brak')}`],
   );
   odswiezPaneleZarzadu().catch(() => {});
   return interaction.reply(notice(`${kierunek > 0 ? 'Awans' : 'Degradacja'}: <@${kto.id}> \`${stAdm(teraz)?.nazwa} → ${nowy.nazwa}\`.`, true));
@@ -55,7 +55,7 @@ async function zdejmij(interaction, kto, powod) {
   const teraz = aktualneStanowisko(guild.id, kto.id, await guild.members.fetch(kto.id).catch(() => null));
   if (teraz === 'zarzad' && !ownerInt(interaction)) return interaction.reply(notice('Z **Zarządu** zdejmuje tylko __owner__.'));
   const z = await zdejmijZAdm(guild, kto.id, { by: interaction.user.id, powod });
-  await pvAdm(kto.id, 'Administracja', [`> ${OE.zakaz}${S}Nie jesteś już w administracji${z ? ` (\`${stAdm(z)?.nazwa}\`)` : ''}.`, `> **Powód:** ${clean(powod || 'brak')}`, `> ${OE.serce}${S}Dzięki za czas, który nam dałeś.`]);
+  await pvAdm(kto.id, 'Administracja', [`> ${OE.zakaz}${S}Nie jesteś już w administracji${z ? ` (\`${stAdm(z)?.nazwa}\`)` : ''}.`, `> **Powód**${S}${clean(powod || 'brak')}`, `> ${OE.serce}${S}Dzięki za czas, który nam dałeś.`]);
   odswiezPaneleZarzadu().catch(() => {});
   return interaction.reply(notice(`Zdjęto <@${kto.id}> z administracji${z ? ` (\`${stAdm(z)?.nazwa}\`)` : ''}.`, true));
 }
@@ -210,10 +210,10 @@ async function iRekrutacjaAdm(interaction) {
     c.addSeparatorComponents(sep());
     c.addTextDisplayComponents(
       text(
-        `> **Podanie:** \`#${p.id}\` na **${stAdm(p.stanowisko)?.nazwa}** • złożone <t:${p.at}:R>\n` +
-          `> **Status:** \`${STATUSY[p.status]?.[0] || p.status}\`${p.kanalRozmowy ? ` – rozmowa: <#${p.kanalRozmowy}>` : ''}` +
-          (p.status === 'odrzucone' && p.powod ? `\n> **Powód:** ${clean(p.powod)}` : '') +
-          (moje.length > 1 ? `\n> **Wcześniej:** ${moje.slice(1, 4).map((x) => `\`#${x.id} ${STATUSY[x.status]?.[0] || x.status}\``).join(', ')}` : ''),
+        `> **Podanie**${S}\`#${p.id}\` na **${stAdm(p.stanowisko)?.nazwa}** • złożone <t:${p.at}:R>\n` +
+          `> **Status**${S}\`${STATUSY[p.status]?.[0] || p.status}\`${p.kanalRozmowy ? ` – rozmowa: <#${p.kanalRozmowy}>` : ''}` +
+          (p.status === 'odrzucone' && p.powod ? `\n> **Powód**${S}${clean(p.powod)}` : '') +
+          (moje.length > 1 ? `\n> **Wcześniej**${S}${moje.slice(1, 4).map((x) => `\`#${x.id} ${STATUSY[x.status]?.[0] || x.status}\``).join(', ')}` : ''),
       ),
     );
     if (AKTYWNE.includes(p.status)) {
@@ -380,7 +380,7 @@ async function iRekrutacjaAdm(interaction) {
     await odswiezPodanie(p);
     await pvAdm(p.userId, 'Decyzja Rekrutacji', [
       `> ${OE.x}${S}Tym razem **nie udało się** – podanie \`#${p.id}\` na **${stAdm(p.stanowisko)?.nazwa}** zostało odrzucone.`,
-      `> **Powód:** ${clean(p.powod)}`,
+      `> **Powód**${S}${clean(p.powod)}`,
       `> ${OE.zegar}${S}Kolejne podanie złożysz <t:${now() + RA().odstepPoOdrzuceniuDni * 86400}:R> – nie poddawaj się!`,
     ]);
     if (p.kanalRozmowy) {

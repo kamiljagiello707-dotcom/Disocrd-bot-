@@ -91,7 +91,7 @@ function buildPanelRekrutacjiAdm(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('nra_wybierz')
-        .setPlaceholder(`Wybierz stanowisko i sprawdź wymagania`)
+        .setPlaceholder(`🛡️${S}Wybierz stanowisko i sprawdź wymagania`)
         .addOptions(doWyboru.map((s) => ({ label: `${s.nazwa}`, value: s.id, description: `${statusSt(s)} • wolne ${wolneNa(s)}/${s.miejsca || 0}`.slice(0, 100), emoji: ce(ikAdm(s)) }))),
     ),
   );
@@ -211,10 +211,10 @@ function buildKartaPodania(p) {
   c.addSeparatorComponents(sep());
   const info = text(
     `### ${ikAdm(st)}${S}${clean(o.imie || p.nazwa)} → ${st?.nazwa}\n` +
-      `> **Osoba:** <@${p.userId}> • **Wiek:** \`${clean(o.wiek)}\`\n` +
-      `> **Dostępność:** \`${clean(o.godziny)}\` • \`${clean(o.kiedy)}\`\n` +
-      `> **Konto:** \`${odmDniAdm(p.metryki.kontoDni)}\` • **Na serwerze:** \`${odmDniAdm(p.metryki.serwerDni)}\` • **Wiadomości:** \`${p.metryki.wiad}\`\n` +
-      `> **Ostrzeżenia:** \`${ostrzezeniaOf(p.guildId, p.userId).length}\` • **Wcześniejsze podania:** \`${poprzednie.length}\`${poprzednie.length ? ` (${poprzednie.map((x) => `\`#${x.id} ${x.status}\``).join(', ')})` : ''}`,
+      `> **Osoba**${S}<@${p.userId}> • **Wiek**${S}\`${clean(o.wiek)}\`\n` +
+      `> **Dostępność**${S}\`${clean(o.godziny)}\` • \`${clean(o.kiedy)}\`\n` +
+      `> **Konto**${S}\`${odmDniAdm(p.metryki.kontoDni)}\` • **Na serwerze**${S}\`${odmDniAdm(p.metryki.serwerDni)}\` • **Wiadomości**${S}\`${p.metryki.wiad}\`\n` +
+      `> **Ostrzeżenia**${S}\`${ostrzezeniaOf(p.guildId, p.userId).length}\` • **Wcześniejsze podania**${S}\`${poprzednie.length}\`${poprzednie.length ? ` (${poprzednie.map((x) => `\`#${x.id} ${x.status}\``).join(', ')})` : ''}`,
   );
   if (p.avatar) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(info).setThumbnailAccessory(new ThumbnailBuilder().setURL(p.avatar)));
   else c.addTextDisplayComponents(info);
@@ -222,12 +222,12 @@ function buildKartaPodania(p) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.czat}${S}Odpowiedzi\n` +
-        `> **Doświadczenie:** ${skrot(o.doswiadczenie, 300)}\n` +
+        `> **Doświadczenie**${S}${skrot(o.doswiadczenie, 300)}\n` +
         (st?.pytania || [])
           .slice(0, 5)
           .map((q, i) => `> **${skrot(q, 90)}**\n> ${skrot(o[`q${i}`], 250)}`)
           .join('\n') +
-        (o.dodatkowe ? `\n> **Dodatkowo:** ${skrot(o.dodatkowe, 200)}` : ''),
+        (o.dodatkowe ? `\n> **Dodatkowo**${S}${skrot(o.dodatkowe, 200)}` : ''),
     ),
   );
   c.addSeparatorComponents(sep());
@@ -235,11 +235,11 @@ function buildKartaPodania(p) {
   c.addTextDisplayComponents(
     text(
       `### ${OE.like}${S}Głosowanie zarządu\n` +
-        `> **Za:** \`${g.za.length}\` • **Przeciw:** \`${g.przeciw.length}\` • **Wstrzymuję się:** \`${g.wstrz.length}\`${prog ? ` • próg \`${prog}\` ${g.za.length >= prog ? '✅' : '⏳'}` : ''}\n` +
+        `> **Za**${S}\`${g.za.length}\` • **Przeciw**${S}\`${g.przeciw.length}\` • **Wstrzymuję się**${S}\`${g.wstrz.length}\`${prog ? ` • próg \`${prog}\` ${g.za.length >= prog ? '✅' : '⏳'}` : ''}\n` +
         (g.za.length || g.przeciw.length ? `> ${[...g.za.map((u) => `👍 <@${u}>`), ...g.przeciw.map((u) => `👎 <@${u}>`)].join(' ')}\n` : '') +
-        `> **Status:** \`${statusTxt}\`${p.kanalRozmowy ? ` • rozmowa: <#${p.kanalRozmowy}>` : ''}${p.decyzja ? ` • decyzja: <@${p.decyzja.by}> <t:${p.decyzja.at}:R>` : ''}` +
-        (p.powod ? `\n> **Powód:** ${skrot(p.powod, 200)}` : '') +
-        (p.notatki?.length ? `\n> **Notatki (\`${p.notatki.length}\`):** ${skrot(p.notatki.at(-1).tekst, 150)} — <@${p.notatki.at(-1).by}>` : ''),
+        `> **Status**${S}\`${statusTxt}\`${p.kanalRozmowy ? ` • rozmowa: <#${p.kanalRozmowy}>` : ''}${p.decyzja ? ` • decyzja: <@${p.decyzja.by}> <t:${p.decyzja.at}:R>` : ''}` +
+        (p.powod ? `\n> **Powód**${S}${skrot(p.powod, 200)}` : '') +
+        (p.notatki?.length ? `\n> **Notatki (\`${p.notatki.length}\`)**${S}${skrot(p.notatki.at(-1).tekst, 150)} — <@${p.notatki.at(-1).by}>` : ''),
     ),
   );
   c.addSeparatorComponents(sep());
@@ -274,7 +274,7 @@ function buildPelnePodanie(p, strona) {
   const pelne = (t, n = 700) => skrot(t, n);
   const tresc =
     strona === 1
-      ? `### ${OE.osoba}${S}O Tobie\n> **Imię:** ${pelne(o.imie)} • **Wiek:** \`${clean(o.wiek)}\`\n> **Ile czasu:** ${pelne(o.godziny)}\n> **Kiedy aktywny:** ${pelne(o.kiedy)}\n> **Doświadczenie:** ${pelne(o.doswiadczenie, 1000)}\n> **Skąd wie:** ${pelne(o.skad)}\n> **Dodatkowo:** ${pelne(o.dodatkowe, 1000)}`
+      ? `### ${OE.osoba}${S}O Tobie\n> **Imię**${S}${pelne(o.imie)} • **Wiek**${S}\`${clean(o.wiek)}\`\n> **Ile czasu**${S}${pelne(o.godziny)}\n> **Kiedy aktywny**${S}${pelne(o.kiedy)}\n> **Doświadczenie**${S}${pelne(o.doswiadczenie, 1000)}\n> **Skąd wie**${S}${pelne(o.skad)}\n> **Dodatkowo**${S}${pelne(o.dodatkowe, 1000)}`
       : `### ${OE.czat}${S}Pytania na stanowisko\n${(st?.pytania || [])
           .slice(0, 5)
           .map((q, i) => `> **${clean(q)}**\n> ${pelne(o[`q${i}`])}`)
@@ -308,9 +308,9 @@ function buildPanelPodanAdm(guildId) {
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Czeka:** nowe \`${ile('nowe')}\` • rozmowy \`${ile('rozmowa')}\` • okres próbny \`${probne.length}\`\n` +
-        `> **30 dni:** przyjęci \`${podania.filter((p) => p.status === 'przyjete' && p.decyzja?.at >= od30).length}\` • odrzuceni \`${podania.filter((p) => p.status === 'odrzucone' && p.decyzja?.at >= od30).length}\` • powołania \`${RAD.historia.filter((h) => h.guildId === guildId && h.typ === 'powolanie' && h.at >= od30).length}\`\n` +
-        `> **Skład:** ${RA()
+      `> **Czeka**${S}nowe \`${ile('nowe')}\` • rozmowy \`${ile('rozmowa')}\` • okres próbny \`${probne.length}\`\n` +
+        `> **30 dni**${S}przyjęci \`${podania.filter((p) => p.status === 'przyjete' && p.decyzja?.at >= od30).length}\` • odrzuceni \`${podania.filter((p) => p.status === 'odrzucone' && p.decyzja?.at >= od30).length}\` • powołania \`${RAD.historia.filter((h) => h.guildId === guildId && h.typ === 'powolanie' && h.at >= od30).length}\`\n` +
+        `> **Skład**${S}${RA()
           .stanowiska.map((s) => `${s.nazwa} \`${skladNa(guildId, s.id).length}/${s.miejsca || '∞'}\``)
           .join(' • ')}`,
     ),
@@ -335,7 +335,7 @@ function buildPanelPodanAdm(guildId) {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('nra_przelacz')
-        .setPlaceholder(`Otwórz / zamknij rekrutację`)
+        .setPlaceholder(`🔓${S}Otwórz / zamknij rekrutację`)
         .addOptions(RA().stanowiska.filter((s) => !s.tylkoPowolanie).map((s) => ({ label: `${s.nazwa}`, value: s.id, description: otwarteAdm(s) ? 'Otwarta – kliknij, żeby zamknąć' : 'Zamknięta – kliknij, żeby otworzyć', emoji: ce(otwarteAdm(s) ? OE.klodka_otwarta : OE.klodka) }))),
     ),
   );
@@ -481,9 +481,9 @@ function kartaPowolania(pw) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.korona}${S}**Zostałeś powołany do administracji!** <@${pw.by}> chce, żebyś został **${st?.nazwa}**.\n` +
-        (pw.powod ? `> **Dlaczego Ty:** ${skrot(pw.powod, 300)}\n` : '') +
-        `> **Stanowisko:** \`${st?.nazwa}\`${pw.probny ? ` • okres próbny \`${odmDniAdm(RA().okresProbnyDni)}\`` : ''}\n` +
-        `> **Ważne do:** <t:${pw.wygasa}:R>`,
+        (pw.powod ? `> **Dlaczego Ty**${S}${skrot(pw.powod, 300)}\n` : '') +
+        `> **Stanowisko**${S}\`${st?.nazwa}\`${pw.probny ? ` • okres próbny \`${odmDniAdm(RA().okresProbnyDni)}\`` : ''}\n` +
+        `> **Ważne do**${S}<t:${pw.wygasa}:R>`,
     ),
   );
   c.addSeparatorComponents(sep());
@@ -515,8 +515,8 @@ function buildKoniecProby(k, v) {
   c.addTextDisplayComponents(
     text(
       `> ${OE.zegar}${S}<@${userId}> kończy okres próbny jako **${st?.nazwa}**. Zostaje?\n` +
-        `> **Od:** <t:${v.od}:D> • **Wiadomości w tym czasie:** \`${(RAD.aktywnosc[k] || 0) - (v.startWiad || 0)}\`\n` +
-        `> **Obsłużone tickety:** \`${tickety}\` • **Ocena obsługi:** ${ocenaObslugi(guildId, userId)} • **Ostrzeżenia:** \`${ostrzezeniaOf(guildId, userId).length}\``,
+        `> **Od**${S}<t:${v.od}:D> • **Wiadomości w tym czasie**${S}\`${(RAD.aktywnosc[k] || 0) - (v.startWiad || 0)}\`\n` +
+        `> **Obsłużone tickety**${S}\`${tickety}\` • **Ocena obsługi**${S}${ocenaObslugi(guildId, userId)} • **Ostrzeżenia**${S}\`${ostrzezeniaOf(guildId, userId).length}\``,
     ),
   );
   c.addSeparatorComponents(sep());

@@ -26,8 +26,8 @@ function buildGiveaway(g) {
     text(
       `> ${OE.serce}${S}**Nagrodą** w __Konkursie__ jest: \`${clean(g.prize)}\`\n` +
         `> ${OE.osoba}${S}__**Nagrodę może**__ wygrać: \`${g.winners} ${osob(g.winners)}\`!\n` +
-        `> **Koniec:** <t:${end}:R> (**<t:${end}:F>**)` +
-        (g.ended ? `\n> **Wygrali:** ${g.result?.length ? g.result.map((id) => `<@${id}>`).join(', ') : 'Brak uczestników'}` : '') +
+        `> **Koniec**${S}<t:${end}:R> (**<t:${end}:F>**)` +
+        (g.ended ? `\n> **Wygrali**${S}${g.result?.length ? g.result.map((id) => `<@${id}>`).join(', ') : 'Brak uczestników'}` : '') +
         `\n\n> ${OE.arrow}${S}${g.ended ? 'Konkurs **zakończony** – dziękujemy za udział!' : 'Kliknij przycisk poniżej, aby **wziąć udział**!'}`,
     ),
   );

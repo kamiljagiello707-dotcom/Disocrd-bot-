@@ -96,15 +96,15 @@ function buildRaport(guildId, okres) {
   const c = newContainer();
   c.addTextDisplayComponents(head(`${LOGO}${S}${SHOP}™ × Raport`));
   c.addSeparatorComponents(sep());
-  c.addTextDisplayComponents(text(`> **Okres:** \`${nazwa}\` • od <t:${od}:f>`));
+  c.addTextDisplayComponents(text(`> **Okres**${S}\`${nazwa}\` • od <t:${od}:f>`));
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(
     text(
-      `> **Obrót:** \`${pln(obrot)}\` • **Zlecenia:** \`${zakupy.length}\`\n` +
-        `> **Nowe tickety:** \`${nowe.length}\` • **Zamknięte:** \`${zamkniete}\` • **Otwarte teraz:** \`${otwarte}\`\n` +
-        `> **Legit checki:** \`${lc}\` • **Nowe opinie:** \`${opinie}\`\n` +
-        `> **Ocena obsługi:** ${oceny.length ? `\`${srOcen.toFixed(2)}/5\` z \`${oceny.length} ${oceny.length === 1 ? 'oceny' : 'ocen'}\`` : '`brak ocen`'}\n` +
-        `> **Nowi klienci:** \`${nowiKlienci}\`${hit ? ` • **Hit:** \`${TK().services.find((s) => s.id === hit[0])?.label || hit[0]}\` (\`${hit[1]}×\`)` : ''}`,
+      `> **Obrót**${S}\`${pln(obrot)}\` • **Zlecenia**${S}\`${zakupy.length}\`\n` +
+        `> **Nowe tickety**${S}\`${nowe.length}\` • **Zamknięte**${S}\`${zamkniete}\` • **Otwarte teraz**${S}\`${otwarte}\`\n` +
+        `> **Legit checki**${S}\`${lc}\` • **Nowe opinie**${S}\`${opinie}\`\n` +
+        `> **Ocena obsługi**${S}${oceny.length ? `\`${srOcen.toFixed(2)}/5\` z \`${oceny.length} ${oceny.length === 1 ? 'oceny' : 'ocen'}\`` : '`brak ocen`'}\n` +
+        `> **Nowi klienci**${S}\`${nowiKlienci}\`${hit ? ` • **Hit**${S}\`${TK().services.find((s) => s.id === hit[0])?.label || hit[0]}\` (\`${hit[1]}×\`)` : ''}`,
     ),
   );
   c.addSeparatorComponents(sep());

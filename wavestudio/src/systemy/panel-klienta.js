@@ -14,7 +14,7 @@ function buildPanel() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('ms_panel')
-        .setPlaceholder(`Wybierz Odpowiednią Sekcję`)
+        .setPlaceholder(`🔍${S}Wybierz Odpowiednią Sekcję`)
         .addOptions(
           { label: `Sprawdź ile wydałeś`, value: 'wydane', emoji: ce(E.e29) },
           { label: `Historia zakupów`, value: 'historia', emoji: ce(E.e22) },
@@ -44,10 +44,10 @@ function buildSpent(userId, guildId) {
     const last = mine[mine.length - 1];
     c.addTextDisplayComponents(
       text(
-        `> **Wydałeś łącznie:** \`${zl(total)}\`\n` +
-          `> **Liczba zakupów:** \`${mine.length}\`\n` +
-          `> **Średnio na zakup:** \`${zl(total / mine.length)}\`\n` +
-          `> **Ostatni zakup:** <t:${last.createdAt}:R>`,
+        `> **Wydałeś łącznie**${S}\`${zl(total)}\`\n` +
+          `> **Liczba zakupów**${S}\`${mine.length}\`\n` +
+          `> **Średnio na zakup**${S}\`${zl(total / mine.length)}\`\n` +
+          `> **Ostatni zakup**${S}<t:${last.createdAt}:R>`,
       ),
     );
   }

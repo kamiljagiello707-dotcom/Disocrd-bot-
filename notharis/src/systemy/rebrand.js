@@ -2,7 +2,7 @@
 // (część bota – index.js ładuje wszystkie pliki po kolei, nazwy są wspólne)
 
 const WERSJA_WYGLADU = 'notharis-1'; // zmień, żeby bot jeszcze raz przemalował wszystkie panele
-const NOWE_KANALY = ['czylegit', 'portfolio', 'cennik', 'statystyki', 'dzienne', 'propozycje', 'faq', 'owner', 'rozliczenia', 'tworcy', 'zlecenia', 'dropy', 'boosterzy']; // dzienne = sam kanał (raporty o 00:00)
+const NOWE_KANALY = ['czylegit', 'portfolio', 'cennik', 'statystyki', 'dzienne', 'propozycje', 'faq', 'owner', 'rozliczenia', 'tworcy', 'zlecenia', 'dropy', 'boosterzy', 'emotki']; // dzienne = sam kanał (raporty o 00:00)
 const P = PermissionFlagsBits;
 const swiezePanele = new Set(); // wysłane przy tym starcie – nie trzeba ich przemalowywać
 

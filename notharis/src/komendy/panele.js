@@ -25,6 +25,7 @@ const PANELS = {
   zlecenia: { name: 'Giełda Zleceń', title: 'Giełda Zleceń', build: (guildId) => buildPanelZlecen(guildId) },
   dropy: { name: 'Dropy', title: 'Dropy', build: () => buildPanelDropow() },
   boosterzy: { name: 'Boosterzy', title: 'Boosterzy', build: (guildId) => buildPanelBoosterow(guildId) },
+  emotki: { name: 'Generator Emotek', title: 'Generator Emotek', build: (guildId) => buildPanelGeneratora(guildId) },
 };
 
 // po wysłaniu panelu: zapamiętaj go (bot sam go potem odświeża) + dodatki dla konkretnych paneli

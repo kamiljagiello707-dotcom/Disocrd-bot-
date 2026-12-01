@@ -15,6 +15,7 @@ const OBSLUGA = () => [
   iZespol,
   iTickety,
   iWeryfikacja,
+  iGenerator,
   iEmotki,
   iRegulamin,
   iKonkursy,

@@ -66,6 +66,31 @@ const commands = [
             .setDescription('Na serwer (limit miejsc) czy do bota (do 2000, tylko dla bota)')
             .addChoices({ name: 'Na serwer', value: 'serwer' }, { name: 'Do bota (emotki aplikacji)', value: 'bot' }),
         ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('generuj')
+        .setDescription('Generator: znajdź ikonę i zrób emotkę w stylu bota')
+        .addStringOption((o) => o.setName('fraza').setDescription('Czego szukasz? np. koszyk, kasa, serce, rakieta').setRequired(true).setMaxLength(60))
+        .addStringOption((o) => o.setName('kolor').setDescription('Kolor emotki (domyślnie fioletowy)').addChoices({ name: 'Fioletowy', value: 'fiolet' }, { name: 'Niebieski', value: 'niebieski' }, { name: 'Czerwony', value: 'czerwony' }, { name: 'Zielony', value: 'zielony' }, { name: 'Złoty', value: 'zloty' }, { name: 'Pomarańczowy', value: 'pomaranczowy' }, { name: 'Różowy', value: 'rozowy' }, { name: 'Srebrny', value: 'srebrny' }))
+        .addStringOption((o) => o.setName('hex').setDescription('Albo własny kolor, np. #3B82F6').setMaxLength(7)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('przemaluj')
+        .setDescription('Generator: przemaluj swój obrazek na styl emotek bota')
+        .addAttachmentOption((o) => o.setName('plik').setDescription('PNG / JPG / WEBP – najlepiej ikonka na przezroczystym tle').setRequired(true))
+        .addStringOption((o) => o.setName('kolor').setDescription('Kolor emotki (domyślnie fioletowy)').addChoices({ name: 'Fioletowy', value: 'fiolet' }, { name: 'Niebieski', value: 'niebieski' }, { name: 'Czerwony', value: 'czerwony' }, { name: 'Zielony', value: 'zielony' }, { name: 'Złoty', value: 'zloty' }, { name: 'Pomarańczowy', value: 'pomaranczowy' }, { name: 'Różowy', value: 'rozowy' }, { name: 'Srebrny', value: 'srebrny' }))
+        .addStringOption((o) => o.setName('hex').setDescription('Albo własny kolor, np. #3B82F6').setMaxLength(7))
+        .addStringOption((o) => o.setName('nazwa').setDescription('Nazwa emotki').setMaxLength(32)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('zestaw')
+        .setDescription('Generator: cały zestaw emotek do bota (ZIP) w wybranym kolorze')
+        .addStringOption((o) => o.setName('kolor').setDescription('Kolor zestawu').addChoices({ name: 'Fioletowy', value: 'fiolet' }, { name: 'Niebieski', value: 'niebieski' }, { name: 'Czerwony', value: 'czerwony' }, { name: 'Zielony', value: 'zielony' }, { name: 'Złoty', value: 'zloty' }, { name: 'Pomarańczowy', value: 'pomaranczowy' }, { name: 'Różowy', value: 'rozowy' }, { name: 'Srebrny', value: 'srebrny' }))
+        .addStringOption((o) => o.setName('hex').setDescription('Albo własny kolor, np. #E11D2E').setMaxLength(7))
+        .addStringOption((o) => o.setName('prefiks').setDescription('Przedrostek nazw, np. vs_').setMaxLength(8)),
     ),
   new SlashCommandBuilder()
     .setName('konkurs')

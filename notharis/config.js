@@ -79,6 +79,7 @@ const config = {
     zlecenia: 'banner-zlecenia.jpg',
     dropy: 'banner-dropy.jpg',
     boosterzy: 'banner-boosterzy.jpg',
+    emotki: 'banner-emotki.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -115,6 +116,7 @@ const config = {
     // publiczne
     dropy: '1577210471168217118', // dropy: kto pierwszy, ten lepszy
     boosterzy: '1577210473940516884', // podziękowania za boosty + nagrody
+    emotki: '1577334875319574599', // generator emotek (tylko administracja)
   },
 
   // Gdzie bot zakłada nowe kanały (ID kategorii) i jak je nazywa
@@ -237,6 +239,10 @@ const config = {
       { boosty: 2, rabat: 20, rolaId: '1577068025692299347' }, // Booster #2
     ],
   },
+
+  // ── GENERATOR EMOTEK (tylko administracja) ── ikony w stylu bota w wybranym kolorze → serwer / bot / PNG / ZIP
+  // gradient: [najjaśniejszy (góra), jasny, główny, najciemniejszy (dół)] – możesz dopisać własne kolory (max 25)
+  generatorEmotek: { domyslny: 'fiolet', prefiks: '' },
 
   // ── PODZIĘKOWANIA OD BOTA ── po zrealizowanym zleceniu: PV do klienta (z kodem na następne) i do twórcy
   podziekowania: { kodRabat: 5, dniWaznosci: 30, dlaTworcy: true },

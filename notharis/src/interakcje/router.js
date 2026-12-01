@@ -8,6 +8,7 @@ const OBSLUGA = () => [
   iKomendyAdmin,
   iCzyLegit,
   iZarzad,
+  iRekrutacjaAdm,
   iPortfolio,
   iBoty,
   iDodatki,
@@ -29,7 +30,12 @@ const OBSLUGA = () => [
 
 async function handle(interaction) {
   // w PV: zlecenia od ownera / z giełdy („Biorę”, „Przyjmij”, „Odrzuć”) i ocena obsługi (⭐ po zamknięciu ticketa)
-  if (!interaction.inGuild()) return String(interaction.customId || '').startsWith('nzl_') ? iZarzad(interaction) : iOcena(interaction);
+  if (!interaction.inGuild()) {
+    const id = String(interaction.customId || '');
+    if (id.startsWith('nzl_')) return iZarzad(interaction);
+    if (id.startsWith('nra_p')) return iRekrutacjaAdm(interaction); // powołanie do administracji: Przyjmuję / Odmawiam
+    return iOcena(interaction);
+  }
   for (const obsluz of OBSLUGA()) {
     const wynik = await obsluz(interaction);
     if (wynik !== DALEJ) return wynik;

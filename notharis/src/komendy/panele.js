@@ -26,6 +26,8 @@ const PANELS = {
   dropy: { name: 'Dropy', title: 'Dropy', build: () => buildPanelDropow() },
   boosterzy: { name: 'Boosterzy', title: 'Boosterzy', build: (guildId) => buildPanelBoosterow(guildId) },
   emotki: { name: 'Generator Emotek', title: 'Generator Emotek', build: (guildId) => buildPanelGeneratora(guildId) },
+  rekrutacjaadm: { name: 'Rekrutacja do Administracji', title: 'Rekrutacja do Administracji', build: (guildId) => buildPanelRekrutacjiAdm(guildId) },
+  podaniaadm: { name: 'Podania do Administracji', title: 'Podania do Administracji', build: (guildId) => buildPanelPodanAdm(guildId) },
 };
 
 // po wysłaniu panelu: zapamiętaj go (bot sam go potem odświeża) + dodatki dla konkretnych paneli

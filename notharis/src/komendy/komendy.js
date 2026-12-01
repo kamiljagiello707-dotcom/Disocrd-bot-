@@ -249,6 +249,24 @@ const commands = [
     .addIntegerOption((o) => o.setName('ilosc').setDescription('Ile osób wygrywa (domyślnie 1)').setMinValue(1).setMaxValue(20))
     .addIntegerOption((o) => o.setName('minuty').setDescription('Ile minut trwa drop (domyślnie 30)').setMinValue(1).setMaxValue(1440))
     .addStringOption((o) => o.setName('nagroda').setDescription('Inna nagroda zamiast kodu, np. Darmowy baner').setMaxLength(80)),
+  new SlashCommandBuilder()
+    .setName('adm')
+    .setDescription('Administracja: powołania, awanse, degradacje, skład (zarząd)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addSubcommand((s) =>
+      s
+        .setName('powolaj')
+        .setDescription('Powołaj kogoś do administracji (przyjmuje na PV) albo wpisz obecną ADM do składu')
+        .addUserOption((o) => o.setName('osoba').setDescription('Kogo?').setRequired(true))
+        .addStringOption((o) => o.setName('stanowisko').setDescription('Na jakie stanowisko?').setRequired(true).addChoices({ name: 'Pomocnik', value: 'pomocnik' }, { name: 'Moderator', value: 'moderator' }, { name: 'Administrator', value: 'administracja' }, { name: 'Zarząd', value: 'zarzad' }))
+        .addStringOption((o) => o.setName('tryb').setDescription('Powołanie (z akceptacją) czy wpis od razu').addChoices({ name: 'Powołanie – osoba przyjmuje na PV', value: 'powolanie' }, { name: 'Wpis do składu – od razu', value: 'wpis' }))
+        .addBooleanOption((o) => o.setName('probny').setDescription('Z okresem próbnym?'))
+        .addStringOption((o) => o.setName('powod').setDescription('Dlaczego ta osoba?').setMaxLength(300)),
+    )
+    .addSubcommand((s) => s.setName('awans').setDescription('Awans o szczebel wyżej').addUserOption((o) => o.setName('osoba').setDescription('Kogo?').setRequired(true)).addStringOption((o) => o.setName('powod').setDescription('Za co?').setMaxLength(300)))
+    .addSubcommand((s) => s.setName('degradacja').setDescription('Degradacja o szczebel niżej').addUserOption((o) => o.setName('osoba').setDescription('Kogo?').setRequired(true)).addStringOption((o) => o.setName('powod').setDescription('Powód').setRequired(true).setMaxLength(300)))
+    .addSubcommand((s) => s.setName('zdejmij').setDescription('Zdejmij z administracji').addUserOption((o) => o.setName('osoba').setDescription('Kogo?').setRequired(true)).addStringOption((o) => o.setName('powod').setDescription('Powód').setRequired(true).setMaxLength(300)))
+    .addSubcommand((s) => s.setName('sklad').setDescription('Pokaż skład administracji')),
 ].map((c) => c.toJSON());
 
 async function registerCommands(guild) {

@@ -56,6 +56,7 @@ const OE = {
   puzzle: '🧩',
   odswiez: '🔄',
   lista: '📋',
+  korona: '👑', // rekrutacja do administracji
 };
 // emotki.zip obok index.js (jeden plik zamiast 42) → { klucz: Buffer }
 let zipCache = null;

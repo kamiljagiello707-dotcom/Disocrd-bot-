@@ -33,6 +33,7 @@ client.once('clientReady', async () => {
     sprawdzMartwe().catch((e) => console.error('Martwe tickety:', e.message));
     odswiezPaneleZarzadu().catch((e) => console.error('Panele zarządu:', e.message));
     sprawdzDropy().catch((e) => console.error('Dropy:', e.message));
+    sprawdzRekrutacjeAdm().catch((e) => console.error('Rekrutacja ADM:', e.message));
   }, 30000);
 });
 client.on('guildCreate', async (guild) => {

@@ -10,7 +10,7 @@ const avatarOf = async (guild, userId) => (await guild.members.fetch(userId).cat
 // panele zarządu odświeżają się same (co 30 s, tylko gdy coś się zmieniło)
 const ostatniWyglad = {};
 async function odswiezPaneleZarzadu(force = false) {
-  for (const key of ['owner', 'rozliczenia', 'tworcy', 'zlecenia', 'boosterzy', 'emotki']) {
+  for (const key of ['owner', 'rozliczenia', 'tworcy', 'zlecenia', 'boosterzy', 'emotki', 'rekrutacjaadm', 'podaniaadm']) {
     const p = sys.panels[key];
     if (!p || !PANELS[key]) continue;
     const ch = await client.channels.fetch(p.channelId).catch(() => null);

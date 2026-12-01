@@ -80,6 +80,8 @@ const config = {
     dropy: 'banner-dropy.jpg',
     boosterzy: 'banner-boosterzy.jpg',
     emotki: 'banner-emotki.jpg',
+    rekrutacjaadm: 'banner-rekrutacjaadm.jpg',
+    podaniaadm: 'banner-podaniaadm.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -117,6 +119,8 @@ const config = {
     dropy: '1577210471168217118', // dropy: kto pierwszy, ten lepszy
     boosterzy: '1577210473940516884', // podziękowania za boosty + nagrody
     emotki: '1577334875319574599', // generator emotek (tylko administracja)
+    rekrutacjaadm: '1577373306745524398', // rekrutacja do administracji (panel publiczny + ogłoszenia przyjęć i awansów)
+    podaniaadm: '1577373309849436261', // podania do administracji, głosowanie, okres próbny (tylko zarząd)
   },
 
   // Gdzie bot zakłada nowe kanały (ID kategorii) i jak je nazywa
@@ -237,6 +241,77 @@ const config = {
     nagrody: [
       { boosty: 1, rabat: 10, rolaId: '1577068026379894881' }, // Booster #1
       { boosty: 2, rabat: 20, rolaId: '1577068025692299347' }, // Booster #2
+    ],
+  },
+
+  // ── REKRUTACJA DO ADMINISTRACJI ── podanie (3 kroki) → głosowanie zarządu → rozmowa → okres próbny → pełny skład
+  // + powołania (z akceptacją na PV), awanse, degradacje i zdjęcia z administracji
+  rekrutacjaAdm: {
+    rekruterzy: ['1576628911368831156'], // kto ocenia podania (Zarząd) – owner i uprawnienie Administrator zawsze
+    glosyDoPrzyjecia: 2, // ile głosów „Za” to „próg osiągnięty” (podpowiedź na karcie podania)
+    okresProbnyDni: 7,
+    odstepPoOdrzuceniuDni: 14, // po odrzuceniu – po ilu dniach można złożyć kolejne podanie
+    waznoscPowolaniaGodzin: 72, // tyle czasu ma osoba na przyjęcie powołania
+    // drabina od najniższego: awans = o szczebel wyżej, degradacja = o szczebel niżej
+    stanowiska: [
+      {
+        id: 'pomocnik',
+        nazwa: 'Pomocnik',
+        emoji: 'pos_support',
+        rolaId: '1576628920655290439',
+        miejsca: 3,
+        otwarte: true,
+        opis: 'Pomagasz klientom na czacie i w ticketach pomocy, odpowiadasz na pytania.',
+        wymagania: { wiek: 14, dniKonta: 30, dniNaSerwerze: 3, wiadomosci: 0 },
+        pytania: [
+          'Dlaczego chcesz zostać Pomocnikiem?',
+          'Klient pyta o status zamówienia, a sprzedawca nie odpisuje od godziny. Co robisz?',
+          'Ktoś na czacie wrzuca linki do innych serwerów. Co robisz?',
+          'Jak odpowiesz komuś, kto jest niemiły, a potrzebuje pomocy?',
+        ],
+      },
+      {
+        id: 'moderator',
+        nazwa: 'Moderator',
+        emoji: 'tarcza',
+        rolaId: '1576628916255461458',
+        miejsca: 2,
+        otwarte: true,
+        opis: 'Pilnujesz porządku na czacie, rozwiązujesz konflikty i reagujesz na łamanie regulaminu.',
+        wymagania: { wiek: 15, dniKonta: 90, dniNaSerwerze: 14, wiadomosci: 0 },
+        pytania: [
+          'Dlaczego chcesz zostać Moderatorem?',
+          'Dwie osoby kłócą się na czacie i zaczynają się obrażać. Co robisz krok po kroku?',
+          'Klient twierdzi, że sprzedawca go oszukał, ale nie ma dowodów. Jak to rozwiążesz?',
+          'Co zrobisz, gdy ktoś z administracji łamie regulamin?',
+          'Jakie kary znasz i kiedy użyjesz każdej z nich?',
+        ],
+      },
+      {
+        id: 'administracja',
+        nazwa: 'Administrator',
+        emoji: 'korona',
+        rolaId: '1576628914002853939',
+        miejsca: 1,
+        otwarte: true,
+        opis: 'Ogarniasz zespół, rozwiązujesz trudne sprawy i rozwijasz serwer razem z zarządem.',
+        wymagania: { wiek: 16, dniKonta: 180, dniNaSerwerze: 30, wiadomosci: 0, zeStanowiska: 'moderator' }, // tylko awans z Moderatora
+        pytania: [
+          'Dlaczego chcesz zostać Administratorem i co wniesiesz do zespołu?',
+          'Jak zorganizowałbyś pracę Pomocników i Moderatorów?',
+          'Ktoś z zespołu nadużywa uprawnień. Jak reagujesz?',
+          'Na serwer wchodzi raid (masowe wejścia botów). Co robisz w pierwszych 5 minutach?',
+          'Masz pomysł na ulepszenie serwera? Opisz go.',
+        ],
+      },
+      { id: 'zarzad', nazwa: 'Zarząd', emoji: 'korona', rolaId: '1576628911368831156', miejsca: 2, otwarte: false, tylkoPowolanie: true, opis: 'Tylko z powołania przez ownera.' },
+    ],
+    // pytania pomocnicze na rozmowie (widzi je tylko zarząd w kanale rozmowy)
+    pytaniaRozmowa: [
+      'Opowiedz o sobie w 3 zdaniach.',
+      'Ile realnie czasu dziennie dasz radę poświęcić?',
+      'Co zrobisz, jeśli nie będziesz wiedział, jak pomóc klientowi?',
+      'Dlaczego mamy wybrać właśnie Ciebie?',
     ],
   },
 
@@ -471,7 +546,6 @@ const config = {
       { name: 'Web Developer', emoji: 'pos_komputer', roleId: '1576628932042690560' },
       { name: 'Server Design', emoji: 'pos_discord', roleId: '1576628934643286026' },
       { name: 'Profil Design', emoji: 'osoba', roleId: '1576628937549680900' },
-      { name: 'Support', emoji: 'pos_support', roleId: '1576628920655290439' },
       { name: 'Inne', emoji: 'pos_plus', roleId: '' },
     ],
   },

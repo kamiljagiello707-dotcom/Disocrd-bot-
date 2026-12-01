@@ -51,7 +51,7 @@ function menuPaczek() {
           })),
         ),
     ),
-    rzad(przycisk('nbd_wycena', 'Wyceń swojego bota', OE.kasa)),
+    rzad(przycisk('nbd_wycena', 'Wyceń swojego bota', OE.kasa), przycisk('nbd_ai', 'Wyceń z AI', OE.pomysl)),
   ];
 }
 
@@ -263,6 +263,10 @@ function zamowienieZFormularza(extra, guildId, userId) {
     const p = paczkaBota(pk[1]);
     if (p && p.cena != null) return { paczka: { id: p.id, nazwa: p.nazwa, cena: p.cena, hosting: Boolean(pk[2]) } };
   }
+  if (extra === 'ai') {
+    const w = ostatnieAI.get(kluczGU(guildId, userId));
+    if (w) return { wycena: { zrodlo: w.zrodlo, baza: w.baza?.nazwa, funkcje: [...w.funkcje.map((f) => f.nazwa), ...w.dodatkowe.map((d) => `${d.nazwa} (+${d.cena} PLN)`)], hosting: null, od: w.od, do: w.do, dni: w.dni } };
+  }
   if (extra === 'wy') {
     const x = liczWycene(stanWyceny(guildId, userId));
     return { wycena: { baza: x.baza?.nazwa, funkcje: x.funkcje.map((f) => f.nazwa), hosting: x.hosting?.cena ? `${x.hosting.nazwa} (${kwota(x.hosting.cena)})` : null, od: x.od, do: x.do, dni: x.dni } };
@@ -273,13 +277,14 @@ function liniePodsumowania(t) {
   const l = [];
   if (t.paczka) l.push(`> - ${OE.arrow}${S}**Paczka:** \`${t.paczka.nazwa}\` • \`${kwota(t.paczka.cena)}\`${t.paczka.hosting ? ` + hosting \`${kwota(BD().hosting)} / miesiąc\`` : ''}`);
   if (t.wycena) {
-    l.push(`> - ${OE.arrow}${S}**Wycena z kalkulatora:** \`${t.wycena.od} PLN – ${t.wycena.do} PLN\` • ok. \`${t.wycena.dni} ${odmDni(t.wycena.dni)}\``);
+    l.push(`> - ${OE.arrow}${S}**${t.wycena.zrodlo === 'AI' ? 'Wycena AI' : t.wycena.zrodlo === 'auto' ? 'Wycena automatyczna' : 'Wycena z kalkulatora'}:** \`${t.wycena.od} PLN – ${t.wycena.do} PLN\` • ok. \`${t.wycena.dni} ${odmDni(t.wycena.dni)}\``);
     l.push(`> - ${OE.arrow}${S}**Funkcje:** ${t.wycena.funkcje.length ? t.wycena.funkcje.map((f) => `\`${f}\``).join(' ') : '`brak`'}${t.wycena.hosting ? ` • **Hosting:** \`${t.wycena.hosting}\`` : ''}`);
   }
   return l;
 }
 
 Object.assign(global, {
+  WY,
   paczkaBota,
   maKarte,
   liniePaczek,

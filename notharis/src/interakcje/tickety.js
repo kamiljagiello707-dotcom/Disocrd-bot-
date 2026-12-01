@@ -87,7 +87,9 @@ async function iTickety(interaction) {
         return interaction.reply(notice('Odprzejąć ticket może tylko osoba, która go przejęła.'));
       }
       t.claimedBy = claiming ? interaction.user.id : null;
+      t.claimedAt = claiming ? now() : null;
       saveSys();
+      aktualizujGielde(t).catch(() => {});
       await interaction.update(forEdit(buildTicketSummary(t)));
       return interaction.channel.send(
         msPanel(
@@ -198,6 +200,8 @@ async function iTickety(interaction) {
       t.price = t.price || amount;
       saveSys();
       addPurchaseMs({ guildId: t.guildId, clientId: t.ownerId, sellerId, amount, note: interaction.fields.getTextInputValue('opis') || ticketLabel(t) });
+      aktualizujGielde(t).catch(() => {});
+      podziekujZaZakup(interaction.guild, t, sellerId, amount).catch((e) => console.error('Podziękowanie:', e.message)); // PV: klient (kod na następne) + twórca
       if (isId(config.roles.client)) {
         const cm = await interaction.guild.members.fetch(t.ownerId).catch(() => null);
         if (cm) await cm.roles.add(config.roles.client).catch(() => {});

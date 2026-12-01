@@ -18,6 +18,13 @@ const PANELS = {
   statystyki: { name: 'Statystyki', title: 'Statystyki', build: (guildId) => buildStatystyki(guildId) },
   propozycje: { name: 'Propozycje', title: 'Propozycje', build: () => buildPropozycjePanel() },
   faq: { name: 'FAQ', title: 'FAQ', build: () => buildFaqPanel() },
+  // zarządzanie + dropy + boosty
+  owner: { name: 'Panel Ownera', title: 'Panel Ownera', build: (guildId) => buildOwnerPanel(guildId) },
+  rozliczenia: { name: 'Rozliczenia', title: 'Rozliczenia', build: (guildId) => buildRozliczenia(guildId) },
+  tworcy: { name: 'Panel Twórców', title: 'Panel Twórców', build: (guildId) => buildPanelTworcow(guildId) },
+  zlecenia: { name: 'Giełda Zleceń', title: 'Giełda Zleceń', build: (guildId) => buildPanelZlecen(guildId) },
+  dropy: { name: 'Dropy', title: 'Dropy', build: () => buildPanelDropow() },
+  boosterzy: { name: 'Boosterzy', title: 'Boosterzy', build: (guildId) => buildPanelBoosterow(guildId) },
 };
 
 // po wysłaniu panelu: zapamiętaj go (bot sam go potem odświeża) + dodatki dla konkretnych paneli
@@ -31,7 +38,7 @@ async function poWyslaniuPanelu(key, msg) {
     opdb.sticky[msg.channelId] = msg.id;
     saveOpinie();
   }
-  if (key === 'legit' || key === 'portfolio' || key === 'propozycje') sys.sticky[msg.channelId] = msg.id;
+  if (key === 'legit' || key === 'portfolio' || key === 'propozycje' || key === 'boosterzy') sys.sticky[msg.channelId] = msg.id;
   saveSys();
   if (key === 'czylegit') await przygotujCzyLegit(msg);
 }

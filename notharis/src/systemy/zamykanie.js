@@ -37,6 +37,7 @@ async function finishClose(guild, channel, t, closedById, reason, delayMs) {
   const started = Date.now();
   Object.assign(t, { closed: true, closedAt: now(), closedBy: closedById, closeReason: reason || 'Ticket zamknięty.' });
   saveSys();
+  aktualizujGielde(t).catch(() => {});
   const messages = await fetchAllMessages(channel).catch(() => []);
   const fileName = `transcript-${t.id}.html`;
   const buffer = Buffer.from(renderTranscript({ guild, channel, messages, t }), 'utf8');

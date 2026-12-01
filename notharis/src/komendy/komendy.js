@@ -216,6 +216,14 @@ const commands = [
         .setDescription('Za jaki czas?')
         .addChoices({ name: 'Dzisiaj', value: 'dzien' }, { name: 'Ostatnie 7 dni', value: 'tydzien' }, { name: 'Ostatnie 30 dni', value: 'miesiac' }),
     ),
+  new SlashCommandBuilder()
+    .setName('drop')
+    .setDescription('Odpal drop: kto pierwszy kliknie „Odbierz”, ten dostaje kod rabatowy (administracja)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addIntegerOption((o) => o.setName('procent').setDescription('Rabat w kodzie, np. 15').setMinValue(1).setMaxValue(90))
+    .addIntegerOption((o) => o.setName('ilosc').setDescription('Ile osób wygrywa (domyślnie 1)').setMinValue(1).setMaxValue(20))
+    .addIntegerOption((o) => o.setName('minuty').setDescription('Ile minut trwa drop (domyślnie 30)').setMinValue(1).setMaxValue(1440))
+    .addStringOption((o) => o.setName('nagroda').setDescription('Inna nagroda zamiast kodu, np. Darmowy baner').setMaxLength(80)),
 ].map((c) => c.toJSON());
 
 async function registerCommands(guild) {

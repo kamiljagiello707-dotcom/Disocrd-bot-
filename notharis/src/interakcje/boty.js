@@ -17,6 +17,33 @@ async function iBoty(interaction) {
   }
   if (interaction.isButton() && klucz === 'nbd_wycena') return interaction.reply(buildWycena(stan()));
 
+  // ── „Wyceń z AI” – opis → Claude dobiera funkcje → cena ──
+  if (interaction.isButton() && klucz === 'nbd_ai') {
+    if (aiDostepne()) {
+      const l = limitAI(interaction.user.id);
+      if (!l.ok) return interaction.reply(notice(l.dzienny ? 'AI ma na dziś **wolne** 😴 – skorzystaj z __kalkulatora__ albo wbijaj na ticket.' : `Wolniej, wolniej 😄 Kolejna wycena AI <t:${l.kiedy}:R> – a w międzyczasie jest __kalkulator__.`));
+    }
+    return interaction.showModal(modalAI());
+  }
+  if (interaction.isModalSubmit() && klucz === 'nbd_aim') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const opis = interaction.fields.getTextInputValue('opis');
+    const budzet = (interaction.fields.getTextInputValue('budzet') || '').replace(/[^\d.,]/g, '');
+    const w = await wycenAI(interaction.guildId, interaction.user.id, opis, budzet);
+    return interaction.editReply(buildWycenaAI(w));
+  }
+  if (interaction.isButton() && klucz === 'nbd_ai_zamow') {
+    const w = ostatnieAI.get(`${interaction.guildId}:${interaction.user.id}`);
+    if (!w) return interaction.reply(notice('Ta wycena już **wygasła** – kliknij __Wyceń z AI__ jeszcze raz.'));
+    return otworzZamowienie(interaction, 'bot', { id: 'ai', opis: opisZamowieniaAI(w), budzet: Math.round((w.od + w.do) / 2) });
+  }
+  if (interaction.isButton() && klucz === 'nbd_ai_kalk') {
+    const w = ostatnieAI.get(`${interaction.guildId}:${interaction.user.id}`);
+    const st = stan();
+    if (w) Object.assign(st, { baza: w.baza?.id || st.baza, funkcje: w.funkcje.map((f) => f.id) });
+    return interaction.reply(buildWycena(st));
+  }
+
   // ── karta paczki ──
   if (interaction.isStringSelectMenu() && klucz === 'nbd_kup') {
     const p = paczkaBota(a1);

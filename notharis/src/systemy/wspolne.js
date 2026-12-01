@@ -16,7 +16,7 @@ const msPanel = (title, blocks, footer, color) => {
 };
 function addPurchaseMs({ guildId, clientId, sellerId, amount, note }) {
   db.counter += 1;
-  const p = { number: db.counter, guildId, clientId, sellerId, amount, note: note || '', createdAt: now() };
+  const p = { number: db.counter, guildId, clientId, sellerId, amount, note: note || '', createdAt: now(), prowizja: sellerId ? prowizjaOf(guildId, sellerId) : 0 };
   db.purchases.push(p);
   saveDb();
   return p;

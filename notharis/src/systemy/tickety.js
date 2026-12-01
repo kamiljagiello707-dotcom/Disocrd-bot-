@@ -212,6 +212,7 @@ async function createTicket(interaction, catId) {
       .then((m) => setTimeout(() => m.delete().catch(() => {}), 1500))
       .catch(() => {});
   }
+  if (cat.service) ogloszZlecenie(guild, t).catch((e) => console.error('Giełda zleceń:', e.message)); // kanał zleceń + PV do twórców
   console.log(`🎫 Ticket ${t.id} (${ticketLabel(t)}) od ${t.ownerTag}`);
   return interaction.editReply({
     components: [newContainer().addTextDisplayComponents(text(`${OE.check}${S}Ticket został utworzony: <#${channel.id}>`))],

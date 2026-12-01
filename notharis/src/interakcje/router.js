@@ -7,6 +7,7 @@ const DALEJ = Symbol('dalej');
 const OBSLUGA = () => [
   iKomendyAdmin,
   iCzyLegit,
+  iZarzad,
   iPortfolio,
   iBoty,
   iDodatki,
@@ -26,8 +27,8 @@ const OBSLUGA = () => [
 ];
 
 async function handle(interaction) {
-  // w PV działa tylko ocena obsługi (⭐ po zamknięciu ticketa)
-  if (!interaction.inGuild()) return iOcena(interaction);
+  // w PV: zlecenia od ownera / z giełdy („Biorę”, „Przyjmij”, „Odrzuć”) i ocena obsługi (⭐ po zamknięciu ticketa)
+  if (!interaction.inGuild()) return String(interaction.customId || '').startsWith('nzl_') ? iZarzad(interaction) : iOcena(interaction);
   for (const obsluz of OBSLUGA()) {
     const wynik = await obsluz(interaction);
     if (wynik !== DALEJ) return wynik;

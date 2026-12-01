@@ -73,6 +73,12 @@ const config = {
     t_pomoc: 'banner-t-pomoc.jpg',
     t_reklamacja: 'banner-t-reklamacja.jpg',
     t_profil: 'banner-t-profil.jpg',
+    owner: 'banner-owner.jpg',
+    rozliczenia: 'banner-rozliczenia.jpg',
+    tworcy: 'banner-tworcy.jpg',
+    zlecenia: 'banner-zlecenia.jpg',
+    dropy: 'banner-dropy.jpg',
+    boosterzy: 'banner-boosterzy.jpg',
   },
 
   // Kanały paneli – puste '' = panel wyśle się na kanale, na którym wpiszesz /panel
@@ -100,6 +106,15 @@ const config = {
     ogloszenia: '1576629043460051067', // domyślny kanał dla /ogloszenie
     propozycje: '1577051517503021176', // propozycje klientów z głosowaniem
     faq: '1577051523030974528', // najczęstsze pytania
+    // zarządzanie (Administracja)
+    owner: '1577210460309291059', // panel ownera – widzi tylko właściciel (i role z uprawnieniem Administrator)
+    rozliczenia: '1577210463056564306', // rozliczenia: ile kto ma oddać + zgłoszenia wpłat do potwierdzenia
+    tworcy: '1577210465753505792', // panel twórców i adminów
+    zlecenia: '1577210468613750856', // giełda zleceń: każde nowe zamówienie z przyciskiem „Biorę”
+    system: '1577210476763283566', // kanał systemowy serwera – stąd bot wie o boostach (nikt poza adm go nie widzi)
+    // publiczne
+    dropy: '1577210471168217118', // dropy: kto pierwszy, ten lepszy
+    boosterzy: '1577210473940516884', // podziękowania za boosty + nagrody
   },
 
   // Gdzie bot zakłada nowe kanały (ID kategorii) i jak je nazywa
@@ -192,6 +207,43 @@ const config = {
       { id: 'inne', label: 'Inne', description: 'Coś innego? Opisz w tickecie', emoji: 'pos_plus', dept: '', banner: 'tickety', price: 'wycena', time: 'indywidualnie' },
     ],
   },
+
+  // ── ZARZĄDZANIE: owner, rozliczenia, zespół ──
+  // Panel ownera widzi i klika tylko właściciel: ID z „ids”, rola „rolaId” albo właściciel serwera
+  wlasciciel: { ids: [], rolaId: '1576634916916035740' },
+  finanse: {
+    prowizja: 20, // % od każdego zlecenia, który twórca oddaje studiu (każdemu możesz ustawić inny w panelu ownera)
+    celMiesieczny: 2000, // cel obrotu na miesiąc (PLN) – pasek postępu w panelu ownera
+  },
+  zespol: {
+    maxOstrzezen: 3, // po tylu ostrzeżeniach panel podpowie zawieszenie
+    tworcyRoleIds: ['1576628928968138925', '1576628932042690560', '1576628926342631586', '1576628923448426729', '1576628934643286026', '1576628937549680900'], // role twórców (widzą panel twórców i giełdę zleceń)
+  },
+  zlecenia: {
+    pvDoTworcow: true, // nowe zamówienie → PV do twórców z pasującego działu (bez osób na „Offline” i zawieszonych)
+  },
+
+  // ── DROPY ── kto pierwszy kliknie „Odbierz”, ten dostaje kod rabatowy (albo nagrodę z opisu)
+  dropy: {
+    dniWaznosci: 7, // ile dni ważny jest kod z dropa
+    auto: { wlaczone: true, kanal: 'dropy', coGodzin: [6, 12], procent: 10, ilosc: 1, minut: 30 }, // losowy drop co 6–12 h
+  },
+
+  // ── BOOSTY ── podziękowanie + kod rabatowy + rola za kolejne boosty
+  boosty: {
+    dniWaznosci: 30,
+    nagrody: [
+      { boosty: 1, rabat: 10, rolaId: '1577068026379894881' }, // Booster #1
+      { boosty: 2, rabat: 20, rolaId: '1577068025692299347' }, // Booster #2
+    ],
+  },
+
+  // ── PODZIĘKOWANIA OD BOTA ── po zrealizowanym zleceniu: PV do klienta (z kodem na następne) i do twórcy
+  podziekowania: { kodRabat: 5, dniWaznosci: 30, dlaTworcy: true },
+
+  // ── WYCENA AI ── klient opisuje bota, AI (Claude) dobiera funkcje z „botyDiscord.wycena”, bot liczy cenę
+  // klucz API: w pliku .env → ANTHROPIC_API_KEY=... (bez klucza działa prostsza wycena po słowach kluczowych)
+  ai: { model: 'claude-opus-5-5', limitNaGodzine: 3, limitDzienny: 100 },
 
   // ── GOTOWE BOTY + WYCENA BOTA (w cenniku) ──
   // emoji = klucz emotki bota (koszyk, kasa, serce, tarcza…), ceny w PLN – zmieniasz tutaj, panel odświeży się sam

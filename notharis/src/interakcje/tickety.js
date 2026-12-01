@@ -201,6 +201,7 @@ async function iTickety(interaction) {
       saveSys();
       addPurchaseMs({ guildId: t.guildId, clientId: t.ownerId, sellerId, amount, note: interaction.fields.getTextInputValue('opis') || ticketLabel(t) });
       aktualizujGielde(t).catch(() => {});
+      zablokujPanelSzczegolow(interaction.channel, t).catch(() => {});
       podziekujZaZakup(interaction.guild, t, sellerId, amount).catch((e) => console.error('Podziękowanie:', e.message)); // PV: klient (kod na następne) + twórca
       if (isId(config.roles.client)) {
         const cm = await interaction.guild.members.fetch(t.ownerId).catch(() => null);

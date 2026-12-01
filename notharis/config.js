@@ -197,6 +197,17 @@ const config = {
     staffRoleIds: ['1576628911368831156', '1576628914002853939', '1576628920655290439'], // role, które widzą wszystkie tickety (np. Zarząd, Support)
     logChannelId: '1576629105858707607', // logi z transkryptami – puste = bot sam utworzy „ǀ│📁・logιˑtιckεtów”
     remindAfterMinutes: 10, // po ilu min bez wiadomości sprzedawcy pojawia się „Powiadom sprzedawców” (PV + ping)
+    pingDzialu: true, // po otwarciu ticketa bot oznacza rolę działu (np. Bot Developer) w małym panelu
+    // mały panel w tickecie: klient zaznacza, czego potrzebuje (zespół widzi to w podsumowaniu i na giełdzie zleceń)
+    // zKalkulatora = funkcje i ceny z botyDiscord.wycena (z szacunkową ceną na żywo), opcje = własna lista (max 25)
+    szczegoly: {
+      bot: { tytul: 'Wypisz funkcje', etykieta: 'Funkcje', zKalkulatora: true },
+      strona: { tytul: 'Wypisz podstrony i funkcje', etykieta: 'Strona', opcje: ['Strona główna', 'Oferta / cennik', 'Galeria / portfolio', 'Formularz kontaktowy', 'Sklep / koszyk', 'Logowanie i konta', 'Panel admina', 'Blog / aktualności', 'Wersja mobilna', 'Domena + hosting'] },
+      grafika: { tytul: 'Co mamy zaprojektować?', etykieta: 'Grafiki', opcje: ['Logo', 'Baner', 'Avatar', 'Miniaturka YouTube', 'Emotki', 'Ikony kanałów', 'Banery do paneli bota', 'Grafika na social media'] },
+      montaz: { tytul: 'Co mamy zmontować?', etykieta: 'Montaż', opcje: ['Short / TikTok', 'Film na YouTube', 'Intro / outro', 'Napisy', 'Efekty i przejścia', 'Muzyka i dźwięki', 'Color grading', 'Miniaturka do filmu'] },
+      design: { tytul: 'Co ustawić na serwerze?', etykieta: 'Serwer', opcje: ['Kanały i kategorie', 'Role', 'Uprawnienia', 'Emotki', 'Banery', 'Boty', 'Weryfikacja', 'Styl nazw kanałów'] },
+      profil: { tytul: 'Co zrobić na profilu?', etykieta: 'Profil', opcje: ['Avatar', 'Banner profilu', 'Opis / bio', 'Dekoracja awatara', 'Spójny styl z serwerem'] },
+    },
     categories: {
       zakup: { label: 'Zakup', description: 'Zamów montaż, grafikę, bota, stronę…', emoji: 'koszyk', prefix: '🛒', service: true },
       reklamacja: { label: 'Reklamacja', description: 'Problem z zamówieniem', emoji: 'ostrzezenie', prefix: '⚠️', slug: 'reklamacja', dept: 'Support', banner: 't_reklamacja' },

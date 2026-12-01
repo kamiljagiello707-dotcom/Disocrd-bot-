@@ -8,6 +8,7 @@ const OBSLUGA = () => [
   iKomendyAdmin,
   iCzyLegit,
   iZarzad,
+  iSzczegoly,
   iRekrutacjaAdm,
   iPortfolio,
   iBoty,

@@ -107,6 +107,8 @@ function buildTicketSummary(t) {
   if (cat.service) {
     lines.push(`> - ${OE.arrow}${S}**Jakiej metody płatności użyjesz?** \`${clean(a.platnosc)}\``);
     lines.push(...liniePodsumowania(t)); // paczka bota / wycena z kalkulatora
+    const sz = liniaSzczegolow(t); // „Wypisz funkcje” z panelu w tickecie
+    if (sz) lines.push(sz);
     if (a.budzet) lines.push(`> - ${OE.arrow}${S}**Budżet:** \`${clean(a.budzet)} PLN\``);
     if (a.kod) lines.push(`> - ${OE.prezent}${S}**Kod rabatowy:** \`${a.kod.kod}\` ${a.kod.ok ? `**−${a.kod.procent}%**` : `– ${a.kod.powod}`}`);
     if (t.rabatOpis && !/^kod /.test(t.rabatOpis)) lines.push(`> - ${OE.prezent}${S}**Rabat:** **−${t.rabatProcent}%** – ${t.rabatOpis}`);
@@ -206,12 +208,15 @@ async function createTicket(interaction, catId) {
   msg.pin().catch(() => {});
   sys.tickets[channel.id] = t;
   saveSys();
-  if (staff.length) {
+  const dzial = TK().pingDzialu !== false ? deptRoleOf(t) : null;
+  const cichy = staff.filter((r) => r !== dzial); // rola działu dostaje widoczny ping w poOtwarciuTicketa
+  if (cichy.length) {
     channel
-      .send({ content: staff.map((r) => `<@&${r}>`).join(' '), allowedMentions: { roles: staff } })
+      .send({ content: cichy.map((r) => `<@&${r}>`).join(' '), allowedMentions: { roles: cichy } })
       .then((m) => setTimeout(() => m.delete().catch(() => {}), 1500))
       .catch(() => {});
   }
+  await poOtwarciuTicketa(channel, t).catch((e) => console.error('Po otwarciu ticketa:', e.message)); // ping działu + „Wypisz funkcje”
   if (cat.service) ogloszZlecenie(guild, t).catch((e) => console.error('Giełda zleceń:', e.message)); // kanał zleceń + PV do twórców
   console.log(`🎫 Ticket ${t.id} (${ticketLabel(t)}) od ${t.ownerTag}`);
   return interaction.editReply({

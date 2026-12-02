@@ -1,0 +1,199 @@
+// 🔮 MisticCommunity ˈ system stylu (wzorzec AquaCode): header(), quote(), panel(), notice(), footer() – JEDYNE miejsce, gdzie powstają wiadomości bota
+const fs = require('fs');
+const path = require('path');
+const {
+  ContainerBuilder,
+  TextDisplayBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  SectionBuilder,
+  ThumbnailBuilder,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
+  ActionRowBuilder,
+  StringSelectMenuBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  AttachmentBuilder,
+  MessageFlags,
+} = require('../lib.js');
+const config = require('../config.js');
+const { SYM, fancyTitle, brandFancy, brandText } = require('./symbols.js');
+
+const ROOT = path.join(__dirname, '..', '..');
+const V2 = MessageFlags.IsComponentsV2;
+const EPH = MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral;
+const KOLORY = { ok: 0x22c55e, err: 0xef4444, info: config.color };
+
+// ───────────── emotki i drobiazgi ─────────────
+const e = (klucz) => config.emojis[klucz] ?? klucz;
+// zwykłe emoji z configu sprzed podmiany na własne (do nazw kanałów – tam własne <:x:id> nie działają)
+const RAW = { ...config.emojis };
+const raw = (klucz) => RAW[klucz] ?? klucz;
+const sep = () => SYM.sep;
+const rok = () => config.year || new Date().getFullYear();
+// wstawki {nazwa} w tekstach z configu
+const fill = (tekst, zmienne = {}) => String(tekst ?? '').replace(/\{(\w+)\}/g, (m, k) => (zmienne[k] !== undefined ? String(zmienne[k]) : m));
+// wartość w szarej pigułce `…` (bez psucia backticków)
+const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').trim();
+const code = (v) => `\`${clean(v) || '—'}\``;
+const kwota = (n) => `${Number(n || 0).toFixed(2)} ${config.currency}`;
+const now = () => Math.floor(Date.now() / 1000);
+const ts = (unix, f = 'R') => `<t:${Math.floor(unix)}:${f}>`;
+const tnij = (s, max) => (String(s ?? '').length > max ? `${String(s).slice(0, max - 1)}…` : String(s ?? ''));
+// odmiana: odm(1,'zaproszenie','zaproszenia','zaproszeń') → „1 zaproszenie”, 3 → „3 zaproszenia”, 5 → „5 zaproszeń”
+const odm = (n, jeden, kilka, wiele) => {
+  const a = Math.abs(n);
+  const forma = a === 1 ? jeden : a % 10 >= 2 && a % 10 <= 4 && (a % 100 < 10 || a % 100 >= 20) ? kilka : wiele;
+  return `${n} ${forma}`;
+};
+const stars = (n) => '⭐'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(5 - Math.max(0, Math.min(5, n)));
+const pasek = (frac, n = 10) => '▰'.repeat(Math.round(Math.max(0, Math.min(1, frac)) * n)) + '▱'.repeat(n - Math.round(Math.max(0, Math.min(1, frac)) * n));
+
+// zwykłe emoji w ramce `🔥` – poza kodem (custom <:x:id> zostają bez ramki)
+const EMOTKA = /(?:[0-9#*]️?⃣|[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?)(?:️|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*)+/gu;
+// ⭐⭐⭐☆☆ – cała ocena w jednej ramce
+const GWIAZDKI_I_EMOTKI = new RegExp(`[⭐☆]*⭐[⭐☆]*|${EMOTKA.source}`, 'gu');
+const wRamce = (s) =>
+  config.emojiWRamce === false
+    ? String(s)
+    : String(s)
+        .split(/(```[\s\S]*?```|`[^`\n]*`|<a?:\w+:\d+>|<[@#][!&]?\d+>|<t:\d+(?::\w)?>)/)
+        .map((kawalek, i) => (i % 2 ? kawalek : kawalek.replace(GWIAZDKI_I_EMOTKI, (m) => (/^[©®™➜]$/.test(m) ? m : `\`${m}\``))))
+        .join('');
+
+// emotka → obiekt do przycisków i menu (działa też z własnymi <:x:id> i <a:x:id>)
+function parseEmoji(s) {
+  if (!s) return undefined;
+  const m = /^<(a?):(\w+):(\d+)>$/.exec(s);
+  if (m) return { id: m[3], name: m[2], animated: Boolean(m[1]) };
+  return /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(s) ? { name: s } : undefined;
+}
+
+// ───────────── klocki tekstu ─────────────
+const text = (tresc) => new TextDisplayBuilder().setContent(tnij(wRamce(tresc), 4000));
+const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
+
+// nagłówek w ramce jak w AquaCode: 1. linia = emotka marki ˈ (przesunięta spacjami), potem MARKA™  ×  TYTUŁ
+// 'duzy' = duży napis w ramce (# ```…```) – spacje po emotce spychają nazwę do 2. linii, długi tytuł łamie się sam
+// 'blok' = zwykły blok kodu: emotka / MARKA™ × TYTUŁ / (dalsza część tytułu)
+function headerText(title) {
+  const h = config.header || {};
+  const t = fancyTitle(title);
+  if (h.tryb === 'blok') {
+    const l1 = `${' '.repeat(h.pad ?? 22)}${config.brandEmoji} ${SYM.sep}`;
+    return '```\n' + [l1, `${brandFancy()}  ${SYM.times}  ${t}`].join('\n') + '\n```';
+  }
+  return `# \`\`\`${' '.repeat(h.pad ?? 9)}${config.brandEmoji} ${SYM.sep}${' '.repeat(h.fill ?? 40)}${brandFancy()}  ${SYM.times}  ${t}\`\`\``;
+}
+const header = (title) => new TextDisplayBuilder().setContent(headerText(title));
+
+// akapit w cytacie: > emotka ˈ tekst (kolejne linie też w cytacie)
+const quote = (emoji, tresc) => `> ${emoji ? `${emoji} ${SYM.sep} ` : ''}${String(tresc).replace(/\n/g, '\n> ')}`;
+// wezwanie do akcji – osobny cytat, SZARY tekst (-#), zawsze ze strzałką »
+const cta = (tresc, emoji = e('arrow')) => `> -# ${emoji} ${SYM.sep} ${String(tresc).replace(/\n/g, '\n> -# ')}`;
+// wiersz danych: > emotka ˈ **Etykieta:** wartość
+const row = (emoji, etykieta, wartosc) => quote(emoji, `**${etykieta}:** ${wartosc}`);
+// wiersz listy w tickecie: > - » ˈ **Etykieta:** wartość
+const listRow = (etykieta, wartosc) => `> - ${e('arrow')} ${SYM.sep} **${etykieta}:** ${wartosc}`;
+// nagłówek sekcji: ## 👤 ˈ Informacje O Użytkowniku:
+const sekcja = (emoji, tytul) => `${config.sekcja || '##'} ${emoji} ${SYM.sep} ${tytul}`;
+// marka w tekście: **MιstιcCommυnιty™**
+const marka = () => `**${brandText()}${SYM.tm}**`;
+// stopka: [logo] © 2026 MιstιcCommυnιty™ × Nazwa Panelu
+const footerText = (nazwa) => `${config.footerSmall ? '-# ' : ''}${e('logo')} ${SYM.copy} ${rok()} ${brandText()}${SYM.tm} ${SYM.times} ${nazwa}`;
+const footer = (nazwa) => text(footerText(nazwa));
+
+// ───────────── banery ─────────────
+function bannerOf(klucz) {
+  const v = klucz && config.banners[klucz];
+  if (!v) return null;
+  if (/^https?:\/\//.test(v)) return { url: v };
+  const plik = path.join(ROOT, v);
+  if (!fs.existsSync(plik)) return null;
+  const nazwa = path.basename(plik);
+  return { url: `attachment://${nazwa}`, file: new AttachmentBuilder(plik, { name: nazwa }) };
+}
+
+// ───────────── komponenty ─────────────
+const etykieta = (l, max) => tnij(`${SYM.sep} ${String(l).replace(new RegExp(`^${SYM.sep}\\s*`), '')}`, max);
+// menu wyboru – max 25 opcji, label/description max 100, placeholder max 150
+function select(customId, placeholder, opcje, { min, max, disabled } = {}) {
+  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(placeholder, 150));
+  const lista = opcje.slice(0, 25).map((o) => {
+    const opt = { label: etykieta(o.label, 100), value: String(o.value).slice(0, 100) };
+    if (o.description && config.menuOpisy !== false) opt.description = tnij(o.description, 100);
+    const em = parseEmoji(o.emoji);
+    if (em) opt.emoji = em;
+    if (o.default) opt.default = true;
+    return opt;
+  });
+  m.addOptions(lista.length ? lista : [{ label: etykieta('Brak opcji', 100), value: 'brak' }]);
+  if (min !== undefined) m.setMinValues(min);
+  if (max !== undefined) m.setMaxValues(Math.min(max, lista.length || 1));
+  if (disabled || !lista.length) m.setDisabled(true);
+  return new ActionRowBuilder().addComponents(m);
+}
+const STYLE = { gray: ButtonStyle.Secondary, green: ButtonStyle.Success, red: ButtonStyle.Danger, blue: ButtonStyle.Primary };
+function button(customId, label, emoji, styl = 'gray', disabled = false) {
+  const b = new ButtonBuilder().setCustomId(customId).setStyle(STYLE[styl] ?? styl).setLabel(etykieta(label, 80)).setDisabled(disabled);
+  const em = parseEmoji(emoji);
+  if (em) b.setEmoji(em);
+  return b;
+}
+function linkButton(url, label, emoji) {
+  const b = new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel(etykieta(label, 80));
+  const em = parseEmoji(emoji);
+  if (em) b.setEmoji(em);
+  return b;
+}
+const buttons = (...lista) => new ActionRowBuilder().addComponents(...lista.filter(Boolean).slice(0, 5));
+
+// ───────────── PANEL – każda wiadomość bota wygląda tak samo ─────────────
+// blocks: tablica – string (akapit/y), { text, thumbnail } (sekcja z miniaturką) albo 'sep' (dodatkowa linia)
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, mentions, extra = [] }) {
+  const c = new ContainerBuilder().setAccentColor(color);
+  c.addTextDisplayComponents(header(title));
+  c.addSeparatorComponents(divider());
+  for (const b of blocks.filter(Boolean)) {
+    if (b === 'sep') c.addSeparatorComponents(divider());
+    else if (typeof b === 'object' && b.thumbnail) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(b.text)).setThumbnailAccessory(new ThumbnailBuilder().setURL(b.thumbnail)));
+    else c.addTextDisplayComponents(text(typeof b === 'object' ? b.text : b));
+  }
+  for (const x of extra) c.addFileComponents(x); // np. transkrypt jako plik
+  const files = [];
+  const wiersze = rows.filter(Boolean);
+  if (wiersze.length) {
+    c.addSeparatorComponents(divider());
+    for (const r of wiersze.slice(0, 5)) c.addActionRowComponents(r);
+  }
+  const b = bannerOf(banner);
+  if (b) {
+    c.addSeparatorComponents(divider());
+    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(b.url)));
+    if (b.file) files.push(b.file);
+  }
+  c.addSeparatorComponents(divider());
+  c.addTextDisplayComponents(footer(nazwaStopki || title));
+  return { components: [c], files, flags: ephemeral ? EPH : V2, allowedMentions: mentions || { parse: [] } };
+}
+
+// mała odpowiedź (ephemeral): bez nagłówka i banera
+function notice(tresc, typ = 'info') {
+  const ikona = { ok: SYM.ok, err: SYM.no, info: 'ℹ️' }[typ] || 'ℹ️';
+  const c = new ContainerBuilder().setAccentColor(KOLORY[typ] ?? config.color).addTextDisplayComponents(text(`${ikona} ${SYM.sep} ${tresc}`));
+  return { components: [c], flags: EPH, allowedMentions: { parse: [] } };
+}
+// krótka wiadomość na kanale (bez nagłówka i banera, np. „X przejął ticket”)
+function info(linie, { color = config.color, mentions } = {}) {
+  const c = new ContainerBuilder().setAccentColor(color).addTextDisplayComponents(text([].concat(linie).join('\n')));
+  return { components: [c], flags: V2, allowedMentions: mentions || { parse: [] } };
+}
+// edycja wiadomości bez ponownego wysyłania plików (baner zostaje)
+const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
+
+module.exports = {
+  V2, EPH, KOLORY, e, raw, sep, rok, fill, odm, clean, code, kwota, now, ts, tnij, stars, pasek, wRamce, parseEmoji,
+  text, divider, header, headerText, quote, cta, row, listRow, sekcja, marka, footer, footerText, bannerOf,
+  select, button, linkButton, buttons, panel, notice, info, forEdit,
+};

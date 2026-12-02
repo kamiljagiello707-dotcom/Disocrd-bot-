@@ -1,0 +1,22 @@
+{
+  "name": "misticcommunity-bot",
+  "version": "1.0.0",
+  "description": "MisticCommunity™ – bot Discord dla serwera Community sprzedającego rangi (tickety, legit check, zamówienia na PV, automatyczne rangi)",
+  "main": "src/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "banners": "node assets/banery.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.7"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

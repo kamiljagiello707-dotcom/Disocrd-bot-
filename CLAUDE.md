@@ -350,6 +350,60 @@ Separator `ˈ` (U+02C8) stoi po KAŻDEJ emotce: w tekście, przyciskach, opcjach
 **Smooth wg AquaCode =** mało elementów, zawsze ten sam układ, jeden kolor, wszystko w pigułkach i cytatach.
 Wezwanie zawsze szare na końcu, zero powtórzeń, zero opisów w menu.
 
+### 4.14 PRIORYTETY: DZIAŁANIE • WYGLĄD • AUTOMATYZACJA
+Na te trzy rzeczy patrzysz NAJBARDZIEJ. Bot ma działać bez wpadek, wyglądać jak premium i robić sam wszystko, co się da.
+Przed oddaniem przejdź te trzy listy punkt po punkcie.
+
+**1. Działanie – ma śmigać, zero wpadek**
+- **Restart:** każdy przycisk i menu działa także po restarcie. Stałe `customId`, stan w plikach JSON, nic tylko w pamięci.
+- **Timery:** przypomnienia, promocje, konkursy i auto-zamykanie wznawiają się po restarcie. Bot liczy od zapisanej daty, nie od startu.
+- **Błędy:** każdy handler w try/catch. Klient zawsze dostaje luźny komunikat, nigdy stack trace i nigdy „Interakcja się nie powiodła”.
+- **Uprawnienia:** sprawdzane przy każdej akcji obsługi. Klient widzi tylko to, co może kliknąć.
+- **/setup:** odpalony drugi raz niczego nie dubluje.
+- **Sprzątanie:** po restarcie bot usuwa z bazy tickety i panele, których kanałów już nie ma.
+- **Limity Discorda** pilnowane w kodzie:
+  - 40 komponentów, 4000 znaków;
+  - 25 opcji, label 100;
+  - zmiana nazwy kanału max 2 razy na 10 min, więc liczniki lecą przez kolejkę.
+- **Test na atrapie przed oddaniem:** każdy panel, każdy przycisk, każda ścieżka błędu i drugi start.
+
+**2. Wygląd – każdy szczegół się liczy**
+- Trzymasz się wzorca z 4.13, a przy WaveStudio – z 4.0a.
+- Przed oddaniem renderujesz podgląd i porównujesz go ze screenem piksel po pikselu: odstępy, separatory, wielkie litery, kolor tekstu wezwania, kolejność.
+- Ten sam układ w panelach, odpowiedziach prywatnych, PV i logach. Jeden kolor, jeden komplet ikonek.
+- Po zmianie wyglądu stare panele na serwerze bot przemalowuje sam (wersja wyglądu w kodzie), bez ręcznego wysyłania.
+
+**3. Automatyzacja – bot robi sam, ręczna komenda tylko jako zapas**
+
+*Panele i kanały*
+- `/setup` sam zakłada kategorie, kanały, role, uprawnienia i panele.
+- Panele odświeżają się same po każdej zmianie: ceny, promocje, liczniki, kolejka, skład.
+- Panele „przyklejone” (opinie, legit check) zawsze wracają na dół kanału.
+- Liczniki w nazwach kanałów (opinie, LC, osoby na serwerze) aktualizują się same.
+
+*Tickety*
+- Ping działu po otwarciu (wiadomość z pingiem znika).
+- Podsumowanie przypięte.
+- Po X min bez odpowiedzi: „Nikt z zespołu jeszcze Ci nie odpisał?” + `Powiadom zespół`.
+- Cisza od klienta: przypomnienie na kanale + PV, a potem samo zamknięcie.
+- Zrealizowano → PV ze wzorem LC → po `+rep` ticket zamyka się sam → transkrypt na kanał i PV → prośba o ocenę.
+
+*Klienci*
+- Role nadają się same: Członek po wejściu, Klient po zakupie, rangi za wydane kwoty, nagrody za zaproszenia.
+- Panel klienta liczy wydatki i topkę sam.
+- Zaproszenia liczą się same, bez fałszywych kont i wyjść.
+
+*Promocje*
+- Start i koniec o czasie.
+- Ceny w cenniku i w ticketach przeliczają się same.
+- Ogłoszenie zmienia się na „zakończona”.
+
+*Reszta*
+- **Emotki:** bot wgrywa je sam jako emotki aplikacji.
+- **Logi:** logi wszystkiego (tickety, zamówienia, promocje, zaproszenia, wyjścia).
+- **Status bota:** rotuje z żywymi liczbami.
+- **Raporty:** dzienne podsumowanie (LC, obrót) i „NOWY REKORD!” same.
+
 ### 4.8 Bannery
 - Każda sekcja ma własny banner: `config.banners.{tickets, products, reviews, vouch, stats,
   panel, payments, giveaway, legit, calculator, buyback}`.

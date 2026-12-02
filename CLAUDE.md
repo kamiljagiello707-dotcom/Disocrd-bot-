@@ -239,6 +239,117 @@ Układ ticketu jak w AquaCode, ale **teksty i pytania z formularza pod dany skle
   może ich używać na każdym serwerze.
 - W configu dopisz sugestie, jakie ikonki wgrać (kolor ikon = kolor akcentu, kwadratowe tło).
 
+### 4.13 WZORZEC „AQUACODE” – tak wygląda bot premium (rozpisane ze screenów)
+To jest wzór dla nowych botów w stylu premium (jak AstraShop), chyba że powiem inaczej.
+WaveStudio ma swój styl z 4.0a – tam nic nie ruszaj.
+
+**Układ każdego panelu (zawsze ta sama kolejność, separator między każdą częścią):**
+```
+[1] NAGŁÓWEK w ramce        💧 ˈ          ← emotka marki + ˈ, przesunięta spacjami
+                            AǫʋɑCODƐ™  ×  DOŁĄCZ
+                            DO ZƐSPOŁU     ← długi tytuł sam łamie się do 2.–3. linii
+──────────
+[2] AKAPIT (biały, w cytacie)
+    > 👤 ˈ **Chcesz tworzyć** z nami **boty, strony** i **grafiki**? Dołącz do zespołu **AquaCodɛ™**!
+    > » ˈ **Szukamy:** `Bot Developer` . `Grafik` . `Support`     ← opcjonalna linia z pigułkami
+    (pusta linia)
+    > -# » ˈ **Kliknij** przycisk __**poniżej**__ - … **Zarząd** odpisze na tickecie.   ← wezwanie SZARE
+──────────
+[3] INTERAKCJA              menu ALBO 1 przycisk (na publicznym panelu)
+──────────
+[4] BANER                   (tylko stałe panele i tickety)
+──────────
+[5] STOPKA                  <logo> © 2026 AquaCodɛ™ × Nazwa Panelu   (szara)
+```
+
+**Nagłówek**
+- Duży napis w ramce, w stylu `# ```…````. W 1. linii jest emotka marki + ` ˈ`, przesunięta spacjami.
+  Dalej `MARKA™  ×  TYTUŁ` WIELKIMI literami.
+- Litery w tytule:
+  - E → Ɛ, Ę → Ɛ̨;
+  - **polskie Ł Ą Ó Ś zostają** (DOŁĄCZ, ZƐSPOŁU);
+  - marka stylizowana: AǫʋɑCODƐ™.
+- W nagłówku tylko zwykłe emoji, bo własne `<:x:id>` w ramce się nie pokazują.
+
+**Separator `ˈ`**
+Separator `ˈ` (U+02C8) stoi po KAŻDEJ emotce: w tekście, przyciskach, opcjach menu, placeholderze, nagłówku i nazwach ticketów.
+
+**Pisanie tekstu**
+- Panel to 1 akapit (2–3 zdania) + 1 wezwanie. Nic więcej.
+- Akapit zaczyna się **pytaniem-zaczepką**.
+  - Pogrubiasz rzeczy i czasowniki (**boty**, **pomocy**, **dołączyć**).
+  - Podkreślasz miejsca i obiekty (__administracji__, __naszego zespołu__, __poniżej__).
+  - Mieszasz je naprzemiennie i czasem łączysz: **__zadowoliło__**, __**poniżej**__.
+  - Myślnik zapisujesz jako „ - ”.
+- **Wezwanie do akcji** to osobny cytat, **szary tekst** (`> -# » ˈ …`), zaczyna się od `»`. Pogrubiony czasownik („Kliknij”, „Skorzystaj”, „Wybierz”) + __**poniżej**__.
+- Marka w tekście: pogrubiona i stylizowana, czyli **AquaCodɛ™**.
+- **Pigułki** `…`:
+  - na wszystkie wartości;
+  - lista w jednej linii: `A` . `B` . `C`;
+  - oceny też w pigułce: `⭐⭐⭐⭐⭐`.
+  - Wzmianki `@osoba` bez pigułki.
+- **Wiersze danych:** `> <ikona> ˈ **Etykieta:** \`wartość\``. Etykiety Title Case („Jakość Produktów”, „Czas Realizacji”). Bloki tematyczne to osobne cytaty z pustą linią między nimi.
+- **Małe komunikaty** (np. „Nikt z zespołu jeszcze Ci nie odpisał?”) są **bez nagłówka i banera**: cytat (białe zdanie + szare dopowiedzenie), 1 przycisk, stopka.
+- **Odpowiedzi prywatne** (np. „Twoje Statystyki”): ten sam nagłówek + wiersze `» ˈ **Zamówiłeś __u nas za__:** \`15.00 PLN\`` + stopka, **bez banera**.
+
+**Menu i przyciski**
+- **Placeholder:** `🔍 ˈ Kliknij, aby wybrać, co chcesz zobaczyć!`.
+- **Opcje menu:**
+  - **każda z inną ikoną**, etykieta `ˈ Moje Statystyki` w Title Case;
+  - **bez opisów**;
+  - max ok. 7 opcji.
+- **Przyciski:** szare, ikona + `ˈ Tekst`, np. `✏️ ˈ Kliknij, aby wystawić opinię!`. Na panelu publicznym 1 przycisk.
+
+**Ticket (podsumowanie)**
+- **Wiadomość:** przypięta, awatar klienta po prawej (miniatura).
+- **Sekcja klienta:**
+  - nagłówek sekcji `👤 ˈ **Informacje O Użytkowniku:**`;
+  - pod nim lista w cytacie `> - » ˈ **Ping:** @x`, `**TAG:** \`nick\``, `**ID Użytkownika:** \`123…\``.
+- **Sekcja formularza:**
+  - `ℹ️ ˈ **Podanie Do Zespołu:**` (albo „Informacje O Zamówieniu”);
+  - pod nim `**ID Ticketa:** \`H24PCOSD\``, `**Kategoria Ticketa:**`;
+  - pytania z formularza **dosłownie** jako etykiety + odpowiedź w pigułce.
+- **Przyciski JEDEN POD DRUGIM:** `❌ ˈ Zamknij Ticketa`, `⚙️ ˈ Ustawienia Ticketa`, `🔒 ˈ Przejmij Ticketa` (+ np. `💙 ˈ Przyjmij do zespołu`).
+- Baner działu na dole.
+
+**Nazwy kanałów**
+- **Publiczne:** `|| 👥 • rɛkrutacja·zɛspół`, `|| 🎫 • stwórz·tıckɛt`, `|| 💳 • panɛl·klıɛnta`.
+  - Litery: ɛ / ı.
+  - Między słowami kropka.
+  - Wokół `•` są spacje – w kanałach tekstowych muszą to być spacje Unicode, bo zwykłą Discord zamienia na „-”.
+- **Licznik:** `🌟 • opınıɛ·klıɛntow→142`.
+- **Tickety:** `🔒 ˈ zakup-nick`, `❓ ˈ pomoc-nick`, `💼 ˈ rekrutacja-nick`, `🔒 ˈ bot-nick` (zwykłe słowa, myślnik, nick).
+- **Kategorie:** każdy typ ticketu ma **swoją kategorię**: `« 💧 ˈ AquaCodɛ · Tickety Pomoc`.
+
+**Wygląd i kolor**
+- **Kolor:** jeden akcent na wszystko: pasek, ikony (własne, płaskie, w kolorze marki), banery.
+- **Banery:**
+  - ciemne tło z falami w kolorze marki, logo z lewej;
+  - duży napis sekcji (STWÓRZ TICKET, PANEL KLIENTA, OPINIE, NASZA KADRA) + plakietka `/MARKA` z logo Discorda;
+  - ozdobniki ✕ + i kreseczki, w tle poziomice.
+
+**Funkcje z AquaCode (robić w nowych botach)**
+1. **Tickety:**
+   - kategorie (zakup / bot / strona / grafika / hosting / pomoc / rekrutacja), każdy typ w swojej kategorii kanałów;
+   - przypięte podsumowanie;
+   - po X min bez odpowiedzi: „Nikt z zespołu jeszcze Ci nie odpisał?” + `🔔 ˈ Powiadom zespół` (ping działu).
+2. **Rekrutacja „Dołącz do zespołu”:**
+   - stanowiska w pigułkach;
+   - `✏️ ˈ Złóż podanie` → wybór kilku stanowisk + portfolio;
+   - potem ticket rekrutacji z „Przyjmij do zespołu”.
+3. **Opinie:**
+   - panel „Wystaw opinię” zawsze na dole kanału;
+   - karta opinii z awatarem: Twórca Opinii, Realizator, Treść, Co możemy poprawić;
+   - 3 oceny w osobnym bloku: Jakość Produktów, Czas Realizacji, Przebieg Transakcji;
+   - bot daje reakcję 💙, licznik w nazwie kanału.
+4. **Panel klienta:**
+   - Moje Statystyki (Zamówiłeś u nas za, Zrealizowane zamówienia);
+   - Historia Zamówień, Topka Klientów;
+   - **Przenieś Dane Klienta** – klucz przenoszenia: Wygeneruj / Usuń / Użyj, przenosi historię na nowe konto.
+
+**Smooth wg AquaCode =** mało elementów, zawsze ten sam układ, jeden kolor, wszystko w pigułkach i cytatach.
+Wezwanie zawsze szare na końcu, zero powtórzeń, zero opisów w menu.
+
 ### 4.8 Bannery
 - Każda sekcja ma własny banner: `config.banners.{tickets, products, reviews, vouch, stats,
   panel, payments, giveaway, legit, calculator, buyback}`.

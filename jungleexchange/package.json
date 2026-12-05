@@ -1,0 +1,22 @@
+{
+  "name": "jungleexchange-bot",
+  "version": "1.0.0",
+  "description": "JungleExchange™ – bot Discord dla serwera Exchange (tickety wymian, lista prowizji, kalkulator, legit check z ticketami, oszuści, konkursy, powitania, zaproszenia)",
+  "main": "src/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "banners": "node assets/banery.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.7"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

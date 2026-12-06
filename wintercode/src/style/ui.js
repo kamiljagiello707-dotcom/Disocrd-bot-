@@ -94,8 +94,21 @@ const cta = (tresc, emoji = e('arrow')) => `> -# ${emoji}${SYM.sep}${String(tres
 const dane = (etykieta, wartosc) => `> **${etykieta}**${SYM.sep}${wartosc}`;
 // wiersz z emotką (logi, małe komunikaty): > emotka︲**Etykieta:** wartość
 const row = (emoji, etykieta, wartosc) => quote(emoji, `**${etykieta}:** ${wartosc}`);
-// wiersz listy w tickecie: > - »︲**Etykieta:** wartość
-const listRow = (etykieta, wartosc) => `> - ${e('arrow')}${SYM.sep}**${etykieta}:** ${wartosc}`;
+// wiersz danych: > 💵︲**Etykieta:** wartość – KAŻDY wiersz ma swoją emotkę (dobraną po etykiecie) i JEDNĄ wartość.
+// Nie sklejamy „`100 zł` . `1 zamówienie`” w jednej linii – to są dwa wiersze: Wydał U Nas + Zamówienia.
+const IKONY = {
+  ping: 'bell', tag: 'pencil', 'id użytkownika': 'search', klient: 'user', 'wydał u nas': 'money', 'wydałeś u nas': 'money', wydał: 'money', zamówienia: 'package',
+  'id ticketa': 'list', 'kategoria ticketa': 'ticket', kategoria: 'ticket', paczka: 'package', 'do zapłaty': 'card', status: 'refresh', 'wezwania klienta': 'bell',
+  obsługuje: 'support', obsługiwał: 'support', realizował: 'support', metoda: 'card', kwota: 'money', tytuł: 'pencil', cena: 'price', hosting: 'www',
+  funkcje: 'puzzle', moduły: 'list', 'czas realizacji': 'time', zrealizowane: 'ok', zamknął: 'lock', powód: 'info', wiadomości: 'chat', otwarty: 'calendar',
+  zamknięty: 'time', wezwał: 'bell', 'wezwał cię': 'bell', 'odpisz do': 'time', realizacja: 'calendar', data: 'calendar', 'numer telefonu': 'blik',
+  'numer konta': 'przelew', 'e-mail': 'paypal', 'e-mail paypal': 'paypal', 'kod psc': 'psc', odbiorca: 'user', 'adres portfela': 'ltc', 'adres portfela ltc': 'ltc',
+  sieć: 'rocket', 'dane do wpłaty': 'info', ranga: 'crown', opinie: 'review',
+  zamówienie: 'list', wiadomość: 'chat', ostatnio: 'time',
+  'zrealizowane zamówienia': 'package', 'średnia ocena': 'star', oceny: 'like', 'obsłużone tickety': 'ticket', 'ostatnia realizacja': 'time',
+};
+const ikonaWiersza = (etykieta) => IKONY[String(etykieta).toLowerCase().replace(/:$/, '').trim()] || 'arrow';
+const listRow = (etykieta, wartosc, emoji) => `> ${emoji ? e(emoji) : e(ikonaWiersza(etykieta))}${SYM.sep}**${etykieta}:** ${wartosc}`;
 // nagłówek sekcji w tickecie: ## 👤︲Informacje O Kliencie:
 const sekcja = (emoji, tytul) => `${config.sekcja || '##'} ${emoji}${SYM.sep}${tytul}`;
 // marka w tekście: **WinterCode™**
@@ -230,6 +243,7 @@ const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: 
 const naNowo = (p) => ({ components: p.components, files: p.files || [], attachments: [], flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
 
 module.exports = {
+  ikonaWiersza,
   V2, EPH, KOLORY, e, raw, sep, rok, fill, odm, clean, code, kwota, now, ts, tnij, stars, pigulki, wRamce, parseEmoji,
   text, divider, header, headerText, quote, cta, dane, row, listRow, sekcja, marka, footer, footerText, bannerOf,
   placeholder, select, button, linkButton, buttons, stos, panel, notice, info, maly, forEdit, naNowo,

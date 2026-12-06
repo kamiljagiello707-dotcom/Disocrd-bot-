@@ -19,6 +19,7 @@ const DOMYSLNE = {
   shipping: () => ({ count: 0, list: [] }),
   paydata: () => ({ methods: {}, last: null }),
   portfolio: () => ({ counter: 0, list: [], last: null }),
+  clients: () => ({ transfers: {}, moved: 0 }),
 };
 
 const cache = {};

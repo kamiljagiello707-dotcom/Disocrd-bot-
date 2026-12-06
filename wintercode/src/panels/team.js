@@ -16,7 +16,8 @@ const ce = (k) => {
 };
 const linia = (k, tekst) => (ce(k) ? ui.quote(ce(k), tekst) : `> ${tekst}`);
 const szara = (k, tekst) => (ce(k) ? `> -# ${ce(k)}${ui.sep()}${tekst}` : `> -# ${tekst}`);
-const wiersz = (etykieta, wartosc) => `> - ${ce('arrow') ? `${ce('arrow')}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
+// wiersz danych: własna emotka (dobrana po etykiecie) + JEDNA wartość
+const wiersz = (etykieta, wartosc, k = ui.ikonaWiersza(etykieta)) => `> ${ce(k) ? `${ce(k)}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
 const ph = (tekst) => `»${ui.sep()}${tekst}`;
 const awatar = (m) => m?.displayAvatarURL?.({ extension: 'png', size: 256 }) || m?.user?.displayAvatarURL?.({ extension: 'png', size: 256 }) || null;
 const nazwaRangi = (key) => config.setup.roles.find((r) => r.key === key)?.name || key;
@@ -39,12 +40,13 @@ function statystyki(userId) {
     tickety: (tk.history || []).filter((t) => t.claimedBy === userId).length + Object.values(tk.open || {}).filter((t) => t.claimedBy === userId).length,
   };
 }
-const ocenaTxt = (s) => (s.srednia === null ? ui.code(T().noRatings) : `${ui.code(`${s.srednia.toFixed(1).replace('.0', '')}/5`)} . ${ui.code(ui.odm(s.ocen, 'ocena', 'oceny', 'ocen'))}`);
+const ocenaTxt = (s) => ui.code(s.srednia === null ? T().noRatings : `${s.srednia.toFixed(1).replace('.0', '')}/5`);
 function wierszeStat(userId) {
   const s = statystyki(userId);
   return [
     wiersz('Zrealizowane Zamówienia', ui.code(s.zamowienia)),
     wiersz('Średnia Ocena', ocenaTxt(s)),
+    wiersz('Oceny', ui.code(s.ocen)),
     wiersz('Opinie', ui.code(s.opinie)),
     wiersz('Obsłużone Tickety', ui.code(s.tickety)),
     s.ostatnie ? wiersz('Ostatnia Realizacja', ui.ts(s.ostatnie, 'R')) : null,

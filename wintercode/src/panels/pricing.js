@@ -76,7 +76,8 @@ function buildKarta(id, client) {
     ui.sekcja(ui.e(p.emoji), p.name),
     ui.listRow('Cena', p.price === null || p.price === undefined ? ui.code(T().customPrice) : `${ui.code(ui.kwota(p.price))} ${T().once}`),
     k.hosting ? ui.listRow('Hosting', `${ui.code(k.hosting)} (płatny osobno)`) : null,
-    nM ? ui.listRow('W Paczce', `${ui.code(`${ileFunkcji(p)}+`)} funkcji w ${ui.code(nM)} ${nM === 1 ? 'module' : 'modułach'}`) : null,
+    nM ? ui.listRow('Funkcje', ui.code(`${ileFunkcji(p)}+`)) : null,
+    nM ? ui.listRow('Moduły', ui.code(nM)) : null,
     ui.listRow('Czas Realizacji', ui.code(p.time || '—')),
   ]
     .filter(Boolean)
@@ -162,7 +163,7 @@ function buildPrzygotuj(id) {
   if (!k) return ui.notice(config.texts.errors.generic, 'err');
   return ui.panel({
     title: T().prepareTitle,
-    blocks: [[ui.quote(ui.e('list'), T().prepareP1), '', ...(k.prepare || []).map(([l, v]) => ui.listRow(l, v)), '', ui.cta(T().prepareCta)].join('\n')],
+    blocks: [[ui.quote(ui.e('list'), T().prepareP1), '', ...(k.prepare || []).map(([l, v, em]) => ui.listRow(l, v, em)), '', ui.cta(T().prepareCta)].join('\n')],
     rows: ui.stos(ui.button(`pr:buy:${p.id}`, kupNapis(p), ui.e('cart')), ui.button(`pr:card:${p.id}`, 'Wróć', ui.e('arrow'))),
     footer: p.name,
     ephemeral: true,

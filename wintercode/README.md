@@ -34,7 +34,7 @@ Developer Portal → **OAuth2** → **URL Generator** → zaznacz `bot` + `appli
 w uprawnieniach najprościej **Administrator** → skopiuj link na dole i otwórz.
 
 ### Kolejność ról ⚠️
-Rola bota musi być **na samej górze** – wyżej niż `Właściciel`, `Developer`, `Klient` i `Zweryfikowany`
+Rola bota musi być **na samej górze** – wyżej niż wszystkie rangi z `/setup` (Właściciel, Zarząd, Developer, Support, rangi klientów…)
 (Ustawienia serwera → Role → przeciągnij rolę bota na górę). Inaczej bot nie nada roli po weryfikacji ani po zakupie
 i nie poprawi uprawnień rang. Bot musi mieć **Administratora**, bo sam zakłada rangę `Właściciel` z adminem.
 
@@ -46,25 +46,40 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 
 | Kategoria | Kanały |
 |---|---|
-| `❄️︲WinterCode` | `👋︲powitalnia`, `✅︲weryfikacja` (widzą wszyscy) |
-| `🛒︲Sklep` *(widać dopiero po weryfikacji)* | `💸︲cennik`, `🖼️︲portfolio`, `🎫︲stwórz-ticket`, `⭐︲opinie→0`, `✅︲legit-check→0`, `👑︲nasza-kadra` |
+| `❄️︲WinterCode` | `👋︲powitalnia`, `✅︲weryfikacja`, `📜︲regulamin` (widzą wszyscy) |
+| `📢︲Informacje` | `📢︲ogłoszenia`, `👑︲nasza-kadra` |
+| `🛒︲Sklep` | `💸︲cennik`, `🖼️︲portfolio`, `🎫︲stwórz-ticket`, `👤︲panel-klienta`, `⭐︲opinie→0`, `✅︲legit-check→0` |
+| `💬︲Społeczność` | `💬︲czat` (pisanie + reakcje), `💡︲propozycje` (bot sam daje reakcje do głosowania) |
+| `🔊︲Głosowe` | `🔊︲Pogadanka`, `🎧︲Pomoc`, `🔒︲Ekipa` (tylko ekipa) |
 | `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🧩︲Tickety Bot Custom`, `🎧︲Tickety Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
-| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności`, `🗂️︲dodaj-portfolio` |
+| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności`, `🗂️︲dodaj-portfolio`, `💬︲czat-ekipy` |
 
-Rangi (od najwyższej): **Właściciel** (admin – właściciel serwera dostaje ją sam), **Developer** (obsługa ticketów),
-**Klient** (dostaje się sama po zakupie), **Zweryfikowany** (po weryfikacji).
-Panele: weryfikacja, cennik, portfolio, tickety, opinie, legit check, nasza kadra + dla ekipy: wysyłka, dane płatności, dodaj portfolio.
+Wszystko poza `❄️︲WinterCode` widać **dopiero po weryfikacji**.
+
+**Rangi** (od najwyższej):
+
+| Ranga | Kto | Co może |
+|---|---|---|
+| **Właściciel** | właściciel serwera (dostaje ją sam) | Administrator |
+| **Zarząd** | prawa ręka | bany, kicki, kanały, rangi, emotki, logi serwera, @everyone – bez admina |
+| **Developer** | robi zamówienia | tickety, wiadomości, wątki, wyciszanie, nicki, przenoszenie na głosowych |
+| **Support** | pomoc klientom | tickety Pomoc/Inne, wiadomości, wyciszanie |
+| **Boty** | inne boty | nadaje się sama, jak bot wejdzie na serwer |
+| **Legenda** • **VIP** • **Stały Klient** | klienci | nadają się same za wydane kwoty (`500` / `250` / `100 zł`) |
+| **Klient** | po pierwszym zakupie | nadaje się sama |
+| **Zweryfikowany** | po weryfikacji | zwykłe pisanie i głosowe |
+
+Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `🔒︲Administracja` i panele ekipy.
+Zarząd widzi wszystkie tickety, Support – tickety Pomoc i Inne.
+Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra + dla ekipy: wysyłka, dane płatności, dodaj portfolio.
 
 ### 🔐 Uprawnienia i ukrywanie serwera
 - **Nowa osoba widzi tylko `👋︲powitalnia` i `✅︲weryfikacja`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
 - `/setup` chowa też **Twoje stare kanały** (np. `#czat`) przed niezweryfikowanymi – Zweryfikowany i Developer je widzą.
   Kanały, które już były **prywatne** (np. `#zarząd`), zostają prywatne – bot ich nie otwiera.
-- Każda ranga ma swoje uprawnienia (lista w `config.setup.roles[].perms`):
-  - **Właściciel** – Administrator,
-  - **Developer** – pisanie, pliki, zarządzanie wiadomościami i wątkami, wyciszanie (timeout), przenoszenie na kanałach głosowych, zmiana nicków,
-  - **Klient** – zwykłe pisanie + stream na głosowych + zaproszenia,
-  - **Zweryfikowany** – zwykłe pisanie i głosowe.
-- Kanały: publiczne panele = wszyscy czytają, nikt nie pisze • czat = piszą zweryfikowani • `🔒︲Administracja` = tylko ekipa.
+- Każda ranga ma swoje uprawnienia – pełna lista w `config.setup.roles[].perms` (tabela wyżej).
+- Kanały: panele = wszyscy czytają, nikt nie pisze • `💬︲czat` = piszą i reagują • `💡︲propozycje` i legit check = piszą,
+  reagują tylko istniejącymi reakcjami • głosowe = zweryfikowani • `🔒︲Administracja` i `🔒︲Ekipa` = tylko ekipa.
 - Ktoś grzebał w uprawnieniach? **Odpal `/setup` jeszcze raz** – brakujące uprawnienia rang i kanałów wrócą same
   (w odpowiedzi zobaczysz, ile poprawił). Nie chcesz, żeby ruszał rangi? `config.setup.syncRolePerms: false`.
   Nie chcesz chować starych kanałów? `config.verify.hideOther: false`.
@@ -76,7 +91,7 @@ Panele: weryfikacja, cennik, portfolio, tickety, opinie, legit check, nasza kadr
 | Komenda | Kto | Co robi |
 |---|---|---|
 | `/setup` | admin | kanały, role, panele (bez dublowania) |
-| `/panel typ` | admin | wysyła / odświeża panel na tym kanale; `Powitanie` = podgląd karty powitalnej na Tobie |
+| `/panel typ` | admin | wysyła / odświeża dowolny panel (też Regulamin, Panel Klienta, Kadra…) na tym kanale; `Powitanie` = podgląd karty powitalnej na Tobie |
 | `/cennik ustaw paczka cena` | admin | zmienia cenę bez restartu (cennik + otwarte, nieopłacone tickety przeliczą się same); `0` = wycena |
 | `/cennik reset paczka` | admin | wraca cena z `config.js` |
 | `/licznik co liczba` | admin | ręcznie ustawia licznik legit checków albo opinii (w nazwie kanału) |
@@ -160,6 +175,31 @@ Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje 
 
 ---
 
+## 👤 Panel Klienta
+
+Kanał `👤︲panel-klienta`: 1 zdanie + **Klienci**, **Zrealizowane Zamówienia**, **Najlepszy Klient** (każde w osobnym wierszu) i menu:
+
+- **Moje Statystyki** – Wydane U Nas, Zamówienia, Pierwsze i Ostatnie Zamówienie, Miejsce W Topce, Ranga,
+  ile brakuje do następnej rangi, Opinie, Tickety. Prywatnie, z Twoim awatarem.
+- **Historia Zamówień** – każde zamówienie osobno (numer, kwota, data, kto realizował), po 3 na stronę ze strzałkami.
+- **Topka Klientów** – top 10 (korona / medal / gwiazdka dla podium) + Twoje miejsce.
+- **Rangi Klientów** – progi rang, Twoja ranga i ile jeszcze brakuje.
+- **Przenieś Dane** – zmiana konta: na starym **Wygeneruj Klucz** (`WC-XXXX-XXXX`, ważny 24 h, widać go tylko raz),
+  na nowym **Użyj Klucza** → zamówienia, Klient i rangi przechodzą same, stare konto zostaje czyste. Wszystko leci do logów.
+
+**Rangi za wydane** nadają się same po każdym **Oznacz Jako Zrealizowane**: `100 zł` → Stały Klient, `250 zł` → VIP,
+`500 zł` → Legenda. Klient ma tylko najwyższą (zmienisz w `config.client.keepLower`). Na tickecie wpada **„Level up!”**.
+Stały klient wyjdzie i wróci na serwer? Rangi **wracają same**. Progi zmienisz w `config.client.ranks`.
+
+---
+
+## 📜 Regulamin i propozycje
+
+- `📜︲regulamin` widać **przed weryfikacją**. Każda zasada to 1 linijka z własną emotką – zmieniasz je w `config.rules`.
+- `💡︲propozycje`: ktoś pisze pomysł → bot sam daje reakcje **like / x** do głosowania (`config.ideas.reactions`).
+
+---
+
 ## 🖼️ Portfolio
 
 - `🗂️︲dodaj-portfolio` (tylko ekipa) → menu **Dodaj / Edytuj / Usuń Realizację**.
@@ -175,8 +215,8 @@ Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje 
 
 ## 👑 Nasza Kadra
 
-- Panel na `👑︲nasza-kadra` sam zbiera skład z rang: **Właściciel** i **Developer** (kolejność i ikonki w `config.team.roles`).
-- Dasz komuś rangę Developer albo ją zabierzesz → panel **odświeża się sam** (po kilku sekundach).
+- Panel na `👑︲nasza-kadra` sam zbiera skład z rang: **Właściciel**, **Zarząd**, **Developer**, **Support** (kolejność i ikonki w `config.team.roles`).
+- Dasz komuś rangę ekipy albo ją zabierzesz → panel **odświeża się sam** (po kilku sekundach).
 - Menu **„Kliknij, aby zobaczyć profil”** → prywatna karta osoby: ranga, awatar, zrealizowane zamówienia, średnia ocena,
   opinie, obsłużone tickety i ostatnia realizacja. Wszystko liczy się samo z zamówień, opinii i ocen ticketów.
 - Wymaga włączonego **Server Members Intent** (Developer Portal → Bot → Privileged Gateway Intents).
@@ -190,6 +230,10 @@ Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje 
 - **Dane do płatności** → najprościej w panelu **Dane Płatności** na serwerze. W `payments` zmienisz pola formularza (`fields`),
   zdanie nad danymi (`info`, `{kwota}` wstawi się samo) i `copy: false` (chowa „Skopiuj Dane”).
 - **Portfolio** paczki → w produkcie `portfolio: [{ nazwa, opis, obraz: 'https://…', link: 'https://…' }]` – przycisk pojawi się sam.
+- **Rangi za wydane** → `client.ranks` (progi), nazwy i kolory rang → `setup.roles`, kto jest ekipą → `setup.staffRoles`.
+- **Regulamin** → `rules` (1 zasada = 1 linijka z własną emotką).
+- **Ikonki wierszy danych** → `IKONY` w `src/style/ui.js` – każdy wiersz („Wydane U Nas”, „Zamówienia”, „Kwota”…) dostaje
+  swoją emotkę po etykiecie. Zasada: **jedna wartość = jeden wiersz**, nic nie sklejamy w jednej linii.
 - **Czasy ticketów** → `tickets` (wezwanie 24 h, przypomnienie 24 h, auto-zamknięcie po LC itd.).
 - **Nazwy po przejęciu / realizacji** → `tickets.claim` (`🔒︲{staff}`, `🔒︲{staff}-{klient}`, `✅︲zrealizowane-{klient}`).
 - **Weryfikacja** → `verify`: domyślnie jedno kliknięcie jak w AquaCode. `captcha: true` włącza kod z obrazka

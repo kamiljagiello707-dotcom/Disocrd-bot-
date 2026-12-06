@@ -37,6 +37,9 @@ const shipping = require('./panels/shipping.js');
 const paydata = require('./panels/paydata.js');
 const portfolio = require('./panels/portfolio.js');
 const team = require('./panels/team.js');
+const clients = require('./panels/client.js');
+require('./panels/rules.js');
+const ids = require('./ids.js');
 
 // ───────────── komendy z folderu commands/ ─────────────
 const komendy = new Map();
@@ -65,6 +68,7 @@ const MODULY = {
   pd: (i) => paydata.handle(i),
   pf: (i) => portfolio.handle(i),
   kd: (i) => team.handle(i),
+  kl: (i) => clients.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {
@@ -98,11 +102,19 @@ const onMessage = async (msg) => {
   try {
     await tickets.onMessage(msg); // aktywność w ticketach (wezwania, martwe tickety)
     await legit.onMessage(msg, { onLegit: tickets.onLegit }); // LC → zrealizowany ticket zamyka się sam
+    // propozycje: bot sam daje reakcje do głosowania
+    if (!msg.author?.bot && msg.channelId && msg.channelId === ids.channelId('ideas')) for (const r of config.ideas?.reactions || []) await msg.react(ui.e(r)).catch(() => {});
   } catch (e) {
     console.error('⚠️ Wiadomość:', e);
   }
 };
-const onJoin = (member) => welcome.onJoin(member).catch((e) => console.error('⚠️ Powitanie:', e.message));
+const onJoin = async (member) => {
+  // bot → ranga „Boty” • stały klient wraca → rangi z powrotem • reszta → powitanie
+  const boty = ids.roleId('bots');
+  if (member.user?.bot && boty && config.setup.botsRole !== false) await member.roles?.add(boty).catch(() => {});
+  await clients.onJoin(member).catch((e) => console.error('⚠️ Rangi klienta:', e.message));
+  return welcome.onJoin(member).catch((e) => console.error('⚠️ Powitanie:', e.message));
+};
 client.on(Events.InteractionCreate, onInteraction);
 client.on(Events.MessageCreate, onMessage);
 client.on(Events.GuildMemberAdd, onJoin);

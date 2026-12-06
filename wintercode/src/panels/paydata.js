@@ -20,6 +20,7 @@ const ce = (k) => {
 };
 const linia = (k, tekst) => (ce(k) ? ui.quote(ce(k), tekst) : `> ${tekst}`);
 const szara = (k, tekst) => (ce(k) ? `> -# ${ce(k)}${ui.sep()}${tekst}` : `> -# ${tekst}`);
+const wiersz = (etykieta, wartosc, k = ui.ikonaWiersza(etykieta)) => `> ${ce(k) ? `${ce(k)}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
 const ph = (tekst) => `»${ui.sep()}${tekst}`; // placeholder bez emoji (własne <:x:id> tam nie działają)
 
 // ───────────── dane metody: z panelu (data/paydata.json), a jak puste – domyślne z configu ─────────────
@@ -90,8 +91,9 @@ function buildPaydataPanel() {
         linia('money', ui.fill(T().p1, { ile: ui.code(`${gotowe.length}/${wszystkie.length}`) })),
         '',
         ...wiersze,
+        ...(ost ? ['', wiersz('Ostatnia Zmiana', ui.code(nazwa(ost.method)), 'refresh'), wiersz('Zmienił', `<@${ost.by}>`, 'user'), wiersz('Kiedy', ui.ts(ost.at, 'R'), 'time')] : []),
         '',
-        ost ? szara('arrow', ui.fill(T().last, { metoda: ui.code(nazwa(ost.method)), staff: `<@${ost.by}>`, czas: ui.ts(ost.at, 'R') })) : szara('arrow', T().cta),
+        szara('arrow', T().cta),
       ].join('\n'),
     ],
     rows: [

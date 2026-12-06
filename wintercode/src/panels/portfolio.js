@@ -25,7 +25,7 @@ const ce = (k) => {
 };
 const linia = (k, tekst) => (ce(k) ? ui.quote(ce(k), tekst) : `> ${tekst}`);
 const szara = (k, tekst) => (ce(k) ? `> -# ${ce(k)}${ui.sep()}${tekst}` : `> -# ${tekst}`);
-const wiersz = (etykieta, wartosc) => `> - ${ce('arrow') ? `${ce('arrow')}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
+const wiersz = (etykieta, wartosc, k = ui.ikonaWiersza(etykieta)) => `> ${ce(k) ? `${ce(k)}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
 const ph = (tekst) => `»${ui.sep()}${tekst}`;
 const czyLink = (s) => /^https?:\/\/\S+$/i.test(String(s || '').trim());
 const paczka = (id) => pricing.produkt(id);
@@ -71,9 +71,14 @@ function buildAdminPanel() {
     title: T().adminTitle,
     blocks: [
       [
-        linia('folder', ui.fill(T().adminP1, { kanal: ids.channelMention('portfolio'), liczba: ileTxt(d.list.length) })),
+        linia('folder', ui.fill(T().adminP1, { kanal: ids.channelMention('portfolio') })),
         '',
-        ost ? szara('arrow', ui.fill(T().last, { nazwa: ui.code(d.list.find((x) => x.id === ost.id).nazwa), staff: `<@${ost.by}>`, czas: ui.ts(ost.at, 'R') })) : szara('arrow', T().adminCta),
+        wiersz('Realizacje', ui.code(d.list.length), 'list'),
+        ...(ost
+          ? [wiersz('Ostatnio Dodane', ui.code(d.list.find((x) => x.id === ost.id).nazwa), 'folder'), wiersz('Dodał', `<@${ost.by}>`, 'user'), wiersz('Kiedy', ui.ts(ost.at, 'R'), 'time')]
+          : []),
+        '',
+        szara('arrow', T().adminCta),
       ].join('\n'),
     ],
     rows: [

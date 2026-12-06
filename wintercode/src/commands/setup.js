@@ -15,12 +15,22 @@ module.exports = {
     if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply(ui.notice(config.texts.errors.noAdmin, 'err'));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const w = await setup(interaction.guild, { panele: interaction.options.getBoolean('panele') ?? true });
-    const ukryte = w.ukryte ? ` . ukryte przed weryfikacją ${ui.code(w.ukryte)}` : '';
-    await interaction.editReply(ui.forEdit(ui.notice(`**Gotowe** - nowe rangi ${ui.code(w.role)} . kanały ${ui.code(w.kanaly)} . panele ${ui.code(w.panele)} . poprawione uprawnienia ${ui.code(w.uprawnienia)}${ukryte}. Drugi raz __nic się nie zdubluje__.`, 'ok')));
+    // każda liczba w osobnym wierszu, z własną emotką
+    const wiersze = [
+      ui.listRow('Nowe Rangi', ui.code(w.role), 'crown'),
+      ui.listRow('Nowe Kanały', ui.code(w.kanaly), 'chat'),
+      ui.listRow('Panele', ui.code(w.panele), 'list'),
+      ui.listRow('Poprawione Uprawnienia', ui.code(w.uprawnienia), 'lock'),
+      w.ukryte ? ui.listRow('Ukryte Przed Weryfikacją', ui.code(w.ukryte), 'shield') : null,
+    ].filter(Boolean);
+    await interaction.editReply(ui.forEdit(ui.notice(`**Gotowe!** Drugi raz __nic się nie zdubluje__.\n\n${wiersze.join('\n')}`, 'ok')));
     return log(interaction.guild, 'Setup', [
       ui.row(ui.e('settings'), 'Kto', `<@${interaction.user.id}>`),
-      ui.row(ui.e('plus'), 'Utworzono', ui.code(`${w.role} rang • ${w.kanaly} kanałów • ${w.panele} paneli`)),
-      ui.row(ui.e('lock'), 'Uprawnienia', ui.code(`${w.uprawnienia} poprawionych • ${w.ukryte} ukrytych kanałów`)),
+      ui.row(ui.e('crown'), 'Nowe Rangi', ui.code(w.role)),
+      ui.row(ui.e('chat'), 'Nowe Kanały', ui.code(w.kanaly)),
+      ui.row(ui.e('list'), 'Panele', ui.code(w.panele)),
+      ui.row(ui.e('lock'), 'Poprawione Uprawnienia', ui.code(w.uprawnienia)),
+      ui.row(ui.e('shield'), 'Ukryte Kanały', ui.code(w.ukryte)),
     ]);
   },
 };

@@ -9,6 +9,8 @@ const registry = require('./panels/registry.js');
 const P = PermissionFlagsBits;
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions];
+const GADA = [P.ViewChannel, P.Connect, P.Speak, P.Stream, P.UseVAD];
+const GLOSOWE = ['voice', 'voice-staff'];
 
 // panele: klucz panelu → klucz kanału
 const PANELE = [
@@ -22,6 +24,8 @@ const PANELE = [
   ['portfolio', 'portfolio'],
   ['portfolioAdmin', 'portfolioAdmin'],
   ['team', 'team'],
+  ['rules', 'rules'],
+  ['clientPanel', 'clientPanel'],
 ];
 
 // kategorie: z configu + osobna (prywatna) kategoria na każdy typ ticketów („🤖︲Tickety Boty”, „🎧︲Tickety Pomoc”)
@@ -90,7 +94,7 @@ async function synchronizuj(ch, lista) {
 
 // reszta serwera (Twoje stare kanały): bez weryfikacji ich nie widać, po weryfikacji – tak. Prywatne zostają prywatne.
 const TYPY_KANALOW = [ChannelType.GuildCategory, ChannelType.GuildText, ChannelType.GuildVoice, ChannelType.GuildAnnouncement, ChannelType.GuildForum, ChannelType.GuildStageVoice, ChannelType.GuildMedia];
-async function ukryjReszte(guild, zapis, memberId, staffId) {
+async function ukryjReszte(guild, zapis, memberId, staffIds) {
   const nasze = new Set([...Object.values(zapis.channels), ...Object.values(zapis.categories)]);
   const tk = db.load('tickets');
   for (const t of Object.values(tk.open || {})) nasze.add(t.channelId);
@@ -102,40 +106,40 @@ async function ukryjReszte(guild, zapis, memberId, staffId) {
     if (!ch || nasze.has(ch.id) || (ch.parentId && nasze.has(ch.parentId)) || !TYPY_KANALOW.includes(ch.type)) continue;
     const widzi = ch.permissionsFor ? ch.permissionsFor(everyone)?.has(P.ViewChannel) : !ch.permissionOverwrites?.cache?.get(everyone.id)?.deny?.has(P.ViewChannel);
     if (!widzi) continue; // prywatny kanał – nie ruszamy
-    const lista = [{ id: everyone.id, deny: [P.ViewChannel] }, { id: memberId, allow: [P.ViewChannel] }, ...(staffId ? [{ id: staffId, allow: [P.ViewChannel] }] : [])];
+    const lista = [{ id: everyone.id, deny: [P.ViewChannel] }, { id: memberId, allow: [P.ViewChannel] }, ...staffIds.map((id) => ({ id, allow: [P.ViewChannel] }))];
     if (await synchronizuj(ch, lista)) ile += 1;
   }
   return ile;
 }
 
 // memberId = rola Zweryfikowany → kanał widać dopiero po weryfikacji (verify.hideServer + kategoria z verified: true)
-function uprawnienia(guild, typ, staffId, botId, memberId = null) {
+// staffIds = cała ekipa (Zarząd, Developer, Support) – widzi i pisze wszędzie
+function uprawnienia(guild, typ, staffIds, botId, memberId = null) {
   const everyone = guild.roles.everyone.id;
-  const bot = { id: botId, allow: [...WIDZI, ...PISZE, P.ManageChannels, P.ManageMessages] };
-  const staff = staffId ? [{ id: staffId, allow: [...WIDZI, ...PISZE, P.ManageMessages] }] : [];
-  if (typ === 'staff' || typ === 'private') return [{ id: everyone, deny: [P.ViewChannel] }, ...staff, bot];
-  if (memberId) {
-    const ukryj = { id: everyone, deny: [P.ViewChannel, P.SendMessages, P.AddReactions] };
-    if (typ === 'public-cat') return [ukryj, { id: memberId, allow: WIDZI }, ...staff, bot];
-    if (typ === 'write') return [ukryj, { id: memberId, allow: [...WIDZI, P.SendMessages], deny: [P.AddReactions] }, ...staff, bot];
-    return [ukryj, { id: memberId, allow: WIDZI, deny: [P.SendMessages, P.AddReactions] }, ...staff, bot];
-  }
-  if (typ === 'public-cat') return [bot];
-  if (typ === 'write') return [{ id: everyone, allow: [...WIDZI, P.SendMessages], deny: [P.AddReactions] }, ...staff, bot];
-  return [{ id: everyone, allow: WIDZI, deny: [P.SendMessages, P.AddReactions] }, ...staff, bot]; // public: czytają, nie piszą
+  const ekipa = [].concat(staffIds || []).filter(Boolean);
+  const bot = { id: botId, allow: [...WIDZI, ...PISZE, P.ManageChannels, P.ManageMessages, ...(GLOSOWE.includes(typ) ? [P.Connect] : [])] };
+  const staff = ekipa.map((id) => ({ id, allow: GLOSOWE.includes(typ) ? [...GADA, P.MuteMembers, P.MoveMembers] : [...WIDZI, ...PISZE, P.ManageMessages] }));
+  if (typ === 'staff' || typ === 'private' || typ === 'voice-staff') return [{ id: everyone, deny: [P.ViewChannel] }, ...staff, bot];
+  const kto = memberId || everyone; // kto widzi: Zweryfikowany (serwer ukryty) albo wszyscy
+  const ukryj = memberId ? [{ id: everyone, deny: [P.ViewChannel, P.SendMessages, P.AddReactions, P.Connect] }] : [];
+  if (typ === 'public-cat') return memberId ? [...ukryj, { id: memberId, allow: WIDZI }, ...staff, bot] : [bot];
+  if (typ === 'voice') return [...ukryj, { id: kto, allow: GADA }, ...staff, bot];
+  if (typ === 'chat') return [...ukryj, { id: kto, allow: [...WIDZI, ...PISZE] }, ...staff, bot]; // czat: piszą, pliki, reakcje
+  if (typ === 'write') return [...ukryj, { id: kto, allow: [...WIDZI, P.SendMessages], deny: [P.AddReactions] }, ...staff, bot]; // reagują tylko istniejącymi
+  return [...ukryj, { id: kto, allow: WIDZI, deny: [P.SendMessages, P.AddReactions] }, ...staff, bot]; // public: czytają, nie piszą
 }
 
-async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, przeniesPod, memberId }, zapis, gdzie, wynik, staffId) {
+async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, przeniesPod, memberId }, zapis, gdzie, wynik, staffIds) {
   const id = zapis[gdzie][key];
   let ch = id && (await guild.channels.fetch(id).catch(() => null));
   if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && c.name === (rodzaj === ChannelType.GuildText ? nazwa.toLowerCase() : nazwa) && (rodzaj !== ChannelType.GuildText || c.parentId === (parent || null)));
   if (!ch) {
-    ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: uprawnienia(guild, typ, staffId, guild.client.user.id, memberId), reason: `${config.name} – /setup` });
+    ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: uprawnienia(guild, typ, staffIds, guild.client.user.id, memberId), reason: `${config.name} – /setup` });
     wynik.kanaly += 1;
   } else {
     if (przeniesPod && ch.parentId !== przeniesPod) await ch.setParent(przeniesPod, { lockPermissions: false }).catch(() => {});
     // kanał już jest → dopilnuj uprawnień (np. po włączeniu ukrywania serwera przed weryfikacją)
-    wynik.uprawnienia += await synchronizuj(ch, uprawnienia(guild, typ, staffId, guild.client.user.id, memberId));
+    wynik.uprawnienia += await synchronizuj(ch, uprawnienia(guild, typ, staffIds, guild.client.user.id, memberId));
   }
   zapis[gdzie][key] = ch.id;
   return ch;
@@ -155,18 +159,25 @@ async function setup(guild, { panele = true } = {}) {
     const wl = await guild.members.fetch(guild.ownerId).catch(() => null);
     if (wl && !wl.roles?.cache?.has(zapis.roles.owner)) await wl.roles.add(zapis.roles.owner).catch(() => {});
   }
-  const staffId = zapis.roles.staff;
+  const staffIds = [...new Set((config.setup.staffRoles || ['staff']).map((k) => zapis.roles[k]).filter(Boolean))];
+  // boty na serwerze → ranga „Boty”
+  if (zapis.roles.bots && config.setup.botsRole !== false) {
+    const wszyscy = await guild.members.fetch().catch(() => guild.members.cache);
+    for (const m of [...wszyscy.values()].filter((x) => x.user?.bot && x.id !== guild.client.user.id && !x.roles?.cache?.has(zapis.roles.bots))) await m.roles.add(zapis.roles.bots).catch(() => {});
+  }
   const ukryte = config.verify?.enabled && config.verify?.hideServer ? zapis.roles.member : null;
   for (const kat of wszystkieKategorie()) {
     const memberId = kat.verified ? ukryte : null;
-    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.emoji, kat.name), typ: kat.private ? 'private' : 'public-cat', rodzaj: ChannelType.GuildCategory, memberId }, zapis, 'categories', wynik, staffId);
+    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.emoji, kat.name), typ: kat.private ? 'private' : 'public-cat', rodzaj: ChannelType.GuildCategory, memberId }, zapis, 'categories', wynik, staffIds);
     for (const c of kat.channels) {
-      const nazwa = c.counter ? counters.nazwa(c.counter) : channelName(c.emoji, c.name);
-      await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k.id, przeniesPod: k.id, memberId }, zapis, 'channels', wynik, staffId);
+      const glos = GLOSOWE.includes(c.type);
+      // głosowe: „🔊︲Pogadanka” (spacje i wielkie litery zostają) • tekstowe: „💬︲czat”
+      const nazwa = c.counter ? counters.nazwa(c.counter) : glos ? categoryName(c.emoji, c.name) : channelName(c.emoji, c.name);
+      await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k.id, przeniesPod: k.id, memberId, rodzaj: glos ? ChannelType.GuildVoice : ChannelType.GuildText }, zapis, 'channels', wynik, staffIds);
     }
   }
   db.save('setup');
-  if (ukryte && config.verify?.hideOther !== false) wynik.ukryte = await ukryjReszte(guild, zapis, ukryte, staffId);
+  if (ukryte && config.verify?.hideOther !== false) wynik.ukryte = await ukryjReszte(guild, zapis, ukryte, staffIds);
   if (panele) {
     for (const [klucz, kanalKey] of PANELE) {
       const ch = await guild.channels.fetch(zapis.channels[kanalKey]).catch(() => null);

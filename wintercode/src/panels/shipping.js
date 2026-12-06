@@ -32,7 +32,7 @@ const ce = (k) => {
 };
 const linia = (k, tekst) => (ce(k) ? ui.quote(ce(k), tekst) : `> ${tekst}`);
 const szara = (k, tekst) => (ce(k) ? `> -# ${ce(k)}${ui.sep()}${tekst}` : `> -# ${tekst}`);
-const wiersz = (etykieta, wartosc) => `> - ${ce('arrow') ? `${ce('arrow')}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
+const wiersz = (etykieta, wartosc, k = ui.ikonaWiersza(etykieta)) => `> ${ce(k) ? `${ce(k)}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
 const czyLink = (s) => /^https?:\/\/\S+$/i.test(String(s || '').trim());
 const nazwaPaczki = (id) => pricing.produkt(id)?.name || T().other;
 
@@ -44,9 +44,12 @@ function buildShippingPanel() {
     title: T().title,
     blocks: [
       [
-        linia('package', ui.fill(T().p1, { liczba: ui.code(ui.odm(w.count, 'paczka', 'paczki', 'paczek')) })),
+        linia('package', T().p1),
         '',
-        ost ? szara('arrow', ui.fill(T().last, { klient: `<@${ost.to}>`, czas: ui.ts(ost.at, 'R') })) : szara('arrow', T().cta),
+        wiersz('Wysłane Paczki', ui.code(w.count), 'package'),
+        ...(ost ? [wiersz('Ostatni Klient', `<@${ost.to}>`, 'user'), wiersz('Wysłano', ui.ts(ost.at, 'R'), 'time')] : []),
+        '',
+        szara('arrow', T().cta),
       ].join('\n'),
     ],
     rows: [ui.buttons(ui.button('wy:send', T().button, ce('package')))],

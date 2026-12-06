@@ -42,6 +42,8 @@ const zapisz = () => db.save('tickets');
 const kat = (id) => config.tickets.categories.find((c) => c.id === id);
 const losoweId = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
 const rolaObslugi = (c) => [...new Set((c?.roles?.length ? c.roles : ['staff']).map(ids.roleId).filter(Boolean))];
+// kto WIDZI ticket: obsługa kategorii + Zarząd (pingujemy tylko obsługę)
+const widzaTicket = (c) => [...new Set([...rolaObslugi(c), ids.roleId('admin')].filter(Boolean))];
 const kluczKategorii = (c) => `t_${slowa(c.kategoria || 'Tickety').toLowerCase().replace(/-/g, '_')}`;
 // pytanie z formularza jako etykieta: „Kolor i styl (opcjonalnie)” → „Kolor i styl”
 const bezOpcj = (l) => String(l).replace(/\s*\([^)]*\)\s*$/, '').replace(/\?$/, '');
@@ -83,25 +85,26 @@ function buildSummary(t) {
     ui.listRow('Ping', `<@${t.ownerId}>`),
     ui.listRow('TAG', ui.code(t.ownerTag)),
     ui.listRow('ID Użytkownika', ui.code(t.ownerId)),
-    ui.listRow('Wydał U Nas', w.ile ? `${ui.code(ui.kwota(w.suma))} . ${ui.code(ui.odm(w.ile, 'zamówienie', 'zamówienia', 'zamówień'))}` : ui.code('pierwsze zamówienie')),
+    ui.listRow('Wydał U Nas', ui.code(ui.kwota(w.suma))),
+    ui.listRow('Zamówienia', ui.code(w.ile || 'pierwsze zamówienie')),
   ].join('\n');
   const info = [ui.sekcja(ui.e('info'), c.order ? 'Informacje O Zamówieniu:' : 'Informacje O Tickecie:'), ui.listRow('ID Ticketa', ui.code(t.id)), ui.listRow('Kategoria Ticketa', ui.code(c.label))];
   const bloki = [];
   for (const q of c.questions || []) {
     if (q.type === 'produkt') {
       const p = pricing.produkt(t.order?.produkt);
-      info.push(ui.listRow(bezOpcj(q.label), p ? `${ui.e(p.emoji)} ${ui.code(p.name)}` : ui.code('—')));
+      info.push(ui.listRow(bezOpcj(q.label), ui.code(p?.name || '—'), p?.emoji || 'package'));
       continue;
     }
     if (q.type === 'platnosc') {
       const m = platnosc(t.order?.platnosc);
-      info.push(ui.listRow(bezOpcj(q.label), m ? `${ui.e(m.emoji)} ${ui.code(m.name)}` : ui.code('—')));
+      info.push(ui.listRow(bezOpcj(q.label), ui.code(m?.name || '—'), m?.emoji || 'card'));
       continue;
     }
     const v = t.answers?.[q.id];
     if (!v) continue;
     if (q.display === 'block') bloki.push(`${ui.quote(ui.e('pencil'), `**${bezOpcj(q.label)}:**`)}\n\`\`\`\n${String(v).replace(/```/g, 'ˋˋˋ').slice(0, 900)}\n\`\`\``);
-    else info.push(ui.listRow(bezOpcj(q.label), ui.code(String(v).replace(/\n+/g, ' ').slice(0, 200))));
+    else info.push(ui.listRow(bezOpcj(q.label), ui.code(String(v).replace(/\n+/g, ' ').slice(0, 200)), q.emoji || 'chat'));
   }
   if (!c.order && c.product) info.push(ui.listRow('Paczka', ui.code(pricing.produkt(c.product)?.name || c.product)));
   if (c.order) info.push(ui.listRow('Do Zapłaty', ui.code(t.order?.cena ? ui.kwota(t.order.cena) : config.texts.pricing.customPrice)));
@@ -147,7 +150,7 @@ function buildPlatnosc(t, { podglad = false } = {}) {
       [
         ui.quote(ui.e('card'), zdanie),
         '',
-        ui.listRow('Metoda', m ? `${ui.e(m.emoji)} ${ui.code(m.name)}` : ui.code('—')),
+        ui.listRow('Metoda', ui.code(m?.name || '—'), m?.emoji || 'card'),
         ...dane.wiersze.map(([l, v]) => ui.listRow(l, ui.code(v))),
         ui.listRow('Kwota', ui.code(kwota || config.texts.pricing.customPrice)),
         dane.tytul ? ui.listRow('Tytuł', ui.code(dane.tytul)) : null,
@@ -208,7 +211,7 @@ async function kategoriaPrzejmujacego(guild, t) {
       if (k.name !== nazwa) await k.setName(nazwa).catch(() => {}); // ktoś zmienił nick
       return k.id;
     }
-    const staff = rolaObslugi(kat(t.cat));
+    const staff = widzaTicket(kat(t.cat));
     const widok = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory];
     k = await guild.channels
       .create({
@@ -399,7 +402,7 @@ async function createTicket(interaction, catId) {
       permissionOverwrites: [
         { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
         { id: user.id, allow: widok },
-        ...staff.map((x) => ({ id: x, allow: [...widok, PermissionFlagsBits.ManageMessages] })),
+        ...widzaTicket(c).map((x) => ({ id: x, allow: [...widok, PermissionFlagsBits.ManageMessages] })),
         { id: interaction.client.user.id, allow: [...widok, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageMessages] },
       ],
     });
@@ -434,7 +437,8 @@ async function createTicket(interaction, catId) {
     ui.row(ui.e('list'), 'ID Ticketa', ui.code(t.id)),
     ui.row(ui.e('user'), 'Klient', `<@${user.id}> ${ui.code(user.username)}`),
     ui.row(ui.e(c.emoji), 'Kategoria', ui.code(c.label)),
-    p ? ui.row(ui.e(p.emoji), 'Paczka', `${ui.code(p.name)} . ${ui.code(pricing.cenaTxt(p))}`) : null,
+    p ? ui.row(ui.e(p.emoji), 'Paczka', ui.code(p.name)) : null,
+    p ? ui.row(ui.e('price'), 'Cena', ui.code(pricing.cenaTxt(p))) : null,
     ui.row(ui.e('ticket'), 'Kanał', `<#${ch.id}>`),
   ].filter(Boolean));
   return t;
@@ -454,7 +458,7 @@ function buildTranskrypt(t, ileWiad, { naPv = false } = {}) {
     ui.sekcja(ui.e('transcript'), 'Informacje O Tickecie:'),
     ui.listRow('ID Ticketa', ui.code(t.id)),
     ui.listRow('Kategoria Ticketa', ui.code(c?.label || t.cat)),
-    p ? ui.listRow('Paczka', `${ui.e(p.emoji)} ${ui.code(p.name)}`) : null,
+    p ? ui.listRow('Paczka', ui.code(p.name), p.emoji) : null,
     t.done ? ui.listRow('Zrealizowane', ui.code(ui.kwota(t.done.kwota))) : null,
     ui.listRow('Obsługiwał', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('nikt')),
     ui.listRow('Zamknął', t.closedBy ? `<@${t.closedBy}>` : ui.code('bot')),
@@ -1008,12 +1012,16 @@ async function handle(interaction) {
     o.counter = (o.counter || 0) + 1;
     o.list = [...(o.list || []), { id: t.id, userId: t.ownerId, produkt: t.order?.produkt, kwota: kw, by: interaction.user.id, at: ui.now() }].slice(-5000);
     db.save('orders');
-    const rola = ids.roleId('client');
-    if (rola) await guild.members.fetch(t.ownerId).then((m) => m.roles.add(rola)).catch(() => {});
+    // Klient + rangi za wydane (Stały Klient → VIP → Legenda) same; panel klienta się odświeża
+    const nowaRanga = await require('./client.js').poZamowieniu(guild, t.ownerId).catch(() => null);
     await odswiezPodsumowanie(interaction.client, t);
     ustawKanal(interaction.client, t).catch((e) => console.error('⚠️ Zrealizowane:', e.message)); // ✅︲zrealizowane-klient
     await interaction.channel.send(buildLcProsba(t, guild.id)).catch((e) => console.error('⚠️ Prośba o LC:', e.message));
     await interaction.channel.send(lcDoSkopiowania(t)).catch(() => {});
+    if (nowaRanga) {
+      const nazwa = config.setup.roles.find((r) => r.key === nowaRanga.role)?.name || nowaRanga.role;
+      await interaction.channel.send(ui.info(ui.quote(ui.e(nowaRanga.emoji), ui.fill(config.texts.client.levelUp, { user: `<@${t.ownerId}>`, ranga: nazwa })))).catch(() => {});
+    }
     const u = await interaction.client.users.fetch(t.ownerId).catch(() => null);
     const dm = u && (await u.send(buildZrealizowaneDm(t, guild.id)).catch(() => null));
     if (dm) await u.send(lcDoSkopiowania(t)).catch(() => {});

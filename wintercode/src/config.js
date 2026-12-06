@@ -79,6 +79,8 @@ module.exports = {
     legit: 'assets/banner-legit.webp',
     kadra: 'assets/banner-kadra.webp',
     portfolio: 'assets/banner-portfolio.webp',
+    klient: 'assets/banner-klient.webp',
+    regulamin: 'assets/banner-regulamin.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -130,11 +132,11 @@ module.exports = {
         wycena: { label: 'Wyceń swoją stronę', product: 'strona-custom' },
         hosting: null,
         prepare: [
-          ['Logo I Kolory', 'PNG z przezroczystym tłem + kolor przewodni'],
-          ['Teksty', 'opis firmy / serwera, oferta, dane kontaktowe'],
-          ['Zdjęcia', 'grafiki albo zdjęcia, które mają być na stronie'],
-          ['Domena', 'masz już swoją? Jak nie - pomożemy kupić'],
-          ['Inspiracje', 'linki do stron, które Ci się podobają'],
+          ['Logo I Kolory', 'PNG z przezroczystym tłem + kolor przewodni', 'idea'],
+          ['Teksty', 'opis firmy / serwera, oferta, dane kontaktowe', 'pencil'],
+          ['Zdjęcia', 'grafiki albo zdjęcia, które mają być na stronie', 'folder'],
+          ['Domena', 'masz już swoją? Jak nie - pomożemy kupić', 'www'],
+          ['Inspiracje', 'linki do stron, które Ci się podobają', 'search'],
         ],
       },
       {
@@ -145,11 +147,11 @@ module.exports = {
         wycena: { label: 'Wyceń swojego bota', product: 'bot-custom' },
         hosting: null,
         prepare: [
-          ['Logo', 'PNG, najlepiej 512×512 - pójdzie na awatar bota i do emotek'],
-          ['Kolor Przewodni', 'np. #6CC4FF - jeden kolor na cały bot'],
-          ['Banery', 'masz swoje? Super - jak nie, zrobimy je za Ciebie'],
-          ['Teksty', 'regulamin, cennik, opisy kategorii ticketów'],
-          ['Token Bota', 'nie masz? Pomożemy go założyć w 2 minuty'],
+          ['Logo', 'PNG, najlepiej 512×512 - pójdzie na awatar bota i do emotek', 'idea'],
+          ['Kolor Przewodni', 'np. #6CC4FF - jeden kolor na cały bot', 'heart'],
+          ['Banery', 'masz swoje? Super - jak nie, zrobimy je za Ciebie', 'folder'],
+          ['Teksty', 'regulamin, cennik, opisy kategorii ticketów', 'pencil'],
+          ['Token Bota', 'nie masz? Pomożemy go założyć w 2 minuty', 'lock'],
         ],
       },
     ],
@@ -456,9 +458,33 @@ module.exports = {
     syncRolePerms: true, // false = /setup nie rusza uprawnień istniejących rang
     roles: [
       { key: 'owner', name: 'Właściciel', color: 0xe8f7ff, hoist: true, perms: ['Administrator'] },
+      { key: 'admin', name: 'Zarząd', color: 0xc9ecff, hoist: true, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
+        'ManageMessages', 'ManageThreads', 'ManageNicknames', 'ModerateMembers', 'MuteMembers', 'DeafenMembers', 'MoveMembers', 'KickMembers', 'BanMembers',
+        'ManageChannels', 'ManageRoles', 'ManageGuildExpressions', 'ManageEvents', 'ViewAuditLog', 'MentionEveryone', 'PrioritySpeaker',
+        'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite',
+      ] },
       { key: 'staff', name: 'Developer', color: 0x6cc4ff, hoist: true, perms: [
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
         'ManageMessages', 'ManageThreads', 'ManageNicknames', 'ModerateMembers', 'MuteMembers', 'MoveMembers', 'Connect', 'Speak', 'Stream', 'UseVAD',
+        'ChangeNickname', 'CreateInstantInvite',
+      ] },
+      { key: 'support', name: 'Support', color: 0x4fa8e8, hoist: true, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
+        'ManageMessages', 'ModerateMembers', 'MuteMembers', 'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite',
+      ] },
+      { key: 'bots', name: 'Boty', color: 0x7d8fa3, hoist: true, perms: ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak'] },
+      // rangi za wydane – bot nadaje je sam (progi w client.ranks)
+      { key: 'rank3', name: 'Legenda', color: 0xf5d76e, hoist: true, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers', 'Connect', 'Speak', 'Stream', 'UseVAD',
+        'ChangeNickname', 'CreateInstantInvite',
+      ] },
+      { key: 'rank2', name: 'VIP', color: 0xb9a2ff, hoist: true, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers', 'Connect', 'Speak', 'Stream', 'UseVAD',
+        'ChangeNickname', 'CreateInstantInvite',
+      ] },
+      { key: 'rank1', name: 'Stały Klient', color: 0x8fe3c6, hoist: false, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'Stream', 'UseVAD',
         'ChangeNickname', 'CreateInstantInvite',
       ] },
       { key: 'client', name: 'Klient', color: 0xade1ff, hoist: false, perms: [
@@ -469,20 +495,38 @@ module.exports = {
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'UseVAD', 'ChangeNickname',
       ] },
     ],
+    staffRoles: ['admin', 'staff', 'support'], // ekipa: widzi kanały ekipy, panele ekipy i tickety
+    botsRole: true, // nowe boty na serwerze dostają rangę „Boty” same
     // typ: public = wszyscy widzą, nie piszą • write = wszyscy piszą • staff = tylko ekipa
     // verified: true = kategoria widoczna dopiero po weryfikacji (gdy verify.hideServer)
+    // typ: public = czytają, nie piszą • write = piszą, reakcje tylko istniejące • chat = piszą + reakcje • staff = tylko ekipa
+    //      voice = kanał głosowy • voice-staff = głosowy tylko dla ekipy
     categories: [
       { key: 'start', emoji: '❄️', name: 'WinterCode', channels: [
         { key: 'welcome', emoji: '👋', name: 'powitalnia', type: 'public' },
         { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'public' },
+        { key: 'rules', emoji: '📜', name: 'regulamin', type: 'public' },
+      ] },
+      { key: 'info', emoji: '📢', name: 'Informacje', verified: true, channels: [
+        { key: 'news', emoji: '📢', name: 'ogłoszenia', type: 'public' },
+        { key: 'team', emoji: '👑', name: 'nasza kadra', type: 'public' },
       ] },
       { key: 'shop', emoji: '🛒', name: 'Sklep', verified: true, channels: [
         { key: 'pricing', emoji: '💸', name: 'cennik', type: 'public' },
         { key: 'portfolio', emoji: '🖼️', name: 'portfolio', type: 'public' },
         { key: 'tickets', emoji: '🎫', name: 'stwórz ticket', type: 'public' },
+        { key: 'clientPanel', emoji: '👤', name: 'panel klienta', type: 'public' },
         { key: 'reviews', emoji: '⭐', name: 'opinie', type: 'public', counter: 'reviews' },
         { key: 'legit', emoji: '✅', name: 'legit check', type: 'write', counter: 'legit' },
-        { key: 'team', emoji: '👑', name: 'nasza kadra', type: 'public' },
+      ] },
+      { key: 'community', emoji: '💬', name: 'Społeczność', verified: true, channels: [
+        { key: 'chat', emoji: '💬', name: 'czat', type: 'chat' },
+        { key: 'ideas', emoji: '💡', name: 'propozycje', type: 'write' },
+      ] },
+      { key: 'voice', emoji: '🔊', name: 'Głosowe', verified: true, channels: [
+        { key: 'voiceMain', emoji: '🔊', name: 'Pogadanka', type: 'voice' },
+        { key: 'voiceHelp', emoji: '🎧', name: 'Pomoc', type: 'voice' },
+        { key: 'voiceStaff', emoji: '🔒', name: 'Ekipa', type: 'voice-staff' },
       ] },
       { key: 'admin', emoji: '🔒', name: 'Administracja', private: true, channels: [
         { key: 'logs', emoji: '📁', name: 'logi', type: 'staff' },
@@ -490,6 +534,7 @@ module.exports = {
         { key: 'shipping', emoji: '📦', name: 'wysyłka', type: 'staff' },
         { key: 'paydata', emoji: '💳', name: 'dane płatności', type: 'staff' },
         { key: 'portfolioAdmin', emoji: '🗂️', name: 'dodaj portfolio', type: 'staff' },
+        { key: 'staffChat', emoji: '💬', name: 'czat ekipy', type: 'staff' },
       ] },
     ],
   },
@@ -520,8 +565,8 @@ module.exports = {
         intro: '**Dzięki** za __zamówienie__ - **Developer** zaraz się odezwie!',
         questions: [
           { id: 'produkt', type: 'produkt', kat: 'boty', label: 'Który bot?' },
-          { id: 'serwer', type: 'text', label: 'Nazwa Twojego serwera', placeholder: 'np. NitroLand', required: true },
-          { id: 'wyglad', type: 'text', label: 'Kolor i styl (opcjonalnie)', placeholder: 'np. niebieski, zimowy klimat, logo w załączniku', required: false },
+          { id: 'serwer', type: 'text', emoji: 'discord', label: 'Nazwa Twojego serwera', placeholder: 'np. NitroLand', required: true },
+          { id: 'wyglad', type: 'text', emoji: 'idea', label: 'Kolor i styl (opcjonalnie)', placeholder: 'np. niebieski, zimowy klimat, logo w załączniku', required: false },
           { id: 'dodatki', type: 'text', label: 'Coś do dodania? (opcjonalnie)', placeholder: 'np. własne kategorie ticketów, inne teksty', style: 'paragraph', required: false, display: 'block' },
           { id: 'platnosc', type: 'platnosc', label: 'Jak płacisz?' },
         ],
@@ -533,8 +578,8 @@ module.exports = {
         questions: [
           { id: 'produkt', type: 'produkt', kat: 'strony', label: 'Jaka strona?' },
           { id: 'opis', type: 'text', label: 'Co ma być na stronie?', placeholder: 'Podstrony, funkcje, styl - im więcej, tym dokładniejsza wycena', style: 'paragraph', required: true, display: 'block' },
-          { id: 'domena', type: 'text', label: 'Masz domenę? (opcjonalnie)', placeholder: 'np. mojsklep.pl albo „nie mam”', required: false },
-          { id: 'termin', type: 'text', label: 'Na kiedy? (opcjonalnie)', placeholder: 'np. do końca miesiąca', required: false },
+          { id: 'domena', type: 'text', emoji: 'www', label: 'Masz domenę? (opcjonalnie)', placeholder: 'np. mojsklep.pl albo „nie mam”', required: false },
+          { id: 'termin', type: 'text', emoji: 'calendar', label: 'Na kiedy? (opcjonalnie)', placeholder: 'np. do końca miesiąca', required: false },
           { id: 'platnosc', type: 'platnosc', label: 'Jak płacisz?' },
         ],
       },
@@ -544,24 +589,24 @@ module.exports = {
         intro: '**Opisz** swojego bota - **wycenimy** go i __damy znać__!',
         questions: [
           { id: 'opis', type: 'text', label: 'Jakiego bota potrzebujesz?', placeholder: 'Wypisz systemy, np. tickety, sklep, ekonomia, weryfikacja...', style: 'paragraph', required: true, display: 'block' },
-          { id: 'serwer', type: 'text', label: 'Nazwa Twojego serwera', placeholder: 'np. NitroLand', required: true },
-          { id: 'budzet', type: 'text', label: 'Budżet (opcjonalnie)', placeholder: 'np. 60 zł', required: false },
-          { id: 'termin', type: 'text', label: 'Na kiedy? (opcjonalnie)', placeholder: 'np. do piątku', required: false },
+          { id: 'serwer', type: 'text', emoji: 'discord', label: 'Nazwa Twojego serwera', placeholder: 'np. NitroLand', required: true },
+          { id: 'budzet', type: 'text', emoji: 'money', label: 'Budżet (opcjonalnie)', placeholder: 'np. 60 zł', required: false },
+          { id: 'termin', type: 'text', emoji: 'calendar', label: 'Na kiedy? (opcjonalnie)', placeholder: 'np. do piątku', required: false },
           { id: 'platnosc', type: 'platnosc', label: 'Jak płacisz?' },
         ],
       },
       {
         id: 'pomoc', label: 'Pomoc', description: 'Pytanie albo problem z botem lub stroną', emoji: 'support', channelEmoji: '❓', slug: 'pomoc',
-        kategoria: 'Tickety Pomoc', kategoriaEmoji: '🎧', roles: ['staff'], banner: 'ticket',
+        kategoria: 'Tickety Pomoc', kategoriaEmoji: '🎧', roles: ['staff', 'support'], banner: 'ticket',
         intro: '**Napisz**, __w czym pomóc__ - **odpiszemy** najszybciej, jak się da!',
         questions: [
           { id: 'problem', type: 'text', label: 'W czym możemy pomóc?', placeholder: 'Opisz pytanie albo problem (screeny wrzucisz po otwarciu)', style: 'paragraph', required: true, display: 'block' },
-          { id: 'dotyczy', type: 'text', label: 'Czego dotyczy? (opcjonalnie)', placeholder: 'np. Bot Shop kupiony w zeszłym tygodniu', required: false },
+          { id: 'dotyczy', type: 'text', emoji: 'search', label: 'Czego dotyczy? (opcjonalnie)', placeholder: 'np. Bot Shop kupiony w zeszłym tygodniu', required: false },
         ],
       },
       {
         id: 'inne', label: 'Inne', description: 'Współpraca, partnerstwo i reszta', emoji: 'chat', channelEmoji: '💬', slug: 'inne',
-        kategoria: 'Tickety Pomoc', kategoriaEmoji: '🎧', roles: ['staff'], banner: 'ticket',
+        kategoria: 'Tickety Pomoc', kategoriaEmoji: '🎧', roles: ['staff', 'support'], banner: 'ticket',
         intro: '**Daj znać** szczegóły, a __zaraz__ się odezwiemy!',
         questions: [{ id: 'sprawa', type: 'text', label: 'Z czym przychodzisz?', placeholder: 'np. współpraca, partnerstwo, pytanie', style: 'paragraph', required: true, display: 'block' }],
       },
@@ -582,9 +627,39 @@ module.exports = {
   team: {
     roles: [
       { key: 'owner', emoji: 'crown' }, // klucze rang z setup.roles – kolejność w panelu
+      { key: 'admin', emoji: 'shield' },
       { key: 'staff', emoji: 'bot' },
+      { key: 'support', emoji: 'support' },
     ],
   },
+
+  // ───────────── PANEL KLIENTA ─────────────
+  client: {
+    // rangi za wydane (role z setup.roles) – bot nadaje je sam po każdym zamówieniu
+    ranks: [
+      { role: 'rank1', from: 100, emoji: 'medal' },
+      { role: 'rank2', from: 250, emoji: 'star' },
+      { role: 'rank3', from: 500, emoji: 'crown' },
+    ],
+    keepLower: false, // false = klient ma tylko najwyższą rangę • true = zbiera wszystkie po drodze
+    historyPerPage: 3, // ile zamówień na stronę w „Historia Zamówień”
+    top: 10, // ile osób w topce
+    transferHours: 24, // ile godzin ważny jest klucz do przeniesienia danych
+  },
+
+  // ───────────── REGULAMIN (każda zasada = 1 linia z własną emotką) ─────────────
+  rules: [
+    { emoji: 'heart', text: '**Szanuj** innych - zero __obrażania__, hejtu i spamu.' },
+    { emoji: 'minus', text: '**Bez reklam** innych serwerów i sklepów - także na __PV__.' },
+    { emoji: 'ticket', text: '**Zamówienia** i pytania o nie załatwiasz przez __ticket__.' },
+    { emoji: 'card', text: '**Płacisz** przed realizacją, chyba że __Developer__ ustali inaczej.' },
+    { emoji: 'lock', text: '**Pliki** i kody botów są __tylko dla Ciebie__ - bez odsprzedaży.' },
+    { emoji: 'time', text: '**Czas realizacji** z cennika jest orientacyjny - __damy znać__, jak coś się przesunie.' },
+    { emoji: 'warn', text: '**Złamanie** zasad = __ostrzeżenie__, wyciszenie albo ban.' },
+  ],
+
+  // ───────────── PROPOZYCJE: bot sam daje reakcje do głosowania ─────────────
+  ideas: { reactions: ['like', 'no'] },
 
   // ───────────── PORTFOLIO ─────────────
   portfolio: {
@@ -727,14 +802,55 @@ module.exports = {
       noMember: 'Tej osoby **nie ma już** w __ekipie__.',
       noRatings: 'brak ocen',
     },
+    client: {
+      title: 'Panel Klienta',
+      p1: '**Sprawdź**, ile już u nas __wydałeś__, swoje **zamówienia** i miejsce w __topce__.',
+      cta: '**Wybierz** __**poniżej**__, co chcesz zobaczyć.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zobaczyć',
+      opt: { stats: 'Moje Statystyki', history: 'Historia Zamówień', top: 'Topka Klientów', ranks: 'Rangi Klientów', transfer: 'Przenieś Dane' },
+      statsTitle: 'Moje Statystyki',
+      statsP1: 'Tak wyglądają Twoje **zakupy** w {marka}.',
+      noOrders: 'Nie masz jeszcze **zamówień** - zajrzyj do {kanal} i __lecimy__!',
+      noRank: 'brak',
+      historyTitle: 'Historia Zamówień',
+      historyP1: 'Twoje **zamówienia** - od __najnowszego__.',
+      otherOrder: 'Zamówienie',
+      topTitle: 'Topka Klientów',
+      topP1: '**Najlepsi** klienci {marka} - dzięki, że __jesteście__!',
+      topEmpty: '**Topka** jest jeszcze pusta - __bądź pierwszy__!',
+      topJoin: '**Zamów** coś i __wskakuj__ do topki.',
+      ranksTitle: 'Rangi Klientów',
+      ranksP1: '**Rangi** wpadają __same__ za wydane u nas kwoty.',
+      ranksMax: 'Masz **najwyższą** rangę - __dzięki__, że jesteś z nami!',
+      transferTitle: 'Przenieś Dane',
+      transferP1: '**Zmieniasz** konto? Wygeneruj __klucz__ i użyj go na nowym - zamówienia i rangi **przejdą same**.',
+      transferCta: '**Kliknij** __**poniżej**__, co chcesz zrobić.',
+      keyWarn: '**Klucz** widzisz tylko teraz - __nikomu__ go nie dawaj.',
+      noKey: 'brak',
+      keyGen: 'Wygeneruj Klucz',
+      keyNew: 'Nowy Klucz',
+      keyUse: 'Użyj Klucza',
+      keyDel: 'Usuń Klucz',
+      modalTitle: 'Przenieś Dane',
+      modalLabel: 'Klucz ze starego konta',
+      keyBad: 'Ten **klucz** nie działa albo __wygasł__ - wygeneruj nowy na starym koncie.',
+      keySame: 'To klucz z **tego** konta - użyj go na __nowym__.',
+      nothingToMove: 'Nie masz jeszcze **zamówień** - nie ma czego __przenosić__.',
+      moved: '**Przeniesione!** {ile} są już na __tym__ koncie.',
+      levelUp: '**Level up!** {user} wbija rangę **{ranga}** - __dzięki__, że jesteś z nami!',
+    },
+    rules: {
+      title: 'Regulamin',
+      p1: '**Przeczytaj** zasady __poniżej__ - wejście na serwer to ich **akceptacja**.',
+      cta: '**Masz pytanie** do zasad? Otwórz __ticket__ w kategorii Pomoc.',
+    },
     portfolio: {
       title: 'Portfolio',
       p1: '**Zobacz**, co już __zrobiliśmy__ - {liczba} i każda ma swoją kartę __poniżej__.',
       empty: '**Pierwsze** realizacje wpadną tu __lada chwila__.',
       cta: '**Chcesz** coś podobnego? **Kliknij** __**Zamów Podobny**__ pod kartą.',
       adminTitle: 'Dodaj Portfolio',
-      adminP1: '**Dodawaj** realizacje - lecą na {kanal} i do karty paczki w __cenniku__. W portfolio: {liczba}.',
-      last: '**Ostatnio:** {nazwa} - {staff} {czas}.',
+      adminP1: '**Dodawaj** realizacje - lecą na {kanal} i do karty paczki w __cenniku__.',
       adminCta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
       add: 'Dodaj Realizację',
       edit: 'Edytuj Realizację',
@@ -758,7 +874,6 @@ module.exports = {
     paydata: {
       title: 'Dane Płatności',
       p1: '**Ustaw** dane do wpłat - bot sam wrzuci je klientowi na __ticket__. Gotowe metody: {ile}.',
-      last: '**Ostatnia** zmiana: {metoda} - {staff} {czas}.',
       cta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
       placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
       pickPlaceholder: 'Kliknij, aby wybrać metodę',
@@ -788,8 +903,7 @@ module.exports = {
     },
     shipping: {
       title: 'Wysyłka',
-      p1: '**Wyślij** klientowi __pliki bota__ albo **link** prosto na PV - poszło już {liczba}.',
-      last: '**Ostatnia** paczka poszła do {klient} {czas}.',
+      p1: '**Wyślij** klientowi __pliki bota__ albo **link** prosto na PV.',
       cta: '**Kliknij** __**poniżej**__, wybierz klienta i wrzuć pliki.',
       button: 'Wyślij Na PV',
       modalTitle: 'Wysyłka Na PV',

@@ -1,7 +1,8 @@
 # ❄️ WinterCode™ – bot Discord
 
 Bot dla **WinterCode™**: powitalnia, weryfikacja jednym kliknięciem (captcha opcjonalnie), cennik (Strony Internetowe + Boty Discord),
-rozbudowane tickety (przejmowanie, zrealizowane, wezwania, Powiadom Developera, LC, transkrypty) i opinie.
+rozbudowane tickety (przejmowanie, zrealizowane, wezwania, Powiadom Developera, LC, transkrypty), opinie
+i **wysyłka plików / zamówień na PV klienta**.
 Każdy panel ma ten sam układ: **nagłówek → separator → treść → separator → baner → separator → menu/przyciski → separator → stopka**.
 Treść to zawsze **1–2 krótkie zdania** pod daną funkcję (z liczbami, kwotami i nickami w środku) – bez ścian tekstu i bez zwykłych emotek.
 
@@ -47,10 +48,10 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 | `❄️︲WinterCode` | `👋︲powitalnia`, `✅︲weryfikacja` (widzą wszyscy) |
 | `🛒︲Sklep` *(widać dopiero po weryfikacji)* | `💸︲cennik`, `🎫︲stwórz-ticket`, `⭐︲opinie→0`, `✅︲legit-check→0` |
 | `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🎧︲Tickety Pomoc` | tu lądują tickety |
-| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty` |
+| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka` |
 
 Role: **Developer** (obsługa ticketów), **Klient** (dostaje się sama po zakupie), **Zweryfikowany** (po weryfikacji).
-Panele: weryfikacja, cennik, tickety, opinie, legit check.
+Panele: weryfikacja, cennik, tickety, opinie, legit check, wysyłka (tylko ekipa).
 
 ---
 
@@ -98,6 +99,23 @@ Wszystkie czasy liczą się od zapisanych dat, więc **restart bota niczego nie 
 
 ---
 
+## 📦 Wysyłka na PV (pliki botów i zamówienia)
+
+Kanał `📦︲wysyłka` widzi tylko ekipa. Klikasz **Wyślij Na PV** → w okienku:
+**klient** (wybierasz osobę) → **co wysyłasz** (paczka z cennika albo *Inne*) → **pliki** (do 10 szt.) i/lub **link** → opcjonalnie **wiadomość**
+(np. „Token wpisz w .env, potem /setup”).
+
+Klient dostaje na PV kartę **Twoje Zamówienie**: nazwa paczki, ID jego ostatniego zamówienia (jeśli jest), Twoja wiadomość,
+pliki do pobrania i przycisk **Pobierz** (jak dałeś link). Jak ma otwarty ticket – tam też wpada info, że paczka poszła.
+Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje w logach.
+
+- Limit plików to **10 MB na wysyłkę** (limit Discorda dla botów) – większe rzeczy wrzuć na dysk i daj **link**.
+  Limit zmienisz w `config.shipping.maxMB`.
+- Klient ma zablokowane PV? Bot powie Ci to od razu i niczego nie zapisze.
+- W tym panelu są **tylko Twoje emotki** (wc_), zero zwykłych.
+
+---
+
 ## ✏️ Co gdzie zmienić (`src/config.js`)
 
 - **Ceny i paczki** → `products` (Bot Exchange 40, Bot Shop 30, Community / Auto MM / Pullki 40, Custom = wycena;
@@ -123,8 +141,18 @@ Po zmianie configu zrób restart – panele na serwerze **przemalują się same*
   (Developer Portal → Twoja aplikacja → **Emojis**) z prefiksem `wc_` – działają na każdym serwerze, nic nie musisz klikać.
   Chcesz podmienić ikonkę? Wrzuć nowy PNG o tej samej nazwie do `emotki/` (kwadrat, 128×128, przezroczyste tło),
   usuń starą emotkę w Developer Portal i zrób restart.
-- Banery są w `assets/` (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`).
-  Zalecany rozmiar **1100×300 px**. Możesz też wpisać link `https://…` w `config.banners`. Pusty = sekcja bez banera.
+- Banery są w `assets/` jako lekkie **WebP** (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`).
+  Zalecany rozmiar **1200×400 px**. Własny baner może być PNG, JPG albo WebP – wpisz ścieżkę w `config.banners`. Możesz też wpisać link `https://…` w `config.banners`. Pusty = sekcja bez banera.
+
+- `assets/logo.jpg` (512×512) – logo do wgrania jako awatar bota (Developer Portal → **Bot** → ikonka).
+
+---
+
+## 🪶 Wgrywanie na hosting
+
+Paczka jest odchudzona (banery WebP, mniejsze logo, bez `node_modules`). Wgrywasz cały folder **bez** `node_modules` –
+hosting sam zrobi `npm install` (albo wpisz to w konsoli). Nie ma jak zrobić `npm install`? Bot weźmie wbudowany
+`vendor/discordjs.js` – wtedy wystarczy samo `npm start`.
 
 ---
 

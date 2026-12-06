@@ -68,15 +68,15 @@ module.exports = {
   // ───────────── BANERY ─────────────
   // Ścieżka do pliku (od folderu bota) albo link https://… – pusty = bez banera
   banners: {
-    powitalnia: 'assets/banner-powitalnia.png',
-    weryfikacja: 'assets/banner-weryfikacja.png',
-    cennik: 'assets/banner-cennik.png',
-    boty: 'assets/banner-boty.png',
-    strony: 'assets/banner-strony.png',
-    tickety: 'assets/banner-tickety.png',
-    ticket: 'assets/banner-tickety.png',
-    opinie: 'assets/banner-opinie.png',
-    legit: 'assets/banner-legit.png',
+    powitalnia: 'assets/banner-powitalnia.webp',
+    weryfikacja: 'assets/banner-weryfikacja.webp',
+    cennik: 'assets/banner-cennik.webp',
+    boty: 'assets/banner-boty.webp',
+    strony: 'assets/banner-strony.webp',
+    tickety: 'assets/banner-tickety.webp',
+    ticket: 'assets/banner-tickety.webp',
+    opinie: 'assets/banner-opinie.webp',
+    legit: 'assets/banner-legit.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -444,6 +444,7 @@ module.exports = {
       { key: 'admin', emoji: '🔒', name: 'Administracja', private: true, channels: [
         { key: 'logs', emoji: '📁', name: 'logi', type: 'staff' },
         { key: 'transcripts', emoji: '📄', name: 'transkrypty', type: 'staff' },
+        { key: 'shipping', emoji: '📦', name: 'wysyłka', type: 'staff' },
       ] },
     ],
   },
@@ -530,6 +531,11 @@ module.exports = {
     counterEvery: 300, // co ile sekund max odświeżać licznik w nazwie kanału (Discord: 2 zmiany / 10 min)
     stickyDelay: 3, // po ilu sekundach panel LC wraca na dół kanału
     wrongDelete: 8, // po ilu sekundach znika podpowiedź przy złym wzorze
+  },
+
+  // ───────────── WYSYŁKA NA PV (pliki botów / zamówienia) ─────────────
+  shipping: {
+    maxMB: 10, // limit plików na 1 wysyłkę (Discord dla botów: 10 MB) – większe daj linkiem
   },
 
   // ───────────── TEKSTY ─────────────
@@ -649,6 +655,26 @@ module.exports = {
       wrong: 'Coś się **nie zgadza** we wzorze - zerknij na __przykład__ i spróbuj jeszcze raz.',
       self: 'Nie wystawisz **legit checka** __samemu sobie__.',
       record: '**Nowy rekord!** Dzisiaj wpadło {liczba} legit checków.',
+    },
+    shipping: {
+      title: 'Wysyłka',
+      p1: '**Wyślij** klientowi __pliki bota__ albo **link** prosto na PV - poszło już {liczba}.',
+      last: '**Ostatnia** paczka poszła do {klient} {czas}.',
+      cta: '**Kliknij** __**poniżej**__, wybierz klienta i wrzuć pliki.',
+      button: 'Wyślij Na PV',
+      modalTitle: 'Wysyłka Na PV',
+      other: 'Inne',
+      dmTitle: 'Twoje Zamówienie',
+      dmFiles: '**Trzymaj** {paczka} od {marka} - pliki masz __**poniżej**__!',
+      dmLink: '**Trzymaj** {paczka} od {marka} - pobierzesz __**poniżej**__!',
+      dmCta: 'Coś nie śmiga? **Pisz** na __ticket__ - ogarniemy.',
+      noClient: 'Wybierz **klienta** - bocie nic nie wyślemy.',
+      badLink: 'Link musi zaczynać się od __https://__.',
+      empty: 'Dorzuć **pliki** albo __link__ - pusta paczka nie poleci.',
+      tooBig: 'Pliki są **za ciężkie** (max {mb}) - wrzuć je na dysk i daj __link__.',
+      dmClosed: '{klient} ma **zamknięte PV** - niech je __odblokuje__ i spróbuj jeszcze raz.',
+      sent: '**Poszło!** {klient} ma już {ile} na PV.',
+      inTicket: '{staff} wysłał Ci {paczka} na __PV__ - zerknij!',
     },
     errors: {
       noPerm: 'To **tylko dla __Developerów__**.',

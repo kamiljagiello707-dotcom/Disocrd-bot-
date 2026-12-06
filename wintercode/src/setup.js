@@ -17,6 +17,7 @@ const PANELE = [
   ['tickets', 'tickets'],
   ['reviews', 'reviews'],
   ['legit', 'legit'],
+  ['shipping', 'shipping'],
 ];
 
 // kategorie: z configu + osobna (prywatna) kategoria na każdy typ ticketów („🤖︲Tickety Boty”, „🎧︲Tickety Pomoc”)

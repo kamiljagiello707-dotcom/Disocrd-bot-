@@ -64,7 +64,7 @@ function page(w, h, svg, html = '', bg = 'transparent') {
       const host=cap.parentElement, textNode=host.children[2], fs=parseFloat(getComputedStyle(host).fontSize);
       const range=document.createRange(); const t=textNode.firstChild; const hb=host.getBoundingClientRect();
       let svg='<svg width="'+hb.width+'" height="'+hb.height+'" style="position:absolute;left:0;top:0;overflow:visible">';
-      for(let i=0;i<t.length;i++){ range.setStart(t,i);range.setEnd(t,i+1); const r=range.getBoundingClientRect();
+      for(let i=0;i<t.length;i++){ if(t.data[i]===" ")continue; range.setStart(t,i);range.setEnd(t,i+1); const r=range.getBoundingClientRect();
         const x=r.left-hb.left, w=r.width, y=fs*0.06;
         const d='M'+(x+w*0.02)+' '+(y+fs*0.06)+' Q'+(x+w*0.1)+' '+(y-fs*0.1)+' '+(x+w*0.5)+' '+(y-fs*0.09)+' Q'+(x+w*0.92)+' '+(y-fs*0.1)+' '+(x+w*0.98)+' '+(y+fs*0.05)
           +' Q'+(x+w*0.86)+' '+(y+fs*0.1)+' '+(x+w*0.78)+' '+(y+fs*0.07)+' Q'+(x+w*0.7)+' '+(y+fs*(i%2?0.2:0.24))+' '+(x+w*0.6)+' '+(y+fs*0.08)
@@ -74,6 +74,7 @@ function page(w, h, svg, html = '', bg = 'transparent') {
       }
       cap.innerHTML=svg+'</svg>';
     });
+    document.querySelectorAll('[data-fit]').forEach(el=>{const max=+el.dataset.fit;const r=el.firstElementChild.getBoundingClientRect().width;if(r>max)el.style.transform='scale('+(max/r)+')';});
     document.body.dataset.ready=1;
   });
   </script></body></html>`;
@@ -131,6 +132,59 @@ function bgWinter(w, h, seed = 5, mx = 0.84) {
   <rect width="${w}" height="${h}" fill="url(#vig)"/>`;
 }
 
+
+// ---------- ikony ----------
+const ICON = {
+  welcome: `<path d="M-46 -34 Q-46 -50 -30 -50 H34 Q50 -50 50 -34 V12 Q50 28 34 28 H-6 L-30 48 L-26 28 H-30 Q-46 28 -46 12 Z"/>
+    <text x="2" y="1" font-family="Lucky" font-size="34" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">HEJ!</text>`,
+  price: `<path d="M-48 -16 L-16 -48 H40 Q48 -48 48 -40 V16 L16 48 Q10 54 4 48 L-48 -4 Q-54 -10 -48 -16 Z" transform="rotate(90)"/>
+    <circle cx="26" cy="-26" r="8" fill="#fff"/>
+    <text x="-6" y="10" font-family="Lucky" font-size="34" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">zł</text>`,
+  verify: `<path d="M0 -52 L42 -36 V0 Q42 34 0 54 Q-42 34 -42 0 V-36 Z"/>
+    <path d="M-18 0 L-4 14 L22 -14" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ticket: `<path d="M-52 -30 H52 V-12 A12 12 0 0 0 52 12 V30 H-52 V12 A12 12 0 0 0 -52 -12 Z" transform="rotate(-12)"/>
+    <g transform="rotate(-12)" stroke-width="5" stroke-linecap="round"><path d="M-22 -30 V30" stroke-dasharray="7 8"/><path d="M-6 -10 H34 M-6 8 H22" /></g>`,
+  legit: `<path d="${(() => { let p = ''; for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, rr = i % 2 ? 42 : 52; p += (i ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(1) + ' ' + (Math.sin(a) * rr).toFixed(1); } return p + 'Z'; })()}"/>
+    <circle r="30" fill="#fff"/>
+    <path d="M-14 0 L-3 11 L16 -10" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`,
+  review: `<path d="${(() => { let p = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2, rr = i % 2 ? 24 : 56; p += (i ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(1) + ' ' + (Math.sin(a) * rr + 4).toFixed(1); } return p + 'Z'; })()}"/>
+    <circle cx="-12" cy="-6" r="5" fill="#fff" stroke="none" opacity=".8"/>`,
+};
+function icon(kind, x, y, sc = 1, rot = 0) {
+  const body = ICON[kind];
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})">
+    <g stroke="#fff" stroke-width="22" stroke-linejoin="round" fill="#fff" filter="url(#shadow)">${body.replace(/fill="[^"]*"/g, 'fill="#fff"').replace(/<text[\s\S]*?<\/text>/g, '')}</g>
+    <g stroke="${C.ink}" stroke-width="7" stroke-linejoin="round" fill="url(#iceg2)">${body}</g>
+  </g>`;
+}
+
+const BANNERS = [
+  { file: 'baner-powitalnia', title: 'Powitalnia', sub: 'Witaj na serwerze WinterCode!', icon: 'welcome' },
+  { file: 'baner-cennik', title: 'Cennik', sub: 'Sprawdź nasze ceny', icon: 'price' },
+  { file: 'baner-weryfikacja', title: 'Weryfikacja', sub: 'Zweryfikuj się, aby wejść', icon: 'verify' },
+  { file: 'baner-tickety', title: 'Tickety', sub: 'Potrzebujesz pomocy? Otwórz ticket', icon: 'ticket' },
+  { file: 'baner-legit-check', title: 'Legit Check', sub: 'Sprawdzone transakcje', icon: 'legit' },
+  { file: 'baner-opinie', title: 'Opinie', sub: 'Co mówią nasi klienci', icon: 'review' },
+];
+function bannerPage(b, i) {
+  const W = 1200, H = 400;
+  const svg = `<defs><clipPath id="frame"><rect width="${W}" height="${H}" rx="44"/></clipPath>
+      <linearGradient id="iceg2" x1="0" y1="-50" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="${C.ice}"/><stop offset="1" stop-color="${C.sky}"/></linearGradient></defs>
+    <g clip-path="url(#frame)">${bgWinter(W, H, 40 + i * 13, 0.79)}
+      ${flake({ cx: 205, cy: 200, s: 1.12, rot: 8 + i * 4 })}
+      ${icon(b.icon, 1100, 96, 0.78, 10)}
+    </g>
+    <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="42" fill="none" stroke="${C.sky}" stroke-width="5"/>
+    <rect x="13" y="13" width="${W - 26}" height="${H - 26}" rx="34" fill="none" stroke="#fff" stroke-width="2" opacity=".45" stroke-dasharray="2 10" stroke-linecap="round"/>`;
+  const html = `
+    <div style="position:absolute;left:390px;right:40px;top:0;bottom:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+      <div style="font-family:Fred;font-weight:700;font-size:22px;color:#fff;background:${C.ink}d9;border:3px solid ${C.sky};border-radius:999px;padding:7px 22px;letter-spacing:.06em;box-shadow:0 6px 14px #04101f80;transform:rotate(-2deg)">❄ WINTERCODE</div>
+      <div data-fit="620" style="transform-origin:center;margin-top:8px">${sticker(b.title.toUpperCase(), { size: 112, grad: `#fff 0%,${C.ice} 55%,${C.sky} 100%`, snow: true })}</div>
+      <div style="font-family:Fred;font-weight:700;font-size:27px;color:#fff;text-shadow:0 3px 0 ${C.ink},0 0 12px #000a">${b.sub}</div>
+    </div>`;
+  return page(W, H, svg, html);
+}
+
 const jobs = [
   // sam znak (śnieżynka), przezroczyste tło
   ['wintercode-znak', 1024, 1024, page(1024, 1024, flake({ cx: 512, cy: 512, s: 3.3, rot: 8 }))],
@@ -148,6 +202,7 @@ const jobs = [
   // logo na tle – szerokie (baner serwera 16:9)
   ['wintercode-baner-serwera', 1920, 1080, page(1920, 1080, bgWinter(1920, 1080, 11, 0.1) + flake({ cx: 600, cy: 470, s: 3.0, rot: 8 }),
     `<div style="position:absolute;left:900px;right:120px;top:0;bottom:180px;display:flex;align-items:center;justify-content:center">${wordmark(270)}</div>`, '#06142b')],
+  ...BANNERS.map((b, i) => [b.file, 1200, 400, bannerPage(b, i)]),
 ];
 
 (async () => {

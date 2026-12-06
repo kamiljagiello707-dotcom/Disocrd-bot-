@@ -34,6 +34,7 @@ const reviews = require('./panels/reviews.js');
 const verify = require('./panels/verify.js');
 const welcome = require('./panels/welcome.js');
 const shipping = require('./panels/shipping.js');
+const paydata = require('./panels/paydata.js');
 
 // ───────────── komendy z folderu commands/ ─────────────
 const komendy = new Map();
@@ -59,6 +60,7 @@ const MODULY = {
   wr: (i) => verify.handle(i),
   op: (i) => reviews.handle(i),
   wy: (i) => shipping.handle(i),
+  pd: (i) => paydata.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {

@@ -31,6 +31,7 @@ const ui = require('../style/ui.js');
 const { ticketChannelName, cleanNick, slowa } = require('../style/symbols.js');
 const registry = require('./registry.js');
 const pricing = require('./pricing.js');
+const paydata = require('./paydata.js');
 const { renderTranscript, fetchAllMessages } = require('../transcript.js');
 const { log } = require('../logs.js');
 
@@ -132,13 +133,14 @@ function buildDeveloper(t) {
   });
 }
 
-// wiadomość „Płatność” w tickecie zamówienia – 1 zdanie pod metodę (BLIK / przelew / PayPal / PSC) + dane do wpłaty
-const doSkopiowania = (m) => Boolean(m?.details) && m.copy !== false;
-function buildPlatnosc(t) {
+// wiadomość „Płatność” w tickecie – 1 zdanie pod metodę + dane z panelu „Dane Płatności” (BLIK, przelew, PayPal, PSC, LTC…)
+const doSkopiowania = (m) => Boolean(m && paydata.glowna(m.id)) && m.copy !== false;
+function buildPlatnosc(t, { podglad = false } = {}) {
   const m = platnosc(t.order?.platnosc);
   const kwota = t.order?.cena ? ui.kwota(t.order.cena) : null;
   const zdanie = t.done ? T().paidDone : t.order?.paid ? T().paid : kwota && m?.info ? ui.fill(m.info, { kwota: ui.code(kwota) }) : T().paymentWait;
   const otwarta = !t.done && !t.order?.paid;
+  const dane = m ? paydata.doTicketu(m.id, t.id) : { wiersze: [['Dane Do Wpłaty', config.texts.paydata.fallback]], tytul: null, opis: '' };
   return ui.panel({
     title: 'Płatność',
     blocks: [
@@ -146,15 +148,28 @@ function buildPlatnosc(t) {
         ui.quote(ui.e('card'), zdanie),
         '',
         ui.listRow('Metoda', m ? `${ui.e(m.emoji)} ${ui.code(m.name)}` : ui.code('—')),
-        ui.listRow(m?.field || 'Dane Do Wpłaty', ui.code(m?.details || 'poda Developer na tickecie')),
+        ...dane.wiersze.map(([l, v]) => ui.listRow(l, ui.code(v))),
         ui.listRow('Kwota', ui.code(kwota || config.texts.pricing.customPrice)),
-        ui.listRow('Tytuł', ui.code(`${config.name} ${t.id}`)),
+        dane.tytul ? ui.listRow('Tytuł', ui.code(dane.tytul)) : null,
         ui.listRow('Status', ui.code(statusTxt(t))),
-      ].join('\n'),
+        ...(dane.opis && otwarta ? ['', `> -# ${ui.e('info')}${ui.sep()}${dane.opis.replace(/\n+/g, ' ')}`] : []),
+      ]
+        .filter((x) => x !== null)
+        .join('\n'),
     ],
-    rows: otwarta && doSkopiowania(m) ? [ui.buttons(ui.button('tk:copy', 'Skopiuj Dane', ui.e('list')))] : [],
+    rows: !podglad && otwarta && doSkopiowania(m) ? [ui.buttons(ui.button('tk:copy', 'Skopiuj Dane', ui.e('list')))] : [],
     footer: 'Płatność',
   });
+}
+// po zmianie w „Dane Płatności” – karty płatności w otwartych ticketach z tą metodą przemalowują się same
+async function odswiezPlatnosci(client, metodaId) {
+  let ile = 0;
+  for (const t of Object.values(D().open)) {
+    if (t.order?.platnosc !== metodaId || !t.payMsgId || t.done || t.order?.paid) continue;
+    const msg = await wiadomosc(client, t, 'payMsgId');
+    if (msg && (await msg.edit(ui.forEdit(buildPlatnosc(t))).then(() => true).catch(() => false))) ile += 1;
+  }
+  return ile;
 }
 
 async function wiadomosc(client, t, klucz) {
@@ -700,6 +715,7 @@ function opcjeUstawien(t) {
         ? { label: 'Cofnij Opłacenie', value: 'paid', emoji: ui.e('card'), description: 'Płatność jednak nie doszła' }
         : { label: 'Oznacz Jako Opłacone', value: 'paid', emoji: ui.e('card'), description: 'Klient zapłacił - startujemy z robotą' }
       : null,
+    !t.done ? { label: 'Wyślij Dane Płatności', value: 'pay', emoji: ui.e('card'), description: 'Karta z danymi do wpłaty na kanał' } : null,
     { label: 'Wezwij Klienta', value: 'summon', emoji: ui.e('bell'), description: TK().summonHours ? `Ping na kanale i PV - ${TK().summonHours} h na odpowiedź` : 'Ping na kanale i PV' },
     { label: 'Dodaj Osobę', value: 'add', emoji: ui.e('plus'), description: 'Dodaj kogoś do ticketu' },
     { label: 'Usuń Osobę', value: 'remove', emoji: ui.e('minus'), description: 'Usuń kogoś z ticketu' },
@@ -853,7 +869,7 @@ async function handle(interaction) {
   if (akcja === 'copy') {
     const m = platnosc(t.order?.platnosc);
     if (!doSkopiowania(m)) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
-    return interaction.reply({ components: [new ContainerBuilder().setAccentColor(config.color).addTextDisplayComponents(ui.text(m.details))], flags: ui.EPH });
+    return interaction.reply({ components: [new ContainerBuilder().setAccentColor(config.color).addTextDisplayComponents(ui.text(paydata.glowna(m.id)))], flags: ui.EPH });
   }
 
   // „Już jestem!” pod wezwaniem – tylko klient
@@ -937,6 +953,12 @@ async function handle(interaction) {
         ui.row(ui.e('support'), 'Kto', `<@${interaction.user.id}>`),
       ]);
     }
+    if (v === 'pay') {
+      if (t.done) return interaction.update(ui.forEdit(buildUstawienia(t)));
+      const c2 = new ContainerBuilder().setAccentColor(config.color).addTextDisplayComponents(ui.text(ui.quote(ui.e('card'), T().payPick)));
+      c2.addActionRowComponents(ui.select('tk:paym', `»${ui.sep()}Kliknij, aby wybrać metodę`, config.payments.map((m) => ({ label: m.name, value: m.id, emoji: ui.e(m.emoji), default: m.id === t.order?.platnosc }))));
+      return interaction.update({ components: [c2], flags: ui.V2 });
+    }
     if (v === 'summon') {
       await interaction.update(ui.forEdit(buildUstawienia(t)));
       const w = await wezwij(interaction.client, guild, t, interaction.user.id);
@@ -1003,6 +1025,25 @@ async function handle(interaction) {
       ui.row(ui.e('support'), 'Realizował', `<@${interaction.user.id}>`),
     ]);
   }
+  // „Wyślij Dane Płatności” → wybrana metoda: nowa karta „Płatność” na dole kanału (stara znika)
+  if (akcja === 'paym') {
+    const id = interaction.values[0];
+    const m = platnosc(id);
+    if (!m || t.done) return interaction.update(ui.forEdit(buildUstawienia(t)));
+    t.order ||= { produkt: c?.product || null, cena: null, platnosc: null, paid: false };
+    t.order.platnosc = id;
+    zapisz();
+    await interaction.update(ui.forEdit(buildUstawienia(t)));
+    const stara = await wiadomosc(interaction.client, t, 'payMsgId');
+    const nowa = await interaction.channel.send(buildPlatnosc(t)).catch(() => null);
+    if (!nowa) return null;
+    if (stara) await stara.delete().catch(() => {});
+    t.payMsgId = nowa.id;
+    zapisz();
+    await odswiezPodsumowanie(interaction.client, t);
+    return interaction.followUp(ui.notice(ui.fill(T().paySent, { metoda: ui.code(m.name) }), 'ok'));
+  }
+
   if (akcja === 'add' || akcja === 'remove') {
     const osoby = interaction.values.filter((id) => id !== t.ownerId && id !== interaction.client.user.id);
     for (const id of osoby) {
@@ -1018,5 +1059,5 @@ async function handle(interaction) {
 
 module.exports = {
   buildTicketPanel, buildSummary, buildDeveloper, buildPlatnosc, buildUstawienia, buildWezwanie, buildWezwanieDm, buildLcProsba, buildZrealizowaneDm, buildZamknietyDm,
-  odswiezPodsumowanie, openTicketModal, createTicket, closeTicket, wezwij, onMessage, tick, onLegit, cleanup, przeliczCeny, handle, kluczKategorii, wydal, nazwaKanalu, ustawKanal, sprzatnijKategorie,
+  odswiezPodsumowanie, odswiezPlatnosci, openTicketModal, createTicket, closeTicket, wezwij, onMessage, tick, onLegit, cleanup, przeliczCeny, handle, kluczKategorii, wydal, nazwaKanalu, ustawKanal, sprzatnijKategorie,
 };

@@ -2,7 +2,7 @@
 
 Bot dla **WinterCode™**: powitalnia, weryfikacja jednym kliknięciem (captcha opcjonalnie), cennik (Strony Internetowe + Boty Discord),
 rozbudowane tickety (przejmowanie, zrealizowane, wezwania, Powiadom Developera, LC, transkrypty), opinie
-i **wysyłka plików / zamówień na PV klienta**.
+i **wysyłka plików / zamówień na PV klienta**, a dane do wpłat (BLIK, przelew, PayPal, PSC, LTC) ustawiasz w panelu **Dane Płatności**.
 Każdy panel ma ten sam układ: **nagłówek → separator → treść → separator → baner → separator → menu/przyciski → separator → stopka**.
 Treść to zawsze **1–2 krótkie zdania** pod daną funkcję (z liczbami, kwotami i nickami w środku) – bez ścian tekstu i bez zwykłych emotek.
 
@@ -48,10 +48,10 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 | `❄️︲WinterCode` | `👋︲powitalnia`, `✅︲weryfikacja` (widzą wszyscy) |
 | `🛒︲Sklep` *(widać dopiero po weryfikacji)* | `💸︲cennik`, `🎫︲stwórz-ticket`, `⭐︲opinie→0`, `✅︲legit-check→0` |
 | `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🎧︲Tickety Pomoc` | tu lądują tickety |
-| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka` |
+| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności` |
 
 Role: **Developer** (obsługa ticketów), **Klient** (dostaje się sama po zakupie), **Zweryfikowany** (po weryfikacji).
-Panele: weryfikacja, cennik, tickety, opinie, legit check, wysyłka (tylko ekipa).
+Panele: weryfikacja, cennik, tickety, opinie, legit check, wysyłka i dane płatności (te dwa tylko dla ekipy).
 
 ---
 
@@ -99,6 +99,31 @@ Wszystkie czasy liczą się od zapisanych dat, więc **restart bota niczego nie 
 
 ---
 
+## 💳 Dane Płatności (BLIK, przelew, PayPal, PSC, LTC)
+
+Kanał `💳︲dane-płatności` widzi tylko ekipa. Panel pokazuje każdą metodę i jej dane, a w menu masz:
+
+- **Dodaj Dane** → wybierasz metodę → formularz pod nią:
+  - **BLIK**: numer telefonu, odbiorca (np. Kamil), tytuł, opis,
+  - **Przelew**: numer konta, odbiorca, tytuł, opis,
+  - **PayPal**: e-mail, odbiorca, tytuł, opis,
+  - **Paysafecard**: co ma zrobić klient, opis,
+  - **LTC**: adres portfela, sieć, opis.
+- **Edytuj Dane** → ten sam formularz, już wypełniony.
+- **Usuń Dane** → metoda wraca do „poda Developer na tickecie”.
+- **Podgląd** → karta dokładnie tak, jak zobaczy ją klient.
+
+Bot sam sprawdza dane: BLIK musi mieć 9 cyfr (`+48 600100200` → `600 100 200`), konto 26 cyfr formatuje się samo,
+PayPal musi być e-mailem, a adres LTC musi zaczynać się od `L`, `M` albo `ltc1`. W tytule `{id}` zamienia się na ID ticketu.
+
+**Na tickecie:** klient wybiera metodę w formularzu, a karta **Płatność** przychodzi z tymi danymi i przyciskiem
+**Skopiuj Dane** (sam numer / adres). Zmienisz dane w panelu → karty w otwartych ticketach **podmienią się same**.
+Ticket bez płatności w formularzu (np. Pomoc)? **Ustawienia Ticketa → Wyślij Dane Płatności** → wybierasz metodę i karta leci na kanał.
+
+Nowa metoda (np. USDT)? Dopisz ją w `config.payments` z własnymi `fields` – panel i formularz zrobią się same.
+
+---
+
 ## 📦 Wysyłka na PV (pliki botów i zamówienia)
 
 Kanał `📦︲wysyłka` widzi tylko ekipa. Klikasz **Wyślij Na PV** → w okienku:
@@ -120,8 +145,8 @@ Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje 
 
 - **Ceny i paczki** → `products` (Bot Exchange 40, Bot Shop 30, Community / Auto MM / Pullki 40, Custom = wycena;
   strony = wycena). Opisy funkcji do „Wszystkie funkcje” → `features`.
-- **Dane do płatności** → `payments[].details`, np. `'123 456 789'` (bez tego bot pisze „poda Developer na tickecie”).
-  `field` = nazwa pola („Numer Telefonu”), `info` = zdanie nad danymi (`{kwota}` wstawi się samo), `copy: false` chowa „Skopiuj Dane”.
+- **Dane do płatności** → najprościej w panelu **Dane Płatności** na serwerze. W `payments` zmienisz pola formularza (`fields`),
+  zdanie nad danymi (`info`, `{kwota}` wstawi się samo) i `copy: false` (chowa „Skopiuj Dane”).
 - **Portfolio** paczki → w produkcie `portfolio: [{ nazwa, opis, obraz: 'https://…', link: 'https://…' }]` – przycisk pojawi się sam.
 - **Czasy ticketów** → `tickets` (wezwanie 24 h, przypomnienie 24 h, auto-zamknięcie po LC itd.).
 - **Nazwy po przejęciu / realizacji** → `tickets.claim` (`🔒︲{staff}`, `🔒︲{staff}-{klient}`, `✅︲zrealizowane-{klient}`).

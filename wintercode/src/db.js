@@ -17,6 +17,7 @@ const DOMYSLNE = {
   reviews: () => ({ count: 0, list: [], last: {} }),
   verify: () => ({ pending: {}, count: 0 }),
   shipping: () => ({ count: 0, list: [] }),
+  paydata: () => ({ methods: {}, last: null }),
 };
 
 const cache = {};

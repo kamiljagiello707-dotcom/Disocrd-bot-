@@ -47,7 +47,7 @@ module.exports = {
     calendar: '📅', time: '⏰', chart: '📊', money: '💵', card: '💳', plus: '➕', minus: '➖', transcript: '📄', list: '📋',
     wave: '👋', warn: '⚠️', party: '🎉', gift: '🎁', crown: '👑', medal: '🏅', shield: '🛡️', folder: '📁', idea: '💡',
     search: '🔍', package: '📦', refresh: '🔄', like: '👍', review: '📝', hammer: '🔨',
-    blik: '📱', przelew: '🏦', paypal: '🅿️', psc: '💳',
+    blik: '📱', przelew: '🏦', paypal: '🅿️', psc: '💳', ltc: '🪙',
   },
 
   // Twoje emotki w kolorach WinterCode (folder emotki/) wgrywane przy starcie jako emotki aplikacji – nazwa w configu → plik
@@ -61,7 +61,7 @@ module.exports = {
       bell: 'dzwonek', pencil: 'olowek', legit: 'legit', star: 'gwiazda', calendar: 'kalendarz', time: 'zegar', chart: 'statystyki',
       money: 'kasa', card: 'e32', plus: 'pos_plus', minus: 'zakaz', transcript: 'zwoj', list: 'lista', wave: 'dziekujemy', warn: 'ostrzezenie',
       party: 'konfetti', gift: 'prezent', crown: 'korona', medal: 'medal', shield: 'tarcza', folder: 'e29', idea: 'pomysl', search: 'lupa',
-      package: 'paczka', refresh: 'odswiez', like: 'like', review: 'opinie', hammer: 'mlotek', blik: 'e30', przelew: 'e32', paypal: 'e31', psc: 'e21',
+      package: 'paczka', refresh: 'odswiez', like: 'like', review: 'opinie', hammer: 'mlotek', blik: 'e30', przelew: 'e32', paypal: 'e31', psc: 'e21', ltc: 'e19',
     },
   },
 
@@ -414,11 +414,37 @@ module.exports = {
   // Puste details = dane do wpłaty poda obsługa na tickecie.
   // details = dane do wpłaty (numer telefonu BLIK, numer konta, e-mail PayPal) – puste = „poda Developer na tickecie”
   // field = nazwa danych w tickecie • info = 1 zdanie w wiadomości „Płatność” ({kwota} = kwota w pigułce)
+  // fields = formularz w panelu „Dane Płatności” (kanał 💳︲dane-płatności). 1. pole = główne (kopiuje je „Skopiuj Dane”),
+  // tytul i opis mają swoje miejsce na karcie, reszta to zwykłe wiersze. check: blik / nrb / email / ltc (sprawdza i ładnie formatuje).
+  // details = dane domyślne, gdy w panelu nic nie wpisano. Max 5 pól na metodę.
   payments: [
-    { id: 'blik', name: 'BLIK', emoji: 'blik', field: 'Numer Telefonu', details: '', info: '**Zapłać** {kwota} BLIKiem na numer __poniżej__ i wrzuć **screen** potwierdzenia.' },
-    { id: 'przelew', name: 'Przelew', emoji: 'przelew', field: 'Numer Konta', details: '', info: '**Zrób przelew** na {kwota} na konto __poniżej__ i wrzuć **potwierdzenie**.' },
-    { id: 'paypal', name: 'PayPal', emoji: 'paypal', field: 'E-mail PayPal', details: '', info: '**Wyślij** {kwota} przez PayPal (__znajomi i rodzina__) i wrzuć **screen**.' },
-    { id: 'psc', name: 'Paysafecard', emoji: 'psc', field: 'Kod PSC', details: 'wyślij kod tutaj na tickecie', copy: false, info: '**Wyślij** kod Paysafecard za {kwota} __tutaj__ na tickecie.' },
+    { id: 'blik', name: 'BLIK', emoji: 'blik', details: '', info: '**Zapłać** {kwota} BLIKiem na numer __poniżej__ i wrzuć **screen** potwierdzenia.', fields: [
+      { id: 'numer', label: 'Numer Telefonu', placeholder: 'np. 123 456 789', check: 'blik' },
+      { id: 'odbiorca', label: 'Odbiorca', placeholder: 'np. Kamil' },
+      { id: 'tytul', label: 'Tytuł ({id} = ID ticketu)', placeholder: 'np. WinterCode {id}' },
+      { id: 'opis', label: 'Opis', style: 'paragraph', placeholder: 'np. Przelew na telefon, nie prośba o BLIK' },
+    ] },
+    { id: 'przelew', name: 'Przelew', emoji: 'przelew', details: '', info: '**Zrób przelew** na {kwota} na konto __poniżej__ i wrzuć **potwierdzenie**.', fields: [
+      { id: 'numer', label: 'Numer Konta', placeholder: 'np. 12 3456 7890 1234 5678 9012 3456', check: 'nrb' },
+      { id: 'odbiorca', label: 'Odbiorca', placeholder: 'np. Kamil Nowak' },
+      { id: 'tytul', label: 'Tytuł ({id} = ID ticketu)', placeholder: 'np. WinterCode {id}' },
+      { id: 'opis', label: 'Opis', style: 'paragraph', placeholder: 'np. Zwykły przelew idzie do 1 dnia roboczego' },
+    ] },
+    { id: 'paypal', name: 'PayPal', emoji: 'paypal', details: '', info: '**Wyślij** {kwota} przez PayPal (__znajomi i rodzina__) i wrzuć **screen**.', fields: [
+      { id: 'numer', label: 'E-mail PayPal', placeholder: 'np. kamil@gmail.com', check: 'email' },
+      { id: 'odbiorca', label: 'Odbiorca', placeholder: 'np. Kamil' },
+      { id: 'tytul', label: 'Tytuł ({id} = ID ticketu)', placeholder: 'np. WinterCode {id}' },
+      { id: 'opis', label: 'Opis', style: 'paragraph', placeholder: 'np. Tylko znajomi i rodzina - bez prowizji' },
+    ] },
+    { id: 'psc', name: 'Paysafecard', emoji: 'psc', details: 'wyślij kod tutaj na tickecie', copy: false, info: '**Wyślij** kod Paysafecard za {kwota} __tutaj__ na tickecie.', fields: [
+      { id: 'numer', label: 'Kod PSC', placeholder: 'np. wyślij kod tutaj na tickecie' },
+      { id: 'opis', label: 'Opis', style: 'paragraph', placeholder: 'np. Przyjmujemy kody 50 i 100 zł' },
+    ] },
+    { id: 'ltc', name: 'LTC', emoji: 'ltc', details: '', info: '**Wyślij** równowartość {kwota} w LTC na adres __poniżej__ i wrzuć **TXID**.', fields: [
+      { id: 'numer', label: 'Adres Portfela LTC', placeholder: 'np. ltc1q… albo L…', check: 'ltc' },
+      { id: 'siec', label: 'Sieć', placeholder: 'np. Litecoin (LTC)' },
+      { id: 'opis', label: 'Opis', style: 'paragraph', placeholder: 'np. Kurs liczymy z Binance w chwili wpłaty' },
+    ] },
   ],
 
   // ───────────── /SETUP: role, kategorie i kanały ─────────────
@@ -445,6 +471,7 @@ module.exports = {
         { key: 'logs', emoji: '📁', name: 'logi', type: 'staff' },
         { key: 'transcripts', emoji: '📄', name: 'transkrypty', type: 'staff' },
         { key: 'shipping', emoji: '📦', name: 'wysyłka', type: 'staff' },
+        { key: 'paydata', emoji: '💳', name: 'dane płatności', type: 'staff' },
       ] },
     ],
   },
@@ -611,6 +638,8 @@ module.exports = {
       idle: '{user}, **jesteś tam?** Bez odpowiedzi ticket __zamknie się sam__ {czas}.',
       idleDm: '**Czekamy** na Twoją odpowiedź ➜ {kanal} - bez niej ticket __zamknie się__ {czas}.',
       closing: '**Zamykamy** ticket {czas} - dzięki, że __wpadłeś__!',
+      payPick: '**Wybierz** metodę - karta z __danymi__ poleci na kanał.',
+      paySent: 'Karta płatności {metoda} **wysłana** na kanał.',
       paymentWait: '**Kwotę** poda Developer po __wycenie__ - wtedy zapłacisz.',
       paid: '**Płatność zaksięgowana** - lecimy z __robotą__!',
       paidDone: 'Zamówienie **opłacone** i __zrealizowane__ - dzięki!',
@@ -655,6 +684,37 @@ module.exports = {
       wrong: 'Coś się **nie zgadza** we wzorze - zerknij na __przykład__ i spróbuj jeszcze raz.',
       self: 'Nie wystawisz **legit checka** __samemu sobie__.',
       record: '**Nowy rekord!** Dzisiaj wpadło {liczba} legit checków.',
+    },
+    paydata: {
+      title: 'Dane Płatności',
+      p1: '**Ustaw** dane do wpłat - bot sam wrzuci je klientowi na __ticket__. Gotowe metody: {ile}.',
+      last: '**Ostatnia** zmiana: {metoda} - {staff} {czas}.',
+      cta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
+      pickPlaceholder: 'Kliknij, aby wybrać metodę',
+      add: 'Dodaj Dane',
+      edit: 'Edytuj Dane',
+      del: 'Usuń Dane',
+      preview: 'Podgląd',
+      modalTitle: 'Dane Płatności',
+      none: 'brak danych',
+      fallback: 'poda Developer na tickecie',
+      pickAdd: '**Wybierz** metodę, do której dodajesz __dane__.',
+      pickEdit: '**Wybierz** metodę, której __dane__ zmieniasz.',
+      pickDel: '**Wybierz** metodę, której __dane__ usuwasz.',
+      pickPreview: '**Wybierz** metodę - pokażę, jak wygląda na __tickecie__.',
+      allSet: 'Każda metoda **ma już dane** - użyj __Edytuj Dane__.',
+      noneSet: 'Nie ma jeszcze **żadnych danych** - zacznij od __Dodaj Dane__.',
+      saved: '**Zapisane!** Dane {metoda} pójdą na każdy nowy __ticket__.',
+      savedLive: '**Zapisane!** Dane {metoda} podmienione też w {ile}.',
+      deleted: 'Dane {metoda} **usunięte**.',
+      badGeneric: 'Coś się **nie zgadza** - sprawdź __dane__ i spróbuj jeszcze raz.',
+      bad: {
+        blik: 'Numer BLIK to **9 cyfr**, np. `123 456 789`.',
+        nrb: 'Numer konta jest **za krótki** - wklej __cały__ numer.',
+        email: 'Wpisz **e-mail** PayPal, np. `kamil@gmail.com`.',
+        ltc: 'To nie wygląda na **adres LTC** - zaczyna się od `L`, `M` albo `ltc1`.',
+      },
     },
     shipping: {
       title: 'Wysyłka',

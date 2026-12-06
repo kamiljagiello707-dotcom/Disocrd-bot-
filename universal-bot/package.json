@@ -1,0 +1,20 @@
+{
+  "name": "universal-discord-bot",
+  "version": "1.0.0",
+  "description": "Uniwersalny, modułowy bot Discord (discord.js v14, Components V2)",
+  "main": "index.js",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "deploy": "node deploy-commands.js",
+    "deploy:global": "node deploy-commands.js --global",
+    "deploy:clear": "node deploy-commands.js --clear"
+  },
+  "dependencies": {
+    "discord.js": "^14.21.0",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}

@@ -38,6 +38,8 @@ const paydata = require('./panels/paydata.js');
 const portfolio = require('./panels/portfolio.js');
 const team = require('./panels/team.js');
 const clients = require('./panels/client.js');
+const giveaways = require('./panels/giveaway.js');
+const promos = require('./panels/promo.js');
 require('./panels/rules.js');
 const ids = require('./ids.js');
 const { log } = require('./logs.js');
@@ -87,6 +89,8 @@ const MODULY = {
   pf: (i) => portfolio.handle(i),
   kd: (i) => team.handle(i),
   kl: (i) => clients.handle(i),
+  ko: (i) => giveaways.handle(i),
+  pm: (i) => promos.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {
@@ -141,9 +145,12 @@ client.on(Events.GuildMemberAdd, onJoin);
 client.on(Events.GuildMemberUpdate, (a, b) => team.onMemberUpdate(a, b)); // Nasza Kadra odświeża się sama po zmianie rang
 client.on(Events.GuildMemberRemove, (m) => team.onMemberUpdate(m, null));
 
-// automaty co minutę: wezwania, przypomnienia, auto-zamykanie i zamknięcie po LC
+// automaty co minutę: wezwania, przypomnienia, auto-zamykanie, zamknięcie po LC, koniec konkursów, start/koniec promocji
+// (konkursy i promki mają też dokładne timery – minuta to tylko zapas)
 async function automaty() {
   await tickets.tick(client).catch((e) => console.error('⚠️ Tickety (automaty):', e.message));
+  await promos.tick(client).catch((e) => console.error('⚠️ Promocje (automaty):', e.message));
+  await giveaways.tick(client).catch((e) => console.error('⚠️ Konkursy (automaty):', e.message));
 }
 
 // ───────────── start ─────────────
@@ -207,6 +214,8 @@ async function onReady() {
   await rejestrujKomendy();
   await tickets.cleanup(client); // tickety bez kanałów znikają, podsumowania dostają aktualny wygląd
   await registry.refreshAll(client); // panele przemalowują się same (nowe ceny, nowy wygląd, Twoje emotki)
+  await giveaways.odswiezKarty(client); // aktywne konkursy i promki też dostają aktualny wygląd
+  await promos.odswiezKarty(client);
   await automaty(); // po restarcie od razu nadrabia zaległe przypomnienia i zamknięcia
   setInterval(automaty, 60 * 1000).unref?.();
   counters.wszystkie(client); // liczniki w nazwach kanałów na swoje miejsce

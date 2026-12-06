@@ -18,6 +18,8 @@ const TYPY = [
   { name: 'Wysyłka (ekipa)', value: 'shipping' },
   { name: 'Dane Płatności (ekipa)', value: 'paydata' },
   { name: 'Dodaj Portfolio (ekipa)', value: 'portfolioAdmin' },
+  { name: 'Dodaj Konkurs (ekipa)', value: 'giveawayAdmin' },
+  { name: 'Dodaj Promocję (ekipa)', value: 'promoAdmin' },
   { name: 'Powitanie (podgląd na Tobie)', value: 'powitanie' },
 ];
 

@@ -11,15 +11,19 @@ const T = () => config.texts.pricing;
 const P = () => db.load('pricing');
 const kategoria = (id) => config.pricing.categories.find((k) => k.id === id);
 
-// produkt z aktualną ceną (zmiana z /cennik ma pierwszeństwo przed configiem)
+// produkt z aktualną ceną: zmiana z /cennik ma pierwszeństwo przed configiem, a trwająca promocja obniża cenę
+// (basePrice = cena przed rabatem, promo = { id, nazwa, proc, endAt } albo null)
 function produkt(id) {
   const p = config.products.find((x) => x.id === id);
   if (!p) return null;
   const nad = P().overrides?.[id];
-  return { ...p, price: nad === undefined ? p.price : nad };
+  const baza = nad === undefined ? p.price : nad;
+  const promo = require('./promo.js').promoDla(p); // późny require – promo.js sam korzysta z cennika
+  const cena = promo && baza !== null && baza !== undefined ? Math.round(baza * (100 - promo.proc)) / 100 : baza;
+  return { ...p, price: cena, basePrice: baza, promo };
 }
 const produkty = (kat) => config.products.filter((p) => !kat || p.kat === kat).map((p) => produkt(p.id));
-const cenaTxt = (p) => (p?.price === null || p?.price === undefined ? T().customPrice : ui.kwota(p.price));
+const cenaTxt = (p) => (p?.price === null || p?.price === undefined ? T().customPrice : `${ui.kwota(p.price)}${p.promo ? ` (-${p.promo.proc}%)` : ''}`);
 const najnizsza = (kat) => {
   const ceny = produkty(kat)
     .map((p) => p.price)
@@ -36,9 +40,12 @@ const kupNapis = (p) => (p.custom ? T().buyCustom : p.kat === 'strony' ? T().buy
 // ───────────── panel publiczny ─────────────
 function buildPricingPanel() {
   const kat = config.pricing.categories;
+  // trwające promki – szara linijka pod zdaniem (cennik odświeża się sam na start i koniec promki)
+  const promo = require('./promo.js');
+  const promki = promo.aktywne().map((r) => `> -# ${ui.e('gift')}${ui.sep()}${ui.fill(config.texts.promos.pricingLine, { nazwa: ui.clean(r.nazwa), proc: ui.code(`-${r.proc}%`), cel: promo.celTxt(r.cel), koniec: ui.ts(r.endAt, 'R') })}`);
   return ui.panel({
     title: T().title,
-    blocks: [[ui.quote(ui.e('price'), T().p1), '', ui.cta(T().cta)].join('\n')],
+    blocks: [[ui.quote(ui.e('price'), T().p1), ...(promki.length ? ['', ...promki.slice(0, 3)] : []), '', ui.cta(T().cta)].join('\n')],
     rows: [ui.select('pr:kat', null, kat.map((k) => ({ label: k.label, value: k.id, emoji: ui.e(k.emoji) })))],
     banner: 'cennik',
     footer: T().footer,
@@ -74,7 +81,9 @@ function buildKarta(id, client) {
   const nM = (p.moduly || []).length;
   const gora = [
     ui.sekcja(ui.e(p.emoji), p.name),
-    ui.listRow('Cena', p.price === null || p.price === undefined ? ui.code(T().customPrice) : `${ui.code(ui.kwota(p.price))} ${T().once}`),
+    ui.listRow('Cena', p.price === null || p.price === undefined ? ui.code(T().customPrice) : `${p.promo ? `~~${ui.kwota(p.basePrice)}~~ ` : ''}${ui.code(ui.kwota(p.price))} ${T().once}`),
+    p.promo ? ui.listRow('Promocja', ui.code(`-${p.promo.proc}%`)) : null,
+    p.promo ? ui.listRow('Do Końca', ui.ts(p.promo.endAt, 'R')) : null,
     k.hosting ? ui.listRow('Hosting', `${ui.code(k.hosting)} (płatny osobno)`) : null,
     nM ? ui.listRow('Funkcje', ui.code(`${ileFunkcji(p)}+`)) : null,
     nM ? ui.listRow('Moduły', ui.code(nM)) : null,

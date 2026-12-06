@@ -93,6 +93,8 @@ module.exports = {
     portfolio: 'assets/banner-portfolio.webp',
     klient: 'assets/banner-klient.webp',
     regulamin: 'assets/banner-regulamin.webp',
+    konkurs: 'assets/banner-konkurs.webp',
+    promocja: 'assets/banner-promocja.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -509,6 +511,8 @@ module.exports = {
       { key: 'info', emoji: '📢', name: 'Informacje', verified: true, channels: [
         { key: 'news', emoji: '📢', name: 'ogłoszenia', type: 'public' },
         { key: 'team', emoji: '👑', name: 'nasza kadra', type: 'public' },
+        { key: 'giveaways', emoji: '🎉', name: 'konkursy', type: 'public' },
+        { key: 'promos', emoji: '🏷️', name: 'promocje', type: 'public' },
       ] },
       { key: 'shop', emoji: '🛒', name: 'Sklep', verified: true, channels: [
         { key: 'pricing', emoji: '💸', name: 'cennik', type: 'public' },
@@ -533,6 +537,8 @@ module.exports = {
         { key: 'shipping', emoji: '📦', name: 'wysyłka', type: 'staff' },
         { key: 'paydata', emoji: '💳', name: 'dane płatności', type: 'staff' },
         { key: 'portfolioAdmin', emoji: '🗂️', name: 'dodaj portfolio', type: 'staff' },
+        { key: 'giveawayAdmin', emoji: '🎉', name: 'dodaj konkurs', type: 'staff' },
+        { key: 'promoAdmin', emoji: '🏷️', name: 'dodaj promocję', type: 'staff' },
         { key: 'staffChat', emoji: '💬', name: 'czat ekipy', type: 'staff' },
       ] },
     ],
@@ -637,6 +643,28 @@ module.exports = {
     historyPerPage: 3, // ile zamówień na stronę w „Historia Zamówień”
     top: 10, // ile osób w topce
     transferHours: 24, // ile godzin ważny jest klucz do przeniesienia danych
+  },
+
+  // ───────────── KONKURSY ─────────────
+  // Ekipa tworzy je na kanale „dodaj konkurs”, karta leci na #konkursy, bot sam losuje o czasie (też po restarcie).
+  giveaways: {
+    ping: 'everyone', // kogo pingnąć przy nowym konkursie: 'everyone', klucz rangi (np. 'member') albo '' = bez pingu
+    pingDelete: 3, // po ilu sekundach ping znika (0 = zostaje)
+    maxWinners: 20,
+    maxDays: 60, // najdłuższy konkurs
+    dmWinners: true, // zwycięzcy dostają PV z przyciskiem do ticketów
+    refreshDelay: 2, // karta odświeża licznik uczestników co tyle sekund (Discord nie lubi spamu edycji)
+  },
+
+  // ───────────── PROMOCJE ─────────────
+  // Rabat % na wszystko / kategorię / paczkę. Ceny w cenniku i otwartych ticketach przeliczają się same,
+  // ogłoszenie leci na #promocje i po końcu zmienia się na „zakończona”. Tworzy je tylko Właściciel i Zarząd.
+  promos: {
+    ping: 'everyone',
+    pingDelete: 3,
+    maxPercent: 90,
+    maxDays: 60,
+    roles: ['owner', 'admin'], // kto może dodawać i kończyć promocje
   },
 
   // ───────────── REGULAMIN (każda zasada = 1 linia z własną emotką) ─────────────
@@ -828,6 +856,71 @@ module.exports = {
       title: 'Regulamin',
       p1: '**Przeczytaj** zasady __poniżej__ - wejście na serwer to ich **akceptacja**.',
       cta: '**Masz pytanie** do zasad? Otwórz __ticket__ w kategorii Pomoc.',
+    },
+    giveaways: {
+      title: 'Konkurs',
+      p1: '**Wbijaj** do konkursu jednym __kliknięciem__ - do wygrania {nagroda}!',
+      endedP1: 'Konkurs **zakończony** - gratulacje dla __zwycięzców__!',
+      endedEmpty: 'Nikt się **nie zapisał** - następnym razem __wbijajcie__!',
+      join: 'Dołącz',
+      closed: 'Zakończony',
+      req: { all: 'Wszyscy', client: 'Tylko Klienci' },
+      joined: '**Jesteś w grze!** Trzymamy kciuki.',
+      left: '**Wypisałeś się** z konkursu. Zmienisz zdanie? Kliknij __jeszcze raz__!',
+      noReq: 'Sorki, ten konkurs jest **tylko dla __Klientów__** - zamów coś i wbijaj na kolejny!',
+      over: 'Ten konkurs już się **zakończył** - wypatruj __kolejnego__!',
+      winners: '**Mamy zwycięzców!** Gratulacje dla {kto} - __odbierzcie nagrodę__ na tickecie!',
+      reroll: '**Nowe losowanie!** Gratulacje dla {kto} - __odbierzcie nagrodę__ na tickecie!',
+      noOne: 'Nikt się **nie zapisał** do {nagroda} - następnym razem __wbijajcie__!',
+      dm: 'Wygrałeś {nagroda} w konkursie na {marka} - __odbierz nagrodę__ na tickecie!',
+      claim: 'Odbierz Nagrodę',
+      adminTitle: 'Dodaj Konkurs',
+      adminP1: '**Twórz** konkursy - lecą na {kanal}, a bot sam __losuje__ zwycięzców o czasie.',
+      adminCta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
+      opt: { add: 'Nowy Konkurs', end: 'Zakończ Teraz', reroll: 'Losuj Ponownie', del: 'Usuń Konkurs' },
+      pickPlaceholder: 'Kliknij, aby wybrać konkurs',
+      pickEnd: '**Wybierz** konkurs, który __kończysz__ teraz.',
+      pickReroll: '**Wybierz** konkurs do __ponownego__ losowania.',
+      pickDel: '**Wybierz** konkurs, który __usuwasz__.',
+      none: 'Nie ma **aktywnych** konkursów - zacznij od __Nowy Konkurs__.',
+      noneEnded: 'Nie ma jeszcze **zakończonych** konkursów z uczestnikami.',
+      noneAll: 'Nie ma **żadnych** konkursów - zacznij od __Nowy Konkurs__.',
+      modalTitle: 'Nowy Konkurs',
+      badTime: 'Ups, czas wpisz jak __1d__, __12h__ albo __30m__ (max {max} dni).',
+      badWinners: 'Zwycięzców może być od __1__ do __{max}__.',
+      noChannel: 'Nie widzę kanału **konkursy** - odpal __/setup__ i spróbuj jeszcze raz.',
+      created: '**Konkurs wystartował!** {nagroda} wisi już na {kanal}.',
+      endedOk: '{nagroda} **zakończony** - zwycięzcy wylosowani.',
+      rerollOk: '**Nowe losowanie** {nagroda} gotowe!',
+      rerollNone: 'W {nagroda} nie ma już **nikogo** do wylosowania.',
+      deleted: '{nagroda} **usunięty**.',
+    },
+    promos: {
+      title: 'Promocja',
+      p1: '**Promka wjechała!** {nazwa} - zgarnij __taniej__, zanim się skończy.',
+      endedP1: '{nazwa} się **zakończyła** - dzięki, że __byliście__!',
+      all: 'Wszystko',
+      seePricing: 'Zobacz Cennik',
+      openTicket: 'Stwórz Ticket',
+      pricingLine: '**{nazwa}** - {proc} na __{cel}__, kończy się {koniec}!',
+      adminTitle: 'Dodaj Promocję',
+      adminP1: '**Ustaw** rabat - ceny w __cenniku__ i ticketach przeliczą się same, a ogłoszenie poleci na {kanal}.',
+      adminCta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
+      opt: { add: 'Nowa Promocja', end: 'Zakończ Promocję' },
+      pickPlaceholder: 'Kliknij, aby wybrać promocję',
+      pickEnd: '**Wybierz** promocję, którą __kończysz__ (zaplanowana = odwołana).',
+      none: 'Nie ma **aktywnych** ani __zaplanowanych__ promocji.',
+      modalTitle: 'Nowa Promocja',
+      badPercent: 'Rabat wpisz jako __liczbę__ od 1 do {max}.',
+      badTime: 'Ups, czas wpisz jak __3d__, __12h__ albo __30m__ (max {max} dni).',
+      badStart: 'Start wpisz jak __2h__ albo __1d__ - puste pole = od razu.',
+      noPerm: 'Promocje ustawia **tylko __Właściciel i Zarząd__**.',
+      created: '**Promocja ruszyła!** {nazwa} {proc} - ceny w {kanal} już przeliczone.',
+      planned: '**Zaplanowane!** {nazwa} ruszy {kiedy}.',
+      endedOk: '{nazwa} **zakończona** - ceny wróciły do normy.',
+      cancelled: '{nazwa} **odwołana** - nie ruszy.',
     },
     portfolio: {
       title: 'Portfolio',

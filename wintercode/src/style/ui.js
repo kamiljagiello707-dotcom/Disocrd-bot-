@@ -43,6 +43,21 @@ const kwota = (n) => {
   return `${Number.isInteger(x) ? x : x.toFixed(2)} ${config.currency}`;
 };
 const now = () => Math.floor(Date.now() / 1000);
+// czas z tekstu: „1d 12h”, „30m”, „2h”, „1tyg” → sekundy (sama liczba = godziny). Zły format → null
+const JEDN = { tyg: 604800, w: 604800, dni: 86400, dzien: 86400, d: 86400, godz: 3600, h: 3600, g: 3600, min: 60, m: 60 };
+function czasZ(tekst) {
+  const s = String(tekst || '').toLowerCase().replace(/ń/g, 'n').replace(/,/g, '.').trim();
+  if (!s) return null;
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s) * 3600);
+  const re = /(\d+(?:\.\d+)?)\s*(tyg|dni|dzien|godz|min|w|d|h|g|m)\b/g;
+  let suma = 0;
+  let ok = false;
+  for (const m of s.matchAll(re)) {
+    suma += Number(m[1]) * JEDN[m[2]];
+    ok = true;
+  }
+  return ok && !s.replace(re, '').trim() ? Math.round(suma) : null;
+}
 const ts = (unix, f = 'R') => `<t:${Math.floor(unix)}:${f}>`;
 const tnij = (s, max) => (String(s ?? '').length > max ? `${String(s).slice(0, max - 1)}…` : String(s ?? ''));
 // odmiana: odm(1,'zamówienie','zamówienia','zamówień') → „1 zamówienie”, 3 → „3 zamówienia”, 5 → „5 zamówień”
@@ -106,6 +121,7 @@ const IKONY = {
   sieć: 'rocket', 'dane do wpłaty': 'info', ranga: 'crown', opinie: 'review',
   zamówienie: 'list', wiadomość: 'chat', ostatnio: 'time',
   serwer: 'discord', 'id serwera': 'search', właściciel: 'crown', członkowie: 'users',
+  promocja: 'gift', 'do końca': 'time', rabat: 'price', nagroda: 'gift', uczestnicy: 'users',
   'zrealizowane zamówienia': 'package', 'średnia ocena': 'star', oceny: 'like', 'obsłużone tickety': 'ticket', 'ostatnia realizacja': 'time',
 };
 const ikonaWiersza = (etykieta) => IKONY[String(etykieta).toLowerCase().replace(/:$/, '').trim()] || 'arrow';
@@ -245,7 +261,7 @@ const naNowo = (p) => ({ components: p.components, files: p.files || [], attachm
 
 module.exports = {
   ikonaWiersza,
-  V2, EPH, KOLORY, e, raw, sep, rok, fill, odm, clean, code, kwota, now, ts, tnij, stars, pigulki, wRamce, parseEmoji,
+  V2, EPH, KOLORY, e, raw, sep, rok, fill, odm, clean, code, kwota, now, czasZ, ts, tnij, stars, pigulki, wRamce, parseEmoji,
   text, divider, header, headerText, quote, cta, dane, row, listRow, sekcja, marka, footer, footerText, bannerOf,
   placeholder, select, button, linkButton, buttons, stos, panel, notice, info, maly, forEdit, naNowo,
 };

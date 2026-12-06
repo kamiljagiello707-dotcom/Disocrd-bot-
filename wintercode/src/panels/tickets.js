@@ -108,6 +108,7 @@ function buildSummary(t) {
   }
   if (!c.order && c.product) info.push(ui.listRow('Paczka', ui.code(pricing.produkt(c.product)?.name || c.product)));
   if (c.order) info.push(ui.listRow('Do Zapłaty', ui.code(t.order?.cena ? ui.kwota(t.order.cena) : config.texts.pricing.customPrice)));
+  if (c.order && t.order?.promo) info.push(ui.listRow('Promocja', ui.code(`-${t.order.promo.proc}%`)));
   info.push(ui.listRow('Status', ui.code(statusOgolny(t))));
   if (t.summons) info.push(ui.listRow('Wezwania Klienta', ui.code(t.summons)));
   info.push(ui.listRow('Obsługuje', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('czeka na Developera')));
@@ -374,7 +375,11 @@ async function createTicket(interaction, catId) {
       if (v) answers[q.id] = v;
     }
   }
-  if (order) order.cena = pricing.produkt(order.produkt)?.price ?? null; // wycena = null → Developer ustawi cenę
+  if (order) {
+    const pp = pricing.produkt(order.produkt);
+    order.cena = pp?.price ?? null; // wycena = null → Developer ustawi cenę
+    order.promo = pp?.promo ? { id: pp.promo.id, nazwa: pp.promo.nazwa, proc: pp.promo.proc } : null; // cena z promki zostaje do końca ticketu
+  }
   const staff = rolaObslugi(c);
   const widok = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks];
   const t = {
@@ -696,14 +701,20 @@ async function cleanup(client) {
   for (const g of client.guilds.cache.values()) await sprzatnijKategorie(g).catch(() => {});
   if (ile) console.log(`🧹 Usunięto z bazy ${ile} ticketów bez kanału`);
 }
-// po zmianie ceny w /cennik – otwarte tickety z tą paczką (jeszcze nieopłacone) dostają nową kwotę
+// po zmianie ceny w /cennik albo starcie / końcu promki – otwarte tickety z tą paczką (jeszcze nieopłacone) dostają nową kwotę.
+// Koniec promki NIE podnosi ceny klientowi, który otworzył ticket w trakcie promki.
 async function przeliczCeny(client, produktId) {
   const p = pricing.produkt(produktId);
   for (const t of Object.values(D().open)) {
     if (!t.order || t.order.produkt !== produktId || t.order.paid || t.done || t.order.cenaReczna) continue;
-    t.order.cena = p?.price ?? null;
+    const nowa = p?.price ?? null;
+    const promo = p?.promo ? { id: p.promo.id, nazwa: p.promo.nazwa, proc: p.promo.proc } : null;
+    if (t.order.promo && !promo && nowa !== null && t.order.cena !== null && nowa > t.order.cena) continue;
+    if (nowa === t.order.cena && (t.order.promo?.id || null) === (promo?.id || null)) continue;
+    t.order.cena = nowa;
+    t.order.promo = promo;
     zapisz();
-    await odswiezPodsumowanie(client, t);
+    await odswiezPodsumowanie(client, t); // podsumowanie + karta płatności
   }
 }
 

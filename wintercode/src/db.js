@@ -20,6 +20,8 @@ const DOMYSLNE = {
   paydata: () => ({ methods: {}, last: null }),
   portfolio: () => ({ counter: 0, list: [], last: null }),
   clients: () => ({ transfers: {}, moved: 0 }),
+  giveaways: () => ({ counter: 0, list: [] }),
+  promos: () => ({ counter: 0, list: [] }),
 };
 
 const cache = {};

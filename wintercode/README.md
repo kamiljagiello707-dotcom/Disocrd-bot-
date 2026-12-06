@@ -54,12 +54,12 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 | Kategoria | Kanały |
 |---|---|
 | `❄️︲WinterCode` | `👋︲powitalnia`, `✅︲weryfikacja`, `📜︲regulamin` (widzą wszyscy) |
-| `📢︲Informacje` | `📢︲ogłoszenia`, `👑︲nasza-kadra` |
+| `📢︲Informacje` | `📢︲ogłoszenia`, `👑︲nasza-kadra`, `🎉︲konkursy`, `🏷️︲promocje` |
 | `🛒︲Sklep` | `💸︲cennik`, `🖼️︲portfolio`, `🎫︲stwórz-ticket`, `👤︲panel-klienta`, `⭐︲opinie→0`, `✅︲legit-check→0` |
 | `💬︲Społeczność` | `💬︲czat` (pisanie + reakcje), `💡︲propozycje` (bot sam daje reakcje do głosowania) |
 | `🔊︲Głosowe` | `🔊︲Pogadanka`, `🎧︲Pomoc`, `🔒︲Ekipa` (tylko ekipa) |
 | `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🧩︲Tickety Bot Custom`, `🎧︲Tickety Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
-| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności`, `🗂️︲dodaj-portfolio`, `💬︲czat-ekipy` |
+| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności`, `🗂️︲dodaj-portfolio`, `🎉︲dodaj-konkurs`, `🏷️︲dodaj-promocję`, `💬︲czat-ekipy` |
 
 Wszystko poza `❄️︲WinterCode` widać **dopiero po weryfikacji**.
 
@@ -77,7 +77,7 @@ Wszystko poza `❄️︲WinterCode` widać **dopiero po weryfikacji**.
 
 Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `🔒︲Administracja` i panele ekipy.
 Zarząd widzi wszystkie tickety, Support – tickety Pomoc i Inne.
-Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra + dla ekipy: wysyłka, dane płatności, dodaj portfolio.
+Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję.
 
 ### 🔐 Uprawnienia i ukrywanie serwera
 - **Nowa osoba widzi tylko `👋︲powitalnia` i `✅︲weryfikacja`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
@@ -216,6 +216,38 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ---
 
+## 🎉 Konkursy
+
+- `🎉︲dodaj-konkurs` (tylko ekipa) → menu **Nowy Konkurs / Zakończ Teraz / Losuj Ponownie / Usuń Konkurs**.
+- **Nowy Konkurs** → okienko: nagroda, czas (`30m`, `12h`, `3d`, `1tyg` – sama liczba = godziny), ilu zwycięzców,
+  kto może dołączyć (**Wszyscy** albo **Tylko Klienci**) i opcjonalny opis.
+- Karta ląduje na `🎉︲konkursy` + ping @everyone (znika po 3 s). Klient klika **Dołącz** – drugi klik = wypisanie.
+  Licznik uczestników na karcie odświeża się sam.
+- **Losowanie jest automatyczne** o czasie – też po restarcie (bot liczy od zapisanej daty). Kto wyszedł z serwera
+  albo nie ma już rangi Klient, nie wygra.
+- Wyniki: karta zmienia się na „zakończony” ze zwycięzcami, na kanale leci **„Mamy zwycięzców!”** z przyciskiem
+  **Odbierz Nagrodę** (→ tickety), a zwycięzcy dostają PV.
+- **Losuj Ponownie** – nowi zwycięzcy bez tych, co już wygrali (np. ktoś się nie zgłosił).
+- Ustawienia → `config.giveaways` (ping, max zwycięzców, max dni, PV do zwycięzców), teksty → `texts.giveaways`.
+
+---
+
+## 🏷️ Promocje
+
+- `🏷️︲dodaj-promocję` – promki dodaje i kończy **tylko Właściciel i Zarząd** (`config.promos.roles`).
+- **Nowa Promocja** → okienko: nazwa, rabat w % (max 90), na co (**Wszystko**, cała kategoria albo jedna paczka),
+  czas i opcjonalnie start później (np. `2h` = rusza za 2 godziny).
+- Start i koniec **same o czasie** (też po restarcie). Na start: ogłoszenie na `🏷️︲promocje` + ping,
+  cennik i karty paczek pokazują `~~30 zł~~ 24 zł` z rabatem i czasem do końca.
+- Otwarte, nieopłacone tickety **przeliczają się same**. Ticket założony w trakcie promki **trzyma niższą cenę**,
+  nawet jak promka się skończy.
+- Na koniec ogłoszenie zmienia się na **„zakończona”**, a ceny wracają same. **Zakończ Promocję** w menu kończy ją od razu
+  (zaplanowana = odwołana).
+- Kilka promek na jedną paczkę? Liczy się **najwyższy rabat**.
+- Ustawienia → `config.promos`, teksty → `texts.promos`.
+
+---
+
 ## 👑 Nasza Kadra
 
 - Panel na `👑︲nasza-kadra` to **1 zdanie + menu** z ekipą – bot sam zbiera ją z rang **Właściciel**, **Zarząd**, **Developer**, **Support**
@@ -256,7 +288,7 @@ Po zmianie configu zrób restart – panele na serwerze **przemalują się same*
   (Developer Portal → Twoja aplikacja → **Emojis**) z prefiksem `wc_` – działają na każdym serwerze, nic nie musisz klikać.
   Chcesz podmienić ikonkę? Wrzuć nowy PNG o tej samej nazwie do `emotki/` (kwadrat, 128×128, przezroczyste tło),
   usuń starą emotkę w Developer Portal i zrób restart.
-- Banery są w `assets/` jako lekkie **WebP** (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`).
+- Banery są w `assets/` jako lekkie **WebP** (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`, `-konkurs`, `-promocja` …).
   Zalecany rozmiar **1200×400 px**. Własny baner może być PNG, JPG albo WebP – wpisz ścieżkę w `config.banners`. Możesz też wpisać link `https://…` w `config.banners`. Pusty = sekcja bez banera.
 
 - `assets/logo.jpg` (512×512) – logo do wgrania jako awatar bota (Developer Portal → **Bot** → ikonka).
@@ -281,5 +313,5 @@ npm run check
 
 ## 📁 Dane
 
-Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja). **Nie usuwaj go** przy aktualizacji –
+Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje). **Nie usuwaj go** przy aktualizacji –
 podmieniaj tylko `src/`, `assets/` i `emotki/`.

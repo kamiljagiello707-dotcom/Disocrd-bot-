@@ -1,5 +1,5 @@
 // ❄️ WinterCode︲USTAWIENIA BOTA – panel na kanale „ustawienia bota” (tylko Właściciel i Zarząd): nagrody za boosty,
-// nagrody i bonusy za zaproszenia, liczenie zaproszeń, propozycje. Zmiany zapisują się w data/settings.json
+// nagrody i bonusy za zaproszenia, liczenie zaproszeń, propozycje, aktualizacje. Zmiany zapisują się w data/settings.json
 // i działają od razu – bez wchodzenia na hosting i bez restartu.
 const { ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder, RoleSelectMenuBuilder, UserSelectMenuBuilder } = require('../lib.js');
 const config = require('../config.js');
@@ -19,6 +19,7 @@ const linia = (k, tekst) => (ce(k) ? ui.quote(ce(k), tekst) : `> ${tekst}`);
 const szara = (k, tekst) => (ce(k) ? `> -# ${ce(k)}${ui.sep()}${tekst}` : `> -# ${tekst}`);
 const wiersz = (etykieta, wartosc, k) => `> ${ce(k) ? `${ce(k)}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
 const ph = (tekst) => `»${ui.sep()}${tekst}`;
+const akt = () => require('../aktualizacje.js'); // późny require – aktualizacje same pytają o ustawienia
 const nagrodyZaproszen = () => (settings.get('invites').rewards || []).filter((r) => r?.ile && r?.rola);
 
 // „ranga + kod -10%” / „samo podziękowanie” / „wyłączone”
@@ -26,6 +27,13 @@ function boostTxt() {
   const s = settings.get('boost');
   if (s.enabled === false) return 'wyłączone';
   return [s.rola && ids.roleId(s.rola) ? 'ranga' : null, s.proc > 0 ? `kod -${s.proc}%` : null].filter(Boolean).join(' + ') || 'samo podziękowanie';
+}
+
+// „auto · d27ff03” / „auto · jest nowa!” / „ręcznie · d27ff03”
+function aktTxt() {
+  const i = akt().info();
+  if (!i.wlaczone) return 'wyłączone';
+  return [i.auto ? 'auto' : 'ręcznie', i.nowa ? 'jest nowa!' : akt().krotki(i.installed)].filter(Boolean).join(' · ');
 }
 
 // ───────────── panel ─────────────
@@ -42,6 +50,7 @@ function buildPanel() {
         wiersz('Nagrody Za Zaproszenia', ui.code(nagrodyZaproszen().length), 'invite'),
         wiersz('Fałszywe Konto', ui.code(`młodsze niż ${inv.fakeDays} dni`), 'warn'),
         wiersz('Propozycje', ui.code(id.onlyClients ? 'tylko klienci' : 'wszyscy'), 'idea'),
+        wiersz('Aktualizacje', ui.code(aktTxt()), 'refresh'),
         '',
         szara('arrow', T().cta),
       ].join('\n'),
@@ -54,12 +63,46 @@ function buildPanel() {
         { label: T().opt.bonus, value: 'bonus', emoji: ce('gift') },
         { label: T().opt.invites, value: 'invites', emoji: ce('invite') },
         { label: T().opt.ideas, value: 'ideas', emoji: ce('idea') },
+        { label: T().opt.update, value: 'update', emoji: ce('refresh') },
       ]),
     ],
     footer: T().title,
   });
 }
 registry.register('botSettings', () => buildPanel());
+
+// ───────────── aktualizacje (prywatny widok) ─────────────
+function buildAktualizacje(i = akt().info()) {
+  const wersja = (v) => (v?.sha ? `${ui.code(akt().krotki(v))} ${ui.ts(v.date, 'R')}` : ui.code('nieznana'));
+  const auto = !i.wlaczone ? 'wyłączone w pliku' : i.auto ? `co ${i.checkMin} min` : 'wyłączone';
+  return ui.panel({
+    title: T().updTitle,
+    blocks: [
+      [
+        linia('refresh', T().updP1),
+        '',
+        wiersz('Twoja Wersja', wersja(i.installed), 'bot'),
+        wiersz('Najnowsza', i.nowa ? wersja(i.latest) : ui.code(i.latest ? 'masz najnowszą' : 'jeszcze nie sprawdzone'), 'rocket'),
+        wiersz('Auto Aktualizacje', ui.code(auto), 'time'),
+        wiersz('Sprawdzone', i.lastCheck ? ui.ts(i.lastCheck, 'R') : ui.code('jeszcze nie'), 'search'),
+        i.blad ? wiersz('Błąd', ui.code(ui.tnij(i.blad, 80)), 'warn') : null,
+        '',
+        szara('arrow', i.nowa ? T().updCtaNew : T().updCta),
+      ]
+        .filter((x) => x !== null)
+        .join('\n'),
+    ],
+    rows: [
+      ui.buttons(
+        ui.button('us:updgo', T().updGo, ce('rocket'), 'gray', !i.nowa || i.pending || !i.wlaczone),
+        ui.button('us:updcheck', T().updCheck, ce('refresh'), 'gray', !i.wlaczone),
+        ui.button('us:updauto', i.auto ? T().updAutoOff : T().updAutoOn, ce(i.auto ? 'lock' : 'unlock'), 'gray', !i.wlaczone),
+      ),
+    ],
+    footer: T().updTitle,
+    ephemeral: true,
+  });
+}
 
 // ───────────── okienka ─────────────
 const tekst = (id, label, { wymagane = true, max = 10, placeholder, wartosc } = {}) => {
@@ -160,8 +203,36 @@ async function handle(interaction) {
           ? { ...ui.maly(linia('minus', T().pickReward), { rows: [ui.select('us:invdel', ph(T().pickPlaceholder), lista.map((r, i) => ({ label: `${interaction.guild.roles.cache.get(ids.roleId(r.rola))?.name || r.rola} - ${r.ile} zaproszeń`, value: String(i) })))] }), flags: ui.EPH }
           : ui.notice(T().noRewards, 'info'),
       );
-    } else await interaction.showModal(okienko(v));
+    } else if (v === 'update') await interaction.reply(buildAktualizacje());
+    else await interaction.showModal(okienko(v));
     return registry.reset(interaction, 'botSettings');
+  }
+
+  if (akcja === 'updcheck') {
+    await interaction.deferUpdate();
+    await akt().sprawdz();
+    await interaction.editReply(ui.forEdit(buildAktualizacje()));
+    return registry.refresh(interaction.client, 'botSettings');
+  }
+
+  if (akcja === 'updauto') {
+    const wl = !akt().info().auto;
+    settings.set('update', { auto: wl });
+    await interaction.update(ui.forEdit(buildAktualizacje()));
+    await registry.refresh(interaction.client, 'botSettings');
+    return log(interaction.guild, 'Ustawienia: Aktualizacje', [ui.row(ui.e('refresh'), 'Auto', ui.code(wl ? 'włączone' : 'wyłączone')), ui.row(ui.e('support'), 'Kto', `<@${interaction.user.id}>`)]).catch(() => {});
+  }
+
+  if (akcja === 'updgo') {
+    if (akt().info().pending) return interaction.reply(ui.notice(T().updBusy, 'info'));
+    await interaction.update(ui.forEdit(ui.notice(T().updWorking, 'info')));
+    const i = await akt().sprawdz();
+    if (!i.nowa) return interaction.editReply(ui.forEdit(i.blad ? ui.notice(ui.fill(T().updFail, { powod: ui.code(ui.tnij(i.blad, 80)) }), 'err') : ui.notice(T().updLatest, 'ok')));
+    const w = await akt().wykonaj(interaction.client, { przez: interaction.user.id });
+    const tekst =
+      w.status === 'gotowe' ? (w.restart ? T().updDone : T().updManual) : w.status === 'aktualna' ? T().updLatest : w.status === 'trwa' ? T().updBusy : ui.fill(T().updFail, { powod: ui.code(ui.tnij(w.powod || 'nieznany błąd', 80)) });
+    await interaction.editReply(ui.forEdit(ui.notice(tekst, w.status === 'blad' ? 'err' : 'ok'))).catch(() => {});
+    return w.status === 'aktualna' ? registry.refresh(interaction.client, 'botSettings') : null;
   }
 
   if (akcja === 'boostm') {
@@ -237,4 +308,4 @@ async function handle(interaction) {
   return null;
 }
 
-module.exports = { buildPanel, handle };
+module.exports = { buildPanel, buildAktualizacje, handle };

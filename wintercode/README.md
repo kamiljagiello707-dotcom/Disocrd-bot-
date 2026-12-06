@@ -374,6 +374,24 @@ Po zmianie configu zrób restart – panele na serwerze **przemalują się same*
 
 ---
 
+## 🔄 Aktualizacje bez hostingu
+
+Po **pierwszym** wgraniu tej wersji nie musisz już nic wrzucać na hosting – bot aktualizuje się sam:
+
+- Co 10 min zagląda na GitHuba. Jak jest nowa wersja, ściąga **tylko zmienione pliki**, sprawdza je (suma + składnia)
+  i restartuje się w kilka sekund. Na kanale logów leci **„Bot Zaktualizowany”** z tym, co nowego.
+- **`data/` i `.env` nigdy nie są ruszane** – tickety, opinie, kody, ustawienia i token zostają.
+- Przed podmianą robi kopię starych plików (`data/kopie-aktualizacji/`, 3 ostatnie). Jak nowa wersja **padnie przy starcie**,
+  bot sam wraca do poprzedniej i wrzuca log **„Aktualizacja Cofnięta”**.
+- Zmieniły się paczki w `package.json`? Bot sam zrobi `npm install`.
+- Ręcznie: `⚙️ヽustawıεnıa·bota` → **Aktualizacje** → **Sprawdź Teraz / Aktualizuj Teraz / Wyłącz Auto**.
+
+Jak to działa: `npm start` odpala małego **nadzorcę** (`src/nadzorca.js`), a on bota. Nadzorca restartuje bota po aktualizacji
+i po crashu (z przerwą). Wyłączysz go w `.env`: `NADZORCA=0` (wtedy po aktualizacji zrestartuj bota sam).
+Ustawienia → `config.update` (repo, folder, co ile minut). Prywatne repo → `GITHUB_TOKEN` w `.env`.
+
+---
+
 ## 🪶 Wgrywanie na hosting
 
 Paczka jest odchudzona (banery WebP, mniejsze logo, bez `node_modules`). Wgrywasz cały folder **bez** `node_modules` –
@@ -390,5 +408,5 @@ npm run check
 
 ## 📁 Dane
 
-Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje, propozycje, zaproszenia, kody, boosty, ustawienia). **Nie usuwaj go** przy aktualizacji –
-podmieniaj tylko `src/`, `assets/` i `emotki/`.
+Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje, propozycje, zaproszenia, kody, boosty, ustawienia). **Nie usuwaj go** –
+auto-aktualizacje go nie ruszają (a jak kiedyś wgrywasz ręcznie, podmieniaj tylko `src/`, `assets/` i `emotki/`).

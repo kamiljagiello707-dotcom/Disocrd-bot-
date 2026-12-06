@@ -14,11 +14,18 @@ try {
     }
 }
 
+// nadzorca (src/nadzorca.js): bot chodzi jako proces-dziecko – aktualizacje i restarty bez wchodzenia na hosting,
+// a jak nowa wersja padnie przy starcie, wraca poprzednia. Wyłączysz w .env: NADZORCA=0 (pm2 ma swój, więc go pomijamy).
+if (require.main === module && !process.env.WC_DZIECKO && process.env.NADZORCA !== '0' && process.env.pm_id === undefined) {
+  require('./nadzorca.js').start(__filename);
+  return;
+}
+
 const config = require('./config.js');
 console.log(`▶ Start bota ${config.name}™...`);
 if (!config.token) {
   console.error('❌ Brak tokena! Skopiuj .env.example jako .env i wpisz TOKEN=… (token bota z Developer Portal).');
-  process.exit(1);
+  process.exit(3); // 3 = restart nic nie da
 }
 
 const { Client, GatewayIntentBits, Partials, ActivityType, Events } = require('./lib.js');
@@ -42,6 +49,7 @@ const giveaways = require('./panels/giveaway.js');
 const promos = require('./panels/promo.js');
 const ideas = require('./panels/ideas.js');
 const invites = require('./panels/invites.js');
+const aktualizacje = require('./aktualizacje.js');
 const codes = require('./panels/codes.js');
 const boosts = require('./panels/boosts.js');
 const botsettings = require('./panels/botsettings.js');
@@ -247,6 +255,7 @@ async function onReady() {
   setInterval(automaty, 60 * 1000).unref?.();
   counters.wszystkie(client); // liczniki w nazwach kanałów na swoje miejsce
   rotacjaStatusu();
+  aktualizacje.start(client); // nowe wersje z GitHuba – same, co 10 min
   console.log(`💠 ${config.name}™ gotowy! Na nowym serwerze wpisz /setup.`);
 }
 client.once(Events.ClientReady, onReady);
@@ -256,7 +265,7 @@ process.on('unhandledRejection', (e) => console.error('⚠️ Nieobsłużony bł
 client.login(config.token).catch((e) => {
   console.error(`❌ Nie udało się zalogować: ${e.message}`);
   console.error('   Sprawdź TOKEN w .env i czy w Developer Portal są włączone intenty Message Content i Server Members.');
-  process.exit(1);
+  process.exit(e.code === 'TokenInvalid' || e.code === 'DisallowedIntents' || /token|intent/i.test(e.message) ? 3 : 1); // zły token / intenty → bez restartów w kółko
 });
 
 module.exports = { client, komendy, MODULY, onInteraction, onMessage, onJoin, onReady, automaty, pilnujSerwera, opisBota };

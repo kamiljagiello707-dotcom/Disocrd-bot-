@@ -697,6 +697,18 @@ module.exports = {
   },
 
   // ───────────── NAGRODY ZA BOOSTY (zmienisz w panelu „Ustawienia Bota”) ─────────────
+  // ───────────── AUTO-AKTUALIZACJE ─────────────
+  // Bot sam ściąga nowe wersje z GitHuba (tylko zmienione pliki) i restartuje się w kilka sekund – bez wchodzenia
+  // na hosting. data/ i .env nigdy nie są ruszane. Włączasz / wyłączasz w „Ustawienia Bota” → Aktualizacje.
+  update: {
+    enabled: true,
+    repo: 'kamiljagiello707-dotcom/Disocrd-bot-', // skąd brać nowe wersje (prywatne repo → GITHUB_TOKEN w .env)
+    folder: 'wintercode', // folder bota w repo
+    branch: 'auto', // 'auto' = najnowsza zmiana bota na dowolnej gałęzi, albo nazwa jednej gałęzi
+    checkMin: 10, // co ile minut sprawdzać
+    auto: true, // false = tylko ręcznie przyciskiem (zmienisz też w panelu)
+  },
+
   boosts: {
     enabled: true, // podziękowanie na kanale boostów
     rola: '', // ID rangi za boosta ('' = bez rangi)
@@ -1090,7 +1102,22 @@ module.exports = {
       p1: '**Zmieniaj** ustawienia bota bez wchodzenia na __hosting__ - działają od razu.',
       cta: '**Wybierz** __**poniżej**__, co chcesz ustawić.',
       placeholder: 'Kliknij, aby wybrać, co chcesz ustawić',
-      opt: { boost: 'Nagrody Za Boosty', invAdd: 'Dodaj Nagrodę Za Zaproszenia', invDel: 'Usuń Nagrodę Za Zaproszenia', bonus: 'Bonus Zaproszeń', invites: 'Zaproszenia', ideas: 'Propozycje' },
+      opt: { boost: 'Nagrody Za Boosty', invAdd: 'Dodaj Nagrodę Za Zaproszenia', invDel: 'Usuń Nagrodę Za Zaproszenia', bonus: 'Bonus Zaproszeń', invites: 'Zaproszenia', ideas: 'Propozycje', update: 'Aktualizacje' },
+      updTitle: 'Aktualizacje',
+      updP1: '**Bot sam** ściąga nowe wersje z __GitHuba__ i restartuje się w kilka sekund - **bez wchodzenia** na hosting.',
+      updCta: '**Kliknij** __**Sprawdź Teraz**__, jak nie chcesz czekać na automat.',
+      updCtaNew: '**Jest nowa wersja!** Kliknij __**Aktualizuj Teraz**__ albo poczekaj na automat.',
+      updGo: 'Aktualizuj Teraz',
+      updCheck: 'Sprawdź Teraz',
+      updAutoOn: 'Włącz Auto',
+      updAutoOff: 'Wyłącz Auto',
+      updWorking: '**Aktualizuję...** Ściągam __nowe pliki__ i sprawdzam, czy wszystko gra.',
+      updDone: '**Gotowe!** Nowa wersja wgrana - bot wraca za __kilka sekund__.',
+      updManual: '**Nowa wersja wgrana!** Zrestartuj bota na __hostingu__, żeby ją wczytać.',
+      updLatest: 'Masz **najnowszą** wersję - __nic do roboty__.',
+      updBusy: 'Aktualizacja **już leci** - poczekaj __chwilę__.',
+      updFail: 'Ups, aktualizacja **nie wyszła**: {powod} - bot działa dalej na __starej wersji__.',
+      updOff: 'Auto-aktualizacje są **wyłączone** w `config.update` - włączysz je tylko w pliku.',
       saved: '**Zapisane!** Działa __od razu__.',
       noPerm: 'Ustawienia zmienia **tylko __Właściciel i Zarząd__**.',
       badNumber: 'Ups, w polu __{pole}__ wpisz liczbę.',

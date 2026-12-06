@@ -260,6 +260,8 @@ Po zmianie configu zrób restart – panele na serwerze **przemalują się same*
   Zalecany rozmiar **1200×400 px**. Własny baner może być PNG, JPG albo WebP – wpisz ścieżkę w `config.banners`. Możesz też wpisać link `https://…` w `config.banners`. Pusty = sekcja bez banera.
 
 - `assets/logo.jpg` (512×512) – logo do wgrania jako awatar bota (Developer Portal → **Bot** → ikonka).
+- **Opis bota** („O mnie” na profilu) bot ustawia **sam** przy starcie – z Twoimi emotkami `wc_`. Zmienisz go w `config.about`
+  (1 linijka = `[emotka, tekst]`, max 400 znaków). Bot rusza opis tylko wtedy, gdy tekst w configu się zmienił.
 
 ---
 

@@ -165,6 +165,27 @@ function rotacjaStatusu() {
   setInterval(ustaw, (config.statusEvery || 30) * 1000).unref?.();
 }
 
+// opis bota („O mnie”) z własnymi emotkami – zmienia się tylko, jak tekst w configu jest inny niż na profilu
+function opisBota() {
+  return (config.about || [])
+    .map(([k, t]) => {
+      const em = ui.e(k);
+      return `${/^<a?:\w+:\d+>$/.test(em) ? `${em}${ui.sep()}` : ''}${ui.fill(t, { nazwa: config.name, rok: new Date().getFullYear() })}`;
+    })
+    .join('\n')
+    .slice(0, 400);
+}
+async function ustawOpis() {
+  const opis = opisBota();
+  if (!opis || !client.application) return;
+  const app = await client.application.fetch().catch(() => null);
+  if (!app || app.description === opis) return;
+  await client.application
+    .edit({ description: opis })
+    .then(() => console.log('✅ Opis bota ustawiony'))
+    .catch((e) => console.error('⚠️ Opis bota:', e.message));
+}
+
 async function rejestrujKomendy() {
   const dane = [...komendy.values()].map((k) => k.data.toJSON());
   const serwery = config.guildId ? [config.guildId] : [...client.guilds.cache.keys()].filter(dozwolony);
@@ -182,6 +203,7 @@ async function onReady() {
   console.log(`✅ Zalogowano jako ${client.user.tag}`);
   for (const g of [...client.guilds.cache.values()]) await pilnujSerwera(g); // obce serwery – wyjście jeszcze przed resztą
   await syncAppEmojis(client);
+  await ustawOpis(); // po emotkach – opis bierze już Twoje wc_
   await rejestrujKomendy();
   await tickets.cleanup(client); // tickety bez kanałów znikają, podsumowania dostają aktualny wygląd
   await registry.refreshAll(client); // panele przemalowują się same (nowe ceny, nowy wygląd, Twoje emotki)
@@ -201,4 +223,4 @@ client.login(config.token).catch((e) => {
   process.exit(1);
 });
 
-module.exports = { client, komendy, MODULY, onInteraction, onMessage, onJoin, onReady, automaty, pilnujSerwera };
+module.exports = { client, komendy, MODULY, onInteraction, onMessage, onJoin, onReady, automaty, pilnujSerwera, opisBota };

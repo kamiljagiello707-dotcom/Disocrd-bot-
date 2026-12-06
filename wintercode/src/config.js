@@ -68,6 +68,15 @@ module.exports = {
     },
   },
 
+  // ───────────── OPIS BOTA („O mnie” na profilu) ─────────────
+  // Bot ustawia go sam przy starcie (tylko jak się zmienił). [emotka, tekst] – emotki tylko własne wc_, max 400 znaków.
+  about: [
+    ['logo', 'Bot serwera **{nazwa}™**'],
+    ['bot', 'Tickety, cennik i opinie'],
+    ['pencil', 'Wykonanie: **malvi**'],
+    ['shield', 'Tylko dla {nazwa}™ © {rok}'],
+  ],
+
   // ───────────── BANERY ─────────────
   // Ścieżka do pliku (od folderu bota) albo link https://… – pusty = bez banera
   banners: {

@@ -79,6 +79,11 @@ Wszystko poza `Start` widać **dopiero po weryfikacji**.
 | **Zweryfikowany** | po weryfikacji | zwykłe pisanie i głosowe |
 
 Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `Admınıstracja` i panele ekipy.
+
+**Ikony rang** (serwer z min. 7 boostami): `/setup` sam wstawia ikonki z folderu `ikony-rang/` – korona (Właściciel), tarcza (Zarząd),
+`</>` (Developer), słuchawki (Support), robot (Boty), torba (Klient), odznaka (Zweryfikowany) i diament (Booster).
+Twoja własna ikona na randze **zostaje** – bot jej nie nadpisze. Chcesz inną? Podmień PNG w `ikony-rang/` (kwadrat 256×256, przezroczyste tło)
+albo wyłącz: `config.setup.roleIcons.enabled: false`.
 Zarząd widzi wszystkie tickety, Support – tickety Pomoc i Inne.
 Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra, propozycje + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję.
 

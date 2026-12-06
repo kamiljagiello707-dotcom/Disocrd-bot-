@@ -482,6 +482,8 @@ module.exports = {
   setup: {
     // perms = uprawnienia rangi – /setup ustawia je sam (też przy kolejnym odpaleniu). Kolejność = od najwyższej.
     syncRolePerms: true, // false = /setup nie rusza uprawnień istniejących rang
+    // ikony rang (serwer z 7+ boostami): pliki ikony-rang/<klucz rangi>.png + booster.png • Twoja własna ikona zostaje
+    roleIcons: { enabled: true, folder: 'ikony-rang', booster: true },
     roles: [
       { key: 'owner', name: 'Właściciel', color: 0xe8f7ff, hoist: true, perms: ['Administrator'] },
       { key: 'admin', name: 'Zarząd', color: 0xc9ecff, hoist: true, perms: [

@@ -1,4 +1,7 @@
 // ❄️ WinterCode︲/setup – role, kategorie i kanały w stylu marki + wysyłka wszystkich paneli. Drugi raz nic nie dubluje.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const { ChannelType, PermissionFlagsBits, PermissionsBitField } = require('./lib.js');
 const config = require('./config.js');
 const db = require('./db.js');
@@ -71,6 +74,34 @@ async function rola(guild, def, zapis, wynik) {
   wynik.role += 1;
   wynik.noweRangi.add(r.id);
   return r;
+}
+
+// ikony rang (serwer z 7+ boostami): plik ikony-rang/<klucz>.png • Twoja własna ikona zostaje,
+// a podmieniamy tylko tę, którą sami wstawiliśmy (gdy zmienisz plik)
+async function ikonyRang(guild, zapis, wynik) {
+  const cfg = config.setup.roleIcons || {};
+  if (cfg.enabled === false || !guild.features?.includes('ROLE_ICONS')) return;
+  const folder = path.join(__dirname, '..', cfg.folder || 'ikony-rang');
+  zapis.icons ||= {};
+  const cele = config.setup.roles.map((d) => [d.key, guild.roles.cache.get(zapis.roles[d.key])]);
+  if (cfg.booster !== false) cele.push(['booster', guild.roles.premiumSubscriberRole]);
+  for (const [klucz, r] of cele) {
+    const plik = path.join(folder, `${klucz}.png`);
+    if (!r || r.editable === false || !r.setIcon || !fs.existsSync(plik)) continue;
+    const buf = fs.readFileSync(plik);
+    const sha = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16);
+    const byl = zapis.icons[r.id];
+    const nasza = Boolean(byl?.sha) && r.icon === byl.icon;
+    if (r.icon && !nasza) continue; // ktoś dał swoją ikonę – nie ruszamy
+    if (nasza && byl.sha === sha) continue; // już stoi aktualna
+    await r
+      .setIcon(buf, `${config.name} – /setup`)
+      .then((nowa) => {
+        zapis.icons[r.id] = { sha, icon: nowa?.icon ?? r.icon };
+        wynik.ikony += 1;
+      })
+      .catch((e) => console.error(`⚠️ Ikona rangi ${klucz}:`, e.message));
+  }
 }
 
 // nowa ranga ląduje nad tą, która jest niżej w configu (np. Właściciel nad Developerem)
@@ -168,9 +199,10 @@ async function setup(guild, { panele = true } = {}) {
   zapis.roles ||= {};
   zapis.channels ||= {};
   zapis.categories ||= {};
-  const wynik = { role: 0, kanaly: 0, panele: 0, uprawnienia: 0, ukryte: 0, nazwy: 0, noweRangi: new Set() };
+  const wynik = { role: 0, kanaly: 0, panele: 0, uprawnienia: 0, ukryte: 0, nazwy: 0, ikony: 0, noweRangi: new Set() };
   for (const def of config.setup.roles) await rola(guild, def, zapis, wynik);
   await ustawKolejnosc(guild, zapis, wynik);
+  await ikonyRang(guild, zapis, wynik);
   db.save('setup');
   // Właściciel serwera dostaje rangę „Właściciel” (pokazuje się w Naszej Kadrze)
   if (zapis.roles.owner && guild.ownerId) {

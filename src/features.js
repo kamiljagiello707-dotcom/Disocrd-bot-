@@ -16,7 +16,7 @@ const {
   PermissionFlagsBits,
   AttachmentBuilder,
   ChannelType,
-  MessageFlags,
+  parseEmoji,
 } = require('discord.js');
 
 module.exports = function features({ client, config, shopContainer, notice, text, isStaff, S, V2, EPH }) {
@@ -33,6 +33,8 @@ module.exports = function features({ client, config, shopContainer, notice, text
   };
 
   const now = () => Math.floor(Date.now() / 1000);
+  const E = (k) => (config.emojis && config.emojis[k]) || '';
+  const BE = (k) => parseEmoji(E(k)) || undefined; // emotka do przycisku
   const plural = (n, one, few, many) => {
     if (n === 1) return one;
     const d = n % 10, dd = n % 100;
@@ -75,7 +77,7 @@ module.exports = function features({ client, config, shopContainer, notice, text
         new ButtonBuilder()
           .setCustomId('gw_join')
           .setLabel(ended ? 'Konkurs zakończony' : 'Kliknij, aby dołączyć do konkursu!')
-          .setEmoji(ended ? '🔒' : '🎉')
+          .setEmoji(BE(ended ? 'lock' : 'join'))
           .setStyle(ended ? ButtonStyle.Secondary : ButtonStyle.Success)
           .setDisabled(ended),
       ),
@@ -83,7 +85,7 @@ module.exports = function features({ client, config, shopContainer, notice, text
         new ButtonBuilder()
           .setCustomId('gw_count')
           .setLabel(`W konkursie ${n === 1 ? 'wzięła' : 'wzięło'} udział ${n} ${plural(n, 'osoba', 'osoby', 'osób')}!`)
-          .setEmoji('👥')
+          .setEmoji(BE('users'))
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(true),
       ),
@@ -93,26 +95,27 @@ module.exports = function features({ client, config, shopContainer, notice, text
   function renderGiveaway(g) {
     const ended = !!g.ended;
     const info = [
-      `> 🎁 ${S} **Nagrodą w konkursie jest:** \`${g.prize}\``,
-      `> 👥 ${S} **Nagrodę może wygrać:** \`${g.winners} ${plural(g.winners, 'osoba', 'osoby', 'osób')}\``,
-      ended ? `> ⏰ ${S} **Zakończono:** <t:${g.endsAt}:F>` : `> ⏰ ${S} **Koniec:** <t:${g.endsAt}:R> (<t:${g.endsAt}:F>)`,
-      `> ✅ ${S} **Wymagania:** ${g.roleId ? `<@&${g.roleId}>` : ''}${g.roleId && g.requirements ? ' + ' : ''}${g.requirements ? `\`${g.requirements}\`` : g.roleId ? '' : '`brak`'}`,
-      `> 👑 ${S} **Organizator:** <@${g.hostId}>`,
+      `> ${E('gift')} ${S} **Nagrodą w konkursie jest:** \`${g.prize}\``,
+      `> ${E('users')} ${S} **Nagrodę może wygrać:** \`${g.winners} ${plural(g.winners, 'osoba', 'osoby', 'osób')}\``,
+      ended ? `> ${E('clock')} ${S} **Zakończono:** <t:${g.endsAt}:F>` : `> ${E('clock')} ${S} **Koniec:** <t:${g.endsAt}:R> (<t:${g.endsAt}:F>)`,
+      `> ${E('check')} ${S} **Wymagania:** ${g.roleId ? `<@&${g.roleId}>` : ''}${g.roleId && g.requirements ? ' + ' : ''}${g.requirements ? `\`${g.requirements}\`` : g.roleId ? '' : '`brak`'}`,
+      `> ${E('crown')} ${S} **Organizator:** <@${g.hostId}>`,
     ];
-    const blocks = [[info.join('\n')]];
     if (ended) {
-      blocks.push([
+      info.push(
         g.winnerIds.length
-          ? `> 🏆 ${S} **${plural(g.winnerIds.length, 'Zwycięzca', 'Zwycięzcy', 'Zwycięzcy')}:** ${g.winnerIds.map((id) => `<@${id}>`).join(', ')}`
-          : `> 😢 ${S} **Brak zwycięzców** – nikt nie dołączył do konkursu.`,
-      ]);
+          ? `> ${E('trophy')} ${S} **${plural(g.winnerIds.length, 'Zwycięzca', 'Zwycięzcy', 'Zwycięzcy')}:** ${g.winnerIds.map((id) => `<@${id}>`).join(', ')}`
+          : `> ${E('users')} ${S} **Brak zwycięzców** – nikt nie dołączył do konkursu.`,
+      );
     }
+    const blocks = [[info.join('\n')]];
     return shopContainer({
       title: ended ? 'Konkurs zakończony' : 'Konkurs',
       blocks,
       rows: giveawayRows(g, ended),
       color: ended ? 0x64748b : config.color,
       image: image('giveaway').src,
+      bannerFirst: true,
     });
   }
 
@@ -143,12 +146,12 @@ module.exports = function features({ client, config, shopContainer, notice, text
 
   async function announceWinners(channel, g, winners, reroll = false) {
     const body = winners.length
-      ? `> 🎉 ${S} **Gratulacje** ${winners.map((id) => `<@${id}>`).join(', ')}!\n` +
-        `> 🎁 ${S} ${winners.length > 1 ? 'Wygraliście' : 'Wygrałeś/aś'}: **${g.prize}**\n` +
-        `> 🎫 ${S} Odbierz nagrodę, otwierając ticket **Odbiór nagrody**.`
-      : `> 😢 ${S} Nie udało się wylosować zwycięzcy w konkursie **${g.prize}**.`;
+      ? `> ${E('join')} ${S} **Gratulacje** ${winners.map((id) => `<@${id}>`).join(', ')}!\n` +
+        `> ${E('gift')} ${S} ${winners.length > 1 ? 'Wygraliście' : 'Wygrałeś/aś'}: **${g.prize}**\n` +
+        `> ${E('ticket')} ${S} Odbierz nagrodę, otwierając ticket **Odbiór nagrody**.`
+      : `> ${E('users')} ${S} Nie udało się wylosować zwycięzcy w konkursie **${g.prize}**.`;
     await channel.send({
-      components: [new ContainerBuilder().setAccentColor(config.colorSuccess).addTextDisplayComponents(text(`### ${reroll ? '🔁 Ponowne losowanie' : '🏆 Wyniki konkursu'}\n${body}`))],
+      components: [new ContainerBuilder().setAccentColor(config.colorSuccess).addTextDisplayComponents(text(`### ${E('trophy')} ${reroll ? 'Ponowne losowanie' : 'Wyniki konkursu'}\n${body}`))],
       flags: V2,
       allowedMentions: { users: winners },
     }).catch(() => {});
@@ -177,7 +180,7 @@ module.exports = function features({ client, config, shopContainer, notice, text
         new ButtonBuilder()
           .setCustomId('promo_buy')
           .setLabel(ended ? 'Promocja zakończona' : 'Kup teraz!')
-          .setEmoji(ended ? '🔒' : '🛒')
+          .setEmoji(BE(ended ? 'lock' : 'cart'))
           .setStyle(ended ? ButtonStyle.Secondary : ButtonStyle.Success)
           .setDisabled(ended),
       ),
@@ -188,26 +191,23 @@ module.exports = function features({ client, config, shopContainer, notice, text
     const ended = !!p.ended;
     const price = p.oldPrice ? `~~${p.oldPrice}~~ ➜ **${p.price}**` : `**${p.price}**`;
     const lines = [
-      `> 🛒 ${S} **Produkt:** \`${p.product}\``,
-      `> 💸 ${S} **Cena:** ${price}`,
+      `> ${E('cart')} ${S} **Produkt:** \`${p.product}\``,
+      `> ${E('money')} ${S} **Cena:** ${price}`,
     ];
-    if (p.code) lines.push(`> 🏷️ ${S} **Kod rabatowy:** \`${p.code}\``);
-    if (p.endsAt) lines.push(ended ? `> ⏰ ${S} **Zakończono:** <t:${p.endsAt}:F>` : `> ⏰ ${S} **Promocja kończy się:** <t:${p.endsAt}:R> (<t:${p.endsAt}:F>)`);
-    else if (!ended) lines.push(`> ⏰ ${S} **Czas trwania:** \`do odwołania\``);
-    if (p.limit) lines.push(`> 📦 ${S} **Liczba sztuk:** \`${Math.max(0, p.limit - p.buyers.length)}/${p.limit}\``);
+    if (p.code) lines.push(`> ${E('tag')} ${S} **Kod rabatowy:** \`${p.code}\``);
+    if (p.endsAt) lines.push(ended ? `> ${E('clock')} ${S} **Zakończono:** <t:${p.endsAt}:F>` : `> ${E('clock')} ${S} **Promocja kończy się:** <t:${p.endsAt}:R> (<t:${p.endsAt}:F>)`);
+    else if (!ended) lines.push(`> ${E('clock')} ${S} **Czas trwania:** \`do odwołania\``);
+    if (p.limit) lines.push(`> ${E('box')} ${S} **Liczba sztuk:** \`${Math.max(0, p.limit - p.buyers.length)}/${p.limit}\``);
+    if (p.description) lines.push(...p.description.split('\n').map((l) => `> ${l}`));
+    if (ended) lines.push(`> ${E('lock')} ${S} **Promocja zakończona.**`);
     const blocks = [[lines.join('\n')]];
-    if (p.description) blocks.push([p.description.split('\n').map((l) => `> ${l}`).join('\n')]);
-    blocks.push([
-      ended
-        ? `> 🔒 ${S} Ta promocja już się zakończyła. Śledź ogłoszenia, żeby nie przegapić kolejnej!`
-        : `> 🎫 ${S} Kliknij **Kup teraz!** – otworzy się ticket z zamówieniem.`,
-    ]);
     return shopContainer({
       title: ended ? 'Promocja zakończona' : 'Promocja',
       blocks,
       rows: promoRows(p, ended),
       color: ended ? 0x64748b : config.color,
       image: image('promo').src,
+      bannerFirst: true,
     });
   }
 
@@ -446,10 +446,10 @@ module.exports = function features({ client, config, shopContainer, notice, text
         if (!g || g.ended) { await interaction.reply(notice('Ten konkurs już się zakończył.')); return true; }
         if (g.entries.includes(interaction.user.id)) {
           const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`gw_leave_${interaction.message.id}`).setLabel('Opuść konkurs').setEmoji('🚪').setStyle(ButtonStyle.Danger),
+            new ButtonBuilder().setCustomId(`gw_leave_${interaction.message.id}`).setLabel('Opuść konkurs').setEmoji(BE('leave')).setStyle(ButtonStyle.Danger),
           );
           await interaction.reply({
-            components: [new ContainerBuilder().setAccentColor(config.color).addTextDisplayComponents(text(`> ✅ ${S} Już bierzesz udział w tym konkursie!`)).addActionRowComponents(row)],
+            components: [new ContainerBuilder().setAccentColor(config.color).addTextDisplayComponents(text(`> ${E('check')} ${S} Już bierzesz udział w tym konkursie!`)).addActionRowComponents(row)],
             flags: EPH,
           });
           return true;

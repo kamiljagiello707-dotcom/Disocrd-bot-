@@ -79,7 +79,7 @@ const sep = (big = false) => new SeparatorBuilder().setDivider(true).setSpacing(
  *  ├ baner ┤
  *  └ © stopka ┘
  */
-function shopContainer({ title, blocks = [], rows = [], banner = true, color = config.color, file = null, image = null }) {
+function shopContainer({ title, blocks = [], rows = [], banner = true, color = config.color, file = null, image = null, bannerFirst = false }) {
   const c = new ContainerBuilder().setAccentColor(color);
   c.addTextDisplayComponents(text('```\n' + `${config.brandEmoji} ${S} ${config.brand}  ✖\n${fancy(title)}` + '\n```'));
   for (const b of blocks) {
@@ -90,15 +90,19 @@ function shopContainer({ title, blocks = [], rows = [], banner = true, color = c
     c.addSeparatorComponents(sep());
     c.addFileComponents(new FileBuilder().setURL(`attachment://${file}`));
   }
+  const src = banner && (image || bannerSrc());
+  const addBanner = () => {
+    if (!src) return;
+    c.addSeparatorComponents(sep());
+    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(src)));
+  };
+  // bannerFirst: nagłówek ┃ opis ┃ baner ┃ przyciski ┃ stopka
+  if (bannerFirst) addBanner();
   if (rows.length) {
     c.addSeparatorComponents(sep());
     c.addActionRowComponents(...rows);
   }
-  const src = banner && (image || bannerSrc());
-  if (src) {
-    c.addSeparatorComponents(sep());
-    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(src)));
-  }
+  if (!bannerFirst) addBanner();
   c.addSeparatorComponents(sep());
   c.addTextDisplayComponents(text(`-# © ${config.shopName}™ ${S} <t:${now()}:f>`));
   return c;

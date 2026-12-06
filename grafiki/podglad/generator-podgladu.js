@@ -30,8 +30,8 @@ function container({ title, blocks, buttons, banner, color = accent }) {
   return `<div class="container" style="border-left-color:${color}">
     <div class="codeblock">${config.brandEmoji} ${S} ${config.brand}  ✖\n${fancy(title)}</div>
     ${blocks.map((b) => sepEl + b).join('')}
-    ${sepEl}${buttons.map((r) => `<div class="row">${r}</div>`).join('')}
     ${sepEl}<img class="banner" src="${banner}">
+    ${sepEl}${buttons.map((r) => `<div class="row">${r}</div>`).join('')}
     ${sepEl}<div class="footer">© ${config.shopName}™ ${S} 6 grudnia 2026 18:40</div>
   </div>`;
 }
@@ -87,7 +87,8 @@ const konkursEnd = container({
     `⏰ ${S} **Zakończono:** [[ts:poniedziałek, 7 grudnia 2026 18:40]]`,
     `✅ ${S} **Wymagania:** [[@Zweryfikowany]] + \`zaproś 1 osobę\``,
     `👑 ${S} **Organizator:** [[@WinterCode]]`,
-  ]), quote([`🏆 ${S} **Zwycięzcy:** [[@kacper]], [[@ola_dev]]`])],
+    `🏆 ${S} **Zwycięzcy:** [[@kacper]], [[@ola_dev]]`,
+  ])],
   buttons: [btn('Konkurs zakończony', '🔒', 'secondary', true), btn('W konkursie wzięło udział 74 osób!', '👥', 'secondary', true)],
   banner: b64(repo + '/assets/konkurs.png'),
 });
@@ -101,9 +102,9 @@ const promo = container({
       `🏷️ ${S} **Kod rabatowy:** \`ZIMA10\``,
       `⏰ ${S} **Promocja kończy się:** [[ts:za 23 godziny]] ([[ts:7 grudnia 2026 18:40]])`,
       `📦 ${S} **Liczba sztuk:** \`7/10\``,
+      '💱 Automatyczny system wymian',
+      '🎫 Integracja z ticketami',
     ]),
-    quote(['💱 Automatyczny system wymian', '🎫 Integracja z ticketami', '🛠️ Pomoc przy instalacji']),
-    quote([`🎫 ${S} Kliknij **Kup teraz!** – otworzy się ticket z zamówieniem.`]),
   ],
   buttons: [btn('Kup teraz!', '🛒', 'success')],
   banner: b64(repo + '/assets/promocja.png'),

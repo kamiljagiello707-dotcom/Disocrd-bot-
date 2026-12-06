@@ -19,6 +19,11 @@ module.exports = {
   bannerFile: 'assets/banner.png',
 
   // ───── Konkursy i promocje ─────
+  // Emotki (wklej swoje custom: <:nazwa:ID> albo animowane <a:nazwa:ID>)
+  emojis: {
+    gift: '🎁', users: '👥', clock: '⏰', check: '✅', crown: '👑', trophy: '🏆', join: '🎉', leave: '🚪', lock: '🔒',
+    cart: '🛒', money: '💸', tag: '🏷️', box: '📦', ticket: '🎫', info: '📝',
+  },
   // Banery (jeśli pliku nie ma, użyty zostanie główny baner)
   giveawayBanner: 'assets/konkurs.png',
   promoBanner: 'assets/promocja.png',

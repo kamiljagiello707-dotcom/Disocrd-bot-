@@ -1,5 +1,5 @@
 // ❄️ WinterCode︲/setup – role, kategorie i kanały w stylu marki + wysyłka wszystkich paneli. Drugi raz nic nie dubluje.
-const { ChannelType, PermissionFlagsBits } = require('./lib.js');
+const { ChannelType, PermissionFlagsBits, PermissionsBitField } = require('./lib.js');
 const config = require('./config.js');
 const db = require('./db.js');
 const { channelName, categoryName } = require('./style/symbols.js');
@@ -19,6 +19,9 @@ const PANELE = [
   ['legit', 'legit'],
   ['shipping', 'shipping'],
   ['paydata', 'paydata'],
+  ['portfolio', 'portfolio'],
+  ['portfolioAdmin', 'portfolioAdmin'],
+  ['team', 'team'],
 ];
 
 // kategorie: z configu + osobna (prywatna) kategoria na każdy typ ticketów („🤖︲Tickety Boty”, „🎧︲Tickety Pomoc”)
@@ -34,16 +37,75 @@ const wszystkieKategorie = () => {
   return [...kat.filter((k) => !k.private), ...typy, ...kat.filter((k) => k.private)];
 };
 
+// uprawnienia rangi z configu (np. Developer: zarządzanie wiadomościami, wyciszanie) – nazwy jak w PermissionFlagsBits
+const bityRangi = (def) => (def.perms ? new PermissionsBitField(def.perms.map((n) => P[n]).filter((b) => b !== undefined)) : null);
 async function rola(guild, def, zapis, wynik) {
+  const bity = bityRangi(def);
   const ist = (zapis.roles[def.key] && (await guild.roles.fetch(zapis.roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => r.name === def.name);
   if (ist) {
     zapis.roles[def.key] = ist.id;
+    // ranga już jest → pilnujemy tylko uprawnień (jak bot może ją edytować)
+    if (bity && config.setup.syncRolePerms !== false && ist.editable !== false && ist.permissions?.bitfield !== bity.bitfield) {
+      await ist
+        .setPermissions(bity, `${config.name} – /setup`)
+        .then(() => (wynik.uprawnienia += 1))
+        .catch((e) => console.error(`⚠️ Uprawnienia rangi ${def.name}:`, e.message));
+    }
     return ist;
   }
-  const r = await guild.roles.create({ name: def.name, color: def.color, hoist: Boolean(def.hoist), mentionable: false, reason: `${config.name} – /setup` });
+  const r = await guild.roles.create({ name: def.name, color: def.color, hoist: Boolean(def.hoist), mentionable: false, permissions: bity ?? undefined, reason: `${config.name} – /setup` });
   zapis.roles[def.key] = r.id;
   wynik.role += 1;
+  wynik.noweRangi.add(r.id);
   return r;
+}
+
+// nowa ranga ląduje nad tą, która jest niżej w configu (np. Właściciel nad Developerem)
+async function ustawKolejnosc(guild, zapis, wynik) {
+  const lista = config.setup.roles;
+  for (let i = lista.length - 2; i >= 0; i -= 1) {
+    const r = guild.roles.cache.get(zapis.roles[lista[i].key]);
+    const nizej = guild.roles.cache.get(zapis.roles[lista[i + 1].key]);
+    if (r && nizej && wynik.noweRangi.has(r.id) && (r.position ?? 0) <= (nizej.position ?? 0)) await r.setPosition?.(nizej.position + 1).catch(() => {});
+  }
+}
+
+// nadpisania kanału: dopisujemy tylko to, czego brakuje (Twoje własne ustawienia na kanale zostają)
+const NAZWA_BITU = Object.fromEntries(Object.entries(P).map(([n, b]) => [String(b), n]));
+async function synchronizuj(ch, lista) {
+  let zmiany = 0;
+  for (const o of lista) {
+    const teraz = ch.permissionOverwrites?.cache?.get(o.id);
+    const allow = o.allow || [];
+    const deny = o.deny || [];
+    if (teraz && allow.every((b) => teraz.allow?.has(b)) && deny.every((b) => teraz.deny?.has(b))) continue;
+    const zmiana = Object.fromEntries([...allow.map((b) => [NAZWA_BITU[String(b)], true]), ...deny.map((b) => [NAZWA_BITU[String(b)], false])]);
+    await ch.permissionOverwrites
+      .edit(o.id, zmiana, { reason: `${config.name} – /setup` })
+      .then(() => (zmiany += 1))
+      .catch((e) => console.error(`⚠️ Uprawnienia kanału ${ch.name}:`, e.message));
+  }
+  return zmiany;
+}
+
+// reszta serwera (Twoje stare kanały): bez weryfikacji ich nie widać, po weryfikacji – tak. Prywatne zostają prywatne.
+const TYPY_KANALOW = [ChannelType.GuildCategory, ChannelType.GuildText, ChannelType.GuildVoice, ChannelType.GuildAnnouncement, ChannelType.GuildForum, ChannelType.GuildStageVoice, ChannelType.GuildMedia];
+async function ukryjReszte(guild, zapis, memberId, staffId) {
+  const nasze = new Set([...Object.values(zapis.channels), ...Object.values(zapis.categories)]);
+  const tk = db.load('tickets');
+  for (const t of Object.values(tk.open || {})) nasze.add(t.channelId);
+  for (const id of Object.values(tk.claimCats || {})) nasze.add(id);
+  const everyone = guild.roles.everyone;
+  const kanaly = await guild.channels.fetch().catch(() => guild.channels.cache);
+  let ile = 0;
+  for (const ch of [...kanaly.values()]) {
+    if (!ch || nasze.has(ch.id) || (ch.parentId && nasze.has(ch.parentId)) || !TYPY_KANALOW.includes(ch.type)) continue;
+    const widzi = ch.permissionsFor ? ch.permissionsFor(everyone)?.has(P.ViewChannel) : !ch.permissionOverwrites?.cache?.get(everyone.id)?.deny?.has(P.ViewChannel);
+    if (!widzi) continue; // prywatny kanał – nie ruszamy
+    const lista = [{ id: everyone.id, deny: [P.ViewChannel] }, { id: memberId, allow: [P.ViewChannel] }, ...(staffId ? [{ id: staffId, allow: [P.ViewChannel] }] : [])];
+    if (await synchronizuj(ch, lista)) ile += 1;
+  }
+  return ile;
 }
 
 // memberId = rola Zweryfikowany → kanał widać dopiero po weryfikacji (verify.hideServer + kategoria z verified: true)
@@ -70,7 +132,11 @@ async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.Guil
   if (!ch) {
     ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: uprawnienia(guild, typ, staffId, guild.client.user.id, memberId), reason: `${config.name} – /setup` });
     wynik.kanaly += 1;
-  } else if (przeniesPod && ch.parentId !== przeniesPod) await ch.setParent(przeniesPod, { lockPermissions: false }).catch(() => {});
+  } else {
+    if (przeniesPod && ch.parentId !== przeniesPod) await ch.setParent(przeniesPod, { lockPermissions: false }).catch(() => {});
+    // kanał już jest → dopilnuj uprawnień (np. po włączeniu ukrywania serwera przed weryfikacją)
+    wynik.uprawnienia += await synchronizuj(ch, uprawnienia(guild, typ, staffId, guild.client.user.id, memberId));
+  }
   zapis[gdzie][key] = ch.id;
   return ch;
 }
@@ -80,9 +146,15 @@ async function setup(guild, { panele = true } = {}) {
   zapis.roles ||= {};
   zapis.channels ||= {};
   zapis.categories ||= {};
-  const wynik = { role: 0, kanaly: 0, panele: 0 };
+  const wynik = { role: 0, kanaly: 0, panele: 0, uprawnienia: 0, ukryte: 0, noweRangi: new Set() };
   for (const def of config.setup.roles) await rola(guild, def, zapis, wynik);
+  await ustawKolejnosc(guild, zapis, wynik);
   db.save('setup');
+  // Właściciel serwera dostaje rangę „Właściciel” (pokazuje się w Naszej Kadrze)
+  if (zapis.roles.owner && guild.ownerId) {
+    const wl = await guild.members.fetch(guild.ownerId).catch(() => null);
+    if (wl && !wl.roles?.cache?.has(zapis.roles.owner)) await wl.roles.add(zapis.roles.owner).catch(() => {});
+  }
   const staffId = zapis.roles.staff;
   const ukryte = config.verify?.enabled && config.verify?.hideServer ? zapis.roles.member : null;
   for (const kat of wszystkieKategorie()) {
@@ -94,6 +166,7 @@ async function setup(guild, { panele = true } = {}) {
     }
   }
   db.save('setup');
+  if (ukryte && config.verify?.hideOther !== false) wynik.ukryte = await ukryjReszte(guild, zapis, ukryte, staffId);
   if (panele) {
     for (const [klucz, kanalKey] of PANELE) {
       const ch = await guild.channels.fetch(zapis.channels[kanalKey]).catch(() => null);
@@ -105,4 +178,4 @@ async function setup(guild, { panele = true } = {}) {
   return wynik;
 }
 
-module.exports = { setup, uprawnienia, PANELE };
+module.exports = { setup, uprawnienia, synchronizuj, ukryjReszte, PANELE };

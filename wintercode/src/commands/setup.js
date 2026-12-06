@@ -15,7 +15,12 @@ module.exports = {
     if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply(ui.notice(config.texts.errors.noAdmin, 'err'));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const w = await setup(interaction.guild, { panele: interaction.options.getBoolean('panele') ?? true });
-    await interaction.editReply(ui.forEdit(ui.notice(`**Gotowe** - nowe role ${ui.code(w.role)} . kanały ${ui.code(w.kanaly)} . panele ${ui.code(w.panele)}, drugi raz __nic się nie zdubluje__.`, 'ok')));
-    return log(interaction.guild, 'Setup', [ui.row(ui.e('settings'), 'Kto', `<@${interaction.user.id}>`), ui.row(ui.e('plus'), 'Utworzono', ui.code(`${w.role} ról • ${w.kanaly} kanałów • ${w.panele} paneli`))]);
+    const ukryte = w.ukryte ? ` . ukryte przed weryfikacją ${ui.code(w.ukryte)}` : '';
+    await interaction.editReply(ui.forEdit(ui.notice(`**Gotowe** - nowe rangi ${ui.code(w.role)} . kanały ${ui.code(w.kanaly)} . panele ${ui.code(w.panele)} . poprawione uprawnienia ${ui.code(w.uprawnienia)}${ukryte}. Drugi raz __nic się nie zdubluje__.`, 'ok')));
+    return log(interaction.guild, 'Setup', [
+      ui.row(ui.e('settings'), 'Kto', `<@${interaction.user.id}>`),
+      ui.row(ui.e('plus'), 'Utworzono', ui.code(`${w.role} rang • ${w.kanaly} kanałów • ${w.panele} paneli`)),
+      ui.row(ui.e('lock'), 'Uprawnienia', ui.code(`${w.uprawnienia} poprawionych • ${w.ukryte} ukrytych kanałów`)),
+    ]);
   },
 };

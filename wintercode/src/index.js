@@ -35,6 +35,8 @@ const verify = require('./panels/verify.js');
 const welcome = require('./panels/welcome.js');
 const shipping = require('./panels/shipping.js');
 const paydata = require('./panels/paydata.js');
+const portfolio = require('./panels/portfolio.js');
+const team = require('./panels/team.js');
 
 // ───────────── komendy z folderu commands/ ─────────────
 const komendy = new Map();
@@ -61,6 +63,8 @@ const MODULY = {
   op: (i) => reviews.handle(i),
   wy: (i) => shipping.handle(i),
   pd: (i) => paydata.handle(i),
+  pf: (i) => portfolio.handle(i),
+  kd: (i) => team.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {
@@ -102,6 +106,8 @@ const onJoin = (member) => welcome.onJoin(member).catch((e) => console.error('�
 client.on(Events.InteractionCreate, onInteraction);
 client.on(Events.MessageCreate, onMessage);
 client.on(Events.GuildMemberAdd, onJoin);
+client.on(Events.GuildMemberUpdate, (a, b) => team.onMemberUpdate(a, b)); // Nasza Kadra odświeża się sama po zmianie rang
+client.on(Events.GuildMemberRemove, (m) => team.onMemberUpdate(m, null));
 
 // automaty co minutę: wezwania, przypomnienia, auto-zamykanie i zamknięcie po LC
 async function automaty() {

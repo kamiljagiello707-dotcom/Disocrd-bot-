@@ -77,6 +77,8 @@ module.exports = {
     ticket: 'assets/banner-tickety.webp',
     opinie: 'assets/banner-opinie.webp',
     legit: 'assets/banner-legit.webp',
+    kadra: 'assets/banner-kadra.webp',
+    portfolio: 'assets/banner-portfolio.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -93,6 +95,7 @@ module.exports = {
   verify: {
     enabled: true,
     hideServer: true, // bez weryfikacji widać tylko kategorię startową (powitalnia + weryfikacja)
+    hideOther: true, // /setup chowa też Twoje inne kanały przed niezweryfikowanymi (prywatne zostają prywatne)
     codeLength: 5, // ile znaków ma kod z obrazka
     tries: 3, // ile prób, zanim bot każe chwilę odczekać
     lockMinutes: 5, // ile minut blokady po wyczerpaniu prób
@@ -449,10 +452,22 @@ module.exports = {
 
   // ───────────── /SETUP: role, kategorie i kanały ─────────────
   setup: {
+    // perms = uprawnienia rangi – /setup ustawia je sam (też przy kolejnym odpaleniu). Kolejność = od najwyższej.
+    syncRolePerms: true, // false = /setup nie rusza uprawnień istniejących rang
     roles: [
-      { key: 'staff', name: 'Developer', color: 0x6cc4ff, hoist: true },
-      { key: 'client', name: 'Klient', color: 0xade1ff, hoist: false },
-      { key: 'member', name: 'Zweryfikowany', color: 0x9fb4c8, hoist: false },
+      { key: 'owner', name: 'Właściciel', color: 0xe8f7ff, hoist: true, perms: ['Administrator'] },
+      { key: 'staff', name: 'Developer', color: 0x6cc4ff, hoist: true, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
+        'ManageMessages', 'ManageThreads', 'ManageNicknames', 'ModerateMembers', 'MuteMembers', 'MoveMembers', 'Connect', 'Speak', 'Stream', 'UseVAD',
+        'ChangeNickname', 'CreateInstantInvite',
+      ] },
+      { key: 'client', name: 'Klient', color: 0xade1ff, hoist: false, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'Stream', 'UseVAD',
+        'ChangeNickname', 'CreateInstantInvite',
+      ] },
+      { key: 'member', name: 'Zweryfikowany', color: 0x9fb4c8, hoist: false, perms: [
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'UseVAD', 'ChangeNickname',
+      ] },
     ],
     // typ: public = wszyscy widzą, nie piszą • write = wszyscy piszą • staff = tylko ekipa
     // verified: true = kategoria widoczna dopiero po weryfikacji (gdy verify.hideServer)
@@ -463,15 +478,18 @@ module.exports = {
       ] },
       { key: 'shop', emoji: '🛒', name: 'Sklep', verified: true, channels: [
         { key: 'pricing', emoji: '💸', name: 'cennik', type: 'public' },
+        { key: 'portfolio', emoji: '🖼️', name: 'portfolio', type: 'public' },
         { key: 'tickets', emoji: '🎫', name: 'stwórz ticket', type: 'public' },
         { key: 'reviews', emoji: '⭐', name: 'opinie', type: 'public', counter: 'reviews' },
         { key: 'legit', emoji: '✅', name: 'legit check', type: 'write', counter: 'legit' },
+        { key: 'team', emoji: '👑', name: 'nasza kadra', type: 'public' },
       ] },
       { key: 'admin', emoji: '🔒', name: 'Administracja', private: true, channels: [
         { key: 'logs', emoji: '📁', name: 'logi', type: 'staff' },
         { key: 'transcripts', emoji: '📄', name: 'transkrypty', type: 'staff' },
         { key: 'shipping', emoji: '📦', name: 'wysyłka', type: 'staff' },
         { key: 'paydata', emoji: '💳', name: 'dane płatności', type: 'staff' },
+        { key: 'portfolioAdmin', emoji: '🗂️', name: 'dodaj portfolio', type: 'staff' },
       ] },
     ],
   },
@@ -522,7 +540,7 @@ module.exports = {
       },
       {
         id: 'custom', label: 'Bot Custom', description: 'Bot od zera pod Ciebie - wycena', emoji: 'pencil', channelEmoji: '🧩', slug: 'custom',
-        kategoria: 'Tickety Boty', kategoriaEmoji: '🤖', order: true, product: 'bot-custom', roles: ['staff'], banner: 'ticket',
+        kategoria: 'Tickety Bot Custom', kategoriaEmoji: '🧩', order: true, product: 'bot-custom', roles: ['staff'], banner: 'ticket',
         intro: '**Opisz** swojego bota - **wycenimy** go i __damy znać__!',
         questions: [
           { id: 'opis', type: 'text', label: 'Jakiego bota potrzebujesz?', placeholder: 'Wypisz systemy, np. tickety, sklep, ekonomia, weryfikacja...', style: 'paragraph', required: true, display: 'block' },
@@ -558,6 +576,19 @@ module.exports = {
     counterEvery: 300, // co ile sekund max odświeżać licznik w nazwie kanału (Discord: 2 zmiany / 10 min)
     stickyDelay: 3, // po ilu sekundach panel LC wraca na dół kanału
     wrongDelete: 8, // po ilu sekundach znika podpowiedź przy złym wzorze
+  },
+
+  // ───────────── NASZA KADRA ─────────────
+  team: {
+    roles: [
+      { key: 'owner', emoji: 'crown' }, // klucze rang z setup.roles – kolejność w panelu
+      { key: 'staff', emoji: 'bot' },
+    ],
+  },
+
+  // ───────────── PORTFOLIO ─────────────
+  portfolio: {
+    maxImageMB: 8, // max wielkość zdjęcia realizacji
   },
 
   // ───────────── WYSYŁKA NA PV (pliki botów / zamówienia) ─────────────
@@ -623,7 +654,7 @@ module.exports = {
       devCalled: '{user} **woła** {kto} na __ticket__.',
       devLast: 'Ostatnio wołany {czas}',
       devCooldown: 'Developera **zawołasz znowu** {czas}.',
-      claimed: '{staff} **przejął** Twój ticket i __zajmie się__ Tobą.',
+      claimed: '{staff} **przejął** Twój ticket i __zajmie się__ Tobą - oto __statystyki__:',
       unclaimed: '{staff} **oddał** ticket - zaraz przejmie go __ktoś inny__.',
       claimedOther: 'Ticket **przejął już** {staff} - tylko on albo admin może go __oddać__.',
       settingsP1: 'Ticket {id} ma status {status} - **wybierz**, co z nim zrobić, __**poniżej**__.',
@@ -684,6 +715,45 @@ module.exports = {
       wrong: 'Coś się **nie zgadza** we wzorze - zerknij na __przykład__ i spróbuj jeszcze raz.',
       self: 'Nie wystawisz **legit checka** __samemu sobie__.',
       record: '**Nowy rekord!** Dzisiaj wpadło {liczba} legit checków.',
+    },
+    team: {
+      title: 'Nasza Kadra',
+      p1: '**Poznaj** ekipę {marka} - to my __ogarniamy__ Twoje zamówienia. W składzie: {liczba}.',
+      empty: '**Skład** pojawi się tu sam, jak nadasz rangi __ekipie__.',
+      cta: '**Wybierz** osobę __**poniżej**__ i zobacz jej __statystyki__.',
+      placeholder: 'Kliknij, aby zobaczyć profil',
+      profileTitle: 'Profil',
+      profileP1: '{user} to {rola} w {marka} - oto __statystyki__:',
+      noMember: 'Tej osoby **nie ma już** w __ekipie__.',
+      noRatings: 'brak ocen',
+    },
+    portfolio: {
+      title: 'Portfolio',
+      p1: '**Zobacz**, co już __zrobiliśmy__ - {liczba} i każda ma swoją kartę __poniżej__.',
+      empty: '**Pierwsze** realizacje wpadną tu __lada chwila__.',
+      cta: '**Chcesz** coś podobnego? **Kliknij** __**Zamów Podobny**__ pod kartą.',
+      adminTitle: 'Dodaj Portfolio',
+      adminP1: '**Dodawaj** realizacje - lecą na {kanal} i do karty paczki w __cenniku__. W portfolio: {liczba}.',
+      last: '**Ostatnio:** {nazwa} - {staff} {czas}.',
+      adminCta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
+      add: 'Dodaj Realizację',
+      edit: 'Edytuj Realizację',
+      del: 'Usuń Realizację',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
+      pickPlaceholder: 'Kliknij, aby wybrać realizację',
+      pickEdit: '**Wybierz** realizację, którą __zmieniasz__.',
+      pickDel: '**Wybierz** realizację, którą __usuwasz__.',
+      none: 'Portfolio jest **puste** - zacznij od __Dodaj Realizację__.',
+      modalAdd: 'Nowa Realizacja',
+      modalEdit: 'Edytuj Realizację',
+      other: 'Inne',
+      view: 'Zobacz',
+      order: 'Zamów Podobny',
+      added: '**Dodane!** {nazwa} wisi już na {kanal}.',
+      edited: '**Zapisane!** Karta {nazwa} podmieniona.',
+      deleted: '{nazwa} **usunięte** z portfolio.',
+      badLink: 'Link musi zaczynać się od __https://__.',
+      badImage: 'Zdjęcie musi być **obrazkiem** (PNG, JPG, GIF, WebP) do {mb}.',
     },
     paydata: {
       title: 'Dane Płatności',

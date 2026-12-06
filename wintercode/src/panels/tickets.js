@@ -904,7 +904,9 @@ async function handle(interaction) {
     else Object.assign(t, { claimedBy: interaction.user.id, claimedNick: interaction.member?.displayName || interaction.user.username });
     zapisz();
     await interaction.update(ui.forEdit(buildSummary(t)));
-    await interaction.channel.send(ui.info(ui.quote(ui.e(bylo ? 'unlock' : 'lock'), ui.fill(bylo ? T().unclaimed : T().claimed, { staff: `<@${interaction.user.id}>` })))).catch(() => {});
+    const tekst = ui.fill(bylo ? T().unclaimed : T().claimed, { staff: `<@${interaction.user.id}>` });
+    // przejęcie: karta Developera (awatar + zrealizowane zamówienia, oceny, opinie) • oddanie: krótka linijka
+    await interaction.channel.send(bylo ? ui.info(ui.quote(ui.e('unlock'), tekst)) : require('./team.js').buildPrzejecie(interaction.member || interaction.user, tekst)).catch(() => {});
     ustawKanal(interaction.client, t).catch((e) => console.error('⚠️ Przejęcie:', e.message));
     return log(guild, bylo ? 'Ticket Odprzejęty' : 'Ticket Przejęty', [ui.row(ui.e('list'), 'ID Ticketa', ui.code(t.id)), ui.row(ui.e('support'), 'Kto', `<@${interaction.user.id}>`), ui.row(ui.e('ticket'), 'Kanał', `<#${t.channelId}>`)]);
   }

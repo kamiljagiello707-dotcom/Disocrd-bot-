@@ -19,7 +19,7 @@ Treść to zawsze **1–2 krótkie zdania** pod daną funkcję (z liczbami, kwot
    - `TOKEN=` → Developer Portal → Twoja aplikacja → **Bot** → **Reset Token** → skopiuj,
    - `GUILD_ID=` → prawy klik na serwer → **Kopiuj ID serwera** (najpierw włącz *Tryb dewelopera* w ustawieniach Discorda → Zaawansowane).
 4. W Developer Portal → **Bot** → włącz dwa „Privileged Gateway Intents” (intent = zgoda na odbieranie danego typu zdarzeń):
-   - ✅ **Server Members Intent** – powitalnia,
+   - ✅ **Server Members Intent** – powitalnia i Nasza Kadra,
    - ✅ **Message Content Intent** – legit check, wezwania (bot widzi, że klient odpisał), transkrypty.
 5. Odpal:
    ```
@@ -34,8 +34,9 @@ Developer Portal → **OAuth2** → **URL Generator** → zaznacz `bot` + `appli
 w uprawnieniach najprościej **Administrator** → skopiuj link na dole i otwórz.
 
 ### Kolejność ról ⚠️
-Rola bota musi być **wyżej** niż role `Developer`, `Klient` i `Zweryfikowany`
-(Ustawienia serwera → Role → przeciągnij rolę bota na górę). Inaczej bot nie nada roli po weryfikacji ani po zakupie.
+Rola bota musi być **na samej górze** – wyżej niż `Właściciel`, `Developer`, `Klient` i `Zweryfikowany`
+(Ustawienia serwera → Role → przeciągnij rolę bota na górę). Inaczej bot nie nada roli po weryfikacji ani po zakupie
+i nie poprawi uprawnień rang. Bot musi mieć **Administratora**, bo sam zakłada rangę `Właściciel` z adminem.
 
 ---
 
@@ -46,12 +47,27 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 | Kategoria | Kanały |
 |---|---|
 | `❄️︲WinterCode` | `👋︲powitalnia`, `✅︲weryfikacja` (widzą wszyscy) |
-| `🛒︲Sklep` *(widać dopiero po weryfikacji)* | `💸︲cennik`, `🎫︲stwórz-ticket`, `⭐︲opinie→0`, `✅︲legit-check→0` |
-| `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🎧︲Tickety Pomoc` | tu lądują tickety |
-| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności` |
+| `🛒︲Sklep` *(widać dopiero po weryfikacji)* | `💸︲cennik`, `🖼️︲portfolio`, `🎫︲stwórz-ticket`, `⭐︲opinie→0`, `✅︲legit-check→0`, `👑︲nasza-kadra` |
+| `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🧩︲Tickety Bot Custom`, `🎧︲Tickety Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
+| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności`, `🗂️︲dodaj-portfolio` |
 
-Role: **Developer** (obsługa ticketów), **Klient** (dostaje się sama po zakupie), **Zweryfikowany** (po weryfikacji).
-Panele: weryfikacja, cennik, tickety, opinie, legit check, wysyłka i dane płatności (te dwa tylko dla ekipy).
+Rangi (od najwyższej): **Właściciel** (admin – właściciel serwera dostaje ją sam), **Developer** (obsługa ticketów),
+**Klient** (dostaje się sama po zakupie), **Zweryfikowany** (po weryfikacji).
+Panele: weryfikacja, cennik, portfolio, tickety, opinie, legit check, nasza kadra + dla ekipy: wysyłka, dane płatności, dodaj portfolio.
+
+### 🔐 Uprawnienia i ukrywanie serwera
+- **Nowa osoba widzi tylko `👋︲powitalnia` i `✅︲weryfikacja`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
+- `/setup` chowa też **Twoje stare kanały** (np. `#czat`) przed niezweryfikowanymi – Zweryfikowany i Developer je widzą.
+  Kanały, które już były **prywatne** (np. `#zarząd`), zostają prywatne – bot ich nie otwiera.
+- Każda ranga ma swoje uprawnienia (lista w `config.setup.roles[].perms`):
+  - **Właściciel** – Administrator,
+  - **Developer** – pisanie, pliki, zarządzanie wiadomościami i wątkami, wyciszanie (timeout), przenoszenie na kanałach głosowych, zmiana nicków,
+  - **Klient** – zwykłe pisanie + stream na głosowych + zaproszenia,
+  - **Zweryfikowany** – zwykłe pisanie i głosowe.
+- Kanały: publiczne panele = wszyscy czytają, nikt nie pisze • czat = piszą zweryfikowani • `🔒︲Administracja` = tylko ekipa.
+- Ktoś grzebał w uprawnieniach? **Odpal `/setup` jeszcze raz** – brakujące uprawnienia rang i kanałów wrócą same
+  (w odpowiedzi zobaczysz, ile poprawił). Nie chcesz, żeby ruszał rangi? `config.setup.syncRolePerms: false`.
+  Nie chcesz chować starych kanałów? `config.verify.hideOther: false`.
 
 ---
 
@@ -71,6 +87,7 @@ Panele: weryfikacja, cennik, tickety, opinie, legit check, wysyłka i dane płat
 ## 🎫 Tickety – jak to śmiga
 
 - Klient wybiera kategorię (Zakup Bota / Zakup Strony / Bot Custom / Pomoc / Inne) → formularz → kanał np. `🤖︲bot-kuba`.
+  **Bot Custom** ma swoją kategorię `🧩︲Tickety Bot Custom`, więc zamówienia „na wymiar” nie mieszają się z gotowymi paczkami.
 - **Przypięte podsumowanie** (jak w AquaCode): klient + ile już u nas wydał, odpowiedzi z formularza, do zapłaty, status, kto obsługuje.
   Przyciski jeden pod drugim: **Zamknij Ticketa • Ustawienia Ticketa • Przejmij Ticketa**.
 - W ticketach zamówień wiadomość **„Płatność”**: 1 zdanie pod wybraną metodę (np. „Zapłać `30 zł` BLIKiem na numer poniżej…”),
@@ -80,6 +97,8 @@ Panele: weryfikacja, cennik, tickety, opinie, legit check, wysyłka i dane płat
   (albo osobę, która przejęła ticket). Cooldown 10 min, żeby nikt nie spamował.
 - **Przejmij Ticketa** → kanał przenosi się do kategorii **`🔒︲Nick`** tej osoby i zmienia nazwę na **`🔒︲nick-klient`**.
   Odprzejęcie = kanał wraca na swoje miejsce, a pusta kategoria znika sama.
+  Na kanale ląduje **karta Developera** z awatarem: ile zamówień zrealizował, średnia ocena, opinie, obsłużone tickety
+  i ostatnia realizacja – klient od razu widzi, kto się nim zajmuje.
 - **Ustawienia Ticketa** (tylko Developer, prywatnie): Oznacz Jako Zrealizowane • Ustaw Cenę • Oznacz Jako Opłacone •
   Wezwij Klienta • Dodaj / Usuń Osobę • Transkrypt • Zamknij Ticket.
 - **Oznacz Jako Zrealizowane** → kanał zmienia nazwę na **`✅︲zrealizowane-klient`**, na kanale ląduje prośba o legit checka
@@ -138,6 +157,29 @@ Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje 
   Limit zmienisz w `config.shipping.maxMB`.
 - Klient ma zablokowane PV? Bot powie Ci to od razu i niczego nie zapisze.
 - W tym panelu są **tylko Twoje emotki** (wc_), zero zwykłych.
+
+---
+
+## 🖼️ Portfolio
+
+- `🗂️︲dodaj-portfolio` (tylko ekipa) → menu **Dodaj / Edytuj / Usuń Realizację**.
+  W okienku: **nazwa projektu**, **paczka** z cennika, **opis**, **link** (opcjonalnie) i **zdjęcie** (PNG / JPG / GIF / WebP, do 8 MB).
+- Każda realizacja to osobna karta na `🖼️︲portfolio`: nazwa w nagłówku, opis, paczka, data, zdjęcie
+  i przyciski **Zobacz** (link) + **Zamów Podobny** (od razu formularz ticketu na tę paczkę).
+- Realizacja wpada też do cennika – karta paczki pokazuje **Portfolio (X)**.
+- **Edycja** podmienia tę samą kartę (puste pole zdjęcia = zostaje stare), **usunięcie** kasuje kartę i zdjęcie.
+- Zdjęcia bot trzyma u siebie w `data/portfolio/` – linki z Discorda wygasają, a tak portfolio nie zniknie.
+  Limit zdjęcia zmienisz w `config.portfolio.maxImageMB`.
+
+---
+
+## 👑 Nasza Kadra
+
+- Panel na `👑︲nasza-kadra` sam zbiera skład z rang: **Właściciel** i **Developer** (kolejność i ikonki w `config.team.roles`).
+- Dasz komuś rangę Developer albo ją zabierzesz → panel **odświeża się sam** (po kilku sekundach).
+- Menu **„Kliknij, aby zobaczyć profil”** → prywatna karta osoby: ranga, awatar, zrealizowane zamówienia, średnia ocena,
+  opinie, obsłużone tickety i ostatnia realizacja. Wszystko liczy się samo z zamówień, opinii i ocen ticketów.
+- Wymaga włączonego **Server Members Intent** (Developer Portal → Bot → Privileged Gateway Intents).
 
 ---
 

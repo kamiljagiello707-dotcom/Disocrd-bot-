@@ -83,7 +83,7 @@ function buildKarta(id, client) {
     .join('\n');
   const moduly = (p.moduly || []).map((m) => `### ${ui.e(m.emoji)}${ui.sep()}${m.nazwa}\n${m.funkcje.map(ui.code).join(' ')}`).join('\n');
   const obraz = p.obraz || client?.user?.displayAvatarURL?.({ extension: 'png', size: 256 });
-  const portfolio = p.portfolio || [];
+  const portfolio = require('./portfolio.js').dlaPaczki(p.id); // z configu + dodane na kanale „dodaj portfolio”
   return ui.panel({
     title: p.name,
     blocks: [
@@ -134,14 +134,14 @@ function buildFunkcje(id, strona = 0) {
 // ───────────── Portfolio ─────────────
 function buildPortfolio(id, i = 0) {
   const p = produkt(id);
-  const lista = p?.portfolio || [];
+  const lista = p ? require('./portfolio.js').dlaPaczki(p.id) : [];
   if (!lista.length) return ui.notice(T().noPortfolio, 'info');
   const n = Math.max(0, Math.min(lista.length - 1, Number(i) || 0));
   const x = lista[n];
   return ui.panel({
     title: p.name,
     blocks: [[ui.quote(ui.e('search'), `**${x.nazwa}**${x.opis ? ` - ${x.opis}` : ''}`), '', ui.dane('Projekt', ui.code(`${n + 1}/${lista.length}`))].join('\n')],
-    media: x.obraz ? { url: x.obraz } : null,
+    media: x.media,
     rows: [
       ui.buttons(
         ui.button(`pr:pf:${p.id}:${n - 1}`, 'Poprzedni', '⬅️', 'gray', n === 0),

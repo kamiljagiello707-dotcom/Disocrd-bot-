@@ -197,6 +197,8 @@ const jobs = [
   // ikona serwera z tłem
   ['wintercode-ikona', 1024, 1024, page(1024, 1024, bgWinter(1024, 1024, 7) + flake({ cx: 512, cy: 300, s: 2.0, rot: 8 }),
     `<div style="position:absolute;left:0;right:0;bottom:150px;display:flex;justify-content:center">${wordmark(215)}</div>`, '#06142b')],
+  // ikona: sama śnieżynka na tle
+  ['wintercode-ikona-sniezynka', 1024, 1024, page(1024, 1024, bgWinter(1024, 1024, 7) + flake({ cx: 512, cy: 470, s: 2.9, rot: 8 }), '', '#06142b')],
   // samo tło (bez logo)
   ['wintercode-tlo', 1920, 1080, page(1920, 1080, bgWinter(1920, 1080, 11), '', '#06142b')],
   // logo na tle – szerokie (baner serwera 16:9)

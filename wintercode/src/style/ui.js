@@ -105,6 +105,7 @@ const IKONY = {
   'numer konta': 'przelew', 'e-mail': 'paypal', 'e-mail paypal': 'paypal', 'kod psc': 'psc', odbiorca: 'user', 'adres portfela': 'ltc', 'adres portfela ltc': 'ltc',
   sieć: 'rocket', 'dane do wpłaty': 'info', ranga: 'crown', opinie: 'review',
   zamówienie: 'list', wiadomość: 'chat', ostatnio: 'time',
+  serwer: 'discord', 'id serwera': 'search', właściciel: 'crown', członkowie: 'users',
   'zrealizowane zamówienia': 'package', 'średnia ocena': 'star', oceny: 'like', 'obsłużone tickety': 'ticket', 'ostatnia realizacja': 'time',
 };
 const ikonaWiersza = (etykieta) => IKONY[String(etykieta).toLowerCase().replace(/:$/, '').trim()] || 'arrow';

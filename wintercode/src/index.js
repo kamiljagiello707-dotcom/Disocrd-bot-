@@ -40,6 +40,7 @@ const team = require('./panels/team.js');
 const clients = require('./panels/client.js');
 require('./panels/rules.js');
 const ids = require('./ids.js');
+const { log } = require('./logs.js');
 
 // ───────────── komendy z folderu commands/ ─────────────
 const komendy = new Map();
@@ -57,6 +58,23 @@ const client = new Client({
   ],
   partials: [Partials.Channel],
 });
+
+// ───────────── blokada: bot działa tylko na Twoim serwerze ─────────────
+const dozwolony = (id) => !id || !(config.allowedGuilds || []).length || config.allowedGuilds.includes(String(id));
+async function pilnujSerwera(guild) {
+  if (!guild || dozwolony(guild.id)) return false;
+  console.warn(`🔒 Bota dodano na obcy serwer „${guild.name}” (${guild.id}) – wychodzę.`);
+  await guild.leave().catch((e) => console.error('⚠️ Wyjście z obcego serwera:', e.message));
+  const moj = (config.allowedGuilds || []).map((id) => client.guilds.cache.get(id)).find(Boolean);
+  await log(moj, 'Obcy Serwer', [
+    ui.listRow('Serwer', ui.code(guild.name)),
+    ui.listRow('ID Serwera', ui.code(guild.id)),
+    ui.listRow('Właściciel', guild.ownerId ? `<@${guild.ownerId}>` : ui.code('—')),
+    ui.listRow('Członkowie', ui.code(guild.memberCount ?? 0)),
+    ui.listRow('Status', ui.code('Bot wyszedł sam')),
+  ]).catch(() => {});
+  return true;
+}
 
 // ───────────── rozdział interakcji: prefiks customId → moduł ─────────────
 const MODULY = {
@@ -84,6 +102,7 @@ async function bezpiecznie(interaction, fn) {
 }
 
 async function onInteraction(interaction) {
+  if (!dozwolony(interaction.guildId)) return null; // obcy serwer – zero reakcji
   return bezpiecznie(interaction, async () => {
     if (interaction.isChatInputCommand()) {
       const k = komendy.get(interaction.commandName);
@@ -116,6 +135,7 @@ const onJoin = async (member) => {
   return welcome.onJoin(member).catch((e) => console.error('⚠️ Powitanie:', e.message));
 };
 client.on(Events.InteractionCreate, onInteraction);
+client.on(Events.GuildCreate, (g) => pilnujSerwera(g).catch((e) => console.error('⚠️ Blokada serwera:', e.message)));
 client.on(Events.MessageCreate, onMessage);
 client.on(Events.GuildMemberAdd, onJoin);
 client.on(Events.GuildMemberUpdate, (a, b) => team.onMemberUpdate(a, b)); // Nasza Kadra odświeża się sama po zmianie rang
@@ -147,7 +167,7 @@ function rotacjaStatusu() {
 
 async function rejestrujKomendy() {
   const dane = [...komendy.values()].map((k) => k.data.toJSON());
-  const serwery = config.guildId ? [config.guildId] : [...client.guilds.cache.keys()];
+  const serwery = config.guildId ? [config.guildId] : [...client.guilds.cache.keys()].filter(dozwolony);
   for (const id of serwery) {
     const g = await client.guilds.fetch(id).catch(() => null);
     if (!g) {
@@ -160,6 +180,7 @@ async function rejestrujKomendy() {
 
 async function onReady() {
   console.log(`✅ Zalogowano jako ${client.user.tag}`);
+  for (const g of [...client.guilds.cache.values()]) await pilnujSerwera(g); // obce serwery – wyjście jeszcze przed resztą
   await syncAppEmojis(client);
   await rejestrujKomendy();
   await tickets.cleanup(client); // tickety bez kanałów znikają, podsumowania dostają aktualny wygląd
@@ -180,4 +201,4 @@ client.login(config.token).catch((e) => {
   process.exit(1);
 });
 
-module.exports = { client, komendy, MODULY, onInteraction, onMessage, onJoin, onReady, automaty };
+module.exports = { client, komendy, MODULY, onInteraction, onMessage, onJoin, onReady, automaty, pilnujSerwera };

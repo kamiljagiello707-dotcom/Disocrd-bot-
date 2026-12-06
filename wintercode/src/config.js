@@ -29,6 +29,9 @@ module.exports = {
   // ───────────── START ─────────────
   token: env.TOKEN || env.DISCORD_TOKEN || '',
   guildId: env.GUILD_ID || '',
+  // 🔒 Bot działa TYLKO na tych serwerach – jak ktoś doda go gdzie indziej, od razu wychodzi (i wpada log).
+  // Kolejne serwery dopiszesz tu albo w .env: ALLOWED_GUILDS=id1,id2. Pusta lista = bez blokady.
+  allowedGuilds: [...new Set(['1578784682869391470', env.GUILD_ID, ...String(env.ALLOWED_GUILDS || '').split(',')].map((x) => String(x || '').trim()).filter(Boolean))],
 
   // ID kanałów / ról / kategorii – puste = bierze z data/setup.json (po /setup)
   ids: {

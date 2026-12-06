@@ -33,6 +33,13 @@ Treść to zawsze **1–2 krótkie zdania** pod daną funkcję (z liczbami, kwot
 Developer Portal → **OAuth2** → **URL Generator** → zaznacz `bot` + `applications.commands` →
 w uprawnieniach najprościej **Administrator** → skopiuj link na dole i otwórz.
 
+### 🔒 Bot tylko na Twoim serwerze
+- W `config.allowedGuilds` siedzi ID serwera MixCode + `GUILD_ID` z `.env`. Ktoś doda bota gdzie indziej →
+  bot **od razu wychodzi**, na kanał logów leci log **„Obcy Serwer”** (nazwa, ID, właściciel), a kliknięcia z obcego serwera są olewane.
+- Drugi serwer? Dopisz w `.env`: `ALLOWED_GUILDS=id1,id2`.
+- Dla pewności wyłącz też **Public Bot**: Developer Portal → Twoja aplikacja → **Bot** → odznacz **Public Bot** → **Save Changes**.
+  Wtedy zaprosić bota możesz **tylko Ty** (tego Discord nie pozwala przestawić botowi samemu).
+
 ### Kolejność ról ⚠️
 Rola bota musi być **na samej górze** – wyżej niż wszystkie rangi z `/setup` (Właściciel, Zarząd, Developer, Support, rangi klientów…)
 (Ustawienia serwera → Role → przeciągnij rolę bota na górę). Inaczej bot nie nada roli po weryfikacji ani po zakupie

@@ -1,0 +1,20 @@
+{
+  "name": "wintercode-bot",
+  "version": "1.0.0",
+  "description": "Bot Discord serwera WinterCode (discord.js v14, Components V2)",
+  "main": "index.js",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "deploy": "node deploy-commands.js",
+    "deploy:global": "node deploy-commands.js --global",
+    "deploy:clear": "node deploy-commands.js --clear"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}

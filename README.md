@@ -11,6 +11,9 @@ Bot ticketów do Discorda (discord.js v14) w nowym układzie wiadomości Discord
 - 💌 DM do klienta po zamknięciu z transkryptem i oceną ⭐ 1–5 (oceny trafiają na logi)
 - 🔢 Numeracja ticketów `#0001`, limit otwartych ticketów na osobę
 - ⚙️ Komendy: `/panel`, `/ticket dodaj`, `/ticket usun`, `/ticket nazwa`, `/ticket zamknij`
+- 🎉 **Konkursy**: `/konkurs start` (nagroda, czas np. `1d 6h`, liczba zwycięzców, wymagana rola, wymagania, ping), przycisk **Dołącz** z licznikiem uczestników, automatyczne losowanie po czasie, `/konkurs zakoncz`, `/konkurs reroll`, `/konkurs usun`, `/konkurs lista`
+- 💸 **Promocje**: `/promocja start` (produkt, cena, przekreślona stara cena, czas, opis, kod rabatowy, limit sztuk, ping), przycisk **Kup teraz!** otwierający ticket z uzupełnionym zamówieniem, automatyczne zakończenie po czasie lub wyprzedaniu, `/promocja zakoncz`, `/promocja lista`
+- Banery konkursów i promocji: `assets/konkurs.png` i `assets/promocja.png` (ustawienia w `src/config.js`)
 
 ## ✦ Instalacja
 1. Utwórz bota na <https://discord.com/developers/applications>, włącz intent **Server Members**.

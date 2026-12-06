@@ -137,6 +137,11 @@ function bgWinter(w, h, seed = 5, mx = 0.84) {
 
 // ---------- ikony ----------
 const ICON = {
+  gift: `<rect x="-46" y="-14" width="92" height="62" rx="8"/><rect x="-52" y="-34" width="104" height="26" rx="8"/>
+    <path d="M-8 -34 V48 M8 -34 V48" stroke-width="5"/>
+    <path d="M0 -34 Q-30 -66 -40 -46 Q-44 -34 0 -34 Q30 -66 40 -46 Q44 -34 0 -34 Z"/>`,
+  percent: `<path d="${(() => { let p = ''; for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, rr = i % 2 ? 50 : 62; p += (i ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(1) + ' ' + (Math.sin(a) * rr).toFixed(1); } return p + 'Z'; })()}"/>
+    <text x="0" y="4" font-family="Lucky" font-size="58" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">%</text>`,
   sale: `<path d="${(() => { let p = ''; for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, rr = i % 2 ? 50 : 62; p += (i ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(1) + ' ' + (Math.sin(a) * rr).toFixed(1); } return p + 'Z'; })()}"/>
     <text x="0" y="-12" font-family="Lucky" font-size="40" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">10</text>
     <text x="0" y="24" font-family="Lucky" font-size="28" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">ZŁ</text>`,
@@ -175,6 +180,8 @@ const BANNERS = [
   { file: 'baner-legit-check', title: 'Legit Check', sub: 'Sprawdzone transakcje', icon: 'legit' },
   { file: 'baner-rekrutacja', title: 'Rekrutacja', pill: '❄ SZUKAMY DEVELOPERÓW', sub: 'Masz pasję do kodowania? Dołącz do WinterCode!', icon: 'megaphone' },
   { file: 'baner-promocja-exchange', title: 'Promocja', pill: '❄ BOT EXCHANGE', sub: 'Tylko dziś za jedyne 10 zł!', icon: 'sale', ix: 1112, iy: 112, is: 0.92 },
+  { file: 'baner-konkurs', title: 'Konkurs', sub: 'Dołącz i wygraj nagrody!', icon: 'gift' },
+  { file: 'baner-promocja', title: 'Promocja', sub: 'Złap okazję, zanim zniknie!', icon: 'percent', ix: 1112, iy: 112, is: 0.92 },
   { file: 'baner-opinie', title: 'Opinie', sub: 'Co mówią nasi klienci', icon: 'review' },
 ];
 function bannerPage(b, i) {

@@ -18,6 +18,16 @@ module.exports = {
   bannerUrl: '',
   bannerFile: 'assets/banner.png',
 
+  // ───── Konkursy i promocje ─────
+  // Banery (jeśli pliku nie ma, użyty zostanie główny baner)
+  giveawayBanner: 'assets/konkurs.png',
+  promoBanner: 'assets/promocja.png',
+  // Rola pingowana przy nowym konkursie / promocji (np. @Konkursy, @Promocje). '' = bez pingu
+  giveawayPingRoleId: '',
+  promoPingRoleId: '',
+  // Kategoria ticketu otwierana przyciskiem „Kup teraz!” w promocji
+  promoTicketCategory: 'zamowienie',
+
   // ID kategorii, w której będą tworzone tickety
   ticketCategoryId: 'ID_KATEGORII',
   // ID kanału z logami (otwarcie/zamknięcie/transkrypty/oceny)

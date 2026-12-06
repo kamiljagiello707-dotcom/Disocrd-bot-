@@ -79,7 +79,7 @@ const sep = (big = false) => new SeparatorBuilder().setDivider(true).setSpacing(
  *  ├ baner ┤
  *  └ © stopka ┘
  */
-function shopContainer({ title, blocks = [], rows = [], banner = true, color = config.color, file = null }) {
+function shopContainer({ title, blocks = [], rows = [], banner = true, color = config.color, file = null, image = null }) {
   const c = new ContainerBuilder().setAccentColor(color);
   c.addTextDisplayComponents(text('```\n' + `${config.brandEmoji} ${S} ${config.brand}  ✖\n${fancy(title)}` + '\n```'));
   for (const b of blocks) {
@@ -94,7 +94,7 @@ function shopContainer({ title, blocks = [], rows = [], banner = true, color = c
     c.addSeparatorComponents(sep());
     c.addActionRowComponents(...rows);
   }
-  const src = banner && bannerSrc();
+  const src = banner && (image || bannerSrc());
   if (src) {
     c.addSeparatorComponents(sep());
     c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(src)));
@@ -121,6 +121,9 @@ async function sendLog(guild, payload) {
   const ch = guild.channels.cache.get(config.logChannelId);
   if (ch) await ch.send(payload).catch((e) => console.error('Log:', e.message));
 }
+
+// ───────────── konkursy i promocje ─────────────
+const features = require('./features')({ client, config, shopContainer, notice, text, isStaff, S, V2, EPH });
 
 // ───────────── panel ─────────────
 function buildPanel() {
@@ -373,7 +376,7 @@ const commands = [
     .addSubcommand((s) => s.setName('usun').setDescription('➖ Usuń osobę z ticketu').addUserOption((o) => o.setName('osoba').setDescription('Kogo usunąć').setRequired(true)))
     .addSubcommand((s) => s.setName('nazwa').setDescription('✏️ Zmień nazwę ticketu').addStringOption((o) => o.setName('nazwa').setDescription('Nowa nazwa').setRequired(true)))
     .addSubcommand((s) => s.setName('zamknij').setDescription('🔒 Zamknij ticket').addStringOption((o) => o.setName('powod').setDescription('Powód zamknięcia'))),
-].map((c) => c.toJSON());
+].map((c) => c.toJSON()).concat(features.commands);
 
 client.once('ready', async () => {
   console.log(`${config.brandEmoji} ${config.shopName} ${S} Zalogowano jako ${client.user.tag}`);
@@ -423,6 +426,9 @@ function reasonModal() {
 // ───────────── interakcje ─────────────
 client.on('interactionCreate', async (interaction) => {
   try {
+    // konkursy i promocje
+    if (await features.handle(interaction)) return;
+
     // /panel
     if (interaction.isChatInputCommand() && interaction.commandName === 'panel') {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });

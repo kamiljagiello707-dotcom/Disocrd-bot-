@@ -12,12 +12,14 @@ const L = () => db.load('legit');
 const zapisz = () => db.save('legit');
 const dzisiaj = () => new Date().toLocaleDateString('sv-SE', { timeZone: config.timezone }); // RRRR-MM-DD
 
-// „+rep @realizator Produkt [Kwota]” – realizator jako oznaczenie <@id> albo zwykły tekst @nick
-const WZOR = /^\+rep\s+<@!?(\d{17,20})>\s+(.+?)\s*\[([^\]]+)\]\s*$/is;
-const WZOR_NICK = /^\+rep\s+@([^\s<>@]{2,32})\s+(.+?)\s*\[([^\]]+)\]\s*$/is;
+// „+rep @realizator Produkt [Kwota] [Metoda]” – realizator jako oznaczenie <@id> albo zwykły tekst @nick, metoda opcjonalna
+const RESZTA = '\\s+(.+?)\\s*\\[([^\\]]+)\\](?:\\s*\\[([^\\]]+)\\])?\\s*$';
+const WZOR = new RegExp(`^\\+rep\\s+<@!?(\\d{17,20})>${RESZTA}`, 'is');
+const WZOR_NICK = new RegExp(`^\\+rep\\s+@([^\\s<>@]{2,32})${RESZTA}`, 'is');
+const wpisZ = (sellerId, m) => ({ sellerId, product: m[2].trim().slice(0, 100), amount: m[3].trim().slice(0, 40), method: m[4]?.trim().slice(0, 40) || null });
 const parse = (tresc) => {
   const m = WZOR.exec(String(tresc || '').trim());
-  return m ? { sellerId: m[1], product: m[2].trim().slice(0, 100), amount: m[3].trim().slice(0, 40) } : null;
+  return m ? wpisZ(m[1], m) : null;
 };
 // @nick → osoba z serwera (nazwa użytkownika, pseudonim albo nazwa wyświetlana)
 async function rozpoznaj(message) {
@@ -33,22 +35,15 @@ async function rozpoznaj(message) {
     const znalezione = await message.guild.members.fetch({ query: m[1], limit: 10 }).catch(() => null);
     osoba = znalezione?.find?.(pasuje);
   }
-  return osoba ? { sellerId: osoba.id, product: m[2].trim().slice(0, 100), amount: m[3].trim().slice(0, 40) } : null;
+  return osoba ? wpisZ(osoba.id, m) : null;
 }
 
 // ───────────── panel ─────────────
-// jak w AquaCode: Wzór + Przykład, nic więcej (licznik jest w nazwie kanału)
+// jak w AquaCode: Wzór + Przykład w pigułkach, nic więcej (licznik jest w nazwie kanału)
 function buildLegitPanel() {
   return ui.panel({
     title: T().title,
-    blocks: [
-      [
-        ui.quote(ui.e('pencil'), `**${T().template}**`),
-        `\`\`\`\n${config.legit.template}\n\`\`\``,
-        ui.quote(ui.e('info'), `**${T().example}**`),
-        `\`\`\`\n${config.legit.example}\n\`\`\``,
-      ].join('\n'),
-    ],
+    blocks: [[ui.quote(ui.e('pencil'), `**${T().template}**`), ui.code(config.legit.template), ui.quote(ui.e('info'), `**${T().example}**`), ui.code(config.legit.example)].join('\n')],
     banner: 'legit',
     footer: T().footer,
   });

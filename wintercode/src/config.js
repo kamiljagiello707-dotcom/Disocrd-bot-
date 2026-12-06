@@ -524,8 +524,8 @@ module.exports = {
 
   // ───────────── LEGIT CHECK ─────────────
   legit: {
-    template: '+rep @realizator Produkt [Kwota]', // wzór LC (bot rozpoznaje @nick i oznaczenie)
-    example: '+rep @WinterCode Bot Shop [30 zł]',
+    template: '+rep @realizator Produkt [Kwota] [Metoda Płatności]', // wzór LC (bot rozpoznaje @nick i oznaczenie, metoda opcjonalna)
+    example: '+rep @WinterCode Bot Shop [30 zł] [BLIK]',
     staffCanChat: true, // ekipa może pisać na kanale bez wzoru
     counterEvery: 300, // co ile sekund max odświeżać licznik w nazwie kanału (Discord: 2 zmiany / 10 min)
     stickyDelay: 3, // po ilu sekundach panel LC wraca na dół kanału
@@ -610,10 +610,13 @@ module.exports = {
       paidDone: 'Zamówienie **opłacone** i __zrealizowane__ - dzięki!',
       unpaid: '{staff} **cofnął** oznaczenie płatności.',
       priceSet: '{staff} **ustawił** kwotę do zapłaty: {kwota}',
-      lcTitle: 'Legit Check',
-      done: '**Dzięki** {user} za __zaufanie__! Wystaw **legit checka** na {legit} - wzór __poniżej__, wystarczy skopiować.',
+      lcTitle: 'Wystaw Legit Checka',
+      lcButton: 'Kliknij, aby wystawić legit checka!',
+      doneThanks: '**Dziękujemy** {user} za __zaufanie__ i zamówienie {paczka}!',
+      doneAsk: 'Wystaw **legit checka** na {legit} - wzór __poniżej__, wystarczy **skopiować**.',
       doneCta: 'Ticket **zamknie się sam** po wystawieniu __legit checka__.',
-      doneDm: 'Twoje **zamówienie** {paczka} jest __gotowe__! Wystaw **legit checka** na {legit} - wzór __poniżej__.',
+      doneTitle: 'Zamówienie Zrealizowane',
+      doneDm: 'Twoje zamówienie {id} ({paczka}) zostało **zrealizowane**!',
       closedDm: '**Hejka!** Twój ticket został __zamknięty__ - dzięki za **zaufanie** do {serwer}!',
       rateAsk: '**Oceń** naszą __obsługę__ - jedno kliknięcie!',
       rated: '**Dzięki** za __ocenę__ {ocena} - to dla nas **serio dużo** znaczy.',

@@ -82,7 +82,8 @@ Panele: weryfikacja, cennik, tickety, opinie, legit check.
 - **Ustawienia Ticketa** (tylko Developer, prywatnie): Oznacz Jako Zrealizowane • Ustaw Cenę • Oznacz Jako Opłacone •
   Wezwij Klienta • Dodaj / Usuń Osobę • Transkrypt • Zamknij Ticket.
 - **Oznacz Jako Zrealizowane** → kanał zmienia nazwę na **`✅︲zrealizowane-klient`**, na kanale ląduje prośba o legit checka
-  (z gotowym wzorem jak w AquaCode: `+rep @nick Bot Shop [30 zł]`), klient dostaje PV z linkiem do plików i LC, rolę **Klient**,
+  (z gotowym wzorem jak w AquaCode: `+rep @nick Bot Shop [30 zł] [BLIK]` + ten sam wzór zwykłą wiadomością pod spodem,
+  żeby na telefonie dało się go przytrzymać i skopiować), klient dostaje PV „Zamówienie Zrealizowane” (wzór LC, Pobierz Pliki, Przejdź do ticketa), rolę **Klient**,
   a zamówienie wpada do statystyk („Wydał U Nas”).
 - Klient wrzuca LC na `✅︲legit-check` (realizator jako `@nick` albo oznaczenie – bot rozpozna oba) → ✅, licznik w nazwie kanału +1 → **ticket zamyka się sam** →
   transkrypt HTML na `📄︲transkrypty` i na PV klienta + prośba o ocenę obsługi (1–5 ⭐).

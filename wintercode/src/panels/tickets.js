@@ -739,46 +739,64 @@ function wybierzOsoby(customId, pytanie, emoji) {
   return { components: [c2], flags: ui.V2 };
 }
 
-// gotowy legit check: „+rep @realizator Bot Shop [30 zł]”
+// gotowy legit check jak w AquaCode: „+rep @realizator Bot Shop [30 zł] [BLIK]”
 const nazwaZamowienia = (t) => pricing.produkt(t.order?.produkt)?.name || kat(t.cat)?.label || 'Zamówienie';
-const gotowyLc = (t) => `+rep ${t.done.byTag ? `@${t.done.byTag}` : `<@${t.done.by}>`} ${nazwaZamowienia(t)} [${ui.kwota(t.done.kwota)}]`;
-const wzorLc = (t) => `${ui.quote(ui.e('pencil'), `**${config.texts.legit.template}**`)}\n\`\`\`\n${gotowyLc(t)}\n\`\`\`\n${ui.cta(T().doneCta)}`;
+function gotowyLc(t) {
+  const m = platnosc(t.order?.platnosc);
+  const kto = t.done.byTag ? `@${t.done.byTag}` : `<@${t.done.by}>`;
+  return `+rep ${kto} ${nazwaZamowienia(t)} [${ui.kwota(t.done.kwota)}]${m ? ` [${m.name}]` : ''}`;
+}
+const wzorLc = (t) => `${ui.quote(ui.e('pencil'), `**${config.texts.legit.template}**`)}\n\`\`\`\n${gotowyLc(t)}\n\`\`\``;
+// sam wzór zwykłą wiadomością pod kartą – na telefonie przytrzymujesz i kopiujesz
+const lcDoSkopiowania = (t) => ({ content: gotowyLc(t), allowedMentions: { parse: [] } });
 const czyLink = (s) => /^https?:\/\/\S+$/i.test(String(s || '').trim());
-const linkiLcOpinie = (guildId) =>
-  [ids.channelUrl(guildId, 'legit') && ui.linkButton(ids.channelUrl(guildId, 'legit'), 'Legit Check', ui.e('legit')), ids.channelUrl(guildId, 'reviews') && ui.linkButton(ids.channelUrl(guildId, 'reviews'), 'Wystaw Opinię', ui.e('star'))].filter(Boolean);
 
 // prośba o legit checka na kanale ticketu (po „Oznacz jako zrealizowane”)
 function buildLcProsba(t, guildId) {
-  const linki = linkiLcOpinie(guildId);
+  const url = ids.channelUrl(guildId, 'legit');
   return ui.panel({
     title: T().lcTitle,
     blocks: [
-      ui.quote(ui.e('gift'), ui.fill(T().done, { user: `<@${t.ownerId}>`, legit: ids.channelMention('legit') })),
-      wzorLc(t),
+      [
+        ui.quote(ui.e('heart'), ui.fill(T().doneThanks, { user: `<@${t.ownerId}>`, paczka: ui.code(nazwaZamowienia(t)) })),
+        ui.quote(ui.e('legit'), ui.fill(T().doneAsk, { legit: ids.channelMention('legit') })),
+        '',
+        wzorLc(t),
+        '',
+        ui.quote(ui.e('time'), T().doneCta),
+      ].join('\n'),
     ],
-    rows: linki.length ? [ui.buttons(...linki)] : [],
+    rows: url ? [ui.buttons(ui.linkButton(url, T().lcButton, ui.e('legit')))] : [],
     banner: 'legit',
     footer: T().lcTitle,
     mentions: { users: [t.ownerId] },
   });
 }
-// karta „Zrealizowano” na PV klienta – link do plików, wiadomość i gotowy legit check do skopiowania
+// „Zamówienie Zrealizowane” na PV klienta (jak AquaCode): 2 zdania → wzór → Pobierz / Przejdź do ticketa
 function buildZrealizowaneDm(t, guildId) {
   const link = czyLink(t.done.link) ? t.done.link.trim() : null;
   return ui.panel({
-    title: 'Zrealizowano',
+    title: T().doneTitle,
     blocks: [
       [
-        ui.quote(ui.e('gift'), ui.fill(T().doneDm, { paczka: ui.code(nazwaZamowienia(t)), legit: ids.channelMention('legit') })),
-        t.done.link && !link ? ui.listRow('Do Pobrania', ui.code(t.done.link)) : null,
-        t.done.note ? ui.listRow('Wiadomość', ui.code(t.done.note)) : null,
+        ui.quote(ui.e('ok'), ui.fill(T().doneDm, { id: ui.code(`#${t.id}`), paczka: `**${nazwaZamowienia(t)}**` })),
+        ui.quote(ui.e('arrow'), ui.fill(T().doneAsk, { legit: ids.channelMention('legit') })),
+        t.done.note || (t.done.link && !link) ? '' : null,
+        t.done.note ? ui.quote(ui.e('chat'), `**Wiadomość Od Developera:** ${ui.code(t.done.note)}`) : null,
+        t.done.link && !link ? ui.quote(ui.e('package'), `**Do Pobrania:** ${ui.code(t.done.link)}`) : null,
       ]
         .filter((x) => x !== null)
         .join('\n'),
+      'sep',
       wzorLc(t),
     ],
-    rows: [ui.buttons(link ? ui.linkButton(link, 'Pobierz', ui.e('package')) : null, ...linkiLcOpinie(guildId))].filter((r) => r.components.length),
-    footer: 'Zrealizowano',
+    rows: [
+      ui.buttons(
+        link ? ui.linkButton(link, 'Pobierz Pliki', ui.e('package')) : null,
+        ui.linkButton(`https://discord.com/channels/${guildId}/${t.channelId}`, 'Przejdź do ticketa', ui.e('lock')),
+      ),
+    ],
+    footer: T().lcTitle,
   });
 }
 
@@ -971,8 +989,10 @@ async function handle(interaction) {
     await odswiezPodsumowanie(interaction.client, t);
     ustawKanal(interaction.client, t).catch((e) => console.error('⚠️ Zrealizowane:', e.message)); // ✅︲zrealizowane-klient
     await interaction.channel.send(buildLcProsba(t, guild.id)).catch((e) => console.error('⚠️ Prośba o LC:', e.message));
+    await interaction.channel.send(lcDoSkopiowania(t)).catch(() => {});
     const u = await interaction.client.users.fetch(t.ownerId).catch(() => null);
     const dm = u && (await u.send(buildZrealizowaneDm(t, guild.id)).catch(() => null));
+    if (dm) await u.send(lcDoSkopiowania(t)).catch(() => {});
     await odp(interaction, ui.notice(ui.fill(T().doneOk, { gdzie: dm ? 'na **kanale i PV**' : 'na **kanale** (PV zablokowane)' }), 'ok'));
     const p = pricing.produkt(t.order?.produkt);
     return log(guild, 'Zamówienie Zrealizowane', [

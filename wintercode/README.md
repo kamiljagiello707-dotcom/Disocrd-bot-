@@ -53,11 +53,11 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 
 | Kategoria | Kanały |
 |---|---|
-| `❄️ヽWıntεrCodε™ • Start` | `👋ヽpowıtalnıa`, `✅ヽwεryfıkacja`, `📜ヽrεgulamın` (widzą wszyscy) |
+| `❄️ヽWıntεrCodε™ • Start` | `👋ヽpowıtalnıa`, `📨ヽzaproszεnıa`, `✅ヽwεryfıkacja`, `📜ヽrεgulamın` (widzą wszyscy) |
 | `❄️ヽWıntεrCodε™ • Ważnε` | `📢ヽogłoszεnıa`, `🎉ヽkonkursy`, `🏷️ヽpromocjε`, `👑ヽnasza·kadra` |
 | `❄️ヽWıntεrCodε™ • Zakupy` | `💸ヽcεnnık`, `🎫ヽstwórz·tıckεt`, `🖼️ヽportfolıo`, `👤ヽpanεl·klıεnta` |
 | `❄️ヽWıntεrCodε™ • Lεgıtkı` | `⭐ヽopınıε→0`, `✅ヽlεgıt·chεck→0` |
-| `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (bot sam daje reakcje do głosowania) |
+| `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (pomysły klientów przez przycisk, głosy Za / Przeciw) |
 | `❄️ヽWıntεrCodε™ • Głosowε` | `🔊ヽPogadanka`, `🎧ヽPomoc`, `🔒ヽƐkıpa` (tylko ekipa) |
 | `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
 | `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `💬ヽczat·εkıpy` |
@@ -80,15 +80,15 @@ Wszystko poza `Start` widać **dopiero po weryfikacji**.
 
 Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `Admınıstracja` i panele ekipy.
 Zarząd widzi wszystkie tickety, Support – tickety Pomoc i Inne.
-Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję.
+Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra, propozycje + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję.
 
 ### 🔐 Uprawnienia i ukrywanie serwera
-- **Nowa osoba widzi tylko `👋ヽpowıtalnıa` i `✅ヽwεryfıkacja`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
+- **Nowa osoba widzi tylko kanały ze `Start`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
 - `/setup` chowa też **Twoje stare kanały** (np. `#czat`) przed niezweryfikowanymi – Zweryfikowany i Developer je widzą.
   Kanały, które już były **prywatne** (np. `#zarząd`), zostają prywatne – bot ich nie otwiera.
 - Każda ranga ma swoje uprawnienia – pełna lista w `config.setup.roles[].perms` (tabela wyżej).
-- Kanały: panele = wszyscy czytają, nikt nie pisze • `💬ヽczat` = piszą i reagują • `💡ヽpropozycjε` i legit check = piszą,
-  reagują tylko istniejącymi reakcjami • głosowe = zweryfikowani • `Admınıstracja` i `🔒ヽƐkıpa` = tylko ekipa.
+- Kanały: panele = wszyscy czytają, nikt nie pisze • `💬ヽczat` = piszą i reagują • `💡ヽpropozycjε` = tylko czytają (pomysły idą przez przycisk)
+  • legit check = piszą, reagują tylko istniejącymi reakcjami • głosowe = zweryfikowani • `Admınıstracja` i `🔒ヽƐkıpa` = tylko ekipa.
 - Ktoś grzebał w uprawnieniach? **Odpal `/setup` jeszcze raz** – brakujące uprawnienia rang i kanałów wrócą same
   (w odpowiedzi zobaczysz, ile poprawił). Nie chcesz, żeby ruszał rangi? `config.setup.syncRolePerms: false`.
   Nie chcesz chować starych kanałów? `config.verify.hideOther: false`.
@@ -105,6 +105,7 @@ Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opini
 | `/cennik reset paczka` | admin | wraca cena z `config.js` |
 | `/licznik co liczba` | admin | ręcznie ustawia licznik legit checków albo opinii (w nazwie kanału) |
 | `/wezwij [osoba]` | Developer | wzywa klienta (kanał + PV z terminem); bez osoby = właściciel ticketu, w którym jesteś |
+| `/zaproszenia [osoba]` | wszyscy | ile ktoś zaprosił (prywatnie); bez osoby = Ty |
 
 ---
 
@@ -199,10 +200,31 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ---
 
-## 📜 Regulamin i propozycje
+## 📜 Regulamin
 
 - `📜ヽrεgulamın` widać **przed weryfikacją**. Każda zasada to 1 linijka z własną emotką – zmieniasz je w `config.rules`.
-- `💡ヽpropozycjε`: ktoś pisze pomysł → bot sam daje reakcje **like / x** do głosowania (`config.ideas.reactions`).
+
+---
+
+## 💡 Propozycje
+
+- Na `💡ヽpropozycjε` jest panel z przyciskiem **Dodaj Propozycję** – kanał jest tylko do czytania, pomysły idą przez okienko (tytuł + opis).
+- Dodają **tylko Klienci** (i ekipa). Ta sama osoba – raz na 30 min.
+- Każdy pomysł to karta: tytuł, opis, autor z awatarem i przyciski **Za / Przeciw** (1 głos na osobę, drugi klik = cofnięcie).
+- Ekipa klika **Zarządzaj** → **Przyjmij / Odrzuć / Wróć Do Głosowania / Usuń** + komentarz.
+  Po decyzji głosowanie się zamyka, a autor dostaje PV ze statusem i przyciskiem do karty.
+- Panel sam wraca na dół kanału. Ustawienia → `config.ideas` (`onlyClients`, `cooldownMin`, `dmAuthor`), teksty → `texts.ideas`.
+
+---
+
+## 📨 Zaproszenia
+
+- Bot sam liczy, **kto kogo zaprosił**. Na `📨ヽzaproszεnıa` leci krótka info: kto wbił, kto zaprosił i ile ma zaproszeń.
+- Liczą się **tylko prawdziwe** – konto młodsze niż 7 dni = fałszywe, a jak ktoś wyjdzie, zaproszenie spada.
+  Powrót tej samej osoby nie liczy się drugi raz.
+- Panel: **Moje Zaproszenia** (zaproszenia, wyszli, fałszywe, miejsce w topce), **Mój Link** (bot robi Ci stały link) i **Topka Zaproszeń**.
+- Nagrody za zaproszenia: `config.invites.rewards = [{ ile: 5, rola: 'ID rangi' }]` – ranga nadaje się sama.
+- Bot potrzebuje uprawnienia **Zarządzanie serwerem** (ma Administratora, więc śmiga). Ustawienia → `config.invites`, teksty → `texts.invites`.
 
 ---
 
@@ -291,7 +313,7 @@ Po zmianie configu zrób restart – panele na serwerze **przemalują się same*
   (Developer Portal → Twoja aplikacja → **Emojis**) z prefiksem `wc_` – działają na każdym serwerze, nic nie musisz klikać.
   Chcesz podmienić ikonkę? Wrzuć nowy PNG o tej samej nazwie do `emotki/` (kwadrat, 128×128, przezroczyste tło),
   usuń starą emotkę w Developer Portal i zrób restart.
-- Banery są w `assets/` jako lekkie **WebP** (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`, `-konkurs`, `-promocja` …).
+- Banery są w `assets/` jako lekkie **WebP** (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`, `-konkurs`, `-promocja`, `-propozycje`, `-zaproszenia` …).
   Zalecany rozmiar **1200×400 px**. Własny baner może być PNG, JPG albo WebP – wpisz ścieżkę w `config.banners`. Możesz też wpisać link `https://…` w `config.banners`. Pusty = sekcja bez banera.
 
 - `assets/logo.jpg` (512×512) – logo do wgrania jako awatar bota (Developer Portal → **Bot** → ikonka).
@@ -316,5 +338,5 @@ npm run check
 
 ## 📁 Dane
 
-Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje). **Nie usuwaj go** przy aktualizacji –
+Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje, propozycje, zaproszenia). **Nie usuwaj go** przy aktualizacji –
 podmieniaj tylko `src/`, `assets/` i `emotki/`.

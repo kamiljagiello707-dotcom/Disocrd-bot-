@@ -59,7 +59,7 @@ module.exports = {
     lock: '🔒', unlock: '🔓', settings: '⚙️', ok: '✅', no: '❌', bell: '🔔', pencil: '✏️', legit: '✅', star: '⭐',
     calendar: '📅', time: '⏰', chart: '📊', money: '💵', card: '💳', plus: '➕', minus: '➖', transcript: '📄', list: '📋',
     wave: '👋', warn: '⚠️', party: '🎉', gift: '🎁', crown: '👑', medal: '🏅', shield: '🛡️', folder: '📁', idea: '💡',
-    search: '🔍', package: '📦', refresh: '🔄', like: '👍', review: '📝', hammer: '🔨',
+    search: '🔍', package: '📦', refresh: '🔄', like: '👍', dislike: '👎', review: '📝', hammer: '🔨', invite: '📨', leave: '🚪',
     blik: '📱', przelew: '🏦', paypal: '🅿️', psc: '💳', ltc: '🪙',
   },
 
@@ -74,7 +74,7 @@ module.exports = {
       bell: 'dzwonek', pencil: 'olowek', legit: 'legit', star: 'gwiazda', calendar: 'kalendarz', time: 'zegar', chart: 'statystyki',
       money: 'kasa', card: 'e32', plus: 'pos_plus', minus: 'zakaz', transcript: 'zwoj', list: 'lista', wave: 'dziekujemy', warn: 'ostrzezenie',
       party: 'konfetti', gift: 'prezent', crown: 'korona', medal: 'medal', shield: 'tarcza', folder: 'e29', idea: 'pomysl', search: 'lupa',
-      package: 'paczka', refresh: 'odswiez', like: 'like', review: 'opinie', hammer: 'mlotek', blik: 'e30', przelew: 'e32', paypal: 'e31', psc: 'e21', ltc: 'e19',
+      package: 'paczka', refresh: 'odswiez', like: 'like', dislike: 'dislike', review: 'opinie', hammer: 'mlotek', invite: 'invite', leave: 'leave', blik: 'e30', przelew: 'e32', paypal: 'e31', psc: 'e21', ltc: 'e19',
     },
   },
 
@@ -105,6 +105,8 @@ module.exports = {
     regulamin: 'assets/banner-regulamin.webp',
     konkurs: 'assets/banner-konkurs.webp',
     promocja: 'assets/banner-promocja.webp',
+    propozycje: 'assets/banner-propozycje.webp',
+    zaproszenia: 'assets/banner-zaproszenia.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -515,6 +517,7 @@ module.exports = {
     categories: [
       { key: 'start', emoji: '❄️', name: 'Start', channels: [
         { key: 'welcome', emoji: '👋', name: 'powitalnia', type: 'public' },
+        { key: 'invites', emoji: '📨', name: 'zaproszenia', type: 'public' },
         { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'public' },
         { key: 'rules', emoji: '📜', name: 'regulamin', type: 'public' },
       ] },
@@ -536,7 +539,7 @@ module.exports = {
       ] },
       { key: 'community', emoji: '💬', name: 'Społeczność', verified: true, channels: [
         { key: 'chat', emoji: '💬', name: 'czat', type: 'chat' },
-        { key: 'ideas', emoji: '💡', name: 'propozycje', type: 'write' },
+        { key: 'ideas', emoji: '💡', name: 'propozycje', type: 'public' },
       ] },
       { key: 'voice', emoji: '🔊', name: 'Głosowe', verified: true, channels: [
         { key: 'voiceMain', emoji: '🔊', name: 'Pogadanka', type: 'voice' },
@@ -691,7 +694,22 @@ module.exports = {
   ],
 
   // ───────────── PROPOZYCJE: bot sam daje reakcje do głosowania ─────────────
-  ideas: { reactions: ['like', 'no'] },
+  // ───────────── PROPOZYCJE (panel z przyciskiem na dole kanału, głosy Za / Przeciw, decyzja ekipy) ─────────────
+  ideas: {
+    onlyClients: true, // propozycje dodają tylko Klienci (i ekipa) • false = każdy zweryfikowany
+    cooldownMin: 30, // co ile minut ta sama osoba może dodać kolejną
+    dmAuthor: true, // PV do autora, gdy ekipa przyjmie albo odrzuci propozycję
+    stickyDelay: 3, // panel wraca na dół kanału po tylu sekundach
+  },
+
+  // ───────────── ZAPROSZENIA (kto kogo zaprosił, topka, własny link) ─────────────
+  invites: {
+    fakeDays: 7, // konto młodsze niż tyle dni = fałszywe zaproszenie (nie liczy się)
+    showUnknown: false, // wiadomość też wtedy, gdy nie wiadomo, kto zaprosił (np. pullki z innego bota)
+    top: 10, // ile osób w topce
+    rewards: [], // nagrody: [{ ile: 5, rola: 'ID rangi' }] – ranga za tyle prawdziwych zaproszeń (nadaje się sama)
+    stickyDelay: 3,
+  },
 
   // ───────────── PORTFOLIO ─────────────
   portfolio: {
@@ -933,6 +951,54 @@ module.exports = {
       planned: '**Zaplanowane!** {nazwa} ruszy {kiedy}.',
       endedOk: '{nazwa} **zakończona** - ceny wróciły do normy.',
       cancelled: '{nazwa} **odwołana** - nie ruszy.',
+    },
+    ideas: {
+      title: 'Propozycje',
+      p1: '**Masz pomysł**, co dodać na serwer albo do __oferty__? Wrzuć go - **ekipa** czyta każdą propozycję.',
+      cta: '**Kliknij** __**poniżej**__ i opisz swój pomysł.',
+      ctaClients: '**Kliknij** __**poniżej**__ - propozycje dodają **klienci**.',
+      button: 'Dodaj Propozycję',
+      cardTitle: 'Propozycja',
+      modalTitle: 'Nowa Propozycja',
+      up: 'Za',
+      down: 'Przeciw',
+      manage: 'Zarządzaj',
+      status: { open: 'Czeka na decyzję', accepted: 'Przyjęta', rejected: 'Odrzucona' },
+      sent: '**Dzięki!** Twoja propozycja wisi na {kanal} - niech __inni__ zagłosują.',
+      cooldown: 'Kolejną **propozycję** dodasz {czas}.',
+      onlyClients: 'Propozycje dodają **tylko klienci** - __zamów__ coś i wracaj!',
+      noPerm: 'Decyzje podejmuje **tylko __ekipa__**.',
+      gone: 'Tej **propozycji** już __nie ma__.',
+      closed: 'Głosowanie jest już **zamknięte**.',
+      decided: 'Gotowe - propozycja **#{n}** ma status {status}.',
+      deleted: 'Propozycja **#{n}** __usunięta__.',
+      dmTitle: 'Twoja Propozycja',
+      dmP1: 'Ekipa {marka} sprawdziła Twoją __propozycję__!',
+      see: 'Zobacz Propozycję',
+      decisionLabel: 'Decyzja',
+      commentLabel: 'Komentarz (opcjonalnie)',
+      opt: { accepted: 'Przyjmij', rejected: 'Odrzuć', open: 'Wróć Do Głosowania', del: 'Usuń Propozycję' },
+    },
+    invites: {
+      title: 'Zaproszenia',
+      p1: '**Zapraszaj** znajomych na {marka} - każda __osoba__, która zostanie, liczy się do Twoich zaproszeń.',
+      cta: '**Wybierz** __**poniżej**__, co chcesz zobaczyć.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zobaczyć',
+      opt: { me: 'Moje Zaproszenia', link: 'Mój Link', top: 'Topka Zaproszeń' },
+      joined: '{user} **wbił** na serwer!',
+      fake: 'Konto ma mniej niż {dni} dni - __nie liczy się__ do zaproszeń.',
+      unknown: 'nie wiadomo',
+      vanity: 'link serwera',
+      meTitle: 'Moje Zaproszenia',
+      meP1: 'Tak wyglądają **zaproszenia** {user}.',
+      linkTitle: 'Mój Link',
+      linkP1: '**Wyślij** ten link znajomym - każde __wejście__ przez niego liczy się do Twoich zaproszeń.',
+      noLink: 'Nie udało się **zrobić linku** - spróbuj __za chwilę__.',
+      topTitle: 'Topka Zaproszeń',
+      topP1: '**Najlepsi** zapraszający na {marka}.',
+      topEmpty: 'Nikt jeszcze **nikogo** nie zaprosił - bądź __pierwszy__!',
+      topJoin: '**Zaproś** kogoś i wskakuj do __topki__.',
+      reward: '{user} **zgarnął** rangę {rola} za `{ile}` zaproszeń!',
     },
     portfolio: {
       title: 'Portfolio',

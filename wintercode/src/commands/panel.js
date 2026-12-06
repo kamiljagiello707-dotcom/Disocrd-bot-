@@ -15,6 +15,8 @@ const TYPY = [
   { name: 'Panel Klienta', value: 'clientPanel' },
   { name: 'Portfolio', value: 'portfolio' },
   { name: 'Nasza Kadra', value: 'team' },
+  { name: 'Zaproszenia', value: 'invites' },
+  { name: 'Propozycje', value: 'ideas' },
   { name: 'Wysyłka (ekipa)', value: 'shipping' },
   { name: 'Dane Płatności (ekipa)', value: 'paydata' },
   { name: 'Dodaj Portfolio (ekipa)', value: 'portfolioAdmin' },

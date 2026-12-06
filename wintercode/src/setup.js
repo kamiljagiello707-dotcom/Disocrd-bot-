@@ -15,6 +15,8 @@ const GLOSOWE = ['voice', 'voice-staff'];
 // panele: klucz panelu → klucz kanału
 const PANELE = [
   ['verify', 'verify'],
+  ['invites', 'invites'],
+  ['ideas', 'ideas'],
   ['pricing', 'pricing'],
   ['tickets', 'tickets'],
   ['reviews', 'reviews'],

@@ -21,6 +21,8 @@ const DOMYSLNE = {
   portfolio: () => ({ counter: 0, list: [], last: null }),
   clients: () => ({ transfers: {}, moved: 0 }),
   giveaways: () => ({ counter: 0, list: [] }),
+  ideas: () => ({ counter: 0, list: [], last: {} }),
+  invites: () => ({ members: {}, links: {} }),
   promos: () => ({ counter: 0, list: [] }),
 };
 

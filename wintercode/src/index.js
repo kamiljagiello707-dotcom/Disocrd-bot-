@@ -40,6 +40,8 @@ const team = require('./panels/team.js');
 const clients = require('./panels/client.js');
 const giveaways = require('./panels/giveaway.js');
 const promos = require('./panels/promo.js');
+const ideas = require('./panels/ideas.js');
+const invites = require('./panels/invites.js');
 require('./panels/rules.js');
 const ids = require('./ids.js');
 const { log } = require('./logs.js');
@@ -56,6 +58,7 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers, // powitalnia (uprzywilejowany – włącz Server Members Intent w Developer Portal)
     GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildInvites, // zaproszenia: kto kogo zaprosił
     GatewayIntentBits.MessageContent, // legit check, transkrypty, wezwania (uprzywilejowany – włącz w Developer Portal)
   ],
   partials: [Partials.Channel],
@@ -91,6 +94,8 @@ const MODULY = {
   kl: (i) => clients.handle(i),
   ko: (i) => giveaways.handle(i),
   pm: (i) => promos.handle(i),
+  pp: (i) => ideas.handle(i),
+  zp: (i) => invites.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {
@@ -125,8 +130,7 @@ const onMessage = async (msg) => {
   try {
     await tickets.onMessage(msg); // aktywność w ticketach (wezwania, martwe tickety)
     await legit.onMessage(msg, { onLegit: tickets.onLegit }); // LC → zrealizowany ticket zamyka się sam
-    // propozycje: bot sam daje reakcje do głosowania
-    if (!msg.author?.bot && msg.channelId && msg.channelId === ids.channelId('ideas')) for (const r of config.ideas?.reactions || []) await msg.react(ui.e(r)).catch(() => {});
+    ideas.onMessage(msg); // propozycje: panel wraca na dół kanału
   } catch (e) {
     console.error('⚠️ Wiadomość:', e);
   }
@@ -136,14 +140,21 @@ const onJoin = async (member) => {
   const boty = ids.roleId('bots');
   if (member.user?.bot && boty && config.setup.botsRole !== false) await member.roles?.add(boty).catch(() => {});
   await clients.onJoin(member).catch((e) => console.error('⚠️ Rangi klienta:', e.message));
-  return welcome.onJoin(member).catch((e) => console.error('⚠️ Powitanie:', e.message));
+  const zaproszenie = invites.onJoin(member); // kto zaprosił (w kolejce, nie blokuje powitania)
+  await welcome.onJoin(member).catch((e) => console.error('⚠️ Powitanie:', e.message));
+  return zaproszenie;
 };
 client.on(Events.InteractionCreate, onInteraction);
 client.on(Events.GuildCreate, (g) => pilnujSerwera(g).catch((e) => console.error('⚠️ Blokada serwera:', e.message)));
 client.on(Events.MessageCreate, onMessage);
 client.on(Events.GuildMemberAdd, onJoin);
 client.on(Events.GuildMemberUpdate, (a, b) => team.onMemberUpdate(a, b)); // Nasza Kadra odświeża się sama po zmianie rang
-client.on(Events.GuildMemberRemove, (m) => team.onMemberUpdate(m, null));
+client.on(Events.GuildMemberRemove, (m) => {
+  team.onMemberUpdate(m, null);
+  invites.onLeave(m).catch((e) => console.error('⚠️ Zaproszenia (wyjście):', e.message));
+});
+client.on(Events.InviteCreate, (inv) => invites.onInviteCreate(inv));
+client.on(Events.InviteDelete, (inv) => invites.onInviteDelete(inv));
 
 // automaty co minutę: wezwania, przypomnienia, auto-zamykanie, zamknięcie po LC, koniec konkursów, start/koniec promocji
 // (konkursy i promki mają też dokładne timery – minuta to tylko zapas)
@@ -216,6 +227,7 @@ async function onReady() {
   await registry.refreshAll(client); // panele przemalowują się same (nowe ceny, nowy wygląd, Twoje emotki)
   await giveaways.odswiezKarty(client); // aktywne konkursy i promki też dostają aktualny wygląd
   await promos.odswiezKarty(client);
+  await invites.przygotuj(client); // stan zaproszeń – od teraz bot wie, kto kogo zaprosił
   await automaty(); // po restarcie od razu nadrabia zaległe przypomnienia i zamknięcia
   setInterval(automaty, 60 * 1000).unref?.();
   counters.wszystkie(client); // liczniki w nazwach kanałów na swoje miejsce

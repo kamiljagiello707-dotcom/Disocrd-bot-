@@ -5,7 +5,7 @@ Bot serwera **WinterCode** (discord.js v14, **Components V2**). Każda wiadomoś
 ```
 # ```❄️ × ᴡɪɴᴛᴇʀᴄᴏᴅᴇ ・ ꜰᴜɴᴋᴄᴊᴀ```      ← nagłówek
 ───────────────────────────────
-> 🔷 ︲ **Etykieta:** `wartość`          ← treść (cytaty, ikonki, ︲, miniaturka avatara)
+> - 🔷 ︲ **Etykieta:** `wartość`        ← treść (cytaty, punkty, ikonki, ︲, miniaturka avatara)
 ───────────────────────────────
 [ baner funkcji ]
 ───────────────────────────────
@@ -21,9 +21,9 @@ Każda funkcja ma swój baner z `assets/banners`.
 
 | Funkcja | Co robi |
 |---|---|
-| 🎫 **Tickety z LC** | Panel z menu kategorii → formularz (modal z listami wyboru) → prywatny kanał. Menu „Zarządzaj ticketem”: przejmij, oznacz jako zrealizowane, dodaj / usuń osobę, zamknij. „Zrealizowane” wysyła klientowi gotowy wzór Legit Checka, a po jego wystawieniu ticket **zamyka się sam**. |
-| ✅ **Legit Check** | Klient wysyła na kanale LC wiadomość według wzoru. Bot ją usuwa i publikuje kartę LC z numerem, avatarem i banerem (zdjęcia z wiadomości zostają). Zły format → bot pokazuje wzór, a podpowiedź znika po 15 s. Panel z instrukcją zawsze na dole kanału. |
-| 👋 **Powitalnia** | Karta powitalna z avatarem, numerem członka i datą założenia konta. |
+| 🎫 **Tickety z LC** | Panel z menu kategorii → formularz → prywatny kanał `🛒︲zamowienie-kacper`. Przejęcie zmienia nazwę na `🔒︲snowdev-kacper` i pokazuje kartę realizatora (avatar, rola, zrealizowane zlecenia, Legit Checki). „Zrealizowane” zmienia nazwę na `✅︲zrealizowane-kacper` i wysyła klientowi wzór LC. Po Legit Checku bot wysyła podsumowanie „Ticket rozliczony” i zamyka ticket. |
+| ✅ **Legit Check** | Klient wysyła `+rep @realizator Usługa [Kwota] [Płatność]`. Bot usuwa wiadomość i publikuje kartę LC z numerem, avatarem i banerem (zdjęcia zostają). Zły format → wzór i przykład, które znikają po 15 s. Panel z instrukcją jest zawsze na dole kanału. |
+| 👋 **Powitalnia** | Powitanie z avatarem, przypomnienie o regulaminie, przycisk „Sprawdź regulamin!” i licznik członków na szarym przycisku. |
 | 🛡️ **Weryfikacja** | Panel z przyciskiem, który nadaje rolę (i opcjonalnie zabiera inną). |
 | 💰 **Cennik** | Panel z menu kategorii. Wybór kategorii pokazuje cennik (widoczny tylko dla klikającego), a wybór usługi otwiera ticket zamówienia z wpisaną usługą. Pozycje dodajesz komendami, a panel odświeża się sam. |
 | ⭐ **Opinie** | Panel z menu oceny (1–5 ⭐) → formularz: treść, co poprawić, ocena czasu realizacji i kontaktu. Opinia trafia na kanał z avatarem autora, a panel przesuwa się pod nią. Panel pokazuje średnią ocen. Limit: 1 opinia na 24 h. |
@@ -69,12 +69,14 @@ Wpisz ID (PPM → *Kopiuj ID*, wymaga włączonego trybu dewelopera w Discordzie
 | `features.tickets.logChannelId` | kanał logów (`''` = brak logów) |
 | `features.legitcheck.channelId` | kanał Legit Checków |
 | `features.welcome.channelId` | kanał powitań |
+| `features.welcome.rulesChannelId` | kanał regulaminu (przycisk w powitaniu) |
 | `features.verification.roleId` | rola nadawana po weryfikacji |
 | `features.reviews.channelId` | kanał opinii |
 
 W `config.js` zmienisz też:
 - teksty paneli,
 - kategorie ticketów i pytania formularzy (pole tekstowe albo lista wyboru `type: 'select'`),
+- nazwy kanałów ticketów (`tickets.channelNames`, emotka kategorii w polu `emoji`),
 - wzór LC (`legitcheck.template`),
 - limit opinii (`reviews.cooldownHours`),
 - banery.
@@ -137,11 +139,14 @@ Kategoria, pozycja i ikona podpowiadają się same (autouzupełnianie). Wysłane
 ### Ticket z Legit Checkiem – jak to działa
 
 1. Klient wybiera kategorię z panelu (albo usługę w cenniku) i wypełnia formularz.
-2. Bot tworzy kanał `zamowienie-nick-0001` i oznacza klienta oraz obsługę.
-3. Obsługa: menu **Zarządzaj ticketem → Przejmij ticket**.
-4. Po realizacji: **Oznacz jako zrealizowane** → formularz (usługa, kwota) → klient dostaje wzór:
-   `+rep @wykonawca | Bot sklepowy | 150 zł`
-5. Klient wkleja wzór na #legit-check → bot publikuje kartę **Legit Check #128** → ticket zamyka się automatycznie.
+2. Bot tworzy kanał `🛒︲zamowienie-kacper` i oznacza klienta oraz obsługę.
+3. Obsługa: **Zarządzaj ticketem → Przejmij ticket** → kanał `🔒︲snowdev-kacper` + karta „Przejęto ticket!”.
+   „Odprzejmij ticket” oddaje go z powrotem (może to zrobić przejmujący albo administrator).
+4. Po realizacji: **Oznacz jako zrealizowane** → formularz (usługa, kwota, płatność) → kanał `✅︲zrealizowane-kacper`,
+   a klient dostaje wzór: `+rep @snowdev Bot sklepowy [150 PLN] [BLIK]`
+5. Klient wkleja wzór na #legit-check → karta **Legit Check #128** → w tickecie „Ticket rozliczony” z podsumowaniem → ticket zamyka się po 30 s.
+
+> Discord pozwala zmienić nazwę kanału **2 razy na 10 minut**. Jeśli limit się wyczerpie, nowa nazwa pojawi się sama, gdy minie.
 
 Komendy obsługi w tickecie: `/ticket zamknij [powod]`, `/ticket dodaj @osoba`, `/ticket usun @osoba`.
 
@@ -158,7 +163,7 @@ wintercode-bot/
 ├─ features/             funkcje: tickets, legitcheck, welcome, verification, pricing, reviews
 ├─ utils/
 │  ├─ messageBuilder.js  wspólny układ każdej wiadomości (Components V2)
-│  ├─ format.js          styl tekstów: ikonka ︲ **Etykieta:** `wartość`
+│  ├─ format.js          styl tekstów: - ikonka ︲ **Etykieta:** `wartość`
 │  ├─ emojis.js          ikonki i wgrywanie emotek aplikacji
 │  └─ ...
 ├─ handlers/             ładowanie funkcji, komend, eventów, routing interakcji

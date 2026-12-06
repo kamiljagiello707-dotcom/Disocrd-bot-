@@ -1,8 +1,9 @@
 // 🎫 Tickety z systemem Legit Check
 //  • /ticket panel – panel z menu wyboru kategorii
 //  • wybór kategorii → formularz (modal) → prywatny kanał ticketu
-//  • menu „Zarządzaj ticketem”: przejmij, zrealizowane (LC), dodaj / usuń osobę, zamknij
-//  • „Zrealizowane” → bot wysyła wzór LC → klient wystawia LC → ticket zamyka się sam
+//  • menu „Zarządzaj ticketem”: przejmij / odprzejmij, zrealizowane (LC), dodaj / usuń osobę, zamknij
+//  • nazwa kanału: 🛒︲zamowienie-kacper → 🔒︲snowdev-kacper (przejęcie) → ✅︲zrealizowane-kacper
+//  • „Zrealizowane” → bot wysyła wzór LC → klient wystawia LC → podsumowanie i ticket zamyka się sam
 
 const {
   SlashCommandBuilder,
@@ -52,11 +53,18 @@ function doneModal(ctx, ticket) {
   const price = new TextInputBuilder()
     .setCustomId('price')
     .setStyle(TextInputStyle.Short)
-    .setPlaceholder('np. 150 zł')
+    .setPlaceholder('np. 150 PLN')
+    .setMaxLength(50);
+  const payment = new TextInputBuilder()
+    .setCustomId('payment')
+    .setStyle(TextInputStyle.Short)
+    .setPlaceholder('np. BLIK')
+    .setRequired(false)
     .setMaxLength(50);
   const done = ticket.item?.name ?? ticket.answers?.usluga;
   if (done) product.setValue(String(done).slice(0, 100));
   if (ticket.answers?.budzet) price.setValue(String(ticket.answers.budzet).slice(0, 50));
+  if (ticket.answers?.platnosc) payment.setValue(String(ticket.answers.platnosc).slice(0, 50));
 
   return new ModalBuilder()
     .setCustomId(ctx.customId('done'))
@@ -67,6 +75,7 @@ function doneModal(ctx, ticket) {
     .addLabelComponents(
       new LabelBuilder().setLabel('Usługa').setDescription('Co zostało wykonane?').setTextInputComponent(product),
       new LabelBuilder().setLabel('Kwota').setDescription('Ile zapłacił klient?').setTextInputComponent(price),
+      new LabelBuilder().setLabel('Metoda płatności').setDescription('Opcjonalnie.').setTextInputComponent(payment),
     );
 }
 
@@ -147,11 +156,10 @@ async function setAccess(interaction, ctx, allow) {
   await ctx.ui.send(interaction.channel, {
     title: 'Ticket',
     allowedMentions: { parse: [] },
-    content: [
-      f.title(allow ? 'plus' : 'zakaz', allow ? 'Dodano do ticketu' : 'Usunięto z ticketu'),
-      f.field('osoby', allow ? 'Dodane osoby' : 'Usunięte osoby', changed.join(', '), { raw: true }),
-      f.field('korona', 'Przez', `${interaction.user}`, { raw: true }),
-    ],
+    content: f.line(
+      allow ? 'plus' : 'zakaz',
+      allow ? `Do ticketu dołącza ${changed.join(', ')} – witamy!` : `Z ticketu usunięto: ${changed.join(', ')}.`,
+    ),
   });
 }
 
@@ -198,7 +206,7 @@ const ticketCommand = {
     const ticket = service.assertTicket(interaction.channelId);
 
     if (sub === 'zamknij') {
-      await ctx.ui.reply(interaction, { ephemeral: true, content: f.line('klodka_zamknieta', 'Zamykanie ticketu...') });
+      await ctx.ui.reply(interaction, { ephemeral: true, content: f.line('klodka_zamknieta', 'Zamykam ticket...') });
       return service.closeTicket(interaction.channel, {
         by: interaction.user.id,
         reason: interaction.options.getString('powod') ?? 'Brak',
@@ -249,20 +257,8 @@ module.exports = {
         }
         if (action === 'add' || action === 'remove') return interaction.showModal(usersModal(ctx, action));
 
-        if (action === 'claim') {
-          if (ticket.claimedBy === interaction.user.id) throw new UserError('Ten ticket jest już przejęty przez Ciebie.');
-          ticket.claimedBy = interaction.user.id;
-          service.saveTicket(ticket);
-          await ctx.ui.update(interaction, { ...service.renderTicket(ticket), allowedMentions: { parse: [] } });
-          await ctx.ui.send(interaction.channel, {
-            title: 'Ticket',
-            allowedMentions: { users: [ticket.ownerId] },
-            content: [
-              f.title('korona', 'Ticket przejęty'),
-              f.line('osoba', `<@${ticket.ownerId}>, ${interaction.user} zajmie się Twoją sprawą.`),
-            ],
-          });
-        }
+        if (action === 'claim') return service.claimTicket(interaction);
+        if (action === 'unclaim') return service.unclaimTicket(interaction);
       },
     },
   ],
@@ -290,7 +286,10 @@ module.exports = {
         await ctx.ui[interaction.isFromMessage() ? 'followUp' : 'editReply'](interaction, {
           title: service.getCategory(categoryId)?.label,
           ephemeral: true,
-          content: [f.title('tak', 'Ticket utworzony'), f.field('ticket', 'Twój ticket', `${channel}`, { raw: true })],
+          content: [
+            f.title('tak', 'Ticket gotowy!'),
+            f.line('ticket', `Zapraszamy na ${channel} – obsługa zaraz się odezwie.`),
+          ],
         });
       },
     },
@@ -303,8 +302,9 @@ module.exports = {
         await service.markCompleted(interaction, {
           product: interaction.fields.getTextInputValue('product').trim(),
           price: interaction.fields.getTextInputValue('price').trim(),
+          payment: interaction.fields.getTextInputValue('payment')?.trim() ?? '',
         });
-        await confirm(interaction, ctx, [f.line('tak', 'Ticket oznaczony jako zrealizowany – klient dostał wzór Legit Checka.')]);
+        await confirm(interaction, ctx, [f.line('tak', 'Gotowe! Klient dostał wzór Legit Checka.')]);
       },
     },
 

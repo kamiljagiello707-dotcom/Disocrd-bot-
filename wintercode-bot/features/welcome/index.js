@@ -1,8 +1,10 @@
 // 👋 Powitalnia – wiadomość powitalna dla każdej nowej osoby na serwerze.
+//  • powitanie z avatarem, przypomnienie o regulaminie, baner
+//  • przycisk „Sprawdź regulamin!” (link do kanału) + licznik członków na szarym przycisku
 
 const { Events } = require('discord.js');
-const { fetchChannel, fillTemplate, isSnowflake, timestamp } = require('../../utils/helpers');
-const { fillIcons } = require('../../utils/emojis');
+const { fetchChannel, fillTemplate, isSnowflake } = require('../../utils/helpers');
+const { icon, fillIcons } = require('../../utils/emojis');
 const f = require('../../utils/format');
 
 const META = { name: 'welcome', displayName: 'Powitalnia' };
@@ -10,22 +12,36 @@ const META = { name: 'welcome', displayName: 'Powitalnia' };
 function renderWelcome(ctx, member) {
   const { guild, user } = member;
   const vars = { user: `${user}`, username: user.username, server: guild.name, memberCount: guild.memberCount };
+  const text = (value) => fillIcons(fillTemplate(value ?? '', vars));
+  const { rulesChannelId } = ctx.settings;
+
+  const buttons = [];
+  if (isSnowflake(rulesChannelId)) {
+    buttons.push({
+      url: `https://discord.com/channels/${guild.id}/${rulesChannelId}`,
+      label: f.label('Sprawdź regulamin!'),
+      emoji: icon('regulamin'),
+    });
+  }
+  // Szary, nieklikalny przycisk z numerem członka.
+  buttons.push({
+    customId: ctx.customId('count'),
+    label: f.label(`Dzięki, że wbiłeś! Jesteś naszym ${guild.memberCount}. członkiem!`),
+    emoji: icon('serce'),
+    disabled: true,
+  });
+
   return {
-    mention: `${user}`,
     allowedMentions: { users: [user.id] },
     banner: ctx.settings.banner || undefined,
     blocks: [
       {
         thumbnail: user.displayAvatarURL({ extension: 'png', size: 256 }),
-        text: [
-          f.title('machanie', `Witaj na ${guild.name}!`),
-          f.field('osoba', 'Użytkownik', `${user}`, { raw: true }),
-          f.field('members', 'Jesteś naszym', `${guild.memberCount}. członkiem`),
-          f.field('kalendarz', 'Konto założone', timestamp(user.createdTimestamp, 'R'), { raw: true }),
-        ],
+        text: [f.title('machanie', text(ctx.settings.greeting ?? 'Hejka, {user}!')), text(ctx.settings.message)],
       },
-      fillIcons(fillTemplate(ctx.settings.message ?? '', vars)),
+      text(ctx.settings.rulesText),
     ],
+    buttons,
   };
 }
 

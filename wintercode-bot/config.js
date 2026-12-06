@@ -67,15 +67,24 @@ module.exports = {
       categoryId: 'ID_KATEGORII_TICKETOW', // kategoria kanałów ticketów
       logChannelId: 'ID_KANALU_LOGOW', // logi ticketów ('' = brak)
       maxOpenPerUser: 1,
-      closeDelaySeconds: 5,
+      closeDelaySeconds: 5, // po ilu sekundach od zamknięcia kanał jest usuwany
+      closeAfterLcSeconds: 30, // to samo po wystawieniu Legit Checka (czas na przeczytanie podsumowania)
       banner: 'assets/banners/tickety.png',
+      // Nazwy kanałów ticketów. Zmienne: {emoji} (emotka kategorii), {category}, {user} (klient),
+      // {staff} (kto przejął), {number}. Discord pozwala zmienić nazwę kanału 2 razy na 10 minut –
+      // kolejna zmiana wykona się sama, gdy minie limit.
+      channelNames: {
+        open: '{emoji}︲{category}-{user}', // np. 🛒︲zamowienie-kacper
+        claimed: '🔒︲{staff}-{user}', // po przejęciu, np. 🔒︲snowdev-kacper
+        completed: '✅︲zrealizowane-{user}', // po „Oznacz jako zrealizowane”
+      },
       panelText: [
-        '> :koszyk: ︲ **Chcesz zamówić** bota, skrypt albo stronę? **Potrzebujesz pomocy** z kodem lub masz __pytanie__ do administracji?',
-        '',
-        '> :strzalka: ︲ **Skorzystaj** z menu __poniżej__ i wybierz odpowiednią kategorię, a my **zajmiemy się resztą**!',
+        '> :koszyk: ︲ **Chcesz bota, skrypt albo stronę?** A może potrzebujesz __pomocy z kodem__?',
+        '> :strzalka: ︲ Wybierz kategorię z menu poniżej – resztą **zajmiemy się my**!',
       ],
       // Kategorie ticketów (maks. 25).
-      //  icon – ikonka z assets/emojis, sale: true – ticket zamówienia (opcja „Zrealizowane” + Legit Check)
+      //  icon – ikonka z assets/emojis, emoji – emotka Unicode w nazwie kanału,
+      //  sale: true – ticket zamówienia (opcja „Zrealizowane” + Legit Check)
       // Pytania formularza (maks. 5 na kategorię):
       //  { id, label, description, placeholder, style: 'short'|'paragraph', required }
       //  { id, label, description, type: 'select', options: ['A', 'B'] }  ← lista wyboru
@@ -84,6 +93,7 @@ module.exports = {
           id: 'zamowienie',
           label: 'Zamówienie',
           icon: 'bot',
+          emoji: '🛒',
           description: 'Zamów bota, skrypt lub stronę',
           sale: true,
           questions: [
@@ -115,6 +125,7 @@ module.exports = {
           id: 'pomoc',
           label: 'Pomoc techniczna',
           icon: 'support',
+          emoji: '🛠️',
           description: 'Problem z botem lub kodem?',
           questions: [
             { id: 'temat', label: 'Temat', placeholder: 'np. Bot nie odpowiada na komendy', style: 'short' },
@@ -137,6 +148,7 @@ module.exports = {
           id: 'pytanie',
           label: 'Pytanie',
           icon: 'pytajnik',
+          emoji: '❓',
           description: 'Masz pytanie do administracji?',
           questions: [{ id: 'pytanie', label: 'Twoje pytanie', style: 'paragraph' }],
         },
@@ -144,6 +156,7 @@ module.exports = {
           id: 'wspolpraca',
           label: 'Współpraca',
           icon: 'partner',
+          emoji: '🤝',
           description: 'Chcesz nawiązać współpracę?',
           questions: [
             { id: 'link', label: 'Link do serwera / projektu', placeholder: 'https://discord.gg/...', style: 'short' },
@@ -159,15 +172,15 @@ module.exports = {
       channelId: 'ID_KANALU_LEGIT_CHECK',
       banner: 'assets/banners/legit-check.png',
       keyword: '+rep', // wiadomość LC musi zaczynać się od tego słowa
-      // Wzór LC wysyłany w tickecie. Zmienne: {seller} {product} {price}
-      template: '+rep {seller} | {product} | {price}',
+      // Wzór LC. Zmienne: {seller} {product} {price} {payment}
+      // Kwota i metoda płatności w nawiasach [ ], np. +rep @realizator Bot Discord [150 PLN] [BLIK]
+      template: '+rep {seller} {product} [{price}] [{payment}]',
       deleteOriginal: true, // usuwa wiadomość klienta i wysyła ją w ładnej formie
       stickyPanel: true, // panel z instrukcją zawsze na dole kanału
       invalidDeleteSeconds: 15, // po ilu sekundach znika podpowiedź o złym formacie
       panelText: [
-        '> :legit_check: ︲ **Zrealizowaliśmy** Twoje zamówienie? **Wystaw** nam __Legit Checka__ – to pokazuje innym, że **WinterCode** jest godne zaufania!',
-        '',
-        '> :strzalka: ︲ **Wzór** znajdziesz w swoim __tickecie__ po realizacji zamówienia.',
+        '> :legit_check: ︲ **Zamówienie zrealizowane?** Wystaw __Legit Checka__ – pokaż innym, że **WinterCode** dowozi!',
+        '> :strzalka: ︲ Gotowy wzór z Twoimi danymi dostaniesz w **tickecie**.',
       ],
     },
 
@@ -175,11 +188,17 @@ module.exports = {
     welcome: {
       enabled: true,
       channelId: 'ID_KANALU_POWITAN',
+      rulesChannelId: 'ID_KANALU_REGULAMINU', // przycisk „Sprawdź regulamin!” ('' = bez przycisku)
       banner: 'assets/banners/powitalnia.png',
       // Zmienne: {user} {username} {server} {memberCount}
+      greeting: 'Hejka, {user}!',
       message: [
-        '> :strzalka: ︲ **Zapoznaj się** z __regulaminem__ i **zweryfikuj się**, aby uzyskać dostęp do serwera!',
-        '> :bot: ︲ Potrzebujesz **bota** albo **pomocy z kodem**? Otwórz __ticket__ – chętnie pomożemy!',
+        '> Miło Cię widzieć na **{server}**! Rozgość się i czuj się jak u siebie. :iskry:',
+        '-# :pinezka: ︲ Pamiętaj o przestrzeganiu regulaminu serwera.',
+      ],
+      rulesText: [
+        '### :regulamin: ︲ Sprawdź nasz regulamin',
+        '> Przeczytaj **regulamin** i **zweryfikuj się** – odblokujesz wszystkie kanały. Potrzebujesz bota? Otwórz __ticket__!',
       ],
     },
 
@@ -190,9 +209,8 @@ module.exports = {
       removeRoleId: '', // rola zabierana po weryfikacji ('' = brak)
       banner: 'assets/banners/weryfikacja.png',
       message: [
-        '> :weryfikacja: ︲ **Naciśnij** przycisk __poniżej__, aby się **zweryfikować** i uzyskać dostęp do __wszystkich kanałów__ serwera!',
-        '',
-        '> :strzalka: ︲ **Weryfikując się** akceptujesz __regulamin__ serwera **WinterCode**.',
+        '> :weryfikacja: ︲ **Kliknij** przycisk poniżej i odblokuj __wszystkie kanały__ serwera!',
+        '> :strzalka: ︲ Weryfikując się, akceptujesz **regulamin** WinterCode.',
       ],
     },
 
@@ -203,9 +221,8 @@ module.exports = {
       // Kategoria ticketu otwieranego po wybraniu usługi z cennika ('' = bez zamawiania)
       orderCategory: 'zamowienie',
       panelText: [
-        '> :cena: ︲ **Sprawdź** nasze __aktualne ceny__! Tworzymy **boty Discord**, **strony** i **skrypty** na zamówienie.',
-        '',
-        '> :strzalka: ︲ **Wybierz** kategorię z menu __poniżej__, a pokażemy Ci **pełny cennik**.',
+        '> :cena: ︲ **Boty Discord, strony i skrypty** – sprawdź nasze __aktualne ceny__!',
+        '> :strzalka: ︲ Wybierz kategorię z menu, a pokażemy Ci **pełny cennik**.',
       ],
     },
 
@@ -219,12 +236,11 @@ module.exports = {
       // Dodatkowe oceny w formularzu (maks. 2) – ocena ogólna jest wybierana z menu na panelu.
       ratings: [
         { id: 'czas', label: 'Czas realizacji', icon: 'zegar' },
-        { id: 'kontakt', label: 'Kontakt z wykonawcą', icon: 'czat' },
+        { id: 'kontakt', label: 'Kontakt z realizatorem', icon: 'czat' },
       ],
       panelText: [
-        '> :opinie: ︲ **Wystawiając** nam __opinię__ dajesz **innym** znać, co Cię u nas __zadowoliło__.',
-        '> :serce: ︲ **Będziemy wdzięczni** za każdą __wystawioną opinię__ – to buduje **zaufanie** do WinterCode!',
-        '> :olowek: ︲ **Wybierz ocenę** z menu __poniżej__, a potem opisz swoje wrażenia.',
+        '> :opinie: ︲ **Byłeś u nas klientem?** Zostaw __opinię__ – pomagasz innym i nam! :serce:',
+        '> :olowek: ︲ Wybierz ocenę z menu poniżej i opisz swoje wrażenia.',
       ],
     },
   },

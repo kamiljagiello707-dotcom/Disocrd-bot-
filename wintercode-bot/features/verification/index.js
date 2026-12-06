@@ -3,7 +3,7 @@
 
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const { UserError } = require('../../utils/errors');
-const { isSnowflake, timestamp } = require('../../utils/helpers');
+const { isSnowflake } = require('../../utils/helpers');
 const { icon, fillIcons } = require('../../utils/emojis');
 const f = require('../../utils/format');
 
@@ -45,7 +45,7 @@ module.exports = {
         const { roleId, removeRoleId } = ctx.settings;
         const role = isSnowflake(roleId) ? interaction.guild.roles.cache.get(roleId) : null;
         if (!role) throw new UserError('Rola weryfikacji nie istnieje – zgłoś to administracji.');
-        if (interaction.member.roles.cache.has(role.id)) throw new UserError('Jesteś już zweryfikowany!');
+        if (interaction.member.roles.cache.has(role.id)) throw new UserError('Spokojnie – jesteś już zweryfikowany!');
 
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         try {
@@ -60,13 +60,11 @@ module.exports = {
             {
               thumbnail: interaction.user.displayAvatarURL({ extension: 'png', size: 256 }),
               text: [
-                f.title('weryfikacja', 'Weryfikacja zakończona!'),
-                f.field('osoba', 'Użytkownik', `${interaction.user}`, { raw: true }),
-                f.field('tarcza', 'Nadana rola', `${role}`, { raw: true }),
-                f.field('kalendarz', 'Data', timestamp(Date.now(), 'f'), { raw: true }),
+                f.title('weryfikacja', `Gotowe, ${interaction.user}!`),
+                f.line('tarcza', `Masz rolę ${role} – wszystkie kanały stoją otworem.`),
+                f.line('iskry', `Miłego kodowania na **${interaction.guild.name}**! ❄️`),
               ],
             },
-            f.line('iskry', `**Miłego pobytu** na __${interaction.guild.name}__!`),
           ],
         });
       },

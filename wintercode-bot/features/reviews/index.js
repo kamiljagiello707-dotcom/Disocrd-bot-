@@ -217,8 +217,8 @@ module.exports = {
           title: 'Opinie',
           ephemeral: true,
           content: [
-            f.title('serce', 'Dziękujemy za opinię!'),
-            f.field('opinie', 'Twoja opinia', `[Kliknij, aby zobaczyć](${message.url})`, { raw: true }),
+            f.title('serce', `Dzięki za opinię, ${user}!`),
+            f.line('opinie', `Twoja opinia **#${number}** jest już [na kanale](${message.url}). Każda gwiazdka nas motywuje!`),
           ],
         });
       },

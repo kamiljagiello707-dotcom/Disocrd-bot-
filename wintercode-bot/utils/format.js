@@ -4,7 +4,7 @@
 // Jeden styl dla wszystkich wiadomości:
 //
 //   ### <ikonka> ︲ Tytuł sekcji
-//   > <ikonka> ︲ **Etykieta:** `wartość`
+//   > - <ikonka> ︲ **Etykieta:** `wartość`     (pole – punkt listy w cytacie)
 //   > <ikonka> ︲ Zwykła linia w cytacie
 //
 // Przyciski i opcje menu: <emotka> + „︲ Tekst”.
@@ -27,11 +27,14 @@ function code(value, max = 900) {
 /** > <ikonka> ︲ tekst */
 const line = (name, text) => `> ${icon(name)} ${DIVIDER} ${text}`;
 
-/** > <ikonka> ︲ **Etykieta:** `wartość` (raw: true = wartość bez kodu, np. wzmianka lub data) */
+/** > - <ikonka> ︲ **Etykieta:** `wartość` (raw: true = wartość bez kodu, np. wzmianka lub data) */
 const field = (name, label, value, { raw = false } = {}) => {
   const colon = /[?!:]$/.test(label) ? '' : ':'; // „Co chcesz zamówić?” bez dodatkowego dwukropka
-  return line(name, `**${label}${colon}** ${raw ? value : code(value)}`);
+  return `> - ${icon(name)} ${DIVIDER} **${label}${colon}** ${raw ? value : code(value)}`;
 };
+
+/** -# <ikonka> ︲ mała, szara linia (podpowiedź) */
+const note = (name, text) => `-# ${icon(name)} ${DIVIDER} ${text}`;
 
 /** ### <ikonka> ︲ Tytuł */
 const title = (name, text, level = 3) => `${'#'.repeat(level)} ${icon(name)} ${DIVIDER} ${text}`;
@@ -48,4 +51,4 @@ const stars = (value, max = 5) => {
   return `${'⭐'.repeat(n)} (${n}/${max})`;
 };
 
-module.exports = { DIVIDER, code, line, field, title, label, placeholder, stars, icon };
+module.exports = { DIVIDER, code, line, field, note, title, label, placeholder, stars, icon };

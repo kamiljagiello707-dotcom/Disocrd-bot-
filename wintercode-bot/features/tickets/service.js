@@ -27,16 +27,21 @@ const enabled = () => settings().enabled !== false;
 const banner = () => settings().banner || undefined;
 
 const ticketKey = (channelId) => `ticket:${channelId}`;
+const staffKey = (guildId, userId) => `staff:${guildId}:${userId}`;
 const pad = (n) => String(n).padStart(4, '0');
 const slug = (text) =>
-  String(text)
+  String(text ?? '')
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/ł/g, 'l')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 30) || 'user';
+    .slice(0, 30);
+
+// Nick do nazwy kanału: pseudonim na serwerze → nazwa użytkownika → 'user'.
+const nickOf = (member, user = member?.user) =>
+  slug(member?.displayName) || slug(user?.globalName) || slug(user?.username) || 'user';
 
 // ── Dane ─────────────────────────────────────────────────────
 const getCategory = (id) => (settings().categories ?? []).find((c) => c.id === id) ?? null;
@@ -128,11 +133,61 @@ async function showOpenModal(interaction, categoryId, { preset, args } = {}) {
   await interaction.showModal(buildOpenModal(category, { preset, args }));
 }
 
+// ── Nazwa kanału ─────────────────────────────────────────────
+const DEFAULT_NAMES = {
+  open: '{emoji}︲{category}-{user}',
+  claimed: '🔒︲{staff}-{user}',
+  completed: '✅︲zrealizowane-{user}',
+};
+
+function channelName(ticket) {
+  const category = getCategory(ticket.categoryId);
+  const state = ticket.status === 'completed' ? 'completed' : ticket.claimedBy ? 'claimed' : 'open';
+  const template = settings().channelNames?.[state] ?? DEFAULT_NAMES[state];
+  return fillTemplate(template, {
+    emoji: category?.emoji ?? '🎫',
+    category: slug(category?.label ?? ticket.categoryId) || 'ticket',
+    user: ticket.ownerName ?? 'user',
+    staff: ticket.claimedName ?? 'obsluga',
+    number: pad(ticket.number),
+  })
+    .replace(/\s+/g, '-')
+    .slice(0, 100);
+}
+
+// Discord pozwala zmienić nazwę kanału 2× na 10 min – zmiana idzie w tle,
+// a gdy limit jest wyczerpany, discord.js wykona ją sam po jego upływie.
+function renameChannel(channel, ticket) {
+  const name = channelName(ticket);
+  if (!channel?.setName || channel.name === name) return;
+  channel.setName(name, 'Ticket').catch((e) => logger.warn(`Zmiana nazwy kanału: ${e.message}`));
+}
+
+// ── Statystyki realizatora ───────────────────────────────────
+function staffStats(guildId, userId) {
+  return {
+    completed: db.get(staffKey(guildId, userId), 0),
+    lc: database.collection('legitcheck').get(`seller:${guildId}:${userId}`, 0),
+  };
+}
+
+// Najwyższa rola obsługi osoby (np. „Developer”).
+function staffRoleName(member) {
+  const ids = config.staffRoleIds ?? [];
+  const roles = [...(member?.roles?.cache?.values() ?? [])];
+  const role =
+    roles.filter((r) => ids.includes(r.id)).sort((a, b) => (b.position ?? 0) - (a.position ?? 0))[0] ??
+    (member?.roles?.highest?.id !== member?.guild?.id ? member?.roles?.highest : null);
+  return role?.name ?? 'Obsługa';
+}
+
 // ── Wiadomość ticketu ────────────────────────────────────────
 function settingsSelect(ticket) {
   const category = getCategory(ticket.categoryId);
   const options = [
-    { value: 'claim', emoji: icon('korona'), label: f.label('Przejmij ticket'), description: 'Obsługa: zajmę się tym ticketem' },
+    ticket.claimedBy
+      ? { value: 'unclaim', emoji: icon('odswiez'), label: f.label('Odprzejmij ticket'), description: 'Obsługa: oddaj ticket komuś innemu' }
+      : { value: 'claim', emoji: icon('korona'), label: f.label('Przejmij ticket'), description: 'Obsługa: zajmę się tym ticketem' },
   ];
   if (category?.sale && ticket.status !== 'completed') {
     options.push({
@@ -153,17 +208,32 @@ function settingsSelect(ticket) {
     .addOptions(options);
 }
 
+function statusOf(ticket) {
+  if (ticket.status === 'completed') {
+    return {
+      field: f.field('klepsydra', 'Status', 'Zrealizowany – czeka na Legit Check'),
+      hint: f.note('legit_check', `<@${ticket.ownerId}>, czekamy na Twojego **Legit Checka**! Wzór znajdziesz niżej.`),
+    };
+  }
+  if (ticket.claimedBy) {
+    return {
+      field: f.field('korona', 'Status', 'W trakcie'),
+      hint: f.note('czat', `Twoim ticketem zajmuje się <@${ticket.claimedBy}> – pisz śmiało!`),
+    };
+  }
+  return {
+    field: f.field('klodka_otwarta', 'Status', 'Otwarty'),
+    hint: f.note('info', 'Opisz sprawę – obsługa odezwie się najszybciej, jak to możliwe.'),
+  };
+}
+
 function renderTicket(ticket) {
   const category = getCategory(ticket.categoryId) ?? { label: ticket.categoryId, questions: [] };
   const questions = category.questions ?? [];
   const answers = Object.entries(ticket.answers ?? {})
     .filter(([, value]) => value)
     .map(([id, value]) => f.field('strzalka', questions.find((q) => q.id === id)?.label ?? id, value));
-
-  const status =
-    ticket.status === 'completed'
-      ? f.field('klepsydra', 'Status', 'Zrealizowany – czeka na Legit Check')
-      : f.field('klodka_otwarta', 'Status', 'Otwarty');
+  const status = statusOf(ticket);
 
   const staffRoles = (config.staffRoleIds ?? []).filter(isSnowflake);
   return {
@@ -174,21 +244,17 @@ function renderTicket(ticket) {
       {
         thumbnail: ticket.ownerAvatar,
         text: [
-          f.title('osoba', 'Informacje o użytkowniku'),
-          f.field('strzalka', 'Ping', `<@${ticket.ownerId}>`, { raw: true }),
-          f.field('strzalka', 'Tag', ticket.ownerTag),
-          f.field('strzalka', 'ID użytkownika', ticket.ownerId),
+          f.title('ticket', 'Podsumowanie ticketu'),
+          f.field('osoba', 'Klient', `<@${ticket.ownerId}> ${f.code(ticket.ownerTag)}`, { raw: true }),
+          f.field('pinezka', 'ID ticketu', `#${pad(ticket.number)}`),
+          f.field('folder', 'Kategoria', category.label),
+          f.field('zegar', 'Utworzono', timestamp(ticket.createdAt, 'R'), { raw: true }),
+          f.field('korona', 'Przejęty przez', ticket.claimedBy ? `<@${ticket.claimedBy}>` : '`Nikt`', { raw: true }),
+          status.field,
         ],
       },
-      [
-        f.title('info', 'Informacje o tickecie'),
-        f.field('pinezka', 'ID ticketu', `#${pad(ticket.number)}`),
-        f.field('ticket', 'Kategoria', category.label),
-        f.field('zegar', 'Utworzono', timestamp(ticket.createdAt, 'R'), { raw: true }),
-        f.field('korona', 'Przejęty przez', ticket.claimedBy ? `<@${ticket.claimedBy}>` : '`Nikt`', { raw: true }),
-        status,
-      ],
       answers.length ? [f.title('lista', 'Formularz'), ...answers] : null,
+      status.hint,
     ],
     select: settingsSelect(ticket),
   };
@@ -225,8 +291,26 @@ async function createTicket(interaction, categoryId, { preset = {}, item = null 
   ];
   const s = settings();
   const number = db.update(`counter:${guild.id}`, (n) => n + 1, 0);
+  const draft = {
+    number,
+    guildId: guild.id,
+    ownerId: user.id,
+    ownerTag: user.tag,
+    ownerName: nickOf(interaction.member, user),
+    ownerAvatar: user.displayAvatarURL({ extension: 'png', size: 256 }),
+    categoryId: category.id,
+    answers,
+    item,
+    status: 'open',
+    claimedBy: null,
+    claimedName: null,
+    lc: null,
+    createdAt: Date.now(),
+    messageId: null,
+  };
+
   const channel = await guild.channels.create({
-    name: `${slug(category.label)}-${slug(user.username)}-${pad(number)}`.slice(0, 100),
+    name: channelName(draft),
     type: ChannelType.GuildText,
     parent: isSnowflake(s.categoryId) ? s.categoryId : null,
     topic: `Ticket ${category.label} #${pad(number)} • ${user.tag} (${user.id})`,
@@ -238,23 +322,7 @@ async function createTicket(interaction, categoryId, { preset = {}, item = null 
     ],
   });
 
-  const ticket = saveTicket({
-    number,
-    channelId: channel.id,
-    guildId: guild.id,
-    ownerId: user.id,
-    ownerTag: user.tag,
-    ownerAvatar: user.displayAvatarURL({ extension: 'png', size: 256 }),
-    categoryId: category.id,
-    answers,
-    item,
-    status: 'open',
-    claimedBy: null,
-    lc: null,
-    createdAt: Date.now(),
-    messageId: null,
-  });
-
+  const ticket = saveTicket({ ...draft, channelId: channel.id });
   const message = await ui.send(channel, {
     ...renderTicket(ticket),
     allowedMentions: { users: [user.id], roles: staffRoles },
@@ -270,25 +338,96 @@ async function createTicket(interaction, categoryId, { preset = {}, item = null 
   return channel;
 }
 
+// ── Przejmowanie ─────────────────────────────────────────────
+async function claimTicket(interaction) {
+  const { channel, member, user } = interaction;
+  const ticket = assertTicket(channel.id);
+  if (ticket.claimedBy === user.id) throw new UserError('Ten ticket jest już przejęty przez Ciebie.');
+  if (ticket.claimedBy) {
+    throw new UserError(`Ten ticket przejął już <@${ticket.claimedBy}> – musi go najpierw odprzejąć.`);
+  }
+
+  ticket.claimedBy = user.id;
+  ticket.claimedName = nickOf(member, user);
+  saveTicket(ticket);
+  await ui.update(interaction, { ...renderTicket(ticket), allowedMentions: { parse: [] } });
+  renameChannel(channel, ticket);
+
+  const sale = getCategory(ticket.categoryId)?.sale;
+  const stats = staffStats(ticket.guildId, user.id);
+  await ui.send(channel, {
+    title: 'Ticket',
+    mention: `<@${ticket.ownerId}>`,
+    allowedMentions: { users: [ticket.ownerId] },
+    blocks: [
+      {
+        thumbnail: user.displayAvatarURL({ extension: 'png', size: 256 }),
+        text: [
+          f.title('korona', 'Przejęto ticket!'),
+          f.field('osoba', sale ? 'Zleceniem zajmuje się' : 'Ticketem zajmuje się', `${user} ${f.code(staffRoleName(member))}`, {
+            raw: true,
+          }),
+          sale ? f.field('tak', 'Zrealizowane zlecenia', String(stats.completed)) : null,
+          sale ? f.field('legit_check', 'Legit Checki', String(stats.lc)) : null,
+        ],
+      },
+      f.note('czat', `Pisz śmiało – ${user} odpowie najszybciej, jak się da!`),
+    ],
+  });
+  await log(channel.guild, [
+    f.title('korona', `Przejęto ticket #${pad(ticket.number)}`),
+    f.field('osoba', 'Przez', `${user}`, { raw: true }),
+    f.field('hashtag', 'Kanał', `${channel}`, { raw: true }),
+  ]);
+}
+
+async function unclaimTicket(interaction) {
+  const { channel, member, user } = interaction;
+  const ticket = assertTicket(channel.id);
+  if (!ticket.claimedBy) throw new UserError('Ten ticket nie jest przejęty.');
+  if (ticket.claimedBy !== user.id && !member.permissions.has(PermissionFlagsBits.Administrator)) {
+    throw new UserError(`Odprzejąć ticket może tylko <@${ticket.claimedBy}> albo administrator.`);
+  }
+
+  const previous = ticket.claimedBy;
+  ticket.claimedBy = null;
+  ticket.claimedName = null;
+  saveTicket(ticket);
+  await ui.update(interaction, { ...renderTicket(ticket), allowedMentions: { parse: [] } });
+  renameChannel(channel, ticket);
+
+  await ui.send(channel, {
+    title: 'Ticket',
+    allowedMentions: { parse: [] },
+    content: [
+      f.title('odswiez', 'Ticket odprzejęty'),
+      f.line('osoba', `<@${previous}> nie zajmuje się już tym ticketem – zaraz przejmie go ktoś inny.`),
+    ],
+  });
+}
+
 // ── Zamykanie ────────────────────────────────────────────────
-async function closeTicket(channel, { by, reason }) {
+// silent: true – bez komunikatu na kanale (np. po Legit Checku jest własne podsumowanie).
+async function closeTicket(channel, { by, reason, silent = false, delaySeconds }) {
   const ticket = assertTicket(channel.id);
   db.delete(ticketKey(channel.id));
 
-  const delay = Math.max(1, Number(settings().closeDelaySeconds) || 5);
+  const delay = Math.max(1, Number(delaySeconds ?? settings().closeDelaySeconds) || 5);
   const category = getCategory(ticket.categoryId);
-  await ui.send(channel, {
-    title: category?.label ?? META.displayName,
-    allowedMentions: { parse: [] },
-    blocks: [
-      [
-        f.title('klodka_zamknieta', 'Ticket zostanie zamknięty'),
-        f.field('osoba', 'Zamknięty przez', by ? `<@${by}>` : '`System`', { raw: true }),
-        f.field('info', 'Powód', reason || 'Brak'),
-        f.field('klepsydra', 'Usunięcie kanału', timestamp(Date.now() + delay * 1000, 'R'), { raw: true }),
+  if (!silent) {
+    await ui.send(channel, {
+      title: category?.label ?? META.displayName,
+      allowedMentions: { parse: [] },
+      blocks: [
+        [
+          f.title('klodka_zamknieta', 'Zamykamy ticket'),
+          f.field('osoba', 'Zamknął', by ? `<@${by}>` : '`System`', { raw: true }),
+          f.field('info', 'Powód', reason || 'Brak'),
+        ],
+        f.note('klepsydra', `Kanał zniknie ${timestamp(Date.now() + delay * 1000, 'R')}.`),
       ],
-    ],
-  });
+    });
+  }
 
   await log(channel.guild, [
     f.title('klodka_zamknieta', `Zamknięto ticket #${pad(ticket.number)}`),
@@ -297,7 +436,7 @@ async function closeTicket(channel, { by, reason }) {
     f.field('korona', 'Przejęty przez', ticket.claimedBy ? `<@${ticket.claimedBy}>` : '`Nikt`', { raw: true }),
     f.field('zakaz', 'Zamknięty przez', by ? `<@${by}>` : '`System`', { raw: true }),
     f.field('info', 'Powód', reason || 'Brak'),
-    ticket.lc ? f.field('legit_check', 'Legit Check', `${ticket.lc.product} – ${ticket.lc.price}`) : null,
+    ticket.lc ? f.field('legit_check', 'Zamówienie', [ticket.lc.product, ticket.lc.price, ticket.lc.payment].filter(Boolean).join(' • ')) : null,
   ]);
 
   setTimeout(() => channel.delete(`Ticket zamknięty: ${reason || 'brak powodu'}`).catch(() => {}), delay * 1000);
@@ -305,16 +444,22 @@ async function closeTicket(channel, { by, reason }) {
 
 // ── Legit Check ──────────────────────────────────────────────
 const lcSettings = () => config.features?.legitcheck ?? {};
+const LC_TEMPLATE = '+rep {seller} {product} [{price}] [{payment}]';
 
-function buildLcTemplate(ticket) {
-  return fillTemplate(lcSettings().template ?? '+rep {seller} | {product} | {price}', {
-    seller: `<@${ticket.lc.sellerId}>`,
-    product: ticket.lc.product,
-    price: ticket.lc.price,
-  });
+// Wzór LC dla klienta (z danymi zamówienia). Puste pola w [ ] są pomijane.
+function buildLcTemplate(lc) {
+  return fillTemplate(lcSettings().template ?? LC_TEMPLATE, {
+    seller: `<@${lc.sellerId}>`,
+    product: lc.product,
+    price: lc.price || '',
+    payment: lc.payment || '',
+  })
+    .replace(/\s*\[\s*\]/g, '')
+    .replace(/\s*\|\s*$/g, '')
+    .trim();
 }
 
-async function markCompleted(interaction, { product, price }) {
+async function markCompleted(interaction, { product, price, payment }) {
   const channel = interaction.channel;
   const ticket = assertTicket(channel.id);
   const category = getCategory(ticket.categoryId);
@@ -322,64 +467,74 @@ async function markCompleted(interaction, { product, price }) {
   if (ticket.status === 'completed') throw new UserError('Ten ticket jest już oznaczony jako zrealizowany.');
 
   ticket.status = 'completed';
-  ticket.lc = { sellerId: interaction.user.id, product, price, markedAt: Date.now() };
-  ticket.claimedBy ??= interaction.user.id;
+  ticket.lc = { sellerId: interaction.user.id, product, price, payment, markedAt: Date.now() };
+  if (!ticket.claimedBy) {
+    ticket.claimedBy = interaction.user.id;
+    ticket.claimedName = nickOf(interaction.member, interaction.user);
+  }
   saveTicket(ticket);
+  db.update(staffKey(ticket.guildId, interaction.user.id), (n) => n + 1, 0);
+  renameChannel(channel, ticket);
 
   const lcChannelId = lcSettings().channelId;
   const lcChannel = isSnowflake(lcChannelId) ? `<#${lcChannelId}>` : '`#legit-check`';
   await ui.send(channel, {
     title: 'Legit Check',
     banner: lcSettings().banner || undefined,
-    mention: `<@${ticket.ownerId}>`,
     allowedMentions: { users: [ticket.ownerId] },
     blocks: [
       [
-        f.title('tak', 'Zamówienie zrealizowane'),
-        f.field('osoba', 'Klient', `<@${ticket.ownerId}>`, { raw: true }),
-        f.field('korona', 'Wykonawca', `<@${ticket.lc.sellerId}>`, { raw: true }),
-        f.field('paczka', 'Usługa', product),
-        f.field('pieniadze', 'Kwota', price),
+        f.title('dziekujemy', 'Zamówienie zrealizowane!'),
+        f.line('serce', `Dziękujemy <@${ticket.ownerId}> za skorzystanie z naszych usług!`),
+        f.line('legit_check', `Prosimy o wystawienie **Legit Checka** na kanale ${lcChannel}.`),
       ],
-      [
-        f.title('legit_check', 'Wystaw Legit Check'),
-        f.line('strzalka', `**Skopiuj** wzór poniżej i wyślij go na kanale ${lcChannel}.`),
-        '```',
-        buildLcTemplate(ticket),
-        '```',
-        f.line('info', 'Po wystawieniu Legit Checka ten ticket **zamknie się automatycznie**.'),
-      ],
+      [f.title('olowek', 'Wzór'), '```', buildLcTemplate(ticket.lc), '```'],
+      f.note('info', 'Skopiuj wzór i wyślij go na kanale LC – ten ticket zamknie się wtedy sam.'),
     ],
   });
   await refreshTicketMessage(channel, ticket);
   await log(channel.guild, [
     f.title('tak', `Ticket #${pad(ticket.number)} zrealizowany`),
     f.field('osoba', 'Klient', `<@${ticket.ownerId}>`, { raw: true }),
-    f.field('korona', 'Wykonawca', `${interaction.user}`, { raw: true }),
+    f.field('korona', 'Realizator', `${interaction.user}`, { raw: true }),
     f.field('paczka', 'Usługa', product),
     f.field('pieniadze', 'Kwota', price),
+    payment ? f.field('portfel', 'Płatność', payment) : null,
   ]);
 }
 
-// Wywoływane przez funkcję legitcheck po przyjęciu LC – zamyka zrealizowane tickety klienta.
+// Wywoływane przez funkcję legitcheck po przyjęciu LC – rozlicza i zamyka zrealizowane tickety klienta.
 async function closeAfterLegitCheck(client, guildId, userId, { number, url }) {
   const completed = ticketsOf(guildId, userId).filter((t) => t.status === 'completed');
+  const delay = Math.max(5, Number(settings().closeAfterLcSeconds) || 30);
   for (const ticket of completed) {
     const channel = await fetchChannel(client, ticket.channelId);
     if (!channel) {
       db.delete(ticketKey(ticket.channelId));
       continue;
     }
+    const lc = ticket.lc ?? {};
     await ui.send(channel, {
       title: 'Legit Check',
+      allowedMentions: { parse: [] },
       blocks: [
         [
-          f.title('serce', `Dziękujemy za Legit Check #${number}!`),
-          f.field('legit_check', 'Twój Legit Check', `[Kliknij, aby zobaczyć](${url})`, { raw: true }),
+          f.title('tak', 'Ticket rozliczony!'),
+          f.line('legit_check', `**Legit Check przyjęty** – dzięki, <@${ticket.ownerId}>! Do zobaczenia przy kolejnym zamówieniu.`),
         ],
+        [
+          f.title('paragon', `Podsumowanie zamówienia #${pad(ticket.number)}`),
+          f.field('paczka', 'Usługa', lc.product),
+          f.field('korona', 'Realizator', lc.sellerId ? `<@${lc.sellerId}>` : '`—`', { raw: true }),
+          f.field('pieniadze', 'Kwota', lc.price),
+          lc.payment ? f.field('portfel', 'Płatność', lc.payment) : null,
+          f.field('kalendarz', 'Rozliczono', timestamp(Date.now(), 'f'), { raw: true }),
+          f.field('legit_check', 'Legit Check', `[#${number} – zobacz](${url})`, { raw: true }),
+        ],
+        f.note('klepsydra', `Ticket zamknie się ${timestamp(Date.now() + delay * 1000, 'R')}.`),
       ],
     });
-    await closeTicket(channel, { by: null, reason: `Wystawiono Legit Check #${number}` });
+    await closeTicket(channel, { by: null, reason: `Rozliczony – Legit Check #${number}`, silent: true, delaySeconds: delay });
   }
   return completed.length;
 }
@@ -411,7 +566,10 @@ module.exports = {
   createTicket,
   renderTicket,
   refreshTicketMessage,
+  claimTicket,
+  unclaimTicket,
   closeTicket,
+  buildLcTemplate,
   markCompleted,
   closeAfterLegitCheck,
   isStaff,

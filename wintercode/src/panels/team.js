@@ -1,4 +1,4 @@
-// ❄️ WinterCode︲NASZA KADRA – skład z rang (Właściciel, Developer…), profil każdej osoby ze statystykami
+// ❄️ WinterCode︲NASZA KADRA – panel = 1 zdanie + menu z ekipą; rozpiska (ranga, statystyki) dopiero po wybraniu osoby
 // i karta Developera przy przejęciu ticketu. Panel sam się odświeża, gdy ktoś dostanie albo straci rangę.
 const { ContainerBuilder, SectionBuilder, ThumbnailBuilder } = require('../lib.js');
 const config = require('../config.js');
@@ -15,7 +15,6 @@ const ce = (k) => {
   return /^<a?:\w+:\d+>$/.test(v) ? v : null;
 };
 const linia = (k, tekst) => (ce(k) ? ui.quote(ce(k), tekst) : `> ${tekst}`);
-const szara = (k, tekst) => (ce(k) ? `> -# ${ce(k)}${ui.sep()}${tekst}` : `> -# ${tekst}`);
 // wiersz danych: własna emotka (dobrana po etykiecie) + JEDNA wartość
 const wiersz = (etykieta, wartosc, k = ui.ikonaWiersza(etykieta)) => `> ${ce(k) ? `${ce(k)}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
 const ph = (tekst) => `»${ui.sep()}${tekst}`;
@@ -84,22 +83,13 @@ async function sklad(guild) {
 }
 const rangaOsoby = (member) => config.team.roles.find((r) => ids.roleId(r.key) && member?.roles?.cache?.has(ids.roleId(r.key))) || null;
 
-// ───────────── panel Nasza Kadra ─────────────
+// ───────────── panel Nasza Kadra (1 zdanie + menu, kolejność jak rangi) ─────────────
 async function buildKadra(guild) {
-  const grupy = await sklad(guild);
-  const osoby = grupy.flatMap((g) => g.osoby);
+  const osoby = (await sklad(guild)).flatMap((g) => g.osoby);
   return ui.panel({
     title: T().title,
-    blocks: [
-      [
-        linia('crown', ui.fill(T().p1, { marka: ui.marka(), liczba: ui.code(ui.odm(osoby.length, 'osoba', 'osoby', 'osób')) })),
-        '',
-        ...(grupy.length ? grupy.map((g) => `> ${ce(g.emoji) ? `${ce(g.emoji)}${ui.sep()}` : ''}**${g.nazwa}:** ${g.osoby.map((m) => `<@${m.id}>`).join(' ')}`) : [`> ${T().empty}`]),
-        '',
-        szara('arrow', T().cta),
-      ].join('\n'),
-    ],
-    rows: [ui.select('kd:profil', ph(T().placeholder), osoby.slice(0, 25).map((m) => ({ label: m.displayName || m.user?.username, value: m.id })))],
+    blocks: [linia('crown', ui.fill(osoby.length ? T().p1 : T().empty, { marka: ui.marka() }))],
+    rows: osoby.length ? [ui.select('kd:profil', ph(T().placeholder), osoby.slice(0, 25).map((m) => ({ label: m.displayName || m.user?.username, value: m.id })))] : [],
     banner: 'kadra',
     footer: T().title,
   });
@@ -110,9 +100,11 @@ registry.register('team', (guild) => buildKadra(guild));
 function buildProfil(member) {
   const r = rangaOsoby(member);
   if (!r) return ui.notice(T().noMember, 'info');
-  const tresc = [linia(r.emoji, ui.fill(T().profileP1, { user: `<@${member.id}>`, rola: `**${nazwaRangi(r.key)}**`, marka: ui.marka() })), ...wierszeStat(member.id)].join('\n');
+  const kto = [linia('user', ui.fill(T().profileP1, { user: `<@${member.id}>`, marka: ui.marka() })), '', wiersz('Ranga', ui.code(nazwaRangi(r.key)), r.emoji), member.joinedTimestamp ? wiersz('Na Serwerze Od', ui.ts(Math.floor(member.joinedTimestamp / 1000), 'D'), 'calendar') : null]
+    .filter((x) => x !== null)
+    .join('\n');
   const av = awatar(member);
-  return ui.panel({ title: T().profileTitle, blocks: [av ? { text: tresc, thumbnail: av } : tresc], footer: T().title, ephemeral: true });
+  return ui.panel({ title: T().profileTitle, blocks: [av ? { text: kto, thumbnail: av } : kto, wierszeStat(member.id).join('\n')], footer: T().title, ephemeral: true });
 }
 
 // ───────────── obsługa kd:* ─────────────

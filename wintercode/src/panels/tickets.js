@@ -1012,16 +1012,12 @@ async function handle(interaction) {
     o.counter = (o.counter || 0) + 1;
     o.list = [...(o.list || []), { id: t.id, userId: t.ownerId, produkt: t.order?.produkt, kwota: kw, by: interaction.user.id, at: ui.now() }].slice(-5000);
     db.save('orders');
-    // Klient + rangi za wydane (Stały Klient → VIP → Legenda) same; panel klienta się odświeża
-    const nowaRanga = await require('./client.js').poZamowieniu(guild, t.ownerId).catch(() => null);
+    // ranga Klient sama; panel klienta się odświeża
+    await require('./client.js').poZamowieniu(guild, t.ownerId).catch(() => null);
     await odswiezPodsumowanie(interaction.client, t);
     ustawKanal(interaction.client, t).catch((e) => console.error('⚠️ Zrealizowane:', e.message)); // ✅︲zrealizowane-klient
     await interaction.channel.send(buildLcProsba(t, guild.id)).catch((e) => console.error('⚠️ Prośba o LC:', e.message));
     await interaction.channel.send(lcDoSkopiowania(t)).catch(() => {});
-    if (nowaRanga) {
-      const nazwa = config.setup.roles.find((r) => r.key === nowaRanga.role)?.name || nowaRanga.role;
-      await interaction.channel.send(ui.info(ui.quote(ui.e(nowaRanga.emoji), ui.fill(config.texts.client.levelUp, { user: `<@${t.ownerId}>`, ranga: nazwa })))).catch(() => {});
-    }
     const u = await interaction.client.users.fetch(t.ownerId).catch(() => null);
     const dm = u && (await u.send(buildZrealizowaneDm(t, guild.id)).catch(() => null));
     if (dm) await u.send(lcDoSkopiowania(t)).catch(() => {});

@@ -1,5 +1,5 @@
-// ❄️ WinterCode︲PANEL KLIENTA – Moje Statystyki, Historia Zamówień, Topka Klientów, Rangi Klientów, Przenieś Dane.
-// Rangi za wydane (Stały Klient → VIP → Legenda) nadają się same po każdym zamówieniu.
+// ❄️ WinterCode︲PANEL KLIENTA – Moje Statystyki, Historia Zamówień, Topka Klientów, Przenieś Dane.
+// Ranga Klient nadaje się sama po pierwszym zamówieniu (i wraca, jak klient wyjdzie i wróci).
 // Zasada wyglądu: KAŻDA wartość w osobnym wierszu z własną emotką – nic nie sklejamy w jednej linii.
 const crypto = require('crypto');
 const { ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle } = require('../lib.js');
@@ -40,52 +40,28 @@ function klienci() {
   }
   return [...m.values()].sort((a, b) => b.suma - a.suma || b.ile - a.ile);
 }
-const progi = () => [...(C().ranks || [])].sort((a, b) => a.from - b.from);
-const nazwaRangi = (key) => config.setup.roles.find((r) => r.key === key)?.name || key;
-const rangaZa = (kwota) => progi().filter((r) => kwota >= r.from).at(-1) || null;
-const nastepna = (kwota) => progi().find((r) => kwota < r.from) || null;
 const opinie = (userId) => (db.load('reviews').list || []).filter((o) => o.userId === userId).length;
 const tickety = (userId) => {
   const t = db.load('tickets');
   return (t.history || []).filter((x) => x.ownerId === userId).length + Object.values(t.open || {}).filter((x) => x.ownerId === userId).length;
 };
 
-// ───────────── rangi za wydane (same) ─────────────
-// zwraca rangę, którą klient właśnie wbił (albo null) – tickety piszą wtedy „Level up!”
+// ───────────── ranga Klient (sama) ─────────────
 async function odswiezRangi(guild, userId) {
-  const m = guild && (await guild.members.fetch(userId).catch(() => null));
-  if (!m?.roles) return null;
-  const lista = zamowienia(userId);
-  const wydane = suma(lista);
-  const cel = rangaZa(wydane);
   const klient = ids.roleId('client');
-  if (klient && lista.length && !m.roles.cache.has(klient)) await m.roles.add(klient).catch(() => {});
-  let nowa = null;
-  for (const r of progi()) {
-    const rid = ids.roleId(r.role);
-    if (!rid) continue;
-    const ma = m.roles.cache.has(rid);
-    const powinien = C().keepLower ? wydane >= r.from : cel?.role === r.role;
-    if (powinien && !ma) {
-      await m.roles.add(rid).catch(() => {});
-      nowa = r;
-    } else if (!powinien && ma) await m.roles.remove(rid).catch(() => {});
-  }
-  return nowa;
-}
-// stare konto po przeniesieniu danych: zabieramy Klienta i rangi za wydane
-async function wyczyscRangi(guild, userId) {
-  const m = guild && (await guild.members.fetch(userId).catch(() => null));
+  const m = klient && guild && (await guild.members.fetch(userId).catch(() => null));
   if (!m?.roles) return;
-  for (const rid of [ids.roleId('client'), ...progi().map((r) => ids.roleId(r.role))].filter(Boolean)) if (m.roles.cache.has(rid)) await m.roles.remove(rid).catch(() => {});
+  const ma = m.roles.cache.has(klient);
+  const powinien = zamowienia(userId).length > 0;
+  if (powinien && !ma) await m.roles.add(klient).catch(() => {});
+  else if (!powinien && ma) await m.roles.remove(klient).catch(() => {});
 }
-// po zamówieniu (z ticketów): rangi + odświeżenie panelu
+// po zamówieniu (z ticketów): ranga Klient + odświeżenie panelu
 async function poZamowieniu(guild, userId) {
-  const nowa = await odswiezRangi(guild, userId);
+  await odswiezRangi(guild, userId);
   await registry.refresh(guild.client, 'clientPanel').catch(() => {});
-  return nowa;
 }
-// stary klient wraca na serwer → dostaje swoje rangi z powrotem
+// stary klient wraca na serwer → dostaje Klienta z powrotem
 async function onJoin(member) {
   if (member.user?.bot || !zamowienia(member.id).length) return;
   await odswiezRangi(member.guild, member.id);
@@ -96,26 +72,13 @@ const OPCJE = () => [
   { value: 'stats', label: T().opt.stats, emoji: 'chart' },
   { value: 'history', label: T().opt.history, emoji: 'list' },
   { value: 'top', label: T().opt.top, emoji: 'medal' },
-  { value: 'ranks', label: T().opt.ranks, emoji: 'crown' },
   { value: 'transfer', label: T().opt.transfer, emoji: 'refresh' },
 ];
+// panel = 1 zdanie + menu – cała rozpiska dopiero po wybraniu opcji (prywatnie)
 function buildClientPanel() {
-  const k = klienci();
   return ui.panel({
     title: T().title,
-    blocks: [
-      [
-        linia('user', T().p1),
-        '',
-        wiersz('Klienci', ui.code(k.length), 'users'),
-        wiersz('Zrealizowane Zamówienia', ui.code((db.load('orders').list || []).length), 'package'),
-        k[0] ? wiersz('Najlepszy Klient', `<@${k[0].id}>`, 'crown') : null,
-        '',
-        szara('arrow', T().cta),
-      ]
-        .filter((x) => x !== null)
-        .join('\n'),
-    ],
+    blocks: [linia('user', T().p1)],
     rows: [ui.select('kl:menu', ph(T().placeholder), OPCJE().map((o) => ({ label: o.label, value: o.value, emoji: ce(o.emoji) })))],
     banner: 'klient',
     footer: T().title,
@@ -129,8 +92,6 @@ function buildStats(user) {
   if (!lista.length) return ui.panel({ title: T().statsTitle, blocks: [linia('cart', ui.fill(T().noOrders, { kanal: ids.channelMention('pricing') }))], footer: T().title, ephemeral: true });
   const wydane = suma(lista);
   const miejsce = klienci().findIndex((x) => x.id === user.id) + 1;
-  const ranga = rangaZa(wydane);
-  const dalej = nastepna(wydane);
   const zakupy = [
     linia('chart', ui.fill(T().statsP1, { marka: ui.marka() })),
     '',
@@ -141,13 +102,9 @@ function buildStats(user) {
   ].join('\n');
   const reszta = [
     wiersz('Miejsce W Topce', ui.code(`#${miejsce}`), 'medal'),
-    wiersz('Ranga', ui.code(ranga ? nazwaRangi(ranga.role) : T().noRank), 'crown'),
-    dalej ? wiersz(`Do Rangi ${nazwaRangi(dalej.role)}`, ui.code(ui.kwota(dalej.from - wydane)), 'rocket') : null,
     wiersz('Opinie', ui.code(opinie(user.id)), 'review'),
     wiersz('Tickety', ui.code(tickety(user.id)), 'ticket'),
-  ]
-    .filter(Boolean)
-    .join('\n');
+  ].join('\n');
   const av = awatar(user);
   return ui.panel({ title: T().statsTitle, blocks: [av ? { text: zakupy, thumbnail: av } : zakupy, reszta], footer: T().title, ephemeral: true });
 }
@@ -190,25 +147,6 @@ function buildTop(user) {
   const ja = k.findIndex((x) => x.id === user.id);
   const moje = ja >= 0 ? ['', wiersz('Twoje Miejsce', ui.code(`#${ja + 1}`), 'user'), wiersz('Wydane U Nas', ui.code(ui.kwota(k[ja].suma)), 'money')] : ['', szara('cart', T().topJoin)];
   return ui.panel({ title: T().topTitle, blocks: [[linia('medal', ui.fill(T().topP1, { marka: ui.marka() })), '', ...lista, ...moje].join('\n')], footer: T().title, ephemeral: true });
-}
-
-// ───────────── Rangi Klientów ─────────────
-function buildRanks(user) {
-  const wydane = suma(zamowienia(user.id));
-  const ranga = rangaZa(wydane);
-  const dalej = nastepna(wydane);
-  const lista = progi().map((r) => wiersz(nazwaRangi(r.role), ui.code(`od ${ui.kwota(r.from)}`), r.emoji));
-  const moje = [
-    wiersz('Twoja Ranga', ui.code(ranga ? nazwaRangi(ranga.role) : T().noRank), 'user'),
-    wiersz('Wydane U Nas', ui.code(ui.kwota(wydane)), 'money'),
-    dalej ? wiersz(`Do Rangi ${nazwaRangi(dalej.role)}`, ui.code(ui.kwota(dalej.from - wydane)), 'rocket') : null,
-  ].filter(Boolean);
-  return ui.panel({
-    title: T().ranksTitle,
-    blocks: [[linia('crown', T().ranksP1), '', ...lista, '', ...moje, ...(dalej ? [] : ['', szara('party', T().ranksMax)])].join('\n')],
-    footer: T().title,
-    ephemeral: true,
-  });
 }
 
 // ───────────── Przenieś Dane (klucz na nowe konto) ─────────────
@@ -270,7 +208,7 @@ async function przenies(interaction) {
   K().moved = (K().moved || 0) + 1;
   db.save('orders');
   db.save('clients');
-  await wyczyscRangi(interaction.guild, stare);
+  await odswiezRangi(interaction.guild, stare); // stare konto bez zamówień → traci Klienta
   await odswiezRangi(interaction.guild, interaction.user.id);
   await registry.refresh(interaction.client, 'clientPanel').catch(() => {});
   await interaction.reply(ui.notice(ui.fill(T().moved, { ile: ui.code(ui.odm(ile, 'zamówienie', 'zamówienia', 'zamówień')) }), 'ok'));
@@ -282,7 +220,7 @@ async function przenies(interaction) {
 }
 
 // ───────────── obsługa kl:* ─────────────
-const WIDOKI = { stats: buildStats, history: (u) => buildHistory(u, 0), top: buildTop, ranks: buildRanks, transfer: (u) => buildTransfer(u) };
+const WIDOKI = { stats: buildStats, history: (u) => buildHistory(u, 0), top: buildTop, transfer: (u) => buildTransfer(u) };
 async function handle(interaction) {
   const [, akcja, arg] = interaction.customId.split(':');
   const user = interaction.user;
@@ -311,4 +249,4 @@ async function handle(interaction) {
   return null;
 }
 
-module.exports = { klienci, zamowienia, rangaZa, nastepna, odswiezRangi, poZamowieniu, onJoin, buildClientPanel, buildStats, buildHistory, buildTop, buildRanks, buildTransfer, handle };
+module.exports = { klienci, zamowienia, odswiezRangi, poZamowieniu, onJoin, buildClientPanel, buildStats, buildHistory, buildTop, buildTransfer, handle };

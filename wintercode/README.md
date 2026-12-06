@@ -72,7 +72,6 @@ Wszystko poza `❄️︲WinterCode` widać **dopiero po weryfikacji**.
 | **Developer** | robi zamówienia | tickety, wiadomości, wątki, wyciszanie, nicki, przenoszenie na głosowych |
 | **Support** | pomoc klientom | tickety Pomoc/Inne, wiadomości, wyciszanie |
 | **Boty** | inne boty | nadaje się sama, jak bot wejdzie na serwer |
-| **Legenda** • **VIP** • **Stały Klient** | klienci | nadają się same za wydane kwoty (`500` / `250` / `100 zł`) |
 | **Klient** | po pierwszym zakupie | nadaje się sama |
 | **Zweryfikowany** | po weryfikacji | zwykłe pisanie i głosowe |
 
@@ -184,19 +183,16 @@ Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje 
 
 ## 👤 Panel Klienta
 
-Kanał `👤︲panel-klienta`: 1 zdanie + **Klienci**, **Zrealizowane Zamówienia**, **Najlepszy Klient** (każde w osobnym wierszu) i menu:
+Kanał `👤︲panel-klienta`: **1 zdanie + menu** – cała rozpiska dopiero po wybraniu opcji (prywatnie):
 
-- **Moje Statystyki** – Wydane U Nas, Zamówienia, Pierwsze i Ostatnie Zamówienie, Miejsce W Topce, Ranga,
-  ile brakuje do następnej rangi, Opinie, Tickety. Prywatnie, z Twoim awatarem.
+- **Moje Statystyki** – Wydane U Nas, Zamówienia, Pierwsze i Ostatnie Zamówienie, Miejsce W Topce, Opinie, Tickety
+  (każde w osobnym wierszu, z Twoim awatarem).
 - **Historia Zamówień** – każde zamówienie osobno (numer, kwota, data, kto realizował), po 3 na stronę ze strzałkami.
 - **Topka Klientów** – top 10 (korona / medal / gwiazdka dla podium) + Twoje miejsce.
-- **Rangi Klientów** – progi rang, Twoja ranga i ile jeszcze brakuje.
 - **Przenieś Dane** – zmiana konta: na starym **Wygeneruj Klucz** (`WC-XXXX-XXXX`, ważny 24 h, widać go tylko raz),
-  na nowym **Użyj Klucza** → zamówienia, Klient i rangi przechodzą same, stare konto zostaje czyste. Wszystko leci do logów.
+  na nowym **Użyj Klucza** → zamówienia i ranga Klient przechodzą same, stare konto zostaje czyste. Wszystko leci do logów.
 
-**Rangi za wydane** nadają się same po każdym **Oznacz Jako Zrealizowane**: `100 zł` → Stały Klient, `250 zł` → VIP,
-`500 zł` → Legenda. Klient ma tylko najwyższą (zmienisz w `config.client.keepLower`). Na tickecie wpada **„Level up!”**.
-Stały klient wyjdzie i wróci na serwer? Rangi **wracają same**. Progi zmienisz w `config.client.ranks`.
+Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Klient wyjdzie i wróci na serwer? Ranga **wraca sama**.
 
 ---
 
@@ -222,9 +218,10 @@ Stały klient wyjdzie i wróci na serwer? Rangi **wracają same**. Progi zmienis
 
 ## 👑 Nasza Kadra
 
-- Panel na `👑︲nasza-kadra` sam zbiera skład z rang: **Właściciel**, **Zarząd**, **Developer**, **Support** (kolejność i ikonki w `config.team.roles`).
-- Dasz komuś rangę ekipy albo ją zabierzesz → panel **odświeża się sam** (po kilku sekundach).
-- Menu **„Kliknij, aby zobaczyć profil”** → prywatna karta osoby: ranga, awatar, zrealizowane zamówienia, średnia ocena,
+- Panel na `👑︲nasza-kadra` to **1 zdanie + menu** z ekipą – bot sam zbiera ją z rang **Właściciel**, **Zarząd**, **Developer**, **Support**
+  (kolejność w `config.team.roles`).
+- Dasz komuś rangę ekipy albo ją zabierzesz → menu **odświeża się samo** (po kilku sekundach).
+- Rozpiska dopiero **po wybraniu osoby** (prywatnie): ranga, awatar, zrealizowane zamówienia, średnia ocena, oceny,
   opinie, obsłużone tickety i ostatnia realizacja. Wszystko liczy się samo z zamówień, opinii i ocen ticketów.
 - Wymaga włączonego **Server Members Intent** (Developer Portal → Bot → Privileged Gateway Intents).
 
@@ -237,7 +234,7 @@ Stały klient wyjdzie i wróci na serwer? Rangi **wracają same**. Progi zmienis
 - **Dane do płatności** → najprościej w panelu **Dane Płatności** na serwerze. W `payments` zmienisz pola formularza (`fields`),
   zdanie nad danymi (`info`, `{kwota}` wstawi się samo) i `copy: false` (chowa „Skopiuj Dane”).
 - **Portfolio** paczki → w produkcie `portfolio: [{ nazwa, opis, obraz: 'https://…', link: 'https://…' }]` – przycisk pojawi się sam.
-- **Rangi za wydane** → `client.ranks` (progi), nazwy i kolory rang → `setup.roles`, kto jest ekipą → `setup.staffRoles`.
+- **Rangi** → nazwy i kolory w `setup.roles`, kto jest ekipą → `setup.staffRoles`.
 - **Regulamin** → `rules` (1 zasada = 1 linijka z własną emotką).
 - **Ikonki wierszy danych** → `IKONY` w `src/style/ui.js` – każdy wiersz („Wydane U Nas”, „Zamówienia”, „Kwota”…) dostaje
   swoją emotkę po etykiecie. Zasada: **jedna wartość = jeden wiersz**, nic nie sklejamy w jednej linii.

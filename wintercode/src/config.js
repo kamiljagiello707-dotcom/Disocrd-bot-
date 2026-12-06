@@ -477,19 +477,6 @@ module.exports = {
         'ManageMessages', 'ModerateMembers', 'MuteMembers', 'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite',
       ] },
       { key: 'bots', name: 'Boty', color: 0x7d8fa3, hoist: true, perms: ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak'] },
-      // rangi za wydane – bot nadaje je sam (progi w client.ranks)
-      { key: 'rank3', name: 'Legenda', color: 0xf5d76e, hoist: true, perms: [
-        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers', 'Connect', 'Speak', 'Stream', 'UseVAD',
-        'ChangeNickname', 'CreateInstantInvite',
-      ] },
-      { key: 'rank2', name: 'VIP', color: 0xb9a2ff, hoist: true, perms: [
-        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers', 'Connect', 'Speak', 'Stream', 'UseVAD',
-        'ChangeNickname', 'CreateInstantInvite',
-      ] },
-      { key: 'rank1', name: 'Stały Klient', color: 0x8fe3c6, hoist: false, perms: [
-        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'Stream', 'UseVAD',
-        'ChangeNickname', 'CreateInstantInvite',
-      ] },
       { key: 'client', name: 'Klient', color: 0xade1ff, hoist: false, perms: [
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'Stream', 'UseVAD',
         'ChangeNickname', 'CreateInstantInvite',
@@ -638,13 +625,6 @@ module.exports = {
 
   // ───────────── PANEL KLIENTA ─────────────
   client: {
-    // rangi za wydane (role z setup.roles) – bot nadaje je sam po każdym zamówieniu
-    ranks: [
-      { role: 'rank1', from: 100, emoji: 'medal' },
-      { role: 'rank2', from: 250, emoji: 'star' },
-      { role: 'rank3', from: 500, emoji: 'crown' },
-    ],
-    keepLower: false, // false = klient ma tylko najwyższą rangę • true = zbiera wszystkie po drodze
     historyPerPage: 3, // ile zamówień na stronę w „Historia Zamówień”
     top: 10, // ile osób w topce
     transferHours: 24, // ile godzin ważny jest klucz do przeniesienia danych
@@ -796,25 +776,22 @@ module.exports = {
     },
     team: {
       title: 'Nasza Kadra',
-      p1: '**Poznaj** ekipę {marka} - to my __ogarniamy__ Twoje zamówienia. W składzie: {liczba}.',
+      p1: '**Poznaj** ekipę {marka} - wybierz osobę __**poniżej**__ i zobacz jej __statystyki__.',
       empty: '**Skład** pojawi się tu sam, jak nadasz rangi __ekipie__.',
-      cta: '**Wybierz** osobę __**poniżej**__ i zobacz jej __statystyki__.',
-      placeholder: 'Kliknij, aby zobaczyć profil',
+      placeholder: 'Kliknij, aby wybrać osobę z ekipy',
       profileTitle: 'Profil',
-      profileP1: '{user} to {rola} w {marka} - oto __statystyki__:',
+      profileP1: 'Tak wygląda **robota** {user} w {marka}.',
       noMember: 'Tej osoby **nie ma już** w __ekipie__.',
       noRatings: 'brak ocen',
     },
     client: {
       title: 'Panel Klienta',
-      p1: '**Sprawdź**, ile już u nas __wydałeś__, swoje **zamówienia** i miejsce w __topce__.',
-      cta: '**Wybierz** __**poniżej**__, co chcesz zobaczyć.',
+      p1: '**Sprawdź** swoje __zamówienia__ i wydatki - wybierz __**poniżej**__, co chcesz zobaczyć.',
       placeholder: 'Kliknij, aby wybrać, co chcesz zobaczyć',
-      opt: { stats: 'Moje Statystyki', history: 'Historia Zamówień', top: 'Topka Klientów', ranks: 'Rangi Klientów', transfer: 'Przenieś Dane' },
+      opt: { stats: 'Moje Statystyki', history: 'Historia Zamówień', top: 'Topka Klientów', transfer: 'Przenieś Dane' },
       statsTitle: 'Moje Statystyki',
       statsP1: 'Tak wyglądają Twoje **zakupy** w {marka}.',
       noOrders: 'Nie masz jeszcze **zamówień** - zajrzyj do {kanal} i __lecimy__!',
-      noRank: 'brak',
       historyTitle: 'Historia Zamówień',
       historyP1: 'Twoje **zamówienia** - od __najnowszego__.',
       otherOrder: 'Zamówienie',
@@ -822,11 +799,8 @@ module.exports = {
       topP1: '**Najlepsi** klienci {marka} - dzięki, że __jesteście__!',
       topEmpty: '**Topka** jest jeszcze pusta - __bądź pierwszy__!',
       topJoin: '**Zamów** coś i __wskakuj__ do topki.',
-      ranksTitle: 'Rangi Klientów',
-      ranksP1: '**Rangi** wpadają __same__ za wydane u nas kwoty.',
-      ranksMax: 'Masz **najwyższą** rangę - __dzięki__, że jesteś z nami!',
       transferTitle: 'Przenieś Dane',
-      transferP1: '**Zmieniasz** konto? Wygeneruj __klucz__ i użyj go na nowym - zamówienia i rangi **przejdą same**.',
+      transferP1: '**Zmieniasz** konto? Wygeneruj __klucz__ i użyj go na nowym - zamówienia **przejdą same**.',
       transferCta: '**Kliknij** __**poniżej**__, co chcesz zrobić.',
       keyWarn: '**Klucz** widzisz tylko teraz - __nikomu__ go nie dawaj.',
       noKey: 'brak',
@@ -840,7 +814,6 @@ module.exports = {
       keySame: 'To klucz z **tego** konta - użyj go na __nowym__.',
       nothingToMove: 'Nie masz jeszcze **zamówień** - nie ma czego __przenosić__.',
       moved: '**Przeniesione!** {ile} są już na __tym__ koncie.',
-      levelUp: '**Level up!** {user} wbija rangę **{ranga}** - __dzięki__, że jesteś z nami!',
     },
     rules: {
       title: 'Regulamin',

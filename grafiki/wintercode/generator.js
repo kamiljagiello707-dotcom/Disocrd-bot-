@@ -85,16 +85,50 @@ function wordmark(size) {
     <div style="transform:rotate(-4deg);margin-top:-${size * 0.08}px">${sticker('Code', { size: size * 0.82, grad: `#fff 50%,${C.ice}` })}</div></div>`;
 }
 
-function bgWinter(w, h, seed = 5) {
+function bgWinter(w, h, seed = 5, mx = 0.84) {
   let s = seed; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  let dots = '';
-  for (let i = 0; i < (w * h) / 2500; i++) dots += `<circle cx="${(r() * w).toFixed(0)}" cy="${(r() * h).toFixed(0)}" r="${(1 + r() * 4).toFixed(1)}" fill="#fff" opacity="${(0.25 + r() * 0.7).toFixed(2)}"${r() < 0.3 ? ' filter="url(#blur)"' : ''}/>`;
-  return `<defs><radialGradient id="wbg" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#2e6fb8"/><stop offset=".55" stop-color="#143a6e"/><stop offset="1" stop-color="#06142b"/></radialGradient>
-    <pattern id="half" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="4" cy="4" r="1.4" fill="#020a18"/></pattern></defs>
-    <rect width="${w}" height="${h}" fill="url(#wbg)"/><rect width="${w}" height="${h}" fill="url(#half)" opacity=".2"/>
-    <path d="M0 ${h * 0.86} Q${w * 0.25} ${h * 0.78} ${w * 0.5} ${h * 0.85} T${w} ${h * 0.82} V${h} H0 Z" fill="#dff3ff" opacity=".9"/>
-    <path d="M0 ${h * 0.92} Q${w * 0.3} ${h * 0.86} ${w * 0.6} ${h * 0.93} T${w} ${h * 0.9} V${h} H0 Z" fill="#fff"/>
-    ${dots}`;
+  const U = Math.min(w, h) / 1024;
+  // góry
+  const ridge = (base, amp, step, col, op) => { let d = `M0 ${h}L0 ${base}`; for (let x = 0; x <= w + step; x += step) d += `L${x} ${(base - r() * amp).toFixed(0)}`; return `<path d="${d}L${w} ${h}Z" fill="${col}" opacity="${op}"/>`; };
+  const peaks = (base, n, hmin, hmax, col, capCol) => { let g = ''; for (let i = 0; i < n; i++) { const cx = (i + 0.5) * (w / n) + (r() - 0.5) * w / n * 0.6, ph = hmin + r() * (hmax - hmin), pw = ph * (1.2 + r() * 0.6); const top = base - ph;
+      g += `<path d="M${cx - pw} ${base + 40 * U}L${cx} ${top}L${cx + pw} ${base + 40 * U}Z" fill="${col}"/>`;
+      g += `<path d="M${cx} ${top}L${cx - pw * 0.28} ${top + ph * 0.28}L${cx - pw * 0.12} ${top + ph * 0.22}L${cx} ${top + ph * 0.32}L${cx + pw * 0.14} ${top + ph * 0.22}L${cx + pw * 0.28} ${top + ph * 0.28}Z" fill="${capCol}"/>`; } return g; };
+  // choinki
+  const tree = (x, y, t, col, snow) => { let g = `<rect x="${x - t * 0.06}" y="${y - t * 0.12}" width="${t * 0.12}" height="${t * 0.14}" fill="#0b1626"/>`;
+    for (let k = 0; k < 3; k++) { const ty = y - t * 0.1 - k * t * 0.27, tw = t * (0.42 - k * 0.1), th = t * 0.42; g += `<path d="M${x - tw} ${ty}L${x} ${ty - th}L${x + tw} ${ty}Z" fill="${col}"/><path d="M${x - tw * 0.8} ${ty - th * 0.12}Q${x} ${ty - th * 0.3} ${x + tw * 0.8} ${ty - th * 0.12}L${x} ${ty - th}Z" fill="${snow}" opacity=".85"/>`; } return g; };
+  let trees = ''; for (let i = 0; i < 16; i++) { const left = i < 8; const x = left ? r() * w * 0.24 : w - r() * w * 0.24; const t = (120 + r() * 160) * U; trees += tree(x, h * 0.9 + r() * 20 * U, t, i % 3 ? '#0f2c4a' : '#143a5c', '#e8f6ff'); }
+  // gwiazdy i płatki
+  let stars = ''; for (let i = 0; i < 140 * (w * h) / (1024 * 1024); i++) stars += `<circle cx="${(r() * w).toFixed(0)}" cy="${(r() * h * 0.6).toFixed(0)}" r="${((0.6 + r() * 1.6) * U).toFixed(1)}" fill="#fff" opacity="${(0.3 + r() * 0.7).toFixed(2)}"/>`;
+  let snow = ''; for (let i = 0; i < 160 * (w * h) / (1024 * 1024); i++) { const big = r() < 0.15; snow += `<circle cx="${(r() * w).toFixed(0)}" cy="${(r() * h).toFixed(0)}" r="${((big ? 5 + r() * 7 : 1.2 + r() * 3) * U).toFixed(1)}" fill="#fff" opacity="${(big ? 0.35 + r() * 0.3 : 0.5 + r() * 0.5).toFixed(2)}"${big ? ' filter="url(#blur)"' : ''}/>`; }
+  let flakes = ''; for (let i = 0; i < 7; i++) { const x = r() * w, y = r() * h * 0.75, sc = (12 + r() * 16) * U; flakes += `<g transform="translate(${x} ${y}) rotate(${r() * 60})" stroke="#fff" stroke-width="${2.2 * U}" stroke-linecap="round" opacity=".55">${[0, 60, 120].map(a => `<path transform="rotate(${a})" d="M0 ${-sc}V${sc}M${-sc * 0.3} ${-sc * 0.7}L0 ${-sc * 0.45}L${sc * 0.3} ${-sc * 0.7}M${-sc * 0.3} ${sc * 0.7}L0 ${sc * 0.45}L${sc * 0.3} ${sc * 0.7}"/>`).join('')}</g>`; }
+  return `<defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050d24"/><stop offset=".45" stop-color="#0f2f63"/><stop offset=".8" stop-color="#2a6cb3"/><stop offset="1" stop-color="#7cc3ff"/></linearGradient>
+    <linearGradient id="aur1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7affd4" stop-opacity="0"/><stop offset=".5" stop-color="#5fffc8" stop-opacity=".55"/><stop offset="1" stop-color="#3fa9ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="aur2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b48cff" stop-opacity="0"/><stop offset=".5" stop-color="#9a7bff" stop-opacity=".45"/><stop offset="1" stop-color="#4fb8ff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bfe9ff" stop-opacity=".55"/><stop offset=".5" stop-color="#6cc4ff" stop-opacity=".18"/><stop offset="1" stop-color="#6cc4ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#020814" stop-opacity=".7"/></radialGradient>
+    <filter id="aurb" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${22 * U}"/></filter>
+    <pattern id="half" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="4" cy="4" r="1.3" fill="#020a18"/></pattern>
+  </defs>
+  <rect width="${w}" height="${h}" fill="url(#sky)"/>
+  ${stars}
+  <g filter="url(#aurb)">
+    <path d="M${-w * 0.1} ${h * 0.32} C${w * 0.2} ${h * 0.05} ${w * 0.45} ${h * 0.45} ${w * 0.7} ${h * 0.18} S${w * 1.05} ${h * 0.1} ${w * 1.1} ${h * 0.22} L${w * 1.1} ${h * 0.36} C${w * 0.9} ${h * 0.26} ${w * 0.8} ${h * 0.4} ${w * 0.65} ${h * 0.34} S${w * 0.25} ${h * 0.28} ${-w * 0.1} ${h * 0.46}Z" fill="url(#aur1)"/>
+    <path d="M${-w * 0.1} ${h * 0.18} C${w * 0.3} ${h * 0.3} ${w * 0.5} ${h * 0.02} ${w * 1.1} ${h * 0.12} L${w * 1.1} ${h * 0.2} C${w * 0.6} ${h * 0.12} ${w * 0.35} ${h * 0.4} ${-w * 0.1} ${h * 0.26}Z" fill="url(#aur2)"/>
+  </g>
+  <circle cx="${w * mx}" cy="${h * 0.14}" r="${46 * U}" fill="#f2fbff"/><circle cx="${w * mx + 18 * U}" cy="${h * 0.14 - 10 * U}" r="${40 * U}" fill="#0b2148" opacity=".0"/>
+  <circle cx="${w * mx}" cy="${h * 0.14}" r="${90 * U}" fill="#dff3ff" opacity=".12"/>
+  <circle cx="${w * mx - 14 * U}" cy="${h * 0.14 + 8 * U}" r="${9 * U}" fill="#cfe4f3"/><circle cx="${w * mx + 16 * U}" cy="${h * 0.14 - 14 * U}" r="${6 * U}" fill="#cfe4f3"/>
+  ${peaks(h * 0.74, 5, 160 * U, 300 * U, '#1b4778', '#dceffd')}
+  ${ridge(h * 0.8, 50 * U, 60 * U, '#123764', 1)}
+  <rect width="${w}" height="${h}" fill="url(#half)" opacity=".12"/>
+  <ellipse cx="${w / 2}" cy="${h * 0.45}" rx="${w * 0.45}" ry="${h * 0.42}" fill="url(#glow)"/>
+  <path d="M0 ${h * 0.84} Q${w * 0.25} ${h * 0.78} ${w * 0.5} ${h * 0.84} T${w} ${h * 0.82} V${h} H0 Z" fill="#cfeaff"/>
+  ${trees}
+  <path d="M0 ${h * 0.91} Q${w * 0.3} ${h * 0.86} ${w * 0.6} ${h * 0.92} T${w} ${h * 0.89} V${h} H0 Z" fill="#fff"/>
+  <path d="M0 ${h * 0.95} Q${w * 0.4} ${h * 0.92} ${w} ${h * 0.96} V${h} H0 Z" fill="#e3f4ff"/>
+  ${flakes}${snow}
+  <rect width="${w}" height="${h}" fill="url(#vig)"/>`;
 }
 
 const jobs = [
@@ -107,8 +141,13 @@ const jobs = [
   ['wintercode-logo-poziome', 1500, 560, page(1500, 560, flake({ cx: 290, cy: 280, s: 1.95, rot: 8 }),
     `<div style="position:absolute;left:560px;right:20px;top:0;bottom:0;display:flex;align-items:center;justify-content:center">${wordmark(210)}</div>`)],
   // ikona serwera z tłem
-  ['wintercode-ikona', 1024, 1024, page(1024, 1024, bgWinter(1024, 1024) + flake({ cx: 512, cy: 300, s: 2.0, rot: 8 }),
-    `<div style="position:absolute;left:0;right:0;bottom:120px;display:flex;justify-content:center">${wordmark(215)}</div>`, '#06142b')],
+  ['wintercode-ikona', 1024, 1024, page(1024, 1024, bgWinter(1024, 1024, 7) + flake({ cx: 512, cy: 300, s: 2.0, rot: 8 }),
+    `<div style="position:absolute;left:0;right:0;bottom:150px;display:flex;justify-content:center">${wordmark(215)}</div>`, '#06142b')],
+  // samo tło (bez logo)
+  ['wintercode-tlo', 1920, 1080, page(1920, 1080, bgWinter(1920, 1080, 11), '', '#06142b')],
+  // logo na tle – szerokie (baner serwera 16:9)
+  ['wintercode-baner-serwera', 1920, 1080, page(1920, 1080, bgWinter(1920, 1080, 11, 0.1) + flake({ cx: 600, cy: 470, s: 3.0, rot: 8 }),
+    `<div style="position:absolute;left:900px;right:120px;top:0;bottom:180px;display:flex;align-items:center;justify-content:center">${wordmark(270)}</div>`, '#06142b')],
 ];
 
 (async () => {

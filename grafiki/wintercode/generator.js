@@ -137,6 +137,9 @@ function bgWinter(w, h, seed = 5, mx = 0.84) {
 
 // ---------- ikony ----------
 const ICON = {
+  sale: `<path d="${(() => { let p = ''; for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, rr = i % 2 ? 50 : 62; p += (i ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(1) + ' ' + (Math.sin(a) * rr).toFixed(1); } return p + 'Z'; })()}"/>
+    <text x="0" y="-12" font-family="Lucky" font-size="40" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">10</text>
+    <text x="0" y="24" font-family="Lucky" font-size="28" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">ZŁ</text>`,
   megaphone: `<path d="M-44 -16 L10 -44 Q18 -48 18 -38 V38 Q18 48 10 44 L-44 16 Z"/>
     <rect x="-58" y="-18" width="18" height="36" rx="6"/>
     <path d="M-40 16 L-30 48 Q-28 54 -20 52 L-12 50 Q-6 48 -8 42 L-16 22 Z"/>
@@ -171,6 +174,7 @@ const BANNERS = [
   { file: 'baner-tickety', title: 'Tickety', sub: 'Potrzebujesz pomocy? Otwórz ticket', icon: 'ticket' },
   { file: 'baner-legit-check', title: 'Legit Check', sub: 'Sprawdzone transakcje', icon: 'legit' },
   { file: 'baner-rekrutacja', title: 'Rekrutacja', pill: '❄ SZUKAMY DEVELOPERÓW', sub: 'Masz pasję do kodowania? Dołącz do WinterCode!', icon: 'megaphone' },
+  { file: 'baner-promocja-exchange', title: 'Promocja', pill: '❄ BOT EXCHANGE', sub: 'Tylko dziś za jedyne 10 zł!', icon: 'sale', ix: 1112, iy: 112, is: 0.92 },
   { file: 'baner-opinie', title: 'Opinie', sub: 'Co mówią nasi klienci', icon: 'review' },
 ];
 function bannerPage(b, i) {
@@ -179,7 +183,7 @@ function bannerPage(b, i) {
       <linearGradient id="iceg2" x1="0" y1="-50" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="${C.ice}"/><stop offset="1" stop-color="${C.sky}"/></linearGradient></defs>
     <g clip-path="url(#frame)">${bgWinter(W, H, 40 + i * 13, 0.79)}
       ${flake({ cx: 205, cy: 200, s: 1.12, rot: 8 + i * 4 })}
-      ${icon(b.icon, 1100, 96, 0.78, 10)}
+      ${icon(b.icon, b.ix || 1100, b.iy || 96, b.is || 0.78, 10)}
     </g>
     <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="42" fill="none" stroke="${C.sky}" stroke-width="5"/>
     <rect x="13" y="13" width="${W - 26}" height="${H - 26}" rx="34" fill="none" stroke="#fff" stroke-width="2" opacity=".45" stroke-dasharray="2 10" stroke-linecap="round"/>`;

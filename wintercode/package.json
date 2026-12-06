@@ -1,0 +1,21 @@
+{
+  "name": "wintercode-bot",
+  "version": "1.0.0",
+  "description": "WinterCode™ – bot Discord: powitalnia, weryfikacja, cennik botów i stron, rozbudowane tickety z LC i wezwaniami, opinie",
+  "main": "src/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.7"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

@@ -58,6 +58,17 @@ function czasZ(tekst) {
   }
   return ok && !s.replace(re, '').trim() ? Math.round(suma) : null;
 }
+// długość słownie (do „co ile”): 604800 → „tydzień”, 172800 → „2 dni”, 43200 → „12 godzin”, 129600 → „1d 12h”
+function dlugosc(sek) {
+  const n = Math.round(Number(sek) || 0);
+  for (const [j, jeden, kilka, wiele] of [[604800, 'tydzień', 'tygodnie', 'tygodni'], [86400, 'dzień', 'dni', 'dni'], [3600, 'godzinę', 'godziny', 'godzin'], [60, 'minutę', 'minuty', 'minut']]) {
+    if (n >= j && n % j === 0) return n === j ? jeden : odm(n / j, jeden, kilka, wiele);
+  }
+  const d = Math.floor(n / 86400);
+  const h = Math.floor((n % 86400) / 3600);
+  const m = Math.floor((n % 3600) / 60);
+  return [d && `${d}d`, h && `${h}h`, m && `${m}m`].filter(Boolean).join(' ') || '0m';
+}
 const ts = (unix, f = 'R') => `<t:${Math.floor(unix)}:${f}>`;
 const tnij = (s, max) => (String(s ?? '').length > max ? `${String(s).slice(0, max - 1)}…` : String(s ?? ''));
 // odmiana: odm(1,'zamówienie','zamówienia','zamówień') → „1 zamówienie”, 3 → „3 zamówienia”, 5 → „5 zamówień”
@@ -261,7 +272,7 @@ const naNowo = (p) => ({ components: p.components, files: p.files || [], attachm
 
 module.exports = {
   ikonaWiersza,
-  V2, EPH, KOLORY, e, raw, sep, rok, fill, odm, clean, code, kwota, now, czasZ, ts, tnij, stars, pigulki, wRamce, parseEmoji,
+  V2, EPH, KOLORY, e, raw, sep, rok, fill, odm, clean, code, kwota, now, czasZ, dlugosc, ts, tnij, stars, pigulki, wRamce, parseEmoji,
   text, divider, header, headerText, quote, cta, dane, row, listRow, sekcja, marka, footer, footerText, bannerOf,
   placeholder, select, button, linkButton, buttons, stos, panel, notice, info, maly, forEdit, naNowo,
 };

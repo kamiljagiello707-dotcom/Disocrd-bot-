@@ -57,10 +57,10 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 | `❄️ヽWıntεrCodε™ • Ważnε` | `📢ヽogłoszεnıa`, `🎉ヽkonkursy`, `🏷️ヽpromocjε`, `👑ヽnasza·kadra` |
 | `❄️ヽWıntεrCodε™ • Zakupy` | `💸ヽcεnnık`, `🎫ヽstwórz·tıckεt`, `🖼️ヽportfolıo`, `👤ヽpanεl·klıεnta` |
 | `❄️ヽWıntεrCodε™ • Lεgıtkı` | `⭐ヽopınıε→0`, `✅ヽlεgıt·chεck→0` |
-| `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (pomysły klientów przez przycisk, głosy Za / Przeciw) |
+| `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (pomysły klientów przez przycisk, głosy Za / Przeciw), `🚀ヽboosty` (podziękowania za boosty) |
 | `❄️ヽWıntεrCodε™ • Głosowε` | `🔊ヽPogadanka`, `🎧ヽPomoc`, `🔒ヽƐkıpa` (tylko ekipa) |
 | `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
-| `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `💬ヽczat·εkıpy` |
+| `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `🎟️ヽkody·rabatowε`, `⚙️ヽustawıεnıa·bota`, `💬ヽczat·εkıpy` |
 
 Rangi: `ヽWıntεrCodε™ • Developer` itd. Styl nazw zmienisz w `config.names` – `/setup` sam przemianuje stare kanały, kategorie i rangi.
 
@@ -85,7 +85,7 @@ Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `A
 Twoja własna ikona na randze **zostaje** – bot jej nie nadpisze. Chcesz inną? Podmień PNG w `ikony-rang/` (kwadrat 256×256, przezroczyste tło)
 albo wyłącz: `config.setup.roleIcons.enabled: false`.
 Zarząd widzi wszystkie tickety, Support – tickety Pomoc i Inne.
-Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra, propozycje + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję.
+Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra, propozycje + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję, kody rabatowe, ustawienia bota.
 
 ### 🔐 Uprawnienia i ukrywanie serwera
 - **Nowa osoba widzi tylko kanały ze `Start`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
@@ -218,7 +218,7 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 - Każdy pomysł to karta: tytuł, opis, autor z awatarem i przyciski **Za / Przeciw** (1 głos na osobę, drugi klik = cofnięcie).
 - Ekipa klika **Zarządzaj** → **Przyjmij / Odrzuć / Wróć Do Głosowania / Usuń** + komentarz.
   Po decyzji głosowanie się zamyka, a autor dostaje PV ze statusem i przyciskiem do karty.
-- Panel sam wraca na dół kanału. Ustawienia → `config.ideas` (`onlyClients`, `cooldownMin`, `dmAuthor`), teksty → `texts.ideas`.
+- Panel sam wraca na dół kanału. **Kto dodaje i co ile** zmienisz z Discorda: `⚙️ヽustawıεnıa·bota` → **Propozycje**. Teksty → `texts.ideas`.
 
 ---
 
@@ -227,8 +227,12 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 - Bot sam liczy, **kto kogo zaprosił**. Na `📨ヽzaproszεnıa` leci krótka info: kto wbił, kto zaprosił i ile ma zaproszeń.
 - Liczą się **tylko prawdziwe** – konto młodsze niż 7 dni = fałszywe, a jak ktoś wyjdzie, zaproszenie spada.
   Powrót tej samej osoby nie liczy się drugi raz.
-- Panel: **Moje Zaproszenia** (zaproszenia, wyszli, fałszywe, miejsce w topce), **Mój Link** (bot robi Ci stały link) i **Topka Zaproszeń**.
-- Nagrody za zaproszenia: `config.invites.rewards = [{ ile: 5, rola: 'ID rangi' }]` – ranga nadaje się sama.
+- Panel: **Moje Zaproszenia** (zaproszenia, ostatnie 24 h i 7 dni, wyszli, fałszywe, bonus, miejsce w topce + lista ostatnio zaproszonych ze statusem),
+  **Mój Link** (bot robi Ci stały link) i **Topka Zaproszeń**.
+- **Nagrody i bonusy z Discorda** – `⚙️ヽustawıεnıa·bota`:
+  - **Dodaj / Usuń Nagrodę Za Zaproszenia** – np. ranga za 5 zaproszeń. Kto już ma tyle, dostaje ją od razu.
+  - **Bonus Zaproszeń** – dodaj / odejmij komuś zaproszenia (np. za konkurs), `0` = zeruje.
+  - **Zaproszenia** – od ilu dni konto jest „prawdziwe”, ile osób w topce.
 - Bot potrzebuje uprawnienia **Zarządzanie serwerem** (ma Administratora, więc śmiga). Ustawienia → `config.invites`, teksty → `texts.invites`.
 
 ---
@@ -258,6 +262,8 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 - Wyniki: karta zmienia się na „zakończony” ze zwycięzcami, na kanale leci **„Mamy zwycięzców!”** z przyciskiem
   **Odbierz Nagrodę** (→ tickety), a zwycięzcy dostają PV.
 - **Losuj Ponownie** – nowi zwycięzcy bez tych, co już wygrali (np. ktoś się nie zgłosił).
+- **Konkurs Cykliczny** – np. „Rabat 20%” co `7d`, trwa `1d`. Pierwszy startuje od razu, kolejne **same** (też po restarcie).
+  **Zatrzymaj Cykliczny** – kolejne już nie ruszą, trwający leci do końca.
 - Ustawienia → `config.giveaways` (ping, max zwycięzców, max dni, PV do zwycięzców), teksty → `texts.giveaways`.
 
 ---
@@ -274,7 +280,48 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 - Na koniec ogłoszenie zmienia się na **„zakończona”**, a ceny wracają same. **Zakończ Promocję** w menu kończy ją od razu
   (zaplanowana = odwołana).
 - Kilka promek na jedną paczkę? Liczy się **najwyższy rabat**.
+- **Promocja Cykliczna** – np. „Weekendowa Promka” `-15%` co `7d`, trwa `2d`. Wraca sama, **Zatrzymaj Cykliczną** ją wyłącza.
 - Ustawienia → `config.promos`, teksty → `texts.promos`.
+
+---
+
+## 🎟️ Kody Rabatowe
+
+- `🎟️ヽkody·rabatowε` – kody dodaje **Właściciel i Zarząd** (`config.codes.roles`) → **Nowy Kod / Lista Kodów / Kod Powitalny / Usuń Kod**.
+- **Nowy Kod** → okienko: kod (np. `ZIMA10`), rabat (`10%` albo `15 zł`), na co (wszystko / kategoria / paczka),
+  limit użyć i ważność (`7d`, `12h` – puste = bez końca).
+- Klient w tickecie klika **Kod Rabatowy** (przy płatności) i wpisuje kod → **cena przelicza się sama** (też na promkę).
+  Cena ustalana później? Rabat odejmie się sam, jak Developer ustawi kwotę.
+- Jeden kod = jedno zamówienie na osobę. Użycie liczy się po **opłaceniu** – zamknięty nieopłacony ticket oddaje kod.
+- **Kod Powitalny** – włączasz w panelu: po weryfikacji każdy nowy dostaje na PV jednorazowy kod (np. `-10%` na 48 h).
+  Tylko raz i tylko ktoś, kto jeszcze nic nie zamówił.
+
+---
+
+## 🚀 Nagrody Za Boosty
+
+- Ktoś zboostuje serwer → na `🚀ヽboosty` leci podziękowanie (boosty serwera, poziom, nagroda),
+  a booster dostaje **rangę** i **kod rabatowy na PV** (jednorazowy, tylko dla niego).
+- Koniec boosta → ranga znika sama (możesz to wyłączyć).
+- Wszystko ustawiasz w `⚙️ヽustawıεnıa·bota` → **Nagrody Za Boosty**: tak / nie, ranga, % kodu, ile dni ważny.
+- Restart nie dziękuje drugi raz – bot pamięta, kto już boostuje.
+
+---
+
+## ⚙️ Ustawienia Bota (bez wchodzenia na hosting)
+
+`⚙️ヽustawıεnıa·bota` (Właściciel i Zarząd) – zmiany działają **od razu**, bez restartu i bez edycji plików:
+
+| Opcja | Co zmienia |
+|---|---|
+| **Nagrody Za Boosty** | podziękowania, ranga, kod na PV |
+| **Dodaj / Usuń Nagrodę Za Zaproszenia** | ranga za X prawdziwych zaproszeń |
+| **Bonus Zaproszeń** | dodaj / odejmij komuś zaproszenia |
+| **Zaproszenia** | fałszywe konto (dni), ile osób w topce |
+| **Propozycje** | tylko klienci czy wszyscy, co ile minut |
+
+Konkursy i promki (też cykliczne) ustawiasz na `🎉ヽdodaj·konkurs` i `🏷️ヽdodaj·promocję`, kody na `🎟️ヽkody·rabatowε`.
+To, co zmienisz na Discordzie, zapisuje się w `data/settings.json` i wygrywa z `config.js`.
 
 ---
 
@@ -343,5 +390,5 @@ npm run check
 
 ## 📁 Dane
 
-Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje, propozycje, zaproszenia). **Nie usuwaj go** przy aktualizacji –
+Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje, propozycje, zaproszenia, kody, boosty, ustawienia). **Nie usuwaj go** przy aktualizacji –
 podmieniaj tylko `src/`, `assets/` i `emotki/`.

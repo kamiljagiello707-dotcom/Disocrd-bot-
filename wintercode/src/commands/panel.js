@@ -22,6 +22,8 @@ const TYPY = [
   { name: 'Dodaj Portfolio (ekipa)', value: 'portfolioAdmin' },
   { name: 'Dodaj Konkurs (ekipa)', value: 'giveawayAdmin' },
   { name: 'Dodaj Promocję (ekipa)', value: 'promoAdmin' },
+  { name: 'Kody Rabatowe (ekipa)', value: 'codesAdmin' },
+  { name: 'Ustawienia Bota (ekipa)', value: 'botSettings' },
   { name: 'Powitanie (podgląd na Tobie)', value: 'powitanie' },
 ];
 

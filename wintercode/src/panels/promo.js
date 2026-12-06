@@ -46,6 +46,7 @@ function celTxt(cel) {
 }
 // gdzie promka obowiązuje – paczki z configu
 const paczkiDla = (r) => config.products.filter((p) => pasuje(r, p));
+const cykle = () => (D().cykle || []).filter((c) => c.active !== false);
 
 // ───────────── ogłoszenie (#promocje) ─────────────
 function buildOgloszenie(r) {
@@ -107,6 +108,7 @@ function buildAdminPanel() {
         wiersz('Aktywne Promocje', ui.code(akt.length), 'gift'),
         wiersz('Zaplanowane', ui.code(plan.length), 'calendar'),
         wiersz('Zakończone', ui.code(D().list.filter((r) => r.ended).length), 'list'),
+        wiersz('Cykliczne', ui.code(cykle().length), 'refresh'),
         '',
         szara('arrow', T().adminCta),
       ].join('\n'),
@@ -114,7 +116,9 @@ function buildAdminPanel() {
     rows: [
       ui.select('pm:menu', ph(T().placeholder), [
         { label: T().opt.add, value: 'add', emoji: ce('plus') },
+        { label: T().opt.cyc, value: 'cyc', emoji: ce('calendar') },
         { label: T().opt.end, value: 'end', emoji: ce('minus') },
+        { label: T().opt.cycStop, value: 'cycstop', emoji: ce('lock') },
       ]),
     ],
     footer: T().adminTitle,
@@ -122,7 +126,7 @@ function buildAdminPanel() {
 }
 registry.register('promoAdmin', () => buildAdminPanel());
 
-function okienko() {
+function okienko(cykliczny = false) {
   const tekst = (id, label, { wymagane = true, max = 40, placeholder } = {}) => {
     const i = new TextInputBuilder().setCustomId(id).setStyle(TextInputStyle.Short).setRequired(wymagane).setMaxLength(max);
     if (placeholder) i.setPlaceholder(placeholder);
@@ -142,14 +146,16 @@ function okienko() {
       return v;
     });
   return new ModalBuilder()
-    .setCustomId('pm:save')
-    .setTitle(T().modalTitle)
+    .setCustomId(cykliczny ? 'pm:cycsave' : 'pm:save')
+    .setTitle(cykliczny ? T().cycModal : T().modalTitle)
     .addLabelComponents(
-      tekst('nazwa', 'Nazwa promocji', { placeholder: 'np. Promka na start' }),
+      tekst('nazwa', 'Nazwa promocji', { placeholder: cykliczny ? 'np. Weekendowa promka' : 'np. Promka na start' }),
       tekst('proc', 'Rabat w %', { max: 2, placeholder: 'np. 20' }),
       new LabelBuilder().setLabel('Na co?').setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId('cel').addOptions(opcje)),
-      tekst('czas', 'Ile trwa?', { max: 20, placeholder: 'np. 3d, 12h albo 1d 12h' }),
-      tekst('start', 'Start (puste = od razu)', { wymagane: false, max: 20, placeholder: 'np. 2h albo 1d' }),
+      tekst('czas', cykliczny ? 'Ile trwa jedna promka?' : 'Ile trwa?', { max: 20, placeholder: cykliczny ? 'np. 2d albo 24h' : 'np. 3d, 12h albo 1d 12h' }),
+      cykliczny
+        ? tekst('co', 'Co ile wraca?', { max: 20, placeholder: 'np. 7d (co tydzień)' })
+        : tekst('start', 'Start (puste = od razu)', { wymagane: false, max: 20, placeholder: 'np. 2h albo 1d' }),
     );
 }
 
@@ -187,6 +193,38 @@ async function zakoncz(client, r, { przez = null } = {}) {
   ]).catch(() => {});
 }
 
+// ───────────── nowa promka (z okienka albo z cyklu) ─────────────
+async function nowaPromocja(client, { guildId, nazwa, proc, cel, sek, za = 0, by, cykl = null }) {
+  const d = D();
+  d.counter = (d.counter || 0) + 1;
+  const start = ui.now() + za;
+  const r = { id: `R${d.counter}`, guildId, nazwa, proc, cel, startAt: start, endAt: start + sek, by, started: false, ended: false, channelId: null, messageId: null, cykl };
+  d.list = [...d.list, r].slice(-100);
+  zapisz();
+  await log(client.guilds.cache.get(guildId), cykl ? 'Nowa Promocja (Cykliczna)' : 'Nowa Promocja', [
+    ui.row(ui.e('gift'), 'Promocja', ui.code(nazwa)),
+    ui.row(ui.e('price'), 'Rabat', procTxt(r)),
+    ui.row(ui.e('cart'), 'Dotyczy', ui.code(celTxt(cel))),
+    ui.row(ui.e('calendar'), 'Start', ui.ts(r.startAt, 'f')),
+    ui.row(ui.e('time'), 'Koniec', ui.ts(r.endAt, 'f')),
+    ui.row(ui.e('support'), 'Dodał', `<@${by}>`),
+  ]).catch(() => {});
+  if (za) await registry.refresh(client, 'promoAdmin');
+  else await wystartuj(client, r);
+  zaplanuj(client);
+  return r;
+}
+// cykle: o czasie rusza kolejna promka (po restarcie nadrabia jedną, nie wszystkie zaległe)
+async function startujCykle(client) {
+  const d = D();
+  for (const c of cykle().filter((x) => x.next <= ui.now())) {
+    while (c.next <= ui.now()) c.next += c.coIle;
+    zapisz();
+    if (d.list.some((r) => r.cykl === c.id && !r.ended)) continue; // poprzednia jeszcze trwa
+    await nowaPromocja(client, { guildId: c.guildId, nazwa: c.nazwa, proc: c.proc, cel: c.cel, sek: c.czas, by: c.by, cykl: c.id }).catch((e) => console.error('⚠️ Promocja cykliczna:', e.message));
+  }
+}
+
 let klient = null;
 let timer = null;
 function zaplanuj(client) {
@@ -196,6 +234,7 @@ function zaplanuj(client) {
   const daty = D()
     .list.filter((r) => !r.ended)
     .flatMap((r) => [r.startAt > t || !r.started ? r.startAt : null, r.endAt])
+    .concat(cykle().map((c) => c.next))
     .filter((x) => x !== null)
     .sort((a, b) => a - b);
   if (!klient || !daty.length) return;
@@ -210,6 +249,7 @@ async function tick(client) {
     if (r.endAt <= t) await zakoncz(client, r).catch((e) => console.error('⚠️ Promocja (koniec):', e.message));
     else if (!r.started && r.startAt <= t) await wystartuj(client, r).catch((e) => console.error('⚠️ Promocja (start):', e.message));
   }
+  await startujCykle(client);
   zaplanuj(client);
 }
 
@@ -224,6 +264,13 @@ async function handle(interaction) {
     const v = interaction.values[0];
     const lista = d.list.filter((r) => !r.ended);
     if (v === 'add') await interaction.showModal(okienko());
+    else if (v === 'cyc') await interaction.showModal(okienko(true));
+    else if (v === 'cycstop')
+      await interaction.reply(
+        cykle().length
+          ? { ...ui.maly(linia('lock', T().pickCyc), { rows: [ui.select('pm:cycpick', ph(T().pickPlaceholder), cykle().slice(0, 25).map((c) => ({ label: ui.tnij(`${c.nazwa} -${c.proc}% (co ${ui.dlugosc(c.coIle)})`, 100), value: c.id })))] }), flags: ui.EPH }
+          : ui.notice(T().noCyc, 'info'),
+      );
     else if (v === 'end')
       await interaction.reply(
         lista.length
@@ -238,6 +285,17 @@ async function handle(interaction) {
     return registry.reset(interaction, 'promoAdmin');
   }
 
+  if (akcja === 'cycpick') {
+    const c = (d.cykle || []).find((x) => x.id === interaction.values[0]);
+    if (!c) return interaction.update(ui.forEdit(ui.notice(T().noCyc, 'info')));
+    d.cykle = d.cykle.filter((x) => x.id !== c.id);
+    zapisz();
+    zaplanuj(interaction.client);
+    await interaction.update(ui.forEdit(ui.notice(ui.fill(T().cycStopped, { nazwa: nazwaTxt(c) }), 'ok')));
+    await registry.refresh(interaction.client, 'promoAdmin');
+    return log(interaction.guild, 'Promocja Cykliczna Zatrzymana', [ui.row(ui.e('gift'), 'Promocja', ui.code(c.nazwa)), ui.row(ui.e('support'), 'Zatrzymał', `<@${interaction.user.id}>`)]).catch(() => {});
+  }
+
   if (akcja === 'pick') {
     const r = d.list.find((x) => x.id === interaction.values[0]);
     if (!r || r.ended) return interaction.update(ui.forEdit(ui.notice(T().none, 'info')));
@@ -248,42 +306,35 @@ async function handle(interaction) {
     return interaction.editReply(ui.forEdit(ui.notice(ui.fill(odwolana ? T().cancelled : T().endedOk, { nazwa: nazwaTxt(r) }), 'ok')));
   }
 
-  if (akcja === 'save') {
+  if (akcja === 'save' || akcja === 'cycsave') {
+    const cykliczny = akcja === 'cycsave';
     const nazwa = String(interaction.fields.getTextInputValue('nazwa') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     const proc = Number(String(interaction.fields.getTextInputValue('proc') || '').replace('%', '').trim());
     const cel = interaction.fields.getStringSelectValues('cel')?.[0] || 'all';
     const sek = ui.czasZ(interaction.fields.getTextInputValue('czas'));
-    const startTxt = String(interaction.fields.getTextInputValue('start') || '').trim();
+    const startTxt = cykliczny ? '' : String(interaction.fields.getTextInputValue('start') || '').trim();
     const za = startTxt ? ui.czasZ(startTxt) : 0;
+    const coIle = cykliczny ? ui.czasZ(interaction.fields.getTextInputValue('co')) : null;
     const maxP = C().maxPercent || 90;
     const maxDni = C().maxDays || 60;
     if (!Number.isInteger(proc) || proc < 1 || proc > maxP) return interaction.reply(ui.notice(ui.fill(T().badPercent, { max: maxP }), 'err'));
     if (!sek || sek < 60 || sek > maxDni * 86400) return interaction.reply(ui.notice(ui.fill(T().badTime, { max: maxDni }), 'err'));
     if (za === null || za > maxDni * 86400) return interaction.reply(ui.notice(T().badStart, 'err'));
+    if (cykliczny && (!coIle || coIle <= sek || coIle > maxDni * 86400)) return interaction.reply(ui.notice(ui.fill(T().cycBadEvery, { max: maxDni }), 'err'));
     await interaction.deferReply({ flags: ui.EPH });
-    d.counter = (d.counter || 0) + 1;
-    const start = ui.now() + za;
-    const r = { id: `R${d.counter}`, guildId: interaction.guildId, nazwa, proc, cel, startAt: start, endAt: start + sek, by: interaction.user.id, started: false, ended: false, channelId: null, messageId: null };
-    d.list = [...d.list, r].slice(-100);
-    zapisz();
-    await log(interaction.guild, 'Nowa Promocja', [
-      ui.row(ui.e('gift'), 'Promocja', ui.code(nazwa)),
-      ui.row(ui.e('price'), 'Rabat', procTxt(r)),
-      ui.row(ui.e('cart'), 'Dotyczy', ui.code(celTxt(cel))),
-      ui.row(ui.e('calendar'), 'Start', ui.ts(r.startAt, 'f')),
-      ui.row(ui.e('time'), 'Koniec', ui.ts(r.endAt, 'f')),
-      ui.row(ui.e('support'), 'Dodał', `<@${interaction.user.id}>`),
-    ]).catch(() => {});
-    if (za) {
-      zaplanuj(interaction.client);
-      await registry.refresh(interaction.client, 'promoAdmin');
-      return interaction.editReply(ui.forEdit(ui.notice(ui.fill(T().planned, { nazwa: nazwaTxt(r), kiedy: ui.ts(start, 'R') }), 'ok')));
+    let cykl = null;
+    if (cykliczny) {
+      d.cykleCounter = (d.cykleCounter || 0) + 1;
+      cykl = { id: `C${d.cykleCounter}`, guildId: interaction.guildId, nazwa, proc, cel, czas: sek, coIle, by: interaction.user.id, next: ui.now() + coIle, active: true, createdAt: ui.now() };
+      d.cykle = [...(d.cykle || []), cykl].slice(-25);
+      zapisz();
     }
-    await wystartuj(interaction.client, r);
-    zaplanuj(interaction.client);
+    const r = await nowaPromocja(interaction.client, { guildId: interaction.guildId, nazwa, proc, cel, sek, za, by: interaction.user.id, cykl: cykl?.id || null });
+    if (cykliczny) return interaction.editReply(ui.forEdit(ui.notice(ui.fill(T().cycCreated, { nazwa: nazwaTxt(r), proc: procTxt(r), co: ui.code(ui.dlugosc(coIle)) }), 'ok')));
+    if (za) return interaction.editReply(ui.forEdit(ui.notice(ui.fill(T().planned, { nazwa: nazwaTxt(r), kiedy: ui.ts(r.startAt, 'R') }), 'ok')));
     return interaction.editReply(ui.forEdit(ui.notice(ui.fill(T().created, { nazwa: nazwaTxt(r), proc: procTxt(r), kanal: ids.channelMention('pricing') }), 'ok')));
   }
   return null;
 }
 
-module.exports = { promoDla, aktywne, zaplanowane, celTxt, buildOgloszenie, buildAdminPanel, wystartuj, zakoncz, tick, zaplanuj, odswiezKarty, handle };
+module.exports = { promoDla, aktywne, zaplanowane, celTxt, buildOgloszenie, buildAdminPanel, wystartuj, zakoncz, nowaPromocja, startujCykle, tick, zaplanuj, odswiezKarty, handle };

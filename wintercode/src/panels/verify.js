@@ -83,6 +83,7 @@ async function zweryfikuj(interaction, proby) {
   v.count += 1;
   zapisz();
   await odpowiedz(interaction, buildUdane());
+  require('./codes.js').powitalny(interaction.member).catch((e) => console.error('⚠️ Kod powitalny:', e.message)); // kod na start na PV (jak włączony)
   return log(interaction.guild, 'Weryfikacja', [
     ui.row(ui.e('user'), 'Kto', `<@${uid}> ${ui.code(interaction.user.username)}`),
     ui.row(ui.e('calendar'), 'Konto Założone', ui.ts(Math.floor(interaction.user.createdTimestamp / 1000), 'R')),

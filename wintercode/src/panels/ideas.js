@@ -10,7 +10,7 @@ const registry = require('./registry.js');
 const { log } = require('../logs.js');
 
 const T = () => config.texts.ideas;
-const C = () => config.ideas || {};
+const C = () => require('../settings.js').get('ideas'); // config.js + zmiany z panelu „Ustawienia Bota”
 const D = () => db.load('ideas');
 const zapisz = () => db.save('ideas');
 

@@ -542,6 +542,7 @@ module.exports = {
       { key: 'community', emoji: '💬', name: 'Społeczność', verified: true, channels: [
         { key: 'chat', emoji: '💬', name: 'czat', type: 'chat' },
         { key: 'ideas', emoji: '💡', name: 'propozycje', type: 'public' },
+        { key: 'boosts', emoji: '🚀', name: 'boosty', type: 'public' },
       ] },
       { key: 'voice', emoji: '🔊', name: 'Głosowe', verified: true, channels: [
         { key: 'voiceMain', emoji: '🔊', name: 'Pogadanka', type: 'voice' },
@@ -556,6 +557,8 @@ module.exports = {
         { key: 'portfolioAdmin', emoji: '🗂️', name: 'dodaj portfolio', type: 'staff' },
         { key: 'giveawayAdmin', emoji: '🎉', name: 'dodaj konkurs', type: 'staff' },
         { key: 'promoAdmin', emoji: '🏷️', name: 'dodaj promocję', type: 'staff' },
+        { key: 'codesAdmin', emoji: '🎟️', name: 'kody rabatowe', type: 'staff' },
+        { key: 'botSettings', emoji: '⚙️', name: 'ustawienia bota', type: 'staff' },
         { key: 'staffChat', emoji: '💬', name: 'czat ekipy', type: 'staff' },
       ] },
     ],
@@ -684,6 +687,25 @@ module.exports = {
     roles: ['owner', 'admin'], // kto może dodawać i kończyć promocje
   },
 
+  // ───────────── KODY RABATOWE ─────────────
+  // Właściciel / Zarząd dodaje kody na kanale „kody rabatowe”, klient wpisuje kod w tickecie (przycisk przy płatności).
+  // Kod powitalny włączysz w tym samym panelu – to tylko wartości startowe.
+  codes: {
+    roles: ['owner', 'admin'], // kto dodaje kody i zmienia „Ustawienia Bota”
+    maxPercent: 90,
+    welcome: { enabled: false, proc: 10, godz: 48 }, // kod na PV po weryfikacji: rabat %, ważny tyle godzin
+  },
+
+  // ───────────── NAGRODY ZA BOOSTY (zmienisz w panelu „Ustawienia Bota”) ─────────────
+  boosts: {
+    enabled: true, // podziękowanie na kanale boostów
+    rola: '', // ID rangi za boosta ('' = bez rangi)
+    proc: 10, // kod rabatowy na PV (% – 0 = bez kodu)
+    dni: 30, // ile dni ważny kod
+    zabierz: true, // koniec boosta = ranga znika
+    newMinutes: 15, // boost starszy niż tyle minut (np. po restarcie bota) = bez nagrody i podziękowania
+  },
+
   // ───────────── REGULAMIN (każda zasada = 1 linia z własną emotką) ─────────────
   rules: [
     { emoji: 'heart', text: '**Szanuj** innych - zero __obrażania__, hejtu i spamu.' },
@@ -695,7 +717,6 @@ module.exports = {
     { emoji: 'warn', text: '**Złamanie** zasad = __ostrzeżenie__, wyciszenie albo ban.' },
   ],
 
-  // ───────────── PROPOZYCJE: bot sam daje reakcje do głosowania ─────────────
   // ───────────── PROPOZYCJE (panel z przyciskiem na dole kanału, głosy Za / Przeciw, decyzja ekipy) ─────────────
   ideas: {
     onlyClients: true, // propozycje dodają tylko Klienci (i ekipa) • false = każdy zweryfikowany
@@ -910,7 +931,13 @@ module.exports = {
       adminP1: '**Twórz** konkursy - lecą na {kanal}, a bot sam __losuje__ zwycięzców o czasie.',
       adminCta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
       placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
-      opt: { add: 'Nowy Konkurs', end: 'Zakończ Teraz', reroll: 'Losuj Ponownie', del: 'Usuń Konkurs' },
+      opt: { add: 'Nowy Konkurs', cyc: 'Konkurs Cykliczny', end: 'Zakończ Teraz', reroll: 'Losuj Ponownie', del: 'Usuń Konkurs', cycStop: 'Zatrzymaj Cykliczny' },
+      cycModal: 'Konkurs Cykliczny',
+      cycCreated: '**Cykliczny konkurs ustawiony!** {nagroda} co {co} - pierwszy już __wystartował__.',
+      cycBadEvery: 'Co ile wpisz jak __7d__ - dłużej niż trwa konkurs (max {max} dni).',
+      pickCyc: '**Wybierz** cykliczny konkurs, który __zatrzymujesz__.',
+      noCyc: 'Nie ma **cyklicznych** konkursów - ustaw je w __Konkurs Cykliczny__.',
+      cycStopped: '{nagroda} **już się nie powtórzy** - trwający konkurs leci do końca.',
       pickPlaceholder: 'Kliknij, aby wybrać konkurs',
       pickEnd: '**Wybierz** konkurs, który __kończysz__ teraz.',
       pickReroll: '**Wybierz** konkurs do __ponownego__ losowania.',
@@ -940,7 +967,13 @@ module.exports = {
       adminP1: '**Ustaw** rabat - ceny w __cenniku__ i ticketach przeliczą się same, a ogłoszenie poleci na {kanal}.',
       adminCta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
       placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
-      opt: { add: 'Nowa Promocja', end: 'Zakończ Promocję' },
+      opt: { add: 'Nowa Promocja', cyc: 'Promocja Cykliczna', end: 'Zakończ Promocję', cycStop: 'Zatrzymaj Cykliczną' },
+      cycModal: 'Promocja Cykliczna',
+      cycCreated: '**Cykliczna promka ustawiona!** {nazwa} {proc} co {co} - pierwsza już __ruszyła__.',
+      cycBadEvery: 'Co ile wpisz jak __7d__ - dłużej niż trwa promka (max {max} dni).',
+      pickCyc: '**Wybierz** cykliczną promkę, którą __zatrzymujesz__.',
+      noCyc: 'Nie ma **cyklicznych** promocji - ustaw je w __Promocja Cykliczna__.',
+      cycStopped: '{nazwa} **już się nie powtórzy** - trwająca promka leci do końca.',
       pickPlaceholder: 'Kliknij, aby wybrać promocję',
       pickEnd: '**Wybierz** promocję, którą __kończysz__ (zaplanowana = odwołana).',
       none: 'Nie ma **aktywnych** ani __zaplanowanych__ promocji.',
@@ -1001,6 +1034,72 @@ module.exports = {
       topEmpty: 'Nikt jeszcze **nikogo** nie zaprosił - bądź __pierwszy__!',
       topJoin: '**Zaproś** kogoś i wskakuj do __topki__.',
       reward: '{user} **zgarnął** rangę {rola} za `{ile}` zaproszeń!',
+      lastTitle: '**Ostatnio Zaprosiłeś:**',
+      st: { ok: 'jest', left: 'wyszedł', fake: 'fałszywe' },
+    },
+    codes: {
+      title: 'Kod Rabatowy',
+      adminTitle: 'Kody Rabatowe',
+      adminP1: '**Dodawaj** kody - klient wpisuje je w __tickecie__, a cena przelicza się sama.',
+      adminCta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
+      opt: { add: 'Nowy Kod', list: 'Lista Kodów', welcome: 'Kod Powitalny', del: 'Usuń Kod' },
+      modalTitle: 'Nowy Kod Rabatowy',
+      welcomeModal: 'Kod Powitalny',
+      pickPlaceholder: 'Kliknij, aby wybrać kod',
+      pickDel: '**Wybierz** kod, który __usuwasz__.',
+      none: 'Nie ma jeszcze **żadnych** kodów - zacznij od __Nowy Kod__.',
+      listTitle: 'Lista Kodów',
+      listP1: '**Twoje** kody rabatowe - od __najnowszych__.',
+      badCode: 'Kod to __3-20 znaków__: litery, cyfry, „-” albo „_”.',
+      exists: 'Kod {kod} **już jest** - wymyśl __inny__.',
+      badDiscount: 'Rabat wpisz jak __10%__ albo __15 zł__ (max {max}%).',
+      badLimit: 'Limit to __liczba__ - puste pole = bez limitu.',
+      badTime: 'Ważność wpisz jak __7d__ albo __12h__ - puste pole = bez końca.',
+      badHours: 'Ważność wpisz w __godzinach__ (1-720).',
+      created: '**Kod gotowy!** {kod} daje {rabat} - klienci wpisują go w __tickecie__.',
+      deleted: 'Kod {kod} **usunięty**.',
+      welcomeSaved: 'Kod powitalny **{stan}**.',
+      noPerm: 'Kody ustawia **tylko __Właściciel i Zarząd__**.',
+      button: 'Kod Rabatowy',
+      inputLabel: 'Twój kod rabatowy',
+      bad: 'Nie ma **takiego kodu** - sprawdź, czy dobrze go __przepisałeś__.',
+      expired: 'Ten kod **wygasł** - wypatruj __kolejnych__ promek!',
+      notYours: 'Ten kod jest **przypisany** do __kogoś innego__.',
+      used: 'Ten kod został **już wykorzystany** - limit się __skończył__.',
+      usedByYou: 'Ten kod już **wykorzystałeś** - jeden kod = __jedno__ zamówienie.',
+      wrongProduct: 'Ten kod działa **tylko na** __{cel}__.',
+      paidAlready: 'Ticket jest już **opłacony** - kodu nie da się __dodać__.',
+      onlyOwner: 'Kod wpisuje **tylko __właściciel__** ticketu.',
+      applied: '**Kod wbity!** Do zapłaty {kwota} zamiast {stara}.',
+      appliedPending: '**Kod zapisany!** Odejmiemy {rabat}, jak __Developer__ ustali cenę.',
+      appliedInfo: '{user} **wbił** kod {kod} - {rabat} od ceny.',
+      welcomeTitle: 'Kod Na Start',
+      welcomeP1: 'Na start masz **{rabat}** na pierwsze zamówienie w {marka} - __nie przegap__!',
+      dmCta: '**Wpisz** kod w tickecie - przycisk __**Kod Rabatowy**__ przy płatności.',
+      openTicket: 'Stwórz Ticket',
+    },
+    boosts: {
+      title: 'Boosty',
+      thanks: '{user} **zboostował** serwer - dzięki, że __wspierasz__ {marka}!',
+      dmTitle: 'Dzięki Za Boosta',
+      dmP1: 'Za boosta masz **{rabat}** na zamówienie w {marka} - __korzystaj__!',
+    },
+    settings: {
+      title: 'Ustawienia Bota',
+      p1: '**Zmieniaj** ustawienia bota bez wchodzenia na __hosting__ - działają od razu.',
+      cta: '**Wybierz** __**poniżej**__, co chcesz ustawić.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz ustawić',
+      opt: { boost: 'Nagrody Za Boosty', invAdd: 'Dodaj Nagrodę Za Zaproszenia', invDel: 'Usuń Nagrodę Za Zaproszenia', bonus: 'Bonus Zaproszeń', invites: 'Zaproszenia', ideas: 'Propozycje' },
+      saved: '**Zapisane!** Działa __od razu__.',
+      noPerm: 'Ustawienia zmienia **tylko __Właściciel i Zarząd__**.',
+      badNumber: 'Ups, w polu __{pole}__ wpisz liczbę.',
+      rewardAdded: '**Nagroda dodana!** {rola} za `{ile}` zaproszeń.',
+      rewardDeleted: 'Nagroda {rola} **usunięta**.',
+      noRewards: 'Nie ma jeszcze **żadnych** nagród za zaproszenia.',
+      pickReward: '**Wybierz** nagrodę, którą __usuwasz__.',
+      pickPlaceholder: 'Kliknij, aby wybrać nagrodę',
+      bonusOk: 'Bonus {user}: {bonus} - zaproszenia razem: {razem}.',
     },
     portfolio: {
       title: 'Portfolio',

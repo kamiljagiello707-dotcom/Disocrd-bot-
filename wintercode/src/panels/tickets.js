@@ -109,6 +109,7 @@ function buildSummary(t) {
   if (!c.order && c.product) info.push(ui.listRow('Paczka', ui.code(pricing.produkt(c.product)?.name || c.product)));
   if (c.order) info.push(ui.listRow('Do Zapłaty', ui.code(t.order?.cena ? ui.kwota(t.order.cena) : config.texts.pricing.customPrice)));
   if (c.order && t.order?.promo) info.push(ui.listRow('Promocja', ui.code(`-${t.order.promo.proc}%`)));
+  if (c.order && t.order?.kod) info.push(ui.listRow('Kod Rabatowy', ui.code(`${t.order.kod.kod} (${kody().rabatTxt(t.order.kod)})`), 'ticket'));
   info.push(ui.listRow('Status', ui.code(statusOgolny(t))));
   if (t.summons) info.push(ui.listRow('Wezwania Klienta', ui.code(t.summons)));
   info.push(ui.listRow('Obsługuje', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('czeka na Developera')));
@@ -137,6 +138,13 @@ function buildDeveloper(t) {
   });
 }
 
+const kody = () => require('./codes.js'); // późny require – kody pytają tickety o zamówienia klienta
+// przyciski pod płatnością: „Skopiuj Dane” + „Kod Rabatowy” (gdy są jakieś kody albo kod już wbity)
+function guzikiPlatnosci(t, m, otwarta) {
+  if (!otwarta) return [];
+  const lista = [doSkopiowania(m) ? ui.button('tk:copy', 'Skopiuj Dane', ui.e('list')) : null, t.order && (t.order.kod || kody().saKody(t.ownerId)) ? ui.button('tk:code', config.texts.codes.button, ui.e('ticket')) : null].filter(Boolean);
+  return lista.length ? [ui.buttons(...lista)] : [];
+}
 // wiadomość „Płatność” w tickecie – 1 zdanie pod metodę + dane z panelu „Dane Płatności” (BLIK, przelew, PayPal, PSC, LTC…)
 const doSkopiowania = (m) => Boolean(m && paydata.glowna(m.id)) && m.copy !== false;
 function buildPlatnosc(t, { podglad = false } = {}) {
@@ -154,6 +162,7 @@ function buildPlatnosc(t, { podglad = false } = {}) {
         ui.listRow('Metoda', ui.code(m?.name || '—'), m?.emoji || 'card'),
         ...dane.wiersze.map(([l, v]) => ui.listRow(l, ui.code(v))),
         ui.listRow('Kwota', ui.code(kwota || config.texts.pricing.customPrice)),
+        t.order?.kod ? ui.listRow('Kod Rabatowy', ui.code(`${t.order.kod.kod} (${kody().rabatTxt(t.order.kod)})`), 'ticket') : null,
         dane.tytul ? ui.listRow('Tytuł', ui.code(dane.tytul)) : null,
         ui.listRow('Status', ui.code(statusTxt(t))),
         ...(dane.opis && otwarta ? ['', `> -# ${ui.e('info')}${ui.sep()}${dane.opis.replace(/\n+/g, ' ')}`] : []),
@@ -161,7 +170,7 @@ function buildPlatnosc(t, { podglad = false } = {}) {
         .filter((x) => x !== null)
         .join('\n'),
     ],
-    rows: !podglad && otwarta && doSkopiowania(m) ? [ui.buttons(ui.button('tk:copy', 'Skopiuj Dane', ui.e('list')))] : [],
+    rows: guzikiPlatnosci(t, m, !podglad && otwarta),
     footer: 'Płatność',
   });
 }
@@ -379,6 +388,7 @@ async function createTicket(interaction, catId) {
     const pp = pricing.produkt(order.produkt);
     order.cena = pp?.price ?? null; // wycena = null → Developer ustawi cenę
     order.promo = pp?.promo ? { id: pp.promo.id, nazwa: pp.promo.nazwa, proc: pp.promo.proc } : null; // cena z promki zostaje do końca ticketu
+    order.cenaBaza = order.cena; // cena przed kodem rabatowym
   }
   const staff = rolaObslugi(c);
   const widok = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks];
@@ -508,6 +518,7 @@ async function closeTicket(guild, channel, t, kto, powod) {
   ], tch ? {} : { files: zalacznik(), extra: plikV2() });
   const owner = await guild.client.users.fetch(t.ownerId).catch(() => null);
   if (owner) await owner.send({ ...buildZamknietyDm(t, false, html ? plik : null), files: zalacznik() }).catch(() => {});
+  if (!t.order?.paid && !t.done) kody().zwolnij(t.id); // nieopłacony ticket oddaje kod rabatowy
   const d = D();
   delete d.open[channel.id];
   d.history = [...(d.history || []), { ...t, closing: undefined }].slice(-300);
@@ -701,6 +712,13 @@ async function cleanup(client) {
   for (const g of client.guilds.cache.values()) await sprzatnijKategorie(g).catch(() => {});
   if (ile) console.log(`🧹 Usunięto z bazy ${ile} ticketów bez kanału`);
 }
+// cena przed kodem rabatowym (stare tickety jej nie mają – wtedy zwykła cena)
+const cenaBazowa = (t) => (t.order?.cenaBaza !== undefined ? t.order.cenaBaza : (t.order?.cena ?? null));
+// nowa cena zamówienia: kod rabatowy (jak jest) liczy się sam od ceny bazowej
+function ustawCene(t, baza) {
+  t.order.cenaBaza = baza ?? null;
+  t.order.cena = baza === null || baza === undefined ? null : t.order.kod ? kody().rabat(t.order.kod, baza) : baza;
+}
 // po zmianie ceny w /cennik albo starcie / końcu promki – otwarte tickety z tą paczką (jeszcze nieopłacone) dostają nową kwotę.
 // Koniec promki NIE podnosi ceny klientowi, który otworzył ticket w trakcie promki.
 async function przeliczCeny(client, produktId) {
@@ -709,9 +727,10 @@ async function przeliczCeny(client, produktId) {
     if (!t.order || t.order.produkt !== produktId || t.order.paid || t.done || t.order.cenaReczna) continue;
     const nowa = p?.price ?? null;
     const promo = p?.promo ? { id: p.promo.id, nazwa: p.promo.nazwa, proc: p.promo.proc } : null;
-    if (t.order.promo && !promo && nowa !== null && t.order.cena !== null && nowa > t.order.cena) continue;
-    if (nowa === t.order.cena && (t.order.promo?.id || null) === (promo?.id || null)) continue;
-    t.order.cena = nowa;
+    const baza = cenaBazowa(t);
+    if (t.order.promo && !promo && nowa !== null && baza !== null && nowa > baza) continue;
+    if (nowa === baza && (t.order.promo?.id || null) === (promo?.id || null)) continue;
+    ustawCene(t, nowa);
     t.order.promo = promo;
     zapisz();
     await odswiezPodsumowanie(client, t); // podsumowanie + karta płatności
@@ -908,6 +927,32 @@ async function handle(interaction) {
     return closeTicket(guild, interaction.channel, t, interaction.user.id, powod.slice(0, 300) || (klient ? 'Zamknięty przez klienta' : 'Zamknięty przez Developera'));
   }
 
+  // „Kod Rabatowy” pod płatnością – klient (albo ekipa) wpisuje kod, cena przelicza się sama
+  if (akcja === 'code' || akcja === 'codem') {
+    const TC = config.texts.codes;
+    if (!staff && !klient) return interaction.reply(ui.notice(TC.onlyOwner, 'err'));
+    if (!t.order || t.order.paid || t.done) return interaction.reply(ui.notice(TC.paidAlready, 'info'));
+    if (akcja === 'code') return interaction.showModal(new ModalBuilder().setCustomId('tk:codem').setTitle(TC.title).addLabelComponents(tekstPole('kod', TC.inputLabel, { max: 20, placeholder: 'np. ZIMA10' })));
+    const w = kody().sprawdz(interaction.fields.getTextInputValue('kod'), { userId: t.ownerId, produkt: config.products.find((p) => p.id === t.order.produkt) || null, ticketId: t.id });
+    if (w.err) return interaction.reply(ui.notice(w.err, 'err'));
+    const baza = cenaBazowa(t);
+    kody().zarezerwuj(w.k, t.ownerId, t.id);
+    t.order.kod = { kod: w.k.kod, typ: w.k.typ, wartosc: w.k.wartosc };
+    ustawCene(t, baza);
+    zapisz();
+    await odswiezPodsumowanie(interaction.client, t);
+    const rabat = ui.code(kody().rabatTxt(t.order.kod));
+    await interaction.reply(ui.notice(t.order.cena === null ? ui.fill(TC.appliedPending, { rabat }) : ui.fill(TC.applied, { kwota: ui.code(ui.kwota(t.order.cena)), stara: ui.code(ui.kwota(baza)) }), 'ok'));
+    await interaction.channel.send(ui.info(ui.quote(ui.e('ticket'), ui.fill(TC.appliedInfo, { user: `<@${interaction.user.id}>`, kod: ui.code(t.order.kod.kod), rabat })))).catch(() => {});
+    return log(guild, 'Kod Rabatowy Użyty', [
+      ui.row(ui.e('list'), 'ID Ticketa', ui.code(t.id)),
+      ui.row(ui.e('user'), 'Klient', `<@${t.ownerId}>`),
+      ui.row(ui.e('ticket'), 'Kod', ui.code(t.order.kod.kod)),
+      ui.row(ui.e('price'), 'Rabat', rabat),
+      ui.row(ui.e('money'), 'Do Zapłaty', ui.code(t.order.cena === null ? config.texts.pricing.customPrice : ui.kwota(t.order.cena))),
+    ]);
+  }
+
   // od tu tylko ekipa
   if (!staff) return interaction.reply(ui.notice(config.texts.errors.noPerm, 'err'));
 
@@ -957,6 +1002,7 @@ async function handle(interaction) {
       t.order.paidAt = t.order.paid ? ui.now() : null;
       if (t.order.paid && !t.claimedBy) Object.assign(t, { claimedBy: interaction.user.id, claimedNick: interaction.member?.displayName || interaction.user.username });
       zapisz();
+      kody().oplacone(t.id, t.order.paid); // kod rabatowy: użycie liczy się po opłaceniu
       await interaction.update(ui.forEdit(buildUstawienia(t)));
       await odswiezPodsumowanie(interaction.client, t);
       ustawKanal(interaction.client, t).catch(() => {});
@@ -998,13 +1044,14 @@ async function handle(interaction) {
     const n = kwotaZ(interaction.fields.getTextInputValue('kwota'));
     if (!n) return interaction.reply(ui.notice(config.texts.errors.badAmount, 'err'));
     if (!t.order) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
-    t.order.cena = n;
+    ustawCene(t, n); // kod rabatowy klienta odejmie się sam
     t.order.cenaReczna = true; // ręczna cena – zmiana w /cennik jej nie nadpisze
     zapisz();
     if (a1 === 's') await interaction.update(ui.forEdit(buildUstawienia(t)));
     await odswiezPodsumowanie(interaction.client, t);
-    await odp(interaction, ui.notice(ui.fill(T().priceOk, { kwota: ui.code(ui.kwota(n)) }), 'ok'));
-    return interaction.channel.send(ui.info(ui.quote(ui.e('price'), ui.fill(T().priceSet, { staff: `<@${interaction.user.id}>`, kwota: ui.code(ui.kwota(n)) })))).catch(() => {});
+    const kwotaTxt = t.order.kod && t.order.cena !== n ? `${ui.code(ui.kwota(n))} - z kodem ${ui.code(ui.kwota(t.order.cena))}` : ui.code(ui.kwota(n));
+    await odp(interaction, ui.notice(ui.fill(T().priceOk, { kwota: kwotaTxt }), 'ok'));
+    return interaction.channel.send(ui.info(ui.quote(ui.e('price'), ui.fill(T().priceSet, { staff: `<@${interaction.user.id}>`, kwota: kwotaTxt })))).catch(() => {});
   }
   if (akcja === 'donem') {
     const kw = kwotaZ(interaction.fields.getTextInputValue('kwota'));
@@ -1015,6 +1062,7 @@ async function handle(interaction) {
     if (!t.claimedBy) Object.assign(t, { claimedBy: interaction.user.id, claimedNick: interaction.member?.displayName || interaction.user.username });
     t.order ||= { produkt: c?.product || null, cena: null, platnosc: null, paid: false };
     Object.assign(t.order, { cena: kw, paid: true });
+    kody().oplacone(t.id, true);
     t.done = { kwota: kw, by: interaction.user.id, byTag: interaction.user.username, at: ui.now(), link, note };
     t.awaitingLc = Boolean(config.tickets.autoCloseAfterLc);
     zapisz();

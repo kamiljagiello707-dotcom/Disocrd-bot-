@@ -42,6 +42,9 @@ const giveaways = require('./panels/giveaway.js');
 const promos = require('./panels/promo.js');
 const ideas = require('./panels/ideas.js');
 const invites = require('./panels/invites.js');
+const codes = require('./panels/codes.js');
+const boosts = require('./panels/boosts.js');
+const botsettings = require('./panels/botsettings.js');
 require('./panels/rules.js');
 const ids = require('./ids.js');
 const { log } = require('./logs.js');
@@ -96,6 +99,8 @@ const MODULY = {
   pm: (i) => promos.handle(i),
   pp: (i) => ideas.handle(i),
   zp: (i) => invites.handle(i),
+  kr: (i) => codes.handle(i),
+  us: (i) => botsettings.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {
@@ -142,13 +147,17 @@ const onJoin = async (member) => {
   await clients.onJoin(member).catch((e) => console.error('⚠️ Rangi klienta:', e.message));
   const zaproszenie = invites.onJoin(member); // kto zaprosił (w kolejce, nie blokuje powitania)
   await welcome.onJoin(member).catch((e) => console.error('⚠️ Powitanie:', e.message));
+  if (!config.verify?.enabled && !member.user?.bot) await codes.powitalny(member).catch((e) => console.error('⚠️ Kod powitalny:', e.message)); // bez weryfikacji kod leci od razu
   return zaproszenie;
 };
 client.on(Events.InteractionCreate, onInteraction);
 client.on(Events.GuildCreate, (g) => pilnujSerwera(g).catch((e) => console.error('⚠️ Blokada serwera:', e.message)));
 client.on(Events.MessageCreate, onMessage);
 client.on(Events.GuildMemberAdd, onJoin);
-client.on(Events.GuildMemberUpdate, (a, b) => team.onMemberUpdate(a, b)); // Nasza Kadra odświeża się sama po zmianie rang
+client.on(Events.GuildMemberUpdate, (a, b) => {
+  team.onMemberUpdate(a, b); // Nasza Kadra odświeża się sama po zmianie rang
+  boosts.onMemberUpdate(a, b).catch((e) => console.error('⚠️ Boosty:', e.message)); // nowy boost → podziękowanie + nagroda
+});
 client.on(Events.GuildMemberRemove, (m) => {
   team.onMemberUpdate(m, null);
   invites.onLeave(m).catch((e) => console.error('⚠️ Zaproszenia (wyjście):', e.message));
@@ -162,6 +171,11 @@ async function automaty() {
   await tickets.tick(client).catch((e) => console.error('⚠️ Tickety (automaty):', e.message));
   await promos.tick(client).catch((e) => console.error('⚠️ Promocje (automaty):', e.message));
   await giveaways.tick(client).catch((e) => console.error('⚠️ Konkursy (automaty):', e.message));
+  try {
+    codes.sprzatnij(); // stare kody powitalne i za boosty znikają same
+  } catch (e) {
+    console.error('⚠️ Kody (automaty):', e.message);
+  }
 }
 
 // ───────────── start ─────────────
@@ -228,6 +242,7 @@ async function onReady() {
   await giveaways.odswiezKarty(client); // aktywne konkursy i promki też dostają aktualny wygląd
   await promos.odswiezKarty(client);
   await invites.przygotuj(client); // stan zaproszeń – od teraz bot wie, kto kogo zaprosił
+  await boosts.przygotuj(client).catch((e) => console.error('⚠️ Boosty (start):', e.message)); // obecni boosterzy bez ponownych nagród
   await automaty(); // po restarcie od razu nadrabia zaległe przypomnienia i zamknięcia
   setInterval(automaty, 60 * 1000).unref?.();
   counters.wszystkie(client); // liczniki w nazwach kanałów na swoje miejsce

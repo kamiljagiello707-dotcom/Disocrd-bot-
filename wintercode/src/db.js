@@ -20,10 +20,13 @@ const DOMYSLNE = {
   paydata: () => ({ methods: {}, last: null }),
   portfolio: () => ({ counter: 0, list: [], last: null }),
   clients: () => ({ transfers: {}, moved: 0 }),
-  giveaways: () => ({ counter: 0, list: [] }),
+  giveaways: () => ({ counter: 0, list: [], cykle: [] }),
   ideas: () => ({ counter: 0, list: [], last: {} }),
-  invites: () => ({ members: {}, links: {} }),
-  promos: () => ({ counter: 0, list: [] }),
+  invites: () => ({ members: {}, links: {}, bonus: {} }),
+  promos: () => ({ counter: 0, list: [], cykle: [] }),
+  codes: () => ({ list: [], welcome: {} }),
+  boosts: () => ({ users: {}, total: 0 }),
+  settings: () => ({}),
 };
 
 const cache = {};

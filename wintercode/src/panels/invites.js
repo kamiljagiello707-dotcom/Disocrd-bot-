@@ -1,15 +1,16 @@
 // ❄️ WinterCode︲ZAPROSZENIA – bot pamięta, kto kogo zaprosił (porównuje użycia zaproszeń przy każdym wejściu),
 // liczy prawdziwe / wyszli / fałszywe (konto młodsze niż X dni), wrzuca info na kanał zaproszeń, daje każdemu
-// własny link i topkę. Nagrody (rangi za X zaproszeń) nadają się same. Wszystko w data/invites.json.
+// własny link i topkę. Nagrody (rangi za X zaproszeń) i bonusy ustawiasz w panelu „Ustawienia Bota”. Dane w data/invites.json.
 const config = require('../config.js');
 const db = require('../db.js');
 const ids = require('../ids.js');
 const ui = require('../style/ui.js');
+const settings = require('../settings.js');
 const registry = require('./registry.js');
 const { log } = require('../logs.js');
 
 const T = () => config.texts.invites;
-const C = () => config.invites || {};
+const C = () => settings.get('invites'); // config.js + zmiany z panelu „Ustawienia Bota”
 const D = () => db.load('invites');
 const zapisz = () => db.save('invites');
 
@@ -25,19 +26,31 @@ const ph = (tekst) => `»${ui.sep()}${tekst}`;
 const MEDALE = ['crown', 'medal', 'star'];
 
 // ───────────── liczenie ─────────────
+const prawdziwy = (m) => !m.left && !m.fake;
+// prawdziwe = zostali na serwerze i nie są fałszywe (+ bonus od ekipy)
 function staty(userId) {
   const lista = Object.values(D().members).filter((m) => userId && m.inviterId === userId);
   const wyszli = lista.filter((m) => m.left).length;
   const falszywe = lista.filter((m) => m.fake && !m.left).length;
-  return { wszystkie: lista.length, wyszli, falszywe, prawdziwe: lista.length - wyszli - falszywe };
+  const bonus = D().bonus?.[userId] || 0;
+  const od = (sek) => lista.filter((m) => prawdziwy(m) && m.at >= ui.now() - sek).length;
+  return { wszystkie: lista.length, wyszli, falszywe, bonus, prawdziwe: Math.max(0, lista.length - wyszli - falszywe + bonus), doba: od(86400), tydzien: od(7 * 86400) };
 }
 function ranking() {
   const licz = {};
-  for (const m of Object.values(D().members)) if (m.inviterId && !m.left && !m.fake) licz[m.inviterId] = (licz[m.inviterId] || 0) + 1;
+  for (const m of Object.values(D().members)) if (m.inviterId && prawdziwy(m)) licz[m.inviterId] = (licz[m.inviterId] || 0) + 1;
+  for (const [id, b] of Object.entries(D().bonus || {})) licz[id] = (licz[id] || 0) + b;
   return Object.entries(licz)
     .map(([id, n]) => ({ id, n }))
+    .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
 }
+// ostatnie osoby, które ktoś zaprosił (najnowsze najpierw)
+const ostatni = (userId, ile = 5) =>
+  Object.entries(D().members)
+    .filter(([, m]) => m.inviterId === userId)
+    .sort((a, b) => (b[1].at || 0) - (a[1].at || 0))
+    .slice(0, ile);
 
 // ───────────── pamięć zaproszeń (kod → użycia) ─────────────
 const pamiec = new Map(); // guildId → Map(kod → { uses, inviterId, maxUses, vanity })
@@ -138,7 +151,7 @@ async function onLeave(member) {
   if (m.inviterId) await log(member.guild, 'Wyjście', [ui.row(ui.e('user'), 'Kto', `<@${member.id}>`), ui.row(ui.e('leave'), 'Zaprosił Go', `<@${m.inviterId}>`)]);
 }
 
-// nagrody z configu: { ile: 5, rola: 'ID rangi' } – ranga za tyle prawdziwych zaproszeń
+// nagrody (panel „Ustawienia Bota” albo config): { ile: 5, rola: 'ID rangi' } – ranga za tyle prawdziwych zaproszeń
 async function nagrody(guild, userId, ch) {
   const lista = (C().rewards || []).filter((r) => r?.ile && r?.rola);
   if (!lista.length) return;
@@ -175,11 +188,17 @@ function buildMe(user) {
   const miejsce = ranking().findIndex((x) => x.id === user.id);
   const dane = [
     wiersz('Zaproszenia', ui.code(st.prawdziwe), 'invite'),
+    wiersz('Ostatnie 24 h', ui.code(st.doba), 'time'),
+    wiersz('Ostatnie 7 Dni', ui.code(st.tydzien), 'calendar'),
     wiersz('Wyszli', ui.code(st.wyszli), 'leave'),
     wiersz('Fałszywe', ui.code(st.falszywe), 'warn'),
+    st.bonus ? wiersz('Bonus', ui.code(st.bonus > 0 ? `+${st.bonus}` : st.bonus), 'gift') : null,
     wiersz('Miejsce W Topce', ui.code(miejsce >= 0 ? `#${miejsce + 1}` : '—'), 'medal'),
-  ];
-  return ui.panel({ title: T().meTitle, blocks: [[linia('user', ui.fill(T().meP1, { user: `<@${user.id}>` })), '', ...dane].join('\n')], footer: T().title, ephemeral: true });
+  ].filter(Boolean);
+  const lista = ostatni(user.id).map(([id, m]) => `> ${ce('arrow') ? `${ce('arrow')}${ui.sep()}` : ''}<@${id}> ${ui.code(m.left ? T().st.left : m.fake ? T().st.fake : T().st.ok)}`);
+  const bloki = [[linia('user', ui.fill(T().meP1, { user: `<@${user.id}>` })), '', ...dane].join('\n')];
+  if (lista.length) bloki.push([linia('users', T().lastTitle), ...lista].join('\n'));
+  return ui.panel({ title: T().meTitle, blocks: bloki, footer: T().title, ephemeral: true });
 }
 function buildTop(user) {
   const r = ranking();
@@ -224,4 +243,4 @@ async function handle(interaction) {
   return interaction.reply(v === 'top' ? buildTop(interaction.user) : buildMe(interaction.user));
 }
 
-module.exports = { buildPanel, buildMe, buildTop, staty, ranking, przygotuj, onJoin, onLeave, onInviteCreate, onInviteDelete, handle };
+module.exports = { buildPanel, buildMe, buildTop, staty, ranking, nagrody, przygotuj, onJoin, onLeave, onInviteCreate, onInviteDelete, handle };

@@ -26,6 +26,7 @@ const wiersz = (etykieta, wartosc, k = ui.ikonaWiersza(etykieta)) => `> ${ce(k) 
 const ph = (tekst) => `»${ui.sep()}${tekst}`;
 const nagrodaTxt = (g) => `**${ui.clean(g.nagroda)}**`;
 const aktywne = () => D().list.filter((g) => !g.ended);
+const cykle = () => (D().cykle || []).filter((c) => c.active !== false);
 const kto = (lista) => lista.map((id) => `<@${id}>`).join(lista.length === 2 ? ' i ' : ', ');
 
 // ───────────── karta konkursu (#konkursy) ─────────────
@@ -97,6 +98,7 @@ function buildAdminPanel() {
         wiersz('Aktywne Konkursy', ui.code(akt.length), 'party'),
         wiersz('Uczestnicy', ui.code(akt.reduce((s, g) => s + g.users.length, 0)), 'users'),
         wiersz('Zakończone', ui.code(D().list.length - akt.length), 'list'),
+        wiersz('Cykliczne', ui.code(cykle().length), 'refresh'),
         '',
         szara('arrow', T().adminCta),
       ].join('\n'),
@@ -104,9 +106,11 @@ function buildAdminPanel() {
     rows: [
       ui.select('ko:menu', ph(T().placeholder), [
         { label: T().opt.add, value: 'add', emoji: ce('plus') },
+        { label: T().opt.cyc, value: 'cyc', emoji: ce('calendar') },
         { label: T().opt.end, value: 'end', emoji: ce('time') },
         { label: T().opt.reroll, value: 'reroll', emoji: ce('refresh') },
         { label: T().opt.del, value: 'del', emoji: ce('minus') },
+        { label: T().opt.cycStop, value: 'cycstop', emoji: ce('lock') },
       ]),
     ],
     footer: T().adminTitle,
@@ -121,7 +125,7 @@ const wybor = (akcja, lista, zdanie, ikona) => ({
   }),
   flags: ui.EPH,
 });
-function okienko() {
+function okienko(cykliczny = false) {
   const tekst = (id, label, { styl = TextInputStyle.Short, wymagane = true, max = 100, placeholder, wartosc } = {}) => {
     const i = new TextInputBuilder().setCustomId(id).setStyle(styl).setRequired(wymagane).setMaxLength(max);
     if (placeholder) i.setPlaceholder(placeholder);
@@ -135,6 +139,19 @@ function okienko() {
     if (i === 0) o.default = true;
     return o;
   });
+  const kto = new LabelBuilder().setLabel('Kto może dołączyć?').setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId('kto').addOptions(opcje));
+  if (cykliczny) {
+    return new ModalBuilder()
+      .setCustomId('ko:cycsave')
+      .setTitle(T().cycModal)
+      .addLabelComponents(
+        tekst('nagroda', 'Nagroda', { max: 80, placeholder: 'np. Rabat 20% na bota' }),
+        tekst('co', 'Co ile nowy konkurs?', { max: 20, placeholder: 'np. 7d (co tydzień) albo 14d' }),
+        tekst('czas', 'Ile trwa jeden konkurs?', { max: 20, placeholder: 'np. 2d albo 24h' }),
+        tekst('zwyciezcy', 'Ilu zwycięzców?', { max: 2, wartosc: '1' }),
+        kto,
+      );
+  }
   return new ModalBuilder()
     .setCustomId('ko:save')
     .setTitle(T().modalTitle)
@@ -142,7 +159,7 @@ function okienko() {
       tekst('nagroda', 'Nagroda', { max: 80, placeholder: 'np. Bot Shop za darmo' }),
       tekst('czas', 'Ile trwa?', { max: 20, placeholder: 'np. 1d, 12h, 30m albo 2d 12h' }),
       tekst('zwyciezcy', 'Ilu zwycięzców?', { max: 2, wartosc: '1' }),
-      new LabelBuilder().setLabel('Kto może dołączyć?').setStringSelectMenuComponent(new StringSelectMenuBuilder().setCustomId('kto').addOptions(opcje)),
+      kto,
       tekst('opis', 'Dopisek (opcjonalnie)', { styl: TextInputStyle.Paragraph, wymagane: false, max: 200, placeholder: 'np. Wyniki ogłosimy na tym kanale' }),
     );
 }
@@ -200,15 +217,57 @@ async function zakoncz(client, g, { przez = null } = {}) {
   ]).catch(() => {});
 }
 
+// ───────────── nowy konkurs (z okienka albo z cyklu) ─────────────
+async function nowyKonkurs(client, { guildId, nagroda, opis = null, sek, ile, req = 'all', by, cykl = null }) {
+  const d = D();
+  d.counter = (d.counter || 0) + 1;
+  const g = { id: `K${d.counter}`, guildId, nagroda, opis: opis || null, winners: ile, req, by, startAt: ui.now(), endAt: ui.now() + sek, users: [], ended: false, winnersIds: [], channelId: null, messageId: null, cykl };
+  d.list = [...d.list, g].slice(-100);
+  zapisz();
+  const msg = await wyslijKarte(client, g);
+  if (!msg) {
+    d.list = d.list.filter((x) => x.id !== g.id);
+    zapisz();
+    return null;
+  }
+  // ping – znika po chwili, powiadomienie zostaje
+  const cel = C().ping === 'everyone' ? '@everyone' : C().ping && ids.roleId(C().ping) ? `<@&${ids.roleId(C().ping)}>` : null;
+  if (cel) {
+    const kanal = await client.channels.fetch(ids.channelId('giveaways')).catch(() => null);
+    const ping = await kanal?.send({ content: cel, allowedMentions: cel === '@everyone' ? { parse: ['everyone'] } : { roles: [ids.roleId(C().ping)] } }).catch(() => null);
+    if (ping && C().pingDelete) setTimeout(() => ping.delete().catch(() => {}), C().pingDelete * 1000).unref?.();
+  }
+  zaplanuj(client);
+  await registry.refresh(client, 'giveawayAdmin');
+  log(client.guilds.cache.get(guildId), cykl ? 'Nowy Konkurs (Cykliczny)' : 'Nowy Konkurs', [
+    ui.row(ui.e('gift'), 'Nagroda', ui.code(nagroda)),
+    ui.row(ui.e('crown'), 'Zwycięzcy', ui.code(ile)),
+    ui.row(ui.e('shield'), 'Kto Może', ui.code(T().req[req] || T().req.all)),
+    ui.row(ui.e('time'), 'Koniec', ui.ts(g.endAt, 'f')),
+    ui.row(ui.e('support'), 'Organizator', `<@${by}>`),
+  ]).catch(() => {});
+  return g;
+}
+
+// cykle: o czasie startuje kolejny konkurs (po restarcie nadrabia jeden, nie wszystkie zaległe)
+async function startujCykle(client) {
+  const d = D();
+  for (const c of cykle().filter((x) => x.next <= ui.now())) {
+    while (c.next <= ui.now()) c.next += c.coIle;
+    zapisz();
+    const trwa = d.list.some((g) => g.cykl === c.id && !g.ended);
+    if (trwa) continue; // poprzedni jeszcze leci – nie dublujemy
+    await nowyKonkurs(client, { guildId: c.guildId, nagroda: c.nagroda, sek: c.czas, ile: c.winners, req: c.req, by: c.by, cykl: c.id }).catch((e) => console.error('⚠️ Konkurs cykliczny:', e.message));
+  }
+}
+
 // ───────────── koniec o czasie (też po restarcie) ─────────────
 let klient = null;
 let timer = null;
 function zaplanuj(client) {
   if (client) klient = client;
   clearTimeout(timer);
-  const najblizszy = aktywne()
-    .map((g) => g.endAt)
-    .sort((a, b) => a - b)[0];
+  const najblizszy = [...aktywne().map((g) => g.endAt), ...cykle().map((c) => c.next)].sort((a, b) => a - b)[0];
   if (!klient || najblizszy === undefined) return;
   const ms = Math.min(Math.max(0, (najblizszy - ui.now()) * 1000 + 500), 2 ** 31 - 1);
   timer = setTimeout(() => tick(klient).catch((e) => console.error('⚠️ Konkursy:', e.message)), ms);
@@ -217,6 +276,7 @@ function zaplanuj(client) {
 async function tick(client) {
   klient = client;
   for (const g of aktywne().filter((x) => x.endAt <= ui.now())) await zakoncz(client, g).catch((e) => console.error('⚠️ Konkurs:', e.message));
+  await startujCykle(client);
   zaplanuj(client);
 }
 
@@ -250,10 +310,30 @@ async function handle(interaction) {
     const v = interaction.values[0];
     const zakonczone = d.list.filter((g) => g.ended && g.users.length);
     if (v === 'add') await interaction.showModal(okienko());
+    else if (v === 'cyc') await interaction.showModal(okienko(true));
+    else if (v === 'cycstop') {
+      const lista = cykle();
+      await interaction.reply(
+        lista.length
+          ? { ...ui.maly(linia('lock', T().pickCyc), { rows: [ui.select('ko:pick:cycstop', ph(T().pickPlaceholder), lista.slice(0, 25).map((c) => ({ label: ui.tnij(`${c.nagroda} (co ${ui.dlugosc(c.coIle)})`, 100), value: c.id })))] }), flags: ui.EPH }
+          : ui.notice(T().noCyc, 'info'),
+      );
+    }
     else if (v === 'end') await interaction.reply(aktywne().length ? wybor('end', aktywne(), T().pickEnd, 'time') : ui.notice(T().none, 'info'));
     else if (v === 'reroll') await interaction.reply(zakonczone.length ? wybor('reroll', zakonczone, T().pickReroll, 'refresh') : ui.notice(T().noneEnded, 'info'));
     else if (v === 'del') await interaction.reply(d.list.length ? wybor('del', d.list, T().pickDel, 'minus') : ui.notice(T().noneAll, 'info'));
     return registry.reset(interaction, 'giveawayAdmin'); // placeholder wraca – można wybrać to samo jeszcze raz
+  }
+
+  if (akcja === 'pick' && arg === 'cycstop') {
+    const c = (d.cykle || []).find((x) => x.id === interaction.values[0]);
+    if (!c) return interaction.update(ui.forEdit(ui.notice(T().noCyc, 'info')));
+    d.cykle = d.cykle.filter((x) => x.id !== c.id);
+    zapisz();
+    zaplanuj(interaction.client);
+    await interaction.update(ui.forEdit(ui.notice(ui.fill(T().cycStopped, { nagroda: nagrodaTxt(c) }), 'ok')));
+    await registry.refresh(interaction.client, 'giveawayAdmin');
+    return log(interaction.guild, 'Konkurs Cykliczny Zatrzymany', [ui.row(ui.e('gift'), 'Nagroda', ui.code(c.nagroda)), ui.row(ui.e('support'), 'Zatrzymał', `<@${interaction.user.id}>`)]).catch(() => {});
   }
 
   if (akcja === 'pick') {
@@ -298,9 +378,10 @@ async function handle(interaction) {
     return null;
   }
 
-  if (akcja === 'save') {
+  if (akcja === 'save' || akcja === 'cycsave') {
+    const cykliczny = akcja === 'cycsave';
     const nagroda = String(interaction.fields.getTextInputValue('nagroda') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-    const opis = String(interaction.fields.getTextInputValue('opis') || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const opis = cykliczny ? '' : String(interaction.fields.getTextInputValue('opis') || '').replace(/\s+/g, ' ').trim().slice(0, 200);
     const sek = ui.czasZ(interaction.fields.getTextInputValue('czas'));
     const ile = Number(String(interaction.fields.getTextInputValue('zwyciezcy') || '1').trim());
     const req = interaction.fields.getStringSelectValues('kto')?.[0] || 'all';
@@ -308,37 +389,31 @@ async function handle(interaction) {
     const maxW = C().maxWinners || 20;
     if (!sek || sek < 60 || sek > maxDni * 86400) return interaction.reply(ui.notice(ui.fill(T().badTime, { max: maxDni }), 'err'));
     if (!Number.isInteger(ile) || ile < 1 || ile > maxW) return interaction.reply(ui.notice(ui.fill(T().badWinners, { max: maxW }), 'err'));
+    const coIle = cykliczny ? ui.czasZ(interaction.fields.getTextInputValue('co')) : null;
+    if (cykliczny && (!coIle || coIle <= sek || coIle > maxDni * 86400)) return interaction.reply(ui.notice(ui.fill(T().cycBadEvery, { max: maxDni }), 'err'));
     if (!ids.channelId('giveaways')) return interaction.reply(ui.notice(T().noChannel, 'err'));
     await interaction.deferReply({ flags: ui.EPH });
-    d.counter = (d.counter || 0) + 1;
-    const g = { id: `K${d.counter}`, guildId: interaction.guildId, nagroda, opis: opis || null, winners: ile, req, by: interaction.user.id, startAt: ui.now(), endAt: ui.now() + sek, users: [], ended: false, winnersIds: [], channelId: null, messageId: null };
-    d.list = [...d.list, g].slice(-100);
-    zapisz();
-    const msg = await wyslijKarte(interaction.client, g);
-    if (!msg) {
-      d.list = d.list.filter((x) => x.id !== g.id);
+    let cykl = null;
+    if (cykliczny) {
+      d.cykleCounter = (d.cykleCounter || 0) + 1;
+      cykl = { id: `C${d.cykleCounter}`, guildId: interaction.guildId, nagroda, coIle, czas: sek, winners: ile, req, by: interaction.user.id, next: ui.now() + coIle, active: true, createdAt: ui.now() };
+      d.cykle = [...(d.cykle || []), cykl].slice(-25);
       zapisz();
+    }
+    const g = await nowyKonkurs(interaction.client, { guildId: interaction.guildId, nagroda, opis, sek, ile, req, by: interaction.user.id, cykl: cykl?.id || null });
+    if (!g) {
+      if (cykl) {
+        d.cykle = d.cykle.filter((x) => x.id !== cykl.id);
+        zapisz();
+      }
       return interaction.editReply(ui.forEdit(ui.notice(T().noChannel, 'err')));
     }
-    // ping – znika po chwili, powiadomienie zostaje
-    const cel = C().ping === 'everyone' ? '@everyone' : C().ping && ids.roleId(C().ping) ? `<@&${ids.roleId(C().ping)}>` : null;
-    if (cel) {
-      const kanal = await interaction.client.channels.fetch(ids.channelId('giveaways')).catch(() => null);
-      const ping = await kanal?.send({ content: cel, allowedMentions: cel === '@everyone' ? { parse: ['everyone'] } : { roles: [ids.roleId(C().ping)] } }).catch(() => null);
-      if (ping && C().pingDelete) setTimeout(() => ping.delete().catch(() => {}), C().pingDelete * 1000).unref?.();
-    }
-    zaplanuj(interaction.client);
-    await interaction.editReply(ui.forEdit(ui.notice(ui.fill(T().created, { nagroda: nagrodaTxt(g), kanal: ids.channelMention('giveaways') }), 'ok')));
-    await registry.refresh(interaction.client, 'giveawayAdmin');
-    return log(interaction.guild, 'Nowy Konkurs', [
-      ui.row(ui.e('gift'), 'Nagroda', ui.code(nagroda)),
-      ui.row(ui.e('crown'), 'Zwycięzcy', ui.code(ile)),
-      ui.row(ui.e('shield'), 'Kto Może', ui.code(T().req[req] || T().req.all)),
-      ui.row(ui.e('time'), 'Koniec', ui.ts(g.endAt, 'f')),
-      ui.row(ui.e('support'), 'Organizator', `<@${interaction.user.id}>`),
-    ]).catch(() => {});
+    const tekst = cykliczny
+      ? ui.fill(T().cycCreated, { nagroda: nagrodaTxt(g), co: ui.code(ui.dlugosc(coIle)) })
+      : ui.fill(T().created, { nagroda: nagrodaTxt(g), kanal: ids.channelMention('giveaways') });
+    return interaction.editReply(ui.forEdit(ui.notice(tekst, 'ok')));
   }
   return null;
 }
 
-module.exports = { buildKarta, buildAdminPanel, losuj, zakoncz, tick, zaplanuj, odswiezKarty, handle };
+module.exports = { buildKarta, buildAdminPanel, losuj, zakoncz, nowyKonkurs, startujCykle, tick, zaplanuj, odswiezKarty, handle };

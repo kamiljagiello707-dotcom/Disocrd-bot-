@@ -33,6 +33,8 @@ const PANELE = [
   ['clientPanel', 'clientPanel'],
   ['giveawayAdmin', 'giveawayAdmin'],
   ['promoAdmin', 'promoAdmin'],
+  ['codesAdmin', 'codesAdmin'],
+  ['botSettings', 'botSettings'],
 ];
 
 // kategorie: z configu + osobna (prywatna) kategoria na każdy typ ticketów („🤖︲Tickety Boty”, „🎧︲Tickety Pomoc”)

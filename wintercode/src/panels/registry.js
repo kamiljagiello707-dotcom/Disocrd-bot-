@@ -5,12 +5,49 @@ const ui = require('../style/ui.js');
 const builders = {}; // klucz → (guild) => payload  (rejestrują je moduły)
 const register = (klucz, build) => (builders[klucz] = build);
 
+// odcisk wiadomości: customId przycisków/menu + nagłówek – po nim /setup poznaje stare kopie panelu
+function odcisk(components) {
+  const ids = new Set();
+  let naglowek = null;
+  const idz = (j) => {
+    if (!j || typeof j !== 'object') return;
+    if (j.custom_id) ids.add(j.custom_id);
+    if (j.type === 10 && naglowek === null && typeof j.content === 'string') naglowek = j.content;
+    for (const x of j.components || []) idz(x);
+    if (j.accessory) idz(j.accessory);
+  };
+  for (const c of components || []) idz(typeof c?.toJSON === 'function' ? c.toJSON() : c);
+  return { ids, naglowek };
+}
+
+// stare kopie panelu: zapisana wiadomość (też z innego kanału) + wiadomości bota z tym samym menu albo nagłówkiem
+async function usunStare(channel, zapis, payload, nowyId) {
+  const botId = channel.client?.user?.id;
+  const wzor = odcisk(payload.components);
+  const stare = new Map();
+  if (zapis?.messageId && zapis.messageId !== nowyId) {
+    const ch = zapis.channelId === channel.id ? channel : await channel.client?.channels?.fetch(zapis.channelId).catch(() => null);
+    const m = ch && (await ch.messages.fetch(zapis.messageId).catch(() => null));
+    if (m) stare.set(m.id, m);
+  }
+  const ostatnie = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  for (const m of ostatnie?.values?.() || []) {
+    if (m.id === nowyId || stare.has(m.id) || !botId || m.author?.id !== botId) continue;
+    const o = odcisk(m.components);
+    if ((wzor.naglowek && o.naglowek === wzor.naglowek) || [...o.ids].some((x) => wzor.ids.has(x))) stare.set(m.id, m);
+  }
+  let ile = 0;
+  for (const m of stare.values()) if (await m.delete().then(() => true).catch(() => false)) ile += 1;
+  return ile;
+}
+
 // wyślij panel na kanał: jak już tam wisi – podmień treść, jak nie – wyślij nowy
-async function sendPanel(channel, klucz) {
+// czysto (z /setup): zawsze nowy panel, a stare kopie znikają same
+async function sendPanel(channel, klucz, { czysto = false } = {}) {
   const panele = db.load('panels');
   const zapis = panele[klucz];
   const payload = await builders[klucz](channel.guild);
-  if (zapis?.channelId === channel.id) {
+  if (!czysto && zapis?.channelId === channel.id) {
     const stara = await channel.messages.fetch(zapis.messageId).catch(() => null);
     if (stara) {
       await stara.edit({ ...payload, attachments: [] });
@@ -20,6 +57,7 @@ async function sendPanel(channel, klucz) {
   const msg = await channel.send(payload);
   panele[klucz] = { channelId: channel.id, messageId: msg.id };
   db.save('panels');
+  if (czysto) msg.usuniete = await usunStare(channel, zapis, payload, msg.id).catch((e) => (console.error(`⚠️ Stare panele ${klucz}:`, e.message), 0));
   return msg;
 }
 
@@ -63,4 +101,4 @@ function przyklej(channel, klucz, opoznienie = 3) {
   }, opoznienie * 1000);
 }
 
-module.exports = { register, sendPanel, refresh, refreshAll, reset, przyklej, builders };
+module.exports = { register, sendPanel, odcisk, usunStare, refresh, refreshAll, reset, przyklej, builders };

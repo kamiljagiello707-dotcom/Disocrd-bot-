@@ -7,8 +7,9 @@ const DOMYSLNE = {
   welcomeCode: () => ({ enabled: false, proc: 10, godz: 48, ...(config.codes?.welcome || {}) }),
   boost: () => ({ enabled: true, rola: '', proc: 10, dni: 30, zabierz: true, newMinutes: 15, ...(config.boosts || {}) }),
   invites: () => ({ fakeDays: 7, showUnknown: false, top: 10, rewards: [], stickyDelay: 3, ...(config.invites || {}) }),
-  update: () => ({ auto: config.update?.auto !== false }),
   ideas: () => ({ onlyClients: true, cooldownMin: 30, dmAuthor: true, stickyDelay: 3, ...(config.ideas || {}) }),
+  earn: () => ({ enabled: true, tekst: '', perHour: 10, rola: 'promoter', dni: 14, rewards: [], top: 10, ...(config.earn || {}) }),
+  devPay: () => ({ enabled: true, proc: 70, min: 20, ...(config.devPay || {}) }),
 };
 
 function get(sekcja) {

@@ -107,6 +107,8 @@ module.exports = {
     promocja: 'assets/banner-promocja.webp',
     propozycje: 'assets/banner-propozycje.webp',
     zaproszenia: 'assets/banner-zaproszenia.webp',
+    zarabiaj: 'assets/banner-zarabiaj.webp',
+    rozliczenia: 'assets/banner-rozliczenia.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -506,6 +508,7 @@ module.exports = {
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'Stream', 'UseVAD',
         'ChangeNickname', 'CreateInstantInvite',
       ] },
+      { key: 'promoter', name: 'Promotor', color: 0x8fd8ff, hoist: false, perms: [] }, // ma link serwera w statusie (Zarabiaj Na Statusie) – nadaje się i znika sama
       { key: 'member', name: 'Zweryfikowany', color: 0x9fb4c8, hoist: false, perms: [
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'UseVAD', 'ChangeNickname',
       ] },
@@ -543,6 +546,7 @@ module.exports = {
         { key: 'chat', emoji: '💬', name: 'czat', type: 'chat' },
         { key: 'ideas', emoji: '💡', name: 'propozycje', type: 'public' },
         { key: 'boosts', emoji: '🚀', name: 'boosty', type: 'public' },
+        { key: 'earn', emoji: '💰', name: 'zarabiaj na statusie', type: 'public' },
       ] },
       { key: 'voice', emoji: '🔊', name: 'Głosowe', verified: true, channels: [
         { key: 'voiceMain', emoji: '🔊', name: 'Pogadanka', type: 'voice' },
@@ -559,6 +563,7 @@ module.exports = {
         { key: 'promoAdmin', emoji: '🏷️', name: 'dodaj promocję', type: 'staff' },
         { key: 'codesAdmin', emoji: '🎟️', name: 'kody rabatowe', type: 'staff' },
         { key: 'botSettings', emoji: '⚙️', name: 'ustawienia bota', type: 'staff' },
+        { key: 'devPay', emoji: '💵', name: 'rozliczenia', type: 'staff' },
         { key: 'staffChat', emoji: '💬', name: 'czat ekipy', type: 'staff' },
       ] },
     ],
@@ -697,18 +702,6 @@ module.exports = {
   },
 
   // ───────────── NAGRODY ZA BOOSTY (zmienisz w panelu „Ustawienia Bota”) ─────────────
-  // ───────────── AUTO-AKTUALIZACJE ─────────────
-  // Bot sam ściąga nowe wersje z GitHuba (tylko zmienione pliki) i restartuje się w kilka sekund – bez wchodzenia
-  // na hosting. data/ i .env nigdy nie są ruszane. Włączasz / wyłączasz w „Ustawienia Bota” → Aktualizacje.
-  update: {
-    enabled: true,
-    repo: 'kamiljagiello707-dotcom/Disocrd-bot-', // skąd brać nowe wersje (prywatne repo → GITHUB_TOKEN w .env)
-    folder: 'wintercode', // folder bota w repo
-    branch: 'auto', // 'auto' = najnowsza zmiana bota na dowolnej gałęzi, albo nazwa jednej gałęzi
-    checkMin: 10, // co ile minut sprawdzać
-    auto: true, // false = tylko ręcznie przyciskiem (zmienisz też w panelu)
-  },
-
   boosts: {
     enabled: true, // podziękowanie na kanale boostów
     rola: '', // ID rangi za boosta ('' = bez rangi)
@@ -716,6 +709,31 @@ module.exports = {
     dni: 30, // ile dni ważny kod
     zabierz: true, // koniec boosta = ranga znika
     newMinutes: 15, // boost starszy niż tyle minut (np. po restarcie bota) = bez nagrody i podziękowania
+  },
+
+  // ───────────── ZARABIAJ NA STATUSIE (zmienisz w panelu „Ustawienia Bota”) ─────────────
+  // Ktoś ma link serwera w statusie Discorda → co minutę dostaje punkty i rangę Promotor, punkty wymienia na kody rabatowe.
+  // Wymaga Presence Intent (Developer Portal → Bot → Privileged Gateway Intents) – bez niego reszta bota działa normalnie.
+  earn: {
+    enabled: true,
+    tekst: '', // co ma być w statusie ('' = link serwera: vanity albo stałe zaproszenie, które bot zrobi sam)
+    perHour: 10, // punkty za godzinę z linkiem w statusie
+    rola: 'promoter', // ranga, gdy link jest w statusie ('' = bez rangi)
+    dni: 14, // ile dni ważny kod z wymiany
+    rewards: [{ pkt: 100, proc: 5 }, { pkt: 250, proc: 10 }, { pkt: 500, proc: 15 }], // ile punktów = jaki rabat %
+    top: 10,
+  },
+
+  // ───────────── ROZLICZENIA DEVELOPERÓW ─────────────
+  // „Oznacz Jako Zrealizowane” → osoba, która przejęła ticket, dostaje swoją działkę (% kwoty) na saldo.
+  // Developer prosi o wypłatę w panelu, Właściciel / Zarząd ją oznacza – wszystko na kanale „rozliczenia”.
+  devPay: {
+    enabled: true,
+    proc: 70, // domyślna działka developera w % (każdemu ustawisz inną w Panelu Zarządu)
+    min: 20, // minimalna wypłata (PLN)
+    roles: ['owner', 'admin'], // kto wypłaca i poprawia salda
+    dm: true, // PV do developera: nowe zlecenie na saldzie, wypłata poszła / odrzucona
+    top: 10,
   },
 
   // ───────────── REGULAMIN (każda zasada = 1 linia z własną emotką) ─────────────
@@ -1097,27 +1115,81 @@ module.exports = {
       dmTitle: 'Dzięki Za Boosta',
       dmP1: 'Za boosta masz **{rabat}** na zamówienie w {marka} - __korzystaj__!',
     },
+    earn: {
+      title: 'Zarabiaj Na Statusie',
+      p1: '**Wpisz** nasz link w __status__ na Discordzie i **zbieraj punkty** - wymienisz je na __kody rabatowe__!',
+      cta: '**Wybierz** __**poniżej**__, co chcesz zobaczyć.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zobaczyć',
+      opt: { me: 'Moje Punkty', shop: 'Wymień Punkty', top: 'Topka Promotorów' },
+      off: 'Zarabianie na statusie jest teraz **wyłączone**.',
+      meTitle: 'Moje Punkty',
+      meP1: 'Tak wyglądają **punkty** {user}.',
+      on: 'link w statusie',
+      offStatus: 'brak linku',
+      meCta: '**Wpisz** {fraza} w __status__ - punkty lecą __co minutę__.',
+      noIntent: 'Bot **nie widzi** statusów - Właściciel musi włączyć __Presence Intent__.',
+      shopTitle: 'Wymień Punkty',
+      shopP1: '**Wybierz** nagrodę - kod rabatowy poleci Ci __na PV__.',
+      shopPh: 'Kliknij, aby wybrać nagrodę',
+      noRewards: 'Nie ma jeszcze **żadnych** nagród - zajrzyj __później__.',
+      noPoints: 'Masz **za mało** punktów - brakuje Ci {brak}. Zbieraj __dalej__!',
+      bought: '**Gotowe!** Kod {kod} ({rabat}) poleciał Ci __na PV__.',
+      boughtNoDm: '**Gotowe!** Twój kod: {kod} ({rabat}) - PV masz zamknięte, więc __zapisz go__.',
+      dmTitle: 'Kod Za Status',
+      dmP1: 'Za promowanie {marka} masz **{rabat}** na zamówienie - __korzystaj__!',
+      topTitle: 'Topka Promotorów',
+      topP1: '**Najwięcej godzin** z linkiem {marka} w statusie.',
+      topEmpty: 'Nikt jeszcze **nie promuje** - bądź __pierwszy__!',
+      topJoin: '**Wpisz** link w status i wskakuj do __topki__.',
+    },
+    devPay: {
+      title: 'Rozliczenia',
+      p1: '**Robisz** zlecenia, a bot sam **liczy** Twoją __działkę__ - wypłatę zgłaszasz jednym kliknięciem.',
+      cta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
+      placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
+      opt: { me: 'Moje Zarobki', ask: 'Poproś O Wypłatę', hist: 'Historia', top: 'Topka Developerów', admin: 'Panel Zarządu' },
+      off: 'Rozliczenia są teraz **wyłączone**.',
+      meTitle: 'Moje Zarobki',
+      meP1: 'Tak wyglądają **zarobki** {user}.',
+      meCta: 'Do wypłaty od {min} - kliknij __**Poproś O Wypłatę**__.',
+      askModal: 'Prośba O Wypłatę',
+      tooLow: 'Do wypłaty masz {kwota} - minimum to {min}.',
+      tooMuch: 'Możesz wypłacić **max** {kwota}.',
+      already: 'Twoja prośba o {kwota} **już czeka** - Zarząd __zaraz ją ogarnie__.',
+      asked: '**Prośba wysłana!** {kwota} - dostaniesz info __na PV__, jak wypłata pójdzie.',
+      histTitle: 'Historia Rozliczeń',
+      histP1: '**Ostatnie** rozliczenia {user}.',
+      histEmpty: 'Nie masz jeszcze **żadnych** rozliczeń - pierwsze __zlecenie__ i lecimy!',
+      topTitle: 'Topka Developerów',
+      topP1: '**Najwięcej** zarobione w tym __miesiącu__.',
+      topEmpty: 'W tym miesiącu **jeszcze nic** - pierwsze zlecenie __czeka__!',
+      adminTitle: 'Panel Zarządu',
+      adminP1: '**Wypłacaj**, poprawiaj salda i ustawiaj __działki__ developerów.',
+      adminOpt: { req: 'Prośby O Wypłatę', dev: 'Rozlicz Developera', set: 'Ustawienia Rozliczeń' },
+      pickReq: 'Kliknij, aby wybrać prośbę',
+      noReq: 'Nie ma **żadnych** próśb o wypłatę - __czysto__!',
+      pickDev: 'Kliknij, aby wybrać developera',
+      devP1: 'Rozliczenie {dev}.',
+      reqP1: 'Prośba o wypłatę od {dev}.',
+      paidOk: '**Wypłacone!** {dev} dostał {kwota}.',
+      rejectOk: 'Prośba {dev} **odrzucona**.',
+      nothing: '{dev} nie ma **nic** do wypłaty.',
+      fixOk: 'Saldo {dev} poprawione o {kwota} - teraz {saldo}.',
+      shareOk: 'Działka {dev}: {proc}.',
+      noAdmin: 'To **tylko dla __Właściciela i Zarządu__**.',
+      dmNewTitle: 'Nowe Zlecenie',
+      dmNew: 'Wpadło **{kwota}** za zlecenie {id} - do wypłaty masz {saldo}.',
+      dmPaidTitle: 'Wypłata',
+      dmPaid: 'Wypłata **{kwota}** poszła - dzięki za __robotę__!',
+      dmRejected: 'Prośba o **{kwota}** została __odrzucona__ - pogadaj z Zarządem.',
+    },
     settings: {
       title: 'Ustawienia Bota',
       p1: '**Zmieniaj** ustawienia bota bez wchodzenia na __hosting__ - działają od razu.',
       cta: '**Wybierz** __**poniżej**__, co chcesz ustawić.',
       placeholder: 'Kliknij, aby wybrać, co chcesz ustawić',
-      opt: { boost: 'Nagrody Za Boosty', invAdd: 'Dodaj Nagrodę Za Zaproszenia', invDel: 'Usuń Nagrodę Za Zaproszenia', bonus: 'Bonus Zaproszeń', invites: 'Zaproszenia', ideas: 'Propozycje', update: 'Aktualizacje' },
-      updTitle: 'Aktualizacje',
-      updP1: '**Bot sam** ściąga nowe wersje z __GitHuba__ i restartuje się w kilka sekund - **bez wchodzenia** na hosting.',
-      updCta: '**Kliknij** __**Sprawdź Teraz**__, jak nie chcesz czekać na automat.',
-      updCtaNew: '**Jest nowa wersja!** Kliknij __**Aktualizuj Teraz**__ albo poczekaj na automat.',
-      updGo: 'Aktualizuj Teraz',
-      updCheck: 'Sprawdź Teraz',
-      updAutoOn: 'Włącz Auto',
-      updAutoOff: 'Wyłącz Auto',
-      updWorking: '**Aktualizuję...** Ściągam __nowe pliki__ i sprawdzam, czy wszystko gra.',
-      updDone: '**Gotowe!** Nowa wersja wgrana - bot wraca za __kilka sekund__.',
-      updManual: '**Nowa wersja wgrana!** Zrestartuj bota na __hostingu__, żeby ją wczytać.',
-      updLatest: 'Masz **najnowszą** wersję - __nic do roboty__.',
-      updBusy: 'Aktualizacja **już leci** - poczekaj __chwilę__.',
-      updFail: 'Ups, aktualizacja **nie wyszła**: {powod} - bot działa dalej na __starej wersji__.',
-      updOff: 'Auto-aktualizacje są **wyłączone** w `config.update` - włączysz je tylko w pliku.',
+      opt: { boost: 'Nagrody Za Boosty', invAdd: 'Dodaj Nagrodę Za Zaproszenia', invDel: 'Usuń Nagrodę Za Zaproszenia', bonus: 'Bonus Zaproszeń', invites: 'Zaproszenia', ideas: 'Propozycje', earn: 'Zarabiaj Na Statusie' },
+      badRewards: 'Nagrody wpisz jak __100=5, 250=10__ (punkty=rabat %).',
       saved: '**Zapisane!** Działa __od razu__.',
       noPerm: 'Ustawienia zmienia **tylko __Właściciel i Zarząd__**.',
       badNumber: 'Ups, w polu __{pole}__ wpisz liczbę.',

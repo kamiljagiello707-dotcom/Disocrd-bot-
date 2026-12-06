@@ -27,6 +27,8 @@ const DOMYSLNE = {
   codes: () => ({ list: [], welcome: {} }),
   boosts: () => ({ users: {}, total: 0 }),
   settings: () => ({}),
+  earn: () => ({ users: {}, last: 0, kod: null, teraz: 0 }),
+  devpay: () => ({ counter: 0, wpisy: [], prosby: [], devs: {} }),
 };
 
 const cache = {};

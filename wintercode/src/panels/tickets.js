@@ -1069,8 +1069,12 @@ async function handle(interaction) {
     if (a1 === 's') await interaction.update(ui.forEdit(buildUstawienia(t)));
     const o = db.load('orders');
     o.counter = (o.counter || 0) + 1;
-    o.list = [...(o.list || []), { id: t.id, userId: t.ownerId, produkt: t.order?.produkt, kwota: kw, by: interaction.user.id, at: ui.now() }].slice(-5000);
+    o.list = [...(o.list || []), { id: t.id, userId: t.ownerId, produkt: t.order?.produkt, kwota: kw, by: interaction.user.id, dev: t.claimedBy, at: ui.now() }].slice(-5000);
     db.save('orders');
+    // rozliczenia: działka dla osoby, która przejęła ticket (saldo + PV)
+    const dzialka = await require('./devpay.js')
+      .nalicz(interaction.client, { devId: t.claimedBy, ticketId: t.id, kwota: kw, klientId: t.ownerId })
+      .catch((e) => (console.error('⚠️ Rozliczenia:', e.message), null));
     // ranga Klient sama; panel klienta się odświeża
     await require('./client.js').poZamowieniu(guild, t.ownerId).catch(() => null);
     await odswiezPodsumowanie(interaction.client, t);
@@ -1088,6 +1092,7 @@ async function handle(interaction) {
       ui.row(ui.e(p?.emoji || 'package'), 'Paczka', ui.code(p?.name || c?.label || '—')),
       ui.row(ui.e('money'), 'Kwota', ui.code(ui.kwota(kw))),
       ui.row(ui.e('support'), 'Realizował', `<@${interaction.user.id}>`),
+      ...(dzialka ? [ui.row(ui.e('chart'), 'Działka Developera', ui.code(`${ui.kwota(dzialka.kwota)} (${dzialka.proc}%) dla ${t.claimedNick || 'dev'}`))] : []),
     ]);
   }
   // „Wyślij Dane Płatności” → wybrana metoda: nowa karta „Płatność” na dole kanału (stara znika)

@@ -1,4 +1,4 @@
-// ❄️ WinterCode︲/setup – role, kategorie i kanały w stylu marki + wysyłka wszystkich paneli. Drugi raz nic nie dubluje.
+// ❄️ WinterCode︲/setup – role, kategorie i kanały w stylu marki + świeże panele (stare znikają same). Drugi raz nic nie dubluje.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -35,6 +35,8 @@ const PANELE = [
   ['promoAdmin', 'promoAdmin'],
   ['codesAdmin', 'codesAdmin'],
   ['botSettings', 'botSettings'],
+  ['earn', 'earn'],
+  ['devPay', 'devPay'],
 ];
 
 // kategorie: z configu + osobna (prywatna) kategoria na każdy typ ticketów („🤖︲Tickety Boty”, „🎧︲Tickety Pomoc”)
@@ -201,7 +203,7 @@ async function setup(guild, { panele = true } = {}) {
   zapis.roles ||= {};
   zapis.channels ||= {};
   zapis.categories ||= {};
-  const wynik = { role: 0, kanaly: 0, panele: 0, uprawnienia: 0, ukryte: 0, nazwy: 0, ikony: 0, noweRangi: new Set() };
+  const wynik = { role: 0, kanaly: 0, panele: 0, usuniete: 0, uprawnienia: 0, ukryte: 0, nazwy: 0, ikony: 0, noweRangi: new Set() };
   for (const def of config.setup.roles) await rola(guild, def, zapis, wynik);
   await ustawKolejnosc(guild, zapis, wynik);
   await ikonyRang(guild, zapis, wynik);
@@ -234,8 +236,10 @@ async function setup(guild, { panele = true } = {}) {
     for (const [klucz, kanalKey] of PANELE) {
       const ch = await guild.channels.fetch(zapis.channels[kanalKey]).catch(() => null);
       if (!ch) continue;
-      await registry.sendPanel(ch, klucz).catch((e) => console.error(`⚠️ Panel ${klucz}:`, e.message));
+      const msg = await registry.sendPanel(ch, klucz, { czysto: true }).catch((e) => console.error(`⚠️ Panel ${klucz}:`, e.message));
+      if (!msg) continue;
       wynik.panele += 1;
+      wynik.usuniete += msg.usuniete || 0;
     }
   }
   return wynik;

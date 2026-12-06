@@ -18,9 +18,10 @@ Treść to zawsze **1–2 krótkie zdania** pod daną funkcję (z liczbami, kwot
 3. Skopiuj `.env.example` jako `.env` i wpisz:
    - `TOKEN=` → Developer Portal → Twoja aplikacja → **Bot** → **Reset Token** → skopiuj,
    - `GUILD_ID=` → prawy klik na serwer → **Kopiuj ID serwera** (najpierw włącz *Tryb dewelopera* w ustawieniach Discorda → Zaawansowane).
-4. W Developer Portal → **Bot** → włącz dwa „Privileged Gateway Intents” (intent = zgoda na odbieranie danego typu zdarzeń):
+4. W Developer Portal → **Bot** → włącz „Privileged Gateway Intents” (intent = zgoda na odbieranie danego typu zdarzeń):
    - ✅ **Server Members Intent** – powitalnia i Nasza Kadra,
-   - ✅ **Message Content Intent** – legit check, wezwania (bot widzi, że klient odpisał), transkrypty.
+   - ✅ **Message Content Intent** – legit check, wezwania (bot widzi, że klient odpisał), transkrypty,
+   - ✅ **Presence Intent** – Zarabiaj Na Statusie (bot widzi statusy). Bez niego reszta bota działa normalnie.
 5. Odpal:
    ```
    npm start
@@ -49,7 +50,8 @@ i nie poprawi uprawnień rang. Bot musi mieć **Administratora**, bo sam zakład
 
 ## 🧱 Co robi `/setup`
 
-Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
+Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**. Za każdym razem **stare panele same znikają**
+(też kopie i panele z innych kanałów), a w ich miejsce wskakują nowe – nic nie usuwasz ręcznie. Inne wiadomości na kanale zostają.
 
 | Kategoria | Kanały |
 |---|---|
@@ -57,10 +59,10 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 | `❄️ヽWıntεrCodε™ • Ważnε` | `📢ヽogłoszεnıa`, `🎉ヽkonkursy`, `🏷️ヽpromocjε`, `👑ヽnasza·kadra` |
 | `❄️ヽWıntεrCodε™ • Zakupy` | `💸ヽcεnnık`, `🎫ヽstwórz·tıckεt`, `🖼️ヽportfolıo`, `👤ヽpanεl·klıεnta` |
 | `❄️ヽWıntεrCodε™ • Lεgıtkı` | `⭐ヽopınıε→0`, `✅ヽlεgıt·chεck→0` |
-| `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (pomysły klientów przez przycisk, głosy Za / Przeciw), `🚀ヽboosty` (podziękowania za boosty) |
+| `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (pomysły klientów przez przycisk, głosy Za / Przeciw), `🚀ヽboosty` (podziękowania za boosty), `💰ヽzarabıaj·na·statusıε` (punkty za link w statusie) |
 | `❄️ヽWıntεrCodε™ • Głosowε` | `🔊ヽPogadanka`, `🎧ヽPomoc`, `🔒ヽƐkıpa` (tylko ekipa) |
 | `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
-| `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `🎟️ヽkody·rabatowε`, `⚙️ヽustawıεnıa·bota`, `💬ヽczat·εkıpy` |
+| `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `🎟️ヽkody·rabatowε`, `⚙️ヽustawıεnıa·bota`, `💵ヽrozlıczεnıa`, `💬ヽczat·εkıpy` |
 
 Rangi: `ヽWıntεrCodε™ • Developer` itd. Styl nazw zmienisz w `config.names` – `/setup` sam przemianuje stare kanały, kategorie i rangi.
 
@@ -104,7 +106,7 @@ Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel k
 
 | Komenda | Kto | Co robi |
 |---|---|---|
-| `/setup` | admin | kanały, role, panele (bez dublowania) |
+| `/setup` | admin | kanały, role, panele (stare panele usuwa sam, bez dublowania) |
 | `/panel typ` | admin | wysyła / odświeża dowolny panel (też Regulamin, Panel Klienta, Kadra…) na tym kanale; `Powitanie` = podgląd karty powitalnej na Tobie |
 | `/cennik ustaw paczka cena` | admin | zmienia cenę bez restartu (cennik + otwarte, nieopłacone tickety przeliczą się same); `0` = wycena |
 | `/cennik reset paczka` | admin | wraca cena z `config.js` |
@@ -308,6 +310,31 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ---
 
+## 💰 Zarabiaj Na Statusie
+
+- Ktoś wpisze link serwera w **status na Discordzie** → co minutę wpadają mu **punkty** (domyślnie `10 pkt / godz.`)
+  i ranga **Promotor**. Link zniknie albo ktoś wyjdzie offline → punkty stoją, ranga znika sama.
+- Link bierze się sam: Twój **vanity** (`.gg/nazwa`), a jak go nie ma – bot robi stałe zaproszenie. Chcesz inny tekst? Ustaw go w panelu.
+- Panel `💰ヽzarabıaj·na·statusıε`: **Moje Punkty**, **Wymień Punkty** (punkty → jednorazowy **kod rabatowy** na PV,
+  działa tylko u tej osoby, wpisuje go w tickecie), **Topka Promotorów**.
+- Wymaga **Presence Intent**: Developer Portal → Twoja aplikacja → **Bot** → Privileged Gateway Intents → **Presence Intent** → Save.
+  Bot sam sprawdza przy starcie, czy jest włączony – jak nie, pisze to w konsoli i działa dalej bez statusów.
+- Ustawienia: `⚙️ヽustawıεnıa·bota` → **Zarabiaj Na Statusie**.
+
+---
+
+## 💵 Rozliczenia Developerów
+
+- **Oznacz Jako Zrealizowane** w tickecie → osoba, która **przejęła ticket**, dostaje swoją **działkę** (domyślnie `70%` kwoty)
+  na saldo + PV „Wpadło X za zlecenie”. Ten sam ticket nigdy nie liczy się dwa razy.
+- Panel `💵ヽrozlıczεnıa` (tylko ekipa): **Moje Zarobki** (do wypłaty, ten miesiąc, łącznie, wypłacone, zlecenia),
+  **Poproś O Wypłatę** (metoda + dane – widzi je tylko Zarząd), **Historia**, **Topka Developerów**.
+- **Panel Zarządu** (Właściciel i Zarząd): **Prośby O Wypłatę** (Wypłacono / Odrzuć → PV do developera),
+  **Rozlicz Developera** (Wypłać Całość, Korekta Salda +/-, Ustaw Działkę – np. `0%` dla właściciela), **Ustawienia Rozliczeń**
+  (domyślna działka, minimalna wypłata). Wszystko leci też do logów.
+
+---
+
 ## ⚙️ Ustawienia Bota (bez wchodzenia na hosting)
 
 `⚙️ヽustawıεnıa·bota` (Właściciel i Zarząd) – zmiany działają **od razu**, bez restartu i bez edycji plików:
@@ -319,6 +346,7 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 | **Bonus Zaproszeń** | dodaj / odejmij komuś zaproszenia |
 | **Zaproszenia** | fałszywe konto (dni), ile osób w topce |
 | **Propozycje** | tylko klienci czy wszyscy, co ile minut |
+| **Zarabiaj Na Statusie** | tak / nie, co wpisać w status, punkty za godzinę, nagrody (`100=5, 250=10`), ranga |
 
 Konkursy i promki (też cykliczne) ustawiasz na `🎉ヽdodaj·konkurs` i `🏷️ヽdodaj·promocję`, kody na `🎟️ヽkody·rabatowε`.
 To, co zmienisz na Discordzie, zapisuje się w `data/settings.json` i wygrywa z `config.js`.
@@ -374,24 +402,6 @@ Po zmianie configu zrób restart – panele na serwerze **przemalują się same*
 
 ---
 
-## 🔄 Aktualizacje bez hostingu
-
-Po **pierwszym** wgraniu tej wersji nie musisz już nic wrzucać na hosting – bot aktualizuje się sam:
-
-- Co 10 min zagląda na GitHuba. Jak jest nowa wersja, ściąga **tylko zmienione pliki**, sprawdza je (suma + składnia)
-  i restartuje się w kilka sekund. Na kanale logów leci **„Bot Zaktualizowany”** z tym, co nowego.
-- **`data/` i `.env` nigdy nie są ruszane** – tickety, opinie, kody, ustawienia i token zostają.
-- Przed podmianą robi kopię starych plików (`data/kopie-aktualizacji/`, 3 ostatnie). Jak nowa wersja **padnie przy starcie**,
-  bot sam wraca do poprzedniej i wrzuca log **„Aktualizacja Cofnięta”**.
-- Zmieniły się paczki w `package.json`? Bot sam zrobi `npm install`.
-- Ręcznie: `⚙️ヽustawıεnıa·bota` → **Aktualizacje** → **Sprawdź Teraz / Aktualizuj Teraz / Wyłącz Auto**.
-
-Jak to działa: `npm start` odpala małego **nadzorcę** (`src/nadzorca.js`), a on bota. Nadzorca restartuje bota po aktualizacji
-i po crashu (z przerwą). Wyłączysz go w `.env`: `NADZORCA=0` (wtedy po aktualizacji zrestartuj bota sam).
-Ustawienia → `config.update` (repo, folder, co ile minut). Prywatne repo → `GITHUB_TOKEN` w `.env`.
-
----
-
 ## 🪶 Wgrywanie na hosting
 
 Paczka jest odchudzona (banery WebP, mniejsze logo, bez `node_modules`). Wgrywasz cały folder **bez** `node_modules` –
@@ -408,5 +418,5 @@ npm run check
 
 ## 📁 Dane
 
-Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje, propozycje, zaproszenia, kody, boosty, ustawienia). **Nie usuwaj go** –
-auto-aktualizacje go nie ruszają (a jak kiedyś wgrywasz ręcznie, podmieniaj tylko `src/`, `assets/` i `emotki/`).
+Wszystko zapisuje się w folderze `data/` (tickety, opinie, LC, zamówienia, weryfikacja, konkursy, promocje, propozycje, zaproszenia, kody, boosty, ustawienia, punkty za status, rozliczenia). **Nie usuwaj go** przy aktualizacji –
+podmieniaj tylko `src/`, `assets/` i `emotki/`.

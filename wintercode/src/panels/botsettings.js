@@ -1,5 +1,5 @@
 // ❄️ WinterCode︲USTAWIENIA BOTA – panel na kanale „ustawienia bota” (tylko Właściciel i Zarząd): nagrody za boosty,
-// nagrody i bonusy za zaproszenia, liczenie zaproszeń, propozycje, aktualizacje. Zmiany zapisują się w data/settings.json
+// nagrody i bonusy za zaproszenia, liczenie zaproszeń, propozycje, zarabianie na statusie. Zmiany zapisują się w data/settings.json
 // i działają od razu – bez wchodzenia na hosting i bez restartu.
 const { ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder, RoleSelectMenuBuilder, UserSelectMenuBuilder } = require('../lib.js');
 const config = require('../config.js');
@@ -19,7 +19,6 @@ const linia = (k, tekst) => (ce(k) ? ui.quote(ce(k), tekst) : `> ${tekst}`);
 const szara = (k, tekst) => (ce(k) ? `> -# ${ce(k)}${ui.sep()}${tekst}` : `> -# ${tekst}`);
 const wiersz = (etykieta, wartosc, k) => `> ${ce(k) ? `${ce(k)}${ui.sep()}` : ''}**${etykieta}:** ${wartosc}`;
 const ph = (tekst) => `»${ui.sep()}${tekst}`;
-const akt = () => require('../aktualizacje.js'); // późny require – aktualizacje same pytają o ustawienia
 const nagrodyZaproszen = () => (settings.get('invites').rewards || []).filter((r) => r?.ile && r?.rola);
 
 // „ranga + kod -10%” / „samo podziękowanie” / „wyłączone”
@@ -29,12 +28,12 @@ function boostTxt() {
   return [s.rola && ids.roleId(s.rola) ? 'ranga' : null, s.proc > 0 ? `kod -${s.proc}%` : null].filter(Boolean).join(' + ') || 'samo podziękowanie';
 }
 
-// „auto · d27ff03” / „auto · jest nowa!” / „ręcznie · d27ff03”
-function aktTxt() {
-  const i = akt().info();
-  if (!i.wlaczone) return 'wyłączone';
-  return [i.auto ? 'auto' : 'ręcznie', i.nowa ? 'jest nowa!' : akt().krotki(i.installed)].filter(Boolean).join(' · ');
+// „10 pkt / godz.” / „wyłączone”
+function earnTxt() {
+  const s = settings.get('earn');
+  return s.enabled === false ? 'wyłączone' : `${s.perHour} pkt / godz.`;
 }
+const nagrodyTxt = (lista) => (lista || []).map((r) => `${r.pkt}=${r.proc}`).join(', ');
 
 // ───────────── panel ─────────────
 function buildPanel() {
@@ -50,7 +49,7 @@ function buildPanel() {
         wiersz('Nagrody Za Zaproszenia', ui.code(nagrodyZaproszen().length), 'invite'),
         wiersz('Fałszywe Konto', ui.code(`młodsze niż ${inv.fakeDays} dni`), 'warn'),
         wiersz('Propozycje', ui.code(id.onlyClients ? 'tylko klienci' : 'wszyscy'), 'idea'),
-        wiersz('Aktualizacje', ui.code(aktTxt()), 'refresh'),
+        wiersz('Zarabiaj Na Statusie', ui.code(earnTxt()), 'money'),
         '',
         szara('arrow', T().cta),
       ].join('\n'),
@@ -63,46 +62,13 @@ function buildPanel() {
         { label: T().opt.bonus, value: 'bonus', emoji: ce('gift') },
         { label: T().opt.invites, value: 'invites', emoji: ce('invite') },
         { label: T().opt.ideas, value: 'ideas', emoji: ce('idea') },
-        { label: T().opt.update, value: 'update', emoji: ce('refresh') },
+        { label: T().opt.earn, value: 'earn', emoji: ce('money') },
       ]),
     ],
     footer: T().title,
   });
 }
 registry.register('botSettings', () => buildPanel());
-
-// ───────────── aktualizacje (prywatny widok) ─────────────
-function buildAktualizacje(i = akt().info()) {
-  const wersja = (v) => (v?.sha ? `${ui.code(akt().krotki(v))} ${ui.ts(v.date, 'R')}` : ui.code('nieznana'));
-  const auto = !i.wlaczone ? 'wyłączone w pliku' : i.auto ? `co ${i.checkMin} min` : 'wyłączone';
-  return ui.panel({
-    title: T().updTitle,
-    blocks: [
-      [
-        linia('refresh', T().updP1),
-        '',
-        wiersz('Twoja Wersja', wersja(i.installed), 'bot'),
-        wiersz('Najnowsza', i.nowa ? wersja(i.latest) : ui.code(i.latest ? 'masz najnowszą' : 'jeszcze nie sprawdzone'), 'rocket'),
-        wiersz('Auto Aktualizacje', ui.code(auto), 'time'),
-        wiersz('Sprawdzone', i.lastCheck ? ui.ts(i.lastCheck, 'R') : ui.code('jeszcze nie'), 'search'),
-        i.blad ? wiersz('Błąd', ui.code(ui.tnij(i.blad, 80)), 'warn') : null,
-        '',
-        szara('arrow', i.nowa ? T().updCtaNew : T().updCta),
-      ]
-        .filter((x) => x !== null)
-        .join('\n'),
-    ],
-    rows: [
-      ui.buttons(
-        ui.button('us:updgo', T().updGo, ce('rocket'), 'gray', !i.nowa || i.pending || !i.wlaczone),
-        ui.button('us:updcheck', T().updCheck, ce('refresh'), 'gray', !i.wlaczone),
-        ui.button('us:updauto', i.auto ? T().updAutoOff : T().updAutoOn, ce(i.auto ? 'lock' : 'unlock'), 'gray', !i.wlaczone),
-      ),
-    ],
-    footer: T().updTitle,
-    ephemeral: true,
-  });
-}
 
 // ───────────── okienka ─────────────
 const tekst = (id, label, { wymagane = true, max = 10, placeholder, wartosc } = {}) => {
@@ -173,7 +139,35 @@ function okienko(v) {
       .setTitle(T().opt.ideas)
       .addLabelComponents(takNie('klienci', 'Propozycje tylko od klientów?', s.onlyClients !== false), tekst('cooldown', 'Co ile minut kolejna propozycja?', { max: 4, wartosc: s.cooldownMin }));
   }
+  if (v === 'earn') {
+    const s = settings.get('earn');
+    return new ModalBuilder()
+      .setCustomId('us:earnm')
+      .setTitle(T().opt.earn)
+      .addLabelComponents(
+        takNie('wl', 'Punkty za link w statusie?', s.enabled !== false),
+        tekst('tekst', 'Co wpisać w status? (puste = link serwera)', { wymagane: false, max: 60, wartosc: s.tekst, placeholder: 'np. .gg/wintercode' }),
+        tekst('pkt', 'Ile punktów za godzinę?', { max: 4, wartosc: s.perHour }),
+        tekst('nagrody', 'Nagrody: punkty=rabat % (po przecinku)', { max: 100, wartosc: nagrodyTxt(s.rewards), placeholder: 'np. 100=5, 250=10, 500=15' }),
+        rangaPole('rola', 'Ranga za link w statusie (opcjonalnie)', { wymagana: false, domyslna: s.rola && ids.roleId(s.rola) }),
+      );
+  }
   return null;
+}
+
+// nagrody z tekstu „100=5, 250=10” → [{ pkt: 100, proc: 5 }, …] (zły format → null)
+function nagrodyZ(txt) {
+  const czesci = String(txt || '').split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+  const lista = [];
+  for (const c of czesci) {
+    const m = /^(\d+)\s*(?:pkt)?\s*[=:]\s*(\d+)\s*%?$/i.exec(c);
+    if (!m) return null;
+    const pkt = Number(m[1]);
+    const proc = Number(m[2]);
+    if (pkt < 1 || proc < 1 || proc > (config.codes?.maxPercent || 90)) return null;
+    lista.push({ pkt, proc });
+  }
+  return lista.length && lista.length <= 10 ? lista.sort((a, b) => a.pkt - b.pkt) : null;
 }
 
 // ───────────── obsługa us:* ─────────────
@@ -203,36 +197,8 @@ async function handle(interaction) {
           ? { ...ui.maly(linia('minus', T().pickReward), { rows: [ui.select('us:invdel', ph(T().pickPlaceholder), lista.map((r, i) => ({ label: `${interaction.guild.roles.cache.get(ids.roleId(r.rola))?.name || r.rola} - ${r.ile} zaproszeń`, value: String(i) })))] }), flags: ui.EPH }
           : ui.notice(T().noRewards, 'info'),
       );
-    } else if (v === 'update') await interaction.reply(buildAktualizacje());
-    else await interaction.showModal(okienko(v));
+    } else await interaction.showModal(okienko(v));
     return registry.reset(interaction, 'botSettings');
-  }
-
-  if (akcja === 'updcheck') {
-    await interaction.deferUpdate();
-    await akt().sprawdz();
-    await interaction.editReply(ui.forEdit(buildAktualizacje()));
-    return registry.refresh(interaction.client, 'botSettings');
-  }
-
-  if (akcja === 'updauto') {
-    const wl = !akt().info().auto;
-    settings.set('update', { auto: wl });
-    await interaction.update(ui.forEdit(buildAktualizacje()));
-    await registry.refresh(interaction.client, 'botSettings');
-    return log(interaction.guild, 'Ustawienia: Aktualizacje', [ui.row(ui.e('refresh'), 'Auto', ui.code(wl ? 'włączone' : 'wyłączone')), ui.row(ui.e('support'), 'Kto', `<@${interaction.user.id}>`)]).catch(() => {});
-  }
-
-  if (akcja === 'updgo') {
-    if (akt().info().pending) return interaction.reply(ui.notice(T().updBusy, 'info'));
-    await interaction.update(ui.forEdit(ui.notice(T().updWorking, 'info')));
-    const i = await akt().sprawdz();
-    if (!i.nowa) return interaction.editReply(ui.forEdit(i.blad ? ui.notice(ui.fill(T().updFail, { powod: ui.code(ui.tnij(i.blad, 80)) }), 'err') : ui.notice(T().updLatest, 'ok')));
-    const w = await akt().wykonaj(interaction.client, { przez: interaction.user.id });
-    const tekst =
-      w.status === 'gotowe' ? (w.restart ? T().updDone : T().updManual) : w.status === 'aktualna' ? T().updLatest : w.status === 'trwa' ? T().updBusy : ui.fill(T().updFail, { powod: ui.code(ui.tnij(w.powod || 'nieznany błąd', 80)) });
-    await interaction.editReply(ui.forEdit(ui.notice(tekst, w.status === 'blad' ? 'err' : 'ok'))).catch(() => {});
-    return w.status === 'aktualna' ? registry.refresh(interaction.client, 'botSettings') : null;
   }
 
   if (akcja === 'boostm') {
@@ -298,6 +264,24 @@ async function handle(interaction) {
     return zapisano(interaction, 'Zaproszenia', [ui.row(ui.e('warn'), 'Fałszywe Konto', ui.code(`< ${fake} dni`)), ui.row(ui.e('medal'), 'Topka', ui.code(top))]);
   }
 
+  if (akcja === 'earnm') {
+    const pkt = liczba(interaction, 'pkt');
+    if (pkt === null || pkt < 1 || pkt > 1000) return zla(interaction, 'Punkty za godzinę');
+    const rewards = nagrodyZ(interaction.fields.getTextInputValue('nagrody'));
+    if (!rewards) return interaction.reply(ui.notice(T().badRewards, 'err'));
+    const tekstStatusu = String(interaction.fields.getTextInputValue('tekst') || '').trim().slice(0, 60);
+    const rola = interaction.fields.getSelectedRoles('rola')?.first()?.id || '';
+    const s = settings.set('earn', { enabled: tak(interaction, 'wl'), tekst: tekstStatusu, perHour: pkt, rewards, rola });
+    await registry.refresh(interaction.client, 'earn'); // panel „Zarabiaj Na Statusie” pokazuje nowe zasady
+    const earn = require('./earn.js');
+    return zapisano(interaction, 'Zarabiaj Na Statusie', [
+      ui.row(ui.e('money'), 'Punkty', ui.code(earnTxt())),
+      ui.row(ui.e('invite'), 'W Statusie', ui.code(earn.frazaTxt(interaction.guild))),
+      ui.row(ui.e('gift'), 'Nagrody', ui.code(nagrodyTxt(s.rewards))),
+      ui.row(ui.e('crown'), 'Ranga', s.rola ? `<@&${s.rola}>` : ui.code('brak')),
+    ]);
+  }
+
   if (akcja === 'ideasm') {
     const cd = liczba(interaction, 'cooldown');
     if (cd === null || cd < 0 || cd > 10080) return zla(interaction, 'Co ile minut');
@@ -308,4 +292,4 @@ async function handle(interaction) {
   return null;
 }
 
-module.exports = { buildPanel, buildAktualizacje, handle };
+module.exports = { buildPanel, handle };

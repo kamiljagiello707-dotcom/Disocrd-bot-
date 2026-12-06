@@ -14,18 +14,11 @@ try {
     }
 }
 
-// nadzorca (src/nadzorca.js): bot chodzi jako proces-dziecko – aktualizacje i restarty bez wchodzenia na hosting,
-// a jak nowa wersja padnie przy starcie, wraca poprzednia. Wyłączysz w .env: NADZORCA=0 (pm2 ma swój, więc go pomijamy).
-if (require.main === module && !process.env.WC_DZIECKO && process.env.NADZORCA !== '0' && process.env.pm_id === undefined) {
-  require('./nadzorca.js').start(__filename);
-  return;
-}
-
 const config = require('./config.js');
 console.log(`▶ Start bota ${config.name}™...`);
 if (!config.token) {
   console.error('❌ Brak tokena! Skopiuj .env.example jako .env i wpisz TOKEN=… (token bota z Developer Portal).');
-  process.exit(3); // 3 = restart nic nie da
+  process.exit(1);
 }
 
 const { Client, GatewayIntentBits, Partials, ActivityType, Events } = require('./lib.js');
@@ -49,10 +42,11 @@ const giveaways = require('./panels/giveaway.js');
 const promos = require('./panels/promo.js');
 const ideas = require('./panels/ideas.js');
 const invites = require('./panels/invites.js');
-const aktualizacje = require('./aktualizacje.js');
 const codes = require('./panels/codes.js');
 const boosts = require('./panels/boosts.js');
 const botsettings = require('./panels/botsettings.js');
+const earn = require('./panels/earn.js');
+const devpay = require('./panels/devpay.js');
 require('./panels/rules.js');
 const ids = require('./ids.js');
 const { log } = require('./logs.js');
@@ -109,6 +103,8 @@ const MODULY = {
   zp: (i) => invites.handle(i),
   kr: (i) => codes.handle(i),
   us: (i) => botsettings.handle(i),
+  zs: (i) => earn.handle(i),
+  rz: (i) => devpay.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {
@@ -171,7 +167,11 @@ client.on(Events.GuildMemberRemove, (m) => {
   invites.onLeave(m).catch((e) => console.error('⚠️ Zaproszenia (wyjście):', e.message));
 });
 client.on(Events.InviteCreate, (inv) => invites.onInviteCreate(inv));
-client.on(Events.InviteDelete, (inv) => invites.onInviteDelete(inv));
+client.on(Events.InviteDelete, (inv) => {
+  invites.onInviteDelete(inv);
+  earn.onInviteDelete(inv);
+});
+client.on(Events.PresenceUpdate, (a, b) => earn.onPresence(a, b)); // link w statusie → ranga Promotor od razu
 
 // automaty co minutę: wezwania, przypomnienia, auto-zamykanie, zamknięcie po LC, koniec konkursów, start/koniec promocji
 // (konkursy i promki mają też dokładne timery – minuta to tylko zapas)
@@ -179,6 +179,7 @@ async function automaty() {
   await tickets.tick(client).catch((e) => console.error('⚠️ Tickety (automaty):', e.message));
   await promos.tick(client).catch((e) => console.error('⚠️ Promocje (automaty):', e.message));
   await giveaways.tick(client).catch((e) => console.error('⚠️ Konkursy (automaty):', e.message));
+  await earn.tick(client).catch((e) => console.error('⚠️ Zarabiaj na statusie (automaty):', e.message)); // punkty za link w statusie
   try {
     codes.sprzatnij(); // stare kody powitalne i za boosty znikają same
   } catch (e) {
@@ -255,17 +256,33 @@ async function onReady() {
   setInterval(automaty, 60 * 1000).unref?.();
   counters.wszystkie(client); // liczniki w nazwach kanałów na swoje miejsce
   rotacjaStatusu();
-  aktualizacje.start(client); // nowe wersje z GitHuba – same, co 10 min
   console.log(`💠 ${config.name}™ gotowy! Na nowym serwerze wpisz /setup.`);
 }
 client.once(Events.ClientReady, onReady);
 
 process.on('unhandledRejection', (e) => console.error('⚠️ Nieobsłużony błąd:', e));
 
-client.login(config.token).catch((e) => {
+// Zarabiaj Na Statusie: statusy widać tylko z Presence Intent – bot sprawdza, czy jest włączony w Developer Portal,
+// i dopiero wtedy go prosi (bez niego logowanie by padło, a tak reszta bota działa normalnie)
+async function intencjaStatusow() {
+  if (config.earn?.enabled === false) return;
+  try {
+    const { REST, Routes, IntentsBitField } = require('./lib.js');
+    const app = await new REST({ version: '10' }).setToken(config.token).get(Routes.currentApplication());
+    if (Number(app.flags) & ((1 << 12) | (1 << 13))) client.options.intents = new IntentsBitField(client.options.intents.bitfield | GatewayIntentBits.GuildPresences).freeze();
+    else console.warn('⚠️ Zarabiaj na statusie: włącz Presence Intent (Developer Portal → Bot → Privileged Gateway Intents) – bez tego bot nie widzi statusów.');
+  } catch (e) {
+    console.warn(`⚠️ Zarabiaj na statusie: nie sprawdzę Presence Intent (${e.message}) – startuję bez statusów.`);
+  }
+}
+
+// po aktualizacji z GitHuba (stara wersja) zostały pliki aktualizatora – sprzątamy, żeby nic już nie cofało plików
+for (const stary of ['update.json', 'kopie-aktualizacji']) fs.rmSync(path.join(db.DIR, stary), { recursive: true, force: true });
+
+intencjaStatusow().then(() => client.login(config.token)).catch((e) => {
   console.error(`❌ Nie udało się zalogować: ${e.message}`);
   console.error('   Sprawdź TOKEN w .env i czy w Developer Portal są włączone intenty Message Content i Server Members.');
-  process.exit(e.code === 'TokenInvalid' || e.code === 'DisallowedIntents' || /token|intent/i.test(e.message) ? 3 : 1); // zły token / intenty → bez restartów w kółko
+  process.exit(1);
 });
 
 module.exports = { client, komendy, MODULY, onInteraction, onMessage, onJoin, onReady, automaty, pilnujSerwera, opisBota };

@@ -201,7 +201,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
 
 // mała odpowiedź (ephemeral): 1 zdanie, bez nagłówka i banera
 function notice(tresc, typ = 'info') {
-  const ikona = { ok: SYM.ok, err: SYM.no, info: 'ℹ️' }[typ] || 'ℹ️';
+  const ikona = { ok: e('ok'), err: e('no'), info: e('info') }[typ] || e('info'); // własne emotki, nie zwykłe ✅/❌
   const c = new ContainerBuilder().setAccentColor(KOLORY[typ] ?? config.color).addTextDisplayComponents(text(`${ikona}${SYM.sep}${tresc}`));
   return { components: [c], flags: EPH, allowedMentions: { parse: [] } };
 }

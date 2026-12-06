@@ -132,19 +132,29 @@ function buildDeveloper(t) {
   });
 }
 
-// wiadomość „Płatność” w tickecie zamówienia – metoda, dane do wpłaty, kwota, tytuł przelewu
+// wiadomość „Płatność” w tickecie zamówienia – 1 zdanie pod metodę (BLIK / przelew / PayPal / PSC) + dane do wpłaty
+const doSkopiowania = (m) => Boolean(m?.details) && m.copy !== false;
 function buildPlatnosc(t) {
   const m = platnosc(t.order?.platnosc);
-  const linie = [
-    ui.quote(ui.e('card'), t.done ? '**Zamówienie** zrealizowane - __dzięki__! 💙' : t.order?.paid ? T().paid : t.order?.cena ? T().paymentInfo : T().paymentWait),
-    '',
-    ui.dane('Metoda', m ? `${ui.e(m.emoji)} ${ui.code(m.name)}` : ui.code('—')),
-    ui.dane('Dane Do Wpłaty', ui.code(m?.details || 'poda Developer na tickecie')),
-    ui.dane('Kwota', ui.code(t.order?.cena ? ui.kwota(t.order.cena) : config.texts.pricing.customPrice)),
-    ui.dane('Tytuł', ui.code(`${config.name} ${t.id}`)),
-    ui.dane('Status', ui.code(statusTxt(t))),
-  ];
-  return ui.maly(linie, { footer: 'Płatność' });
+  const kwota = t.order?.cena ? ui.kwota(t.order.cena) : null;
+  const zdanie = t.done ? T().paidDone : t.order?.paid ? T().paid : kwota && m?.info ? ui.fill(m.info, { kwota: ui.code(kwota) }) : T().paymentWait;
+  const otwarta = !t.done && !t.order?.paid;
+  return ui.panel({
+    title: 'Płatność',
+    blocks: [
+      [
+        ui.quote(ui.e('card'), zdanie),
+        '',
+        ui.listRow('Metoda', m ? `${ui.e(m.emoji)} ${ui.code(m.name)}` : ui.code('—')),
+        ui.listRow(m?.field || 'Dane Do Wpłaty', ui.code(m?.details || 'poda Developer na tickecie')),
+        ui.listRow('Kwota', ui.code(kwota || config.texts.pricing.customPrice)),
+        ui.listRow('Tytuł', ui.code(`${config.name} ${t.id}`)),
+        ui.listRow('Status', ui.code(statusTxt(t))),
+      ].join('\n'),
+    ],
+    rows: otwarta && doSkopiowania(m) ? [ui.buttons(ui.button('tk:copy', 'Skopiuj Dane', ui.e('list')))] : [],
+    footer: 'Płatność',
+  });
 }
 
 async function wiadomosc(client, t, klucz) {
@@ -496,19 +506,19 @@ function buildZamknietyDm(t, ocena = false, plik = null) {
     title: 'Ticket Zamknięty',
     blocks: [
       [
-        ui.quote(ui.e('wave'), ui.fill(T().closedDm, { serwer: config.name })),
+        ui.quote(ui.e('wave'), ui.fill(T().closedDm, { serwer: ui.marka() })),
         '',
-        ui.dane('ID Ticketa', ui.code(t.id)),
-        ui.dane('Kategoria', ui.code(c?.label || t.cat)),
-        ui.dane('Obsługiwał', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('nikt')),
-        ui.dane('Powód', ui.code(t.closeReason)),
-        ui.dane('Zamknięty', ui.ts(t.closedAt, 'f')),
+        ui.sekcja(ui.e('info'), 'Informacje O Tickecie:'),
+        ui.listRow('ID Ticketa', ui.code(t.id)),
+        ui.listRow('Kategoria Ticketa', ui.code(c?.label || t.cat)),
+        ui.listRow('Obsługiwał', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('nikt')),
+        ui.listRow('Powód', ui.code(t.closeReason)),
         '',
-        ocena ? ui.quote(ui.e('star'), `${T().rated} Twoja ocena: ${ui.code(ui.stars(ocena))}`) : ui.cta(T().rateAsk),
+        ocena ? ui.quote(ui.e('star'), ui.fill(T().rated, { ocena: ui.code(ui.stars(ocena)) })) : ui.cta(T().rateAsk),
       ].join('\n'),
     ],
     extra: plik ? [new FileBuilder().setURL(`attachment://${plik}`)] : [],
-    rows: ocena ? [] : [ui.select(`tk:rate:${t.id}`, `${ui.raw('star')}${ui.sep()}Oceń naszą obsługę`, OCENY.map(([n, l]) => ({ label: `${n}/5 - ${l}`, value: String(n), emoji: ui.e('star') })))],
+    rows: ocena ? [] : [ui.select(`tk:rate:${t.id}`, `${ui.raw('star')}${ui.sep()}Oceń naszą obsługę`, OCENY.map(([n, l]) => ({ label: `${n}/5 - ${l}`, value: String(n) })))],
     footer: 'Ticket Zamknięty',
   });
 }
@@ -519,13 +529,10 @@ function buildWezwanie(t) {
   const odpisal = Boolean(s.answeredAt);
   const linie = [
     ui.quote(ui.e('bell'), ui.fill(T().summon, { user: `<@${t.ownerId}>` })),
-    '',
-    ui.dane('Wezwał', `<@${s.by}>`),
-    ui.dane('Wezwanie', ui.code(`#${s.n || 1}`)),
-    odpisal ? ui.dane('Status', ui.code('klient odpisał')) : s.deadline ? ui.dane('Odpisz Do', ui.ts(s.deadline, 'R')) : null,
+    ui.listRow('Wezwał', `<@${s.by}>`),
     '',
     odpisal ? ui.cta(ui.fill(T().summonAnswered, { czas: ui.ts(s.answeredAt, 'R') }), ui.e('ok')) : ui.cta(s.deadline ? ui.fill(T().summonCta, { czas: ui.ts(s.deadline, 'R') }) : T().summonCtaNoClose),
-  ].filter((x) => x !== null);
+  ];
   return ui.panel({
     title: T().summonTitle,
     blocks: [linie.join('\n')],
@@ -540,16 +547,14 @@ function buildWezwanieDm(t, guildId) {
     title: T().summonTitle,
     blocks: [
       [
-        ui.quote(ui.e('bell'), ui.fill(T().summonDm, { serwer: `**${config.name}™**` })),
-        '',
-        ui.dane('Ticket', ui.code(t.id)),
-        ui.dane('Wezwał', `<@${s.by}>`),
-        s.deadline ? ui.dane('Odpisz Do', ui.ts(s.deadline, 'R')) : null,
+        ui.quote(ui.e('bell'), ui.fill(T().summonDm, { serwer: ui.marka() })),
+        ui.listRow('Wezwał Cię', `<@${s.by}>`),
+        s.deadline ? ui.listRow('Odpisz Do', ui.ts(s.deadline, 'R')) : null,
       ]
         .filter((x) => x !== null)
         .join('\n'),
     ],
-    rows: [ui.buttons(ui.linkButton(`https://discord.com/channels/${guildId}/${t.channelId}`, 'Przejdź do ticketu', ui.e('ticket')))],
+    rows: [ui.buttons(ui.linkButton(`https://discord.com/channels/${guildId}/${t.channelId}`, 'Przejdź do ticketa', ui.e('ticket')))],
     footer: T().summonTitle,
   });
 }
@@ -688,7 +693,7 @@ function opcjeUstawien(t) {
   const c = kat(t.cat);
   const zam = c?.order && !t.done;
   return [
-    !t.done ? { label: 'Oznacz Jako Zrealizowane', value: 'done', emoji: ui.e('ok'), description: 'Kanał ✅, prośba o legit check na kanale i PV' } : null,
+    !t.done ? { label: 'Oznacz Jako Zrealizowane', value: 'done', emoji: ui.e('ok'), description: 'Nowa nazwa kanału i prośba o legit check' } : null,
     zam ? { label: 'Ustaw Cenę', value: 'price', emoji: ui.e('price'), description: 'Zmień kwotę do zapłaty' } : null,
     zam
       ? t.order?.paid
@@ -707,14 +712,8 @@ function buildUstawienia(t) {
     title: 'Ustawienia Ticketa',
     blocks: [
       [
-        ui.quote(ui.e('settings'), ui.fill(T().settingsP1, { id: ui.code(t.id) })),
-        '',
-        ui.dane('Status', ui.code(statusOgolny(t))),
-        ui.dane('Obsługuje', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('nikt')),
-        t.summon && !t.summon.answeredAt ? ui.dane('Wezwanie', `${ui.code(`#${t.summon.n}`)} ${t.summon.deadline ? ui.ts(t.summon.deadline, 'R') : ''}`.trim()) : null,
-      ]
-        .filter((x) => x !== null)
-        .join('\n'),
+        ui.quote(ui.e('settings'), ui.fill(T().settingsP1, { id: ui.code(t.id), status: ui.code(statusOgolny(t)) })),
+      ].join('\n'),
     ],
     rows: [ui.select('tk:act', null, opcjeUstawien(t))],
     footer: 'Ustawienia Ticketa',
@@ -741,7 +740,9 @@ function wybierzOsoby(customId, pytanie, emoji) {
 }
 
 // gotowy legit check: „+rep @realizator Bot Shop [30 zł]”
-const gotowyLc = (t) => `+rep <@${t.done.by}> ${pricing.produkt(t.order?.produkt)?.name || kat(t.cat)?.label || 'Zamówienie'} [${ui.kwota(t.done.kwota)}]`;
+const nazwaZamowienia = (t) => pricing.produkt(t.order?.produkt)?.name || kat(t.cat)?.label || 'Zamówienie';
+const gotowyLc = (t) => `+rep ${t.done.byTag ? `@${t.done.byTag}` : `<@${t.done.by}>`} ${nazwaZamowienia(t)} [${ui.kwota(t.done.kwota)}]`;
+const wzorLc = (t) => `${ui.quote(ui.e('pencil'), `**${config.texts.legit.template}**`)}\n\`\`\`\n${gotowyLc(t)}\n\`\`\`\n${ui.cta(T().doneCta)}`;
 const czyLink = (s) => /^https?:\/\/\S+$/i.test(String(s || '').trim());
 const linkiLcOpinie = (guildId) =>
   [ids.channelUrl(guildId, 'legit') && ui.linkButton(ids.channelUrl(guildId, 'legit'), 'Legit Check', ui.e('legit')), ids.channelUrl(guildId, 'reviews') && ui.linkButton(ids.channelUrl(guildId, 'reviews'), 'Wystaw Opinię', ui.e('star'))].filter(Boolean);
@@ -752,8 +753,8 @@ function buildLcProsba(t, guildId) {
   return ui.panel({
     title: T().lcTitle,
     blocks: [
-      [ui.quote(ui.e('gift'), `<@${t.ownerId}> ${ui.fill(T().done, { legit: ids.channelMention('legit') })}`), '', ui.dane('Kwota', ui.code(ui.kwota(t.done.kwota))), ui.dane('Realizował', `<@${t.done.by}>`)].join('\n'),
-      `\`\`\`\n${gotowyLc(t)}\n\`\`\`\n${ui.cta(T().doneCta)}`,
+      ui.quote(ui.e('gift'), ui.fill(T().done, { user: `<@${t.ownerId}>`, legit: ids.channelMention('legit') })),
+      wzorLc(t),
     ],
     rows: linki.length ? [ui.buttons(...linki)] : [],
     banner: 'legit',
@@ -763,24 +764,18 @@ function buildLcProsba(t, guildId) {
 }
 // karta „Zrealizowano” na PV klienta – link do plików, wiadomość i gotowy legit check do skopiowania
 function buildZrealizowaneDm(t, guildId) {
-  const p = pricing.produkt(t.order?.produkt);
   const link = czyLink(t.done.link) ? t.done.link.trim() : null;
   return ui.panel({
     title: 'Zrealizowano',
     blocks: [
       [
-        ui.quote(ui.e('gift'), ui.fill(T().doneDm, { legit: ids.channelMention('legit') })),
-        '',
-        ui.dane('ID Ticketa', ui.code(t.id)),
-        ui.dane('Paczka', p ? `${ui.e(p.emoji)} ${ui.code(p.name)}` : ui.code(kat(t.cat)?.label || '—')),
-        ui.dane('Kwota', ui.code(ui.kwota(t.done.kwota))),
-        ui.dane('Realizował', `<@${t.done.by}>`),
-        t.done.link && !link ? ui.dane('Do Pobrania', ui.code(t.done.link)) : null,
-        t.done.note ? ui.dane('Wiadomość', ui.code(t.done.note)) : null,
+        ui.quote(ui.e('gift'), ui.fill(T().doneDm, { paczka: ui.code(nazwaZamowienia(t)), legit: ids.channelMention('legit') })),
+        t.done.link && !link ? ui.listRow('Do Pobrania', ui.code(t.done.link)) : null,
+        t.done.note ? ui.listRow('Wiadomość', ui.code(t.done.note)) : null,
       ]
         .filter((x) => x !== null)
         .join('\n'),
-      `${ui.quote(ui.e('pencil'), '**Twój Legit Check:**')}\n\`\`\`\n${gotowyLc(t)}\n\`\`\`\n${ui.cta('**Skopiuj** i wklej na __**legit check**__ - oznaczenie realizatora **zadziała samo**.')}`,
+      wzorLc(t),
     ],
     rows: [ui.buttons(link ? ui.linkButton(link, 'Pobierz', ui.e('package')) : null, ...linkiLcOpinie(guildId))].filter((r) => r.components.length),
     footer: 'Zrealizowano',
@@ -803,7 +798,7 @@ async function handle(interaction) {
     const d = D();
     const t = (d.history || []).find((x) => x.id === a1);
     if (!t) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
-    if (d.ratings.some((r) => r.id === t.id)) return interaction.reply(ui.notice('Ten ticket **już oceniłeś** - dzięki! 💙', 'info'));
+    if (d.ratings.some((r) => r.id === t.id)) return interaction.reply(ui.notice(T().rateAgain, 'info'));
     const n = Math.max(1, Math.min(5, Number(interaction.values?.[0]) || 5));
     d.ratings.push({ id: t.id, userId: interaction.user.id, n, at: ui.now(), staff: t.claimedBy });
     zapisz();
@@ -836,11 +831,18 @@ async function handle(interaction) {
       .catch(() => {});
   }
 
+  // „Skopiuj Dane” pod płatnością – prywatna wiadomość z samym numerem / kontem, nic więcej
+  if (akcja === 'copy') {
+    const m = platnosc(t.order?.platnosc);
+    if (!doSkopiowania(m)) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
+    return interaction.reply({ components: [new ContainerBuilder().setAccentColor(config.color).addTextDisplayComponents(ui.text(m.details))], flags: ui.EPH });
+  }
+
   // „Już jestem!” pod wezwaniem – tylko klient
   if (akcja === 'here') {
-    if (!klient) return interaction.reply(ui.notice('Ten przycisk jest **dla klienta** 😄', 'info'));
+    if (!klient) return interaction.reply(ui.notice(T().onlyClient, 'info'));
     const ok = await klientJest(interaction.client, t, interaction);
-    if (!ok) return interaction.reply(ui.notice('Wezwanie jest **już odhaczone** - dzięki!', 'info'));
+    if (!ok) return interaction.reply(ui.notice(T().summonDone, 'info'));
     return null;
   }
 
@@ -852,7 +854,7 @@ async function handle(interaction) {
   if (akcja === 'closem') {
     if (!staff && !klient) return interaction.reply(ui.notice(config.texts.errors.noPerm, 'err'));
     if (a1 === 's') await interaction.update(ui.forEdit(buildUstawienia(t)));
-    await odp(interaction, ui.notice('**Zamykam** ticket…', 'ok'));
+    await odp(interaction, ui.notice(T().closingNow, 'ok'));
     const powod = (interaction.fields.getTextInputValue('powod') || '').trim();
     return closeTicket(guild, interaction.channel, t, interaction.user.id, powod.slice(0, 300) || (klient ? 'Zamknięty przez klienta' : 'Zamknięty przez Developera'));
   }
@@ -893,7 +895,7 @@ async function handle(interaction) {
           .addLabelComponents(
             tekstPole('kwota', `Ile klient zapłacił? (${config.currency})`, { max: 12, wartosc: t.order?.cena ?? '', placeholder: 'np. 40' }),
             tekstPole('link', 'Link do plików / bota (opcjonalnie)', { wymagane: false, max: 300, placeholder: 'np. https://… - pójdzie klientowi na PV' }),
-            tekstPole('notka', 'Wiadomość dla klienta (opcjonalnie)', { styl: TextInputStyle.Paragraph, wymagane: false, max: 300, placeholder: 'np. Token wpisz w .env, a potem /setup 😉' }),
+            tekstPole('notka', 'Wiadomość dla klienta (opcjonalnie)', { styl: TextInputStyle.Paragraph, wymagane: false, max: 300, placeholder: 'np. Token wpisz w .env, a potem /setup' }),
           ),
       );
     }
@@ -921,7 +923,7 @@ async function handle(interaction) {
       await interaction.update(ui.forEdit(buildUstawienia(t)));
       const w = await wezwij(interaction.client, guild, t, interaction.user.id);
       await interaction.editReply(ui.forEdit(buildUstawienia(t))).catch(() => {});
-      return interaction.followUp(ui.notice(`Wezwałem klienta ${w.dm ? 'na **kanale** i na __PV__' : 'na **kanale** (PV zablokowane)'} 🔔`, 'ok'));
+      return interaction.followUp(ui.notice(ui.fill(T().summoned, { gdzie: w.dm ? 'na **kanale** i na __PV__' : 'na **kanale** (PV zablokowane)' }), 'ok'));
     }
     if (v === 'add') return interaction.update(wybierzOsoby('tk:add', '**Kogo** dodać do __ticketu__?', ui.e('plus')));
     if (v === 'remove') return interaction.update(wybierzOsoby('tk:remove', '**Kogo** usunąć z __ticketu__?', ui.e('minus')));
@@ -944,19 +946,19 @@ async function handle(interaction) {
     zapisz();
     if (a1 === 's') await interaction.update(ui.forEdit(buildUstawienia(t)));
     await odswiezPodsumowanie(interaction.client, t);
-    await odp(interaction, ui.notice(`**Ustawione!** Do zapłaty: ${ui.code(ui.kwota(n))}`, 'ok'));
+    await odp(interaction, ui.notice(ui.fill(T().priceOk, { kwota: ui.code(ui.kwota(n)) }), 'ok'));
     return interaction.channel.send(ui.info(ui.quote(ui.e('price'), ui.fill(T().priceSet, { staff: `<@${interaction.user.id}>`, kwota: ui.code(ui.kwota(n)) })))).catch(() => {});
   }
   if (akcja === 'donem') {
     const kw = kwotaZ(interaction.fields.getTextInputValue('kwota'));
     if (!kw) return interaction.reply(ui.notice(config.texts.errors.badAmount, 'err'));
-    if (t.done) return interaction.reply(ui.notice('To zamówienie jest **już zrealizowane** ✅', 'info'));
+    if (t.done) return interaction.reply(ui.notice(T().alreadyDone, 'info'));
     const link = (interaction.fields.getTextInputValue('link') || '').trim().slice(0, 300);
     const note = (interaction.fields.getTextInputValue('notka') || '').trim().slice(0, 300);
     if (!t.claimedBy) Object.assign(t, { claimedBy: interaction.user.id, claimedNick: interaction.member?.displayName || interaction.user.username });
     t.order ||= { produkt: c?.product || null, cena: null, platnosc: null, paid: false };
     Object.assign(t.order, { cena: kw, paid: true });
-    t.done = { kwota: kw, by: interaction.user.id, at: ui.now(), link, note };
+    t.done = { kwota: kw, by: interaction.user.id, byTag: interaction.user.username, at: ui.now(), link, note };
     t.awaitingLc = Boolean(config.tickets.autoCloseAfterLc);
     zapisz();
     if (a1 === 's') await interaction.update(ui.forEdit(buildUstawienia(t)));
@@ -971,7 +973,7 @@ async function handle(interaction) {
     await interaction.channel.send(buildLcProsba(t, guild.id)).catch((e) => console.error('⚠️ Prośba o LC:', e.message));
     const u = await interaction.client.users.fetch(t.ownerId).catch(() => null);
     const dm = u && (await u.send(buildZrealizowaneDm(t, guild.id)).catch(() => null));
-    await odp(interaction, ui.notice(`**Zrealizowane!** ${ui.code(ui.kwota(kw))} - klient dostał __prośbę o legit check__${dm ? ' na **kanale i PV**' : ' na **kanale** (PV zablokowane)'}.`, 'ok'));
+    await odp(interaction, ui.notice(ui.fill(T().doneOk, { gdzie: dm ? 'na **kanale i PV**' : 'na **kanale** (PV zablokowane)' }), 'ok'));
     const p = pricing.produkt(t.order?.produkt);
     return log(guild, 'Zamówienie Zrealizowane', [
       ui.row(ui.e('list'), 'ID Ticketa', ui.code(t.id)),

@@ -27,7 +27,7 @@ module.exports = {
         .addStringOption((o) => o.setName('paczka').setDescription('Która paczka?').setRequired(true).addChoices(...PACZKI)),
     ),
   async execute(interaction) {
-    if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply(ui.notice('Hola hola 😅 - to **tylko dla __administratora__**.', 'err'));
+    if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply(ui.notice(config.texts.errors.noAdmin, 'err'));
     const id = interaction.options.getString('paczka');
     const sub = interaction.options.getSubcommand();
     const stara = pricing.cenaTxt(pricing.produkt(id));
@@ -37,7 +37,7 @@ module.exports = {
     } else await pricing.ustawCene(interaction.client, id, undefined);
     await tickets.przeliczCeny(interaction.client, id);
     const p = pricing.produkt(id);
-    await interaction.reply(ui.notice(`**${p.name}** kosztuje teraz ${ui.code(pricing.cenaTxt(p))} - cennik i otwarte tickety __już się odświeżyły__ ✅`, 'ok'));
+    await interaction.reply(ui.notice(`**${p.name}** kosztuje teraz ${ui.code(pricing.cenaTxt(p))} - cennik i otwarte tickety __już się odświeżyły__.`, 'ok'));
     return log(interaction.guild, 'Zmiana Ceny', [
       ui.row(ui.e(p.emoji), 'Paczka', ui.code(p.name)),
       ui.row(ui.e('price'), 'Cena', `${ui.code(stara)} ➜ ${ui.code(pricing.cenaTxt(p))}`),

@@ -21,7 +21,7 @@ module.exports = {
   emojiWRamce: true, // zwykłe emoji w tekście w ramce `🔥` (własne <:x:id> zawsze bez ramki)
   bannerFirst: true, // baner NAD menu i przyciskami (nagłówek → treść → baner → menu → stopka)
   sekcja: '##', // wielkość nagłówków sekcji („Informacje O Kliencie:”, „Paczki”)
-  menuOpisy: true, // opisy pod opcjami menu (tylko tam, gdzie są wpisane – menu ticketów i ustawień)
+  menuOpisy: false, // opisy pod opcjami menu (false = czyste menu jak w AquaCode)
   placeholder: '❌︲Nie wybrano żadnej opcji', // domyślny napis w menu
   timezone: 'Europe/Warsaw',
   currency: 'zł', // kwoty: „40 zł”, „45.50 zł”
@@ -87,7 +87,6 @@ module.exports = {
   welcome: {
     enabled: true,
     ping: true, // oznacz nową osobę w powitaniu
-    buttons: ['verify', 'pricing', 'tickets'], // przyciski-linki pod powitaniem (klucze kanałów)
   },
 
   // ───────────── WERYFIKACJA ─────────────
@@ -99,6 +98,7 @@ module.exports = {
     lockMinutes: 5, // ile minut blokady po wyczerpaniu prób
     codeMinutes: 10, // ile minut ważny jest kod
     minAccountDays: 0, // minimalny wiek konta w dniach (0 = bez limitu)
+    captcha: false, // false = jedno kliknięcie jak w AquaCode • true = kod z obrazka (captcha)
   },
 
   // ───────────── OPINIE ─────────────
@@ -121,10 +121,9 @@ module.exports = {
     categories: [
       {
         id: 'strony', label: 'Strony Internetowe', emoji: 'www', banner: 'strony', title: 'Strony WWW', ticket: 'strona',
-        p1: '**Potrzebujesz strony**, która __robi wrażenie__? Wizytówka, landing albo **sklep** - zaprojektujemy i __postawimy__ ją za Ciebie!',
-        cta: '**Wybierz** stronę z listy __**poniżej**__ - zobaczysz, **co dostajesz**, i __zamówisz__ wycenę.',
-        placeholder: '🖥️︲Kliknij, aby wybrać stronę i zobaczyć, co dostajesz!',
-        info: 'Każdą stronę **wyceniamy** pod Ciebie - napisz na __tickecie__, czego potrzebujesz!',
+        p1: '**Wizytówka**, landing albo __sklep__ - **zaprojektujemy** i postawimy stronę __za Ciebie__!',
+        cta: '**Wybierz** stronę __**poniżej**__, a zobaczysz, **co dostajesz**.',
+        placeholder: '🖥️︲Kliknij, aby wybrać stronę!',
         wycena: { label: 'Wyceń swoją stronę', product: 'strona-custom' },
         hosting: null,
         prepare: [
@@ -137,10 +136,9 @@ module.exports = {
       },
       {
         id: 'boty', label: 'Boty Discord', emoji: 'bot', banner: 'boty', title: 'Boty Discord', ticket: 'bot',
-        p1: '**Szukasz __gotowego bota__?** Paczki od {od} - **postawione**, __skonfigurowane__ i **gotowe do działania**! Nic nie pasuje? **Bot Custom** zrobimy __od zera__ pod Twój serwer!',
-        cta: '**Wybierz** paczkę z listy __**poniżej**__ - zobaczysz **cenę**, __funkcje__ i **portfolio**!',
-        placeholder: '🤖︲Kliknij, aby wybrać bota i zobaczyć cenę, funkcje i portfolio!',
-        info: 'Bot ma **więcej funkcji**, niż tu widać - pytaj śmiało na __tickecie__!',
+        p1: '**Gotowe boty** pod Twój serwer już __od__ {od} - **postawione** i __skonfigurowane__ za Ciebie!',
+        cta: '**Wybierz** paczkę __**poniżej**__, a zobaczysz **cenę** i __funkcje__.',
+        placeholder: '🤖︲Kliknij, aby wybrać bota!',
         wycena: { label: 'Wyceń swojego bota', product: 'bot-custom' },
         hosting: null,
         prepare: [
@@ -414,11 +412,13 @@ module.exports = {
 
   // metody płatności w formularzu zamówienia; details = gdzie klient ma wpłacić (pokaże się w tickecie).
   // Puste details = dane do wpłaty poda obsługa na tickecie.
+  // details = dane do wpłaty (numer telefonu BLIK, numer konta, e-mail PayPal) – puste = „poda Developer na tickecie”
+  // field = nazwa danych w tickecie • info = 1 zdanie w wiadomości „Płatność” ({kwota} = kwota w pigułce)
   payments: [
-    { id: 'blik', name: 'BLIK', emoji: 'blik', details: '' },
-    { id: 'przelew', name: 'Przelew', emoji: 'przelew', details: '' },
-    { id: 'paypal', name: 'PayPal', emoji: 'paypal', details: '' },
-    { id: 'psc', name: 'Paysafecard', emoji: 'psc', details: '' },
+    { id: 'blik', name: 'BLIK', emoji: 'blik', field: 'Numer Telefonu', details: '', info: '**Zapłać** {kwota} BLIKiem na numer __poniżej__ i wrzuć **screen** potwierdzenia.' },
+    { id: 'przelew', name: 'Przelew', emoji: 'przelew', field: 'Numer Konta', details: '', info: '**Zrób przelew** na {kwota} na konto __poniżej__ i wrzuć **potwierdzenie**.' },
+    { id: 'paypal', name: 'PayPal', emoji: 'paypal', field: 'E-mail PayPal', details: '', info: '**Wyślij** {kwota} przez PayPal (__znajomi i rodzina__) i wrzuć **screen**.' },
+    { id: 'psc', name: 'Paysafecard', emoji: 'psc', field: 'Kod PSC', details: 'wyślij kod tutaj na tickecie', copy: false, info: '**Wyślij** kod Paysafecard za {kwota} __tutaj__ na tickecie.' },
   ],
 
   // ───────────── /SETUP: role, kategorie i kanały ─────────────
@@ -471,7 +471,7 @@ module.exports = {
       {
         id: 'bot', label: 'Zakup Bota', description: 'Gotowa paczka z cennika', emoji: 'bot', channelEmoji: '🤖', slug: 'bot',
         kategoria: 'Tickety Boty', kategoriaEmoji: '🤖', order: true, roles: ['staff'], banner: 'ticket',
-        intro: '**Dzięki** za __zamówienie__! **Developer** zaraz się odezwie - zwykle w __kilka minut__ ⏳',
+        intro: '**Dzięki** za __zamówienie__ - **Developer** zaraz się odezwie!',
         questions: [
           { id: 'produkt', type: 'produkt', kat: 'boty', label: 'Który bot?' },
           { id: 'serwer', type: 'text', label: 'Nazwa Twojego serwera', placeholder: 'np. NitroLand', required: true },
@@ -483,7 +483,7 @@ module.exports = {
       {
         id: 'strona', label: 'Zakup Strony', description: 'Strona internetowa - wycena na tickecie', emoji: 'www', channelEmoji: '🌐', slug: 'strona',
         kategoria: 'Tickety Strony', kategoriaEmoji: '🌐', order: true, roles: ['staff'], banner: 'ticket',
-        intro: '**Super**, że __wpadasz__! **Opisz** stronę na spokojnie - **wycenimy** ją i __damy znać__ ⏳',
+        intro: '**Opisz** stronę na spokojnie - **wycenimy** ją i __damy znać__!',
         questions: [
           { id: 'produkt', type: 'produkt', kat: 'strony', label: 'Jaka strona?' },
           { id: 'opis', type: 'text', label: 'Co ma być na stronie?', placeholder: 'Podstrony, funkcje, styl - im więcej, tym dokładniejsza wycena', style: 'paragraph', required: true, display: 'block' },
@@ -495,7 +495,7 @@ module.exports = {
       {
         id: 'custom', label: 'Bot Custom', description: 'Bot od zera pod Ciebie - wycena', emoji: 'pencil', channelEmoji: '🧩', slug: 'custom',
         kategoria: 'Tickety Boty', kategoriaEmoji: '🤖', order: true, product: 'bot-custom', roles: ['staff'], banner: 'ticket',
-        intro: '**Fajny** pomysł! **Opisz** wszystko na __spokojnie__ - wycenimy to i **damy znać** ⏳',
+        intro: '**Opisz** swojego bota - **wycenimy** go i __damy znać__!',
         questions: [
           { id: 'opis', type: 'text', label: 'Jakiego bota potrzebujesz?', placeholder: 'Wypisz systemy, np. tickety, sklep, ekonomia, weryfikacja...', style: 'paragraph', required: true, display: 'block' },
           { id: 'serwer', type: 'text', label: 'Nazwa Twojego serwera', placeholder: 'np. NitroLand', required: true },
@@ -507,7 +507,7 @@ module.exports = {
       {
         id: 'pomoc', label: 'Pomoc', description: 'Pytanie albo problem z botem lub stroną', emoji: 'support', channelEmoji: '❓', slug: 'pomoc',
         kategoria: 'Tickety Pomoc', kategoriaEmoji: '🎧', roles: ['staff'], banner: 'ticket',
-        intro: '**Napisz**, __w czym pomóc__ - **odpiszemy** najszybciej, jak się da ⏳',
+        intro: '**Napisz**, __w czym pomóc__ - **odpiszemy** najszybciej, jak się da!',
         questions: [
           { id: 'problem', type: 'text', label: 'W czym możemy pomóc?', placeholder: 'Opisz pytanie albo problem (screeny wrzucisz po otwarciu)', style: 'paragraph', required: true, display: 'block' },
           { id: 'dotyczy', type: 'text', label: 'Czego dotyczy? (opcjonalnie)', placeholder: 'np. Bot Shop kupiony w zeszłym tygodniu', required: false },
@@ -516,7 +516,7 @@ module.exports = {
       {
         id: 'inne', label: 'Inne', description: 'Współpraca, partnerstwo i reszta', emoji: 'chat', channelEmoji: '💬', slug: 'inne',
         kategoria: 'Tickety Pomoc', kategoriaEmoji: '🎧', roles: ['staff'], banner: 'ticket',
-        intro: '**Spoko**, że __piszesz__! Daj znać **szczegóły**, a zaraz się odezwiemy 🤝',
+        intro: '**Daj znać** szczegóły, a __zaraz__ się odezwiemy!',
         questions: [{ id: 'sprawa', type: 'text', label: 'Z czym przychodzisz?', placeholder: 'np. współpraca, partnerstwo, pytanie', style: 'paragraph', required: true, display: 'block' }],
       },
     ],
@@ -524,7 +524,7 @@ module.exports = {
 
   // ───────────── LEGIT CHECK ─────────────
   legit: {
-    template: '+rep @realizator Produkt [Kwota]',
+    template: '+rep @realizator Produkt [Kwota]', // wzór LC (bot rozpoznaje @nick i oznaczenie)
     example: '+rep @WinterCode Bot Shop [30 zł]',
     staffCanChat: true, // ekipa może pisać na kanale bez wzoru
     counterEvery: 300, // co ile sekund max odświeżać licznik w nazwie kanału (Discord: 2 zmiany / 10 min)
@@ -534,113 +534,125 @@ module.exports = {
 
   // ───────────── TEKSTY ─────────────
   texts: {
+    // ZASADA: panel = 1 zdanie pod daną funkcję + szare wezwanie. Zero zwykłych emotek w tekście (ikonki dają własne emotki).
     welcome: {
       title: 'Powitalnia',
       footer: 'Powitalnia',
-      p1: '**Siema** {user}! Witaj na {marka} - __rozgość się__ i **czuj się jak u siebie**!',
-      cta: '**Zweryfikuj się** i zajrzyj do __**cennika**__ - boty i strony czekają!',
+      p1: '**Hej** {user}! Witaj na {marka} - jesteś naszym {numer} __członkiem__!',
+      cta: '**Zweryfikuj się** __**poniżej**__, a odblokujesz **cennik** i __tickety__!',
+      button: 'Kliknij, aby się zweryfikować!',
     },
     verify: {
       title: 'Weryfikacja',
       footer: 'Weryfikacja',
-      p1: '**Zanim wbijesz** dalej - pokaż, że __nie jesteś botem__! Przepisz **kod z obrazka** i lecisz.',
-      cta: '**Kliknij** przycisk __**poniżej**__ - to zajmie **5 sekund**!',
+      p1: '**Hej!** Naciśnij przycisk __**poniżej**__, żeby się __zweryfikować__ - dzięki temu **odblokujesz** cennik, tickety i **__opinie__**!',
+      cta: '**pssst!** Nikomu Cię __nie sprzedamy__ i **__nigdzie nie dodamy__** - to tylko ochrona przed botami.',
       button: 'Kliknij, aby się zweryfikować!',
-      captcha: '**Przepisz** kod z obrazka __**poniżej**__ - wielkość liter **nie ma znaczenia**.',
-      already: '**Spokojnie**, już jesteś __zweryfikowany__ - śmigaj po serwerze!',
-      ok: '**Witaj na pokładzie!** Masz już dostęp do __całego serwera__ - zajrzyj do {cennik}!',
-      wrong: 'Ups, **zły kod** 😅 Spróbuj __jeszcze raz__ - zostało Ci {proby}.',
-      locked: '**Wolniej, wolniej** 😄 Za dużo prób - spróbujesz znowu {czas}.',
-      young: 'Sorki, Twoje konto jest **za młode** 😕 Musi mieć co najmniej __{dni} dni__.',
-      expired: 'Kod **wygasł** ⏳ Trzymaj __nowy__!',
+      ok: '**Gotowe!** Masz dostęp do __całego serwera__ - zajrzyj na {cennik}.',
+      already: 'Jesteś już **zweryfikowany** - śmigaj po __serwerze__!',
+      // tylko gdy verify.captcha = true
+      captcha: '**Przepisz** kod z obrazka __**poniżej**__ - wielkość liter nie ma znaczenia.',
+      wrong: '**Zły kod** - spróbuj __jeszcze raz__, zostało Ci {proby}.',
+      locked: 'Za dużo prób - **spróbujesz znowu** {czas}.',
+      young: 'Twoje konto jest **za młode** - musi mieć co najmniej __{dni} dni__.',
+      expired: 'Kod **wygasł** - trzymaj __nowy__.',
       noRole: 'Weryfikacja **jeszcze nie działa** - administracja musi odpalić __/setup__.',
     },
     pricing: {
       title: 'Cennik',
       footer: 'Cennik',
       p1: '**Szukasz bota** na serwer albo __strony__ z prawdziwego zdarzenia? U nas **ogarniesz** jedno i drugie!',
-      cta: '**Wybierz** kategorię __**poniżej**__ - zobaczysz **paczki**, __ceny__ i **funkcje**!',
+      cta: '**Wybierz** kategorię __**poniżej**__ - zobaczysz paczki, **ceny** i __funkcje__.',
       customPrice: 'wycena indywidualna',
       once: 'jednorazowo',
       buyBot: 'Kliknij, aby zakupić tego bota!',
       buySite: 'Kliknij, aby zamówić tę stronę!',
       buyCustom: 'Kliknij, aby zamówić wycenę!',
-      more: 'Nie wszystko jest tu wypisane - **masz pytanie** o coś konkretnego? **Otwórz ticket**, odpowiemy __na luzie__.',
-      prepareInfo: 'Listę rzeczy, które musisz przygotować, **dostaniesz na tickecie** - albo zerknij __**poniżej**__.',
+      more: 'Nie wszystko jest tu wypisane - masz pytanie? **Otwórz ticket**, odpowiemy __na luzie__.',
+      prepareInfo: 'Listę rzeczy do przygotowania **dostaniesz na tickecie** po zakupie.',
       prepareTitle: 'Co Przygotować',
-      prepareP1: '**Zbierz** to przed zamówieniem - wszystko __pójdzie szybciej__!',
-      prepareCta: 'Masz wszystko? **Kliknij** __**poniżej**__ i zamów - resztę **ogarniemy** na tickecie!',
-      noPortfolio: 'Portfolio tej paczki **wrzucimy wkrótce** - zapytaj o przykłady na __tickecie__!',
+      prepareP1: '**Zbierz** to przed zamówieniem, a wszystko __pójdzie szybciej__.',
+      prepareCta: '**Kliknij** __**poniżej**__ i zamów - resztę **ogarniemy** na tickecie.',
+      noPortfolio: 'Portfolio tej paczki **wrzucimy wkrótce** - zapytaj o przykłady na __tickecie__.',
     },
     tickets: {
       title: 'Tickety',
       footer: 'Tickety',
-      p1: '**Chcesz zamówić bota** albo __stronę__? Masz **pytanie** albo coś __nie działa__? Otwórz ticket!',
-      cta: '**Wybierz** kategorię __**poniżej**__, a my **ogarniemy resztę**!',
+      p1: '**Chcesz zamówić bota** albo __stronę__? A może **potrzebujesz pomocy** od __Developera__?',
+      cta: '**Skorzystaj** z menu __**poniżej**__, a my **zajmiemy się resztą**!',
       summaryTitle: 'Ticket',
-      opened: '**Gotowe!** Twój ticket czeka tutaj ➜ {kanal}',
-      alreadyOpen: '**Spokojnie**, już masz otwarty ticket ➜ {kanal} - __tam__ na Ciebie czekamy!',
-      cooldown: '**Wolniej, wolniej** 😄 Kolejny ticket otworzysz {czas}.',
+      opened: '**Gotowe!** Twój ticket czeka ➜ {kanal}',
+      alreadyOpen: 'Masz już **otwarty ticket** ➜ {kanal}',
+      cooldown: '**Wolniej** - kolejny ticket otworzysz {czas}.',
       devTitle: 'Developer',
-      dev: '**Chcesz przyspieszyć** sprawę? **Kliknij** __**poniżej**__ i zawołaj __Developera__!',
+      dev: '**Kliknij** __**poniżej**__, aby **powiadomić** Developera o Twoim __tickecie__.',
       devButton: 'Powiadom Developera',
-      devCalled: '{user} **woła** {kto} - __zaraz__ ktoś wpadnie na ticket! 🔔',
+      devCalled: '{user} **woła** {kto} na __ticket__.',
       devLast: 'Ostatnio wołany {czas}',
-      devCooldown: '**Wolniej, wolniej** 😄 Developera zawołasz znowu {czas}.',
-      claimed: '{staff} **przejął** Twój ticket - od teraz __on się Tobą zajmie__ 😎',
-      unclaimed: '{staff} **odprzejął** ticket - zaraz zajmie się nim __ktoś inny__.',
-      claimedOther: 'Ten ticket **przejął już** {staff} - tylko on (albo admin) może go __odprzejąć__.',
-      settingsP1: '**Co robimy** z ticketem {id}? **Wybierz** akcję __**poniżej**__.',
+      devCooldown: 'Developera **zawołasz znowu** {czas}.',
+      claimed: '{staff} **przejął** Twój ticket i __zajmie się__ Tobą.',
+      unclaimed: '{staff} **oddał** ticket - zaraz przejmie go __ktoś inny__.',
+      claimedOther: 'Ticket **przejął już** {staff} - tylko on albo admin może go __oddać__.',
+      settingsP1: 'Ticket {id} ma status {status} - **wybierz**, co z nim zrobić, __**poniżej**__.',
       summonTitle: 'Wezwanie',
-      summon: '**Halo** {user}! 👀 **Czekamy** na Twoją __odpowiedź__ w tickecie.',
+      summon: '{user}, **czekamy** na Twoją __odpowiedź__ w tickecie!',
       summonCta: 'Nie odpiszesz do {czas} - ticket **zamknie się sam**.',
-      summonCtaNoClose: 'Odpisz __**tutaj**__ albo kliknij przycisk **poniżej**.',
+      summonCtaNoClose: '**Odpisz** __tutaj__ albo kliknij przycisk **poniżej**.',
       summonButton: 'Już jestem!',
-      summonDm: '**Hej!** Ekipa {serwer} **czeka** na Ciebie w tickecie - __zajrzyj__ jak najszybciej!',
-      summonBack: '{staff} - **klient jest** z powrotem na tickecie! 🎉',
-      summonAnswered: '**Klient odpisał** {czas} - __dzięki__!',
-      idle: '**Halo, jesteś tam?** 👀 {user}, jak nic nie napiszesz do {czas}, ticket **zamknie się sam**.',
-      idleDm: '**Hej!** Czekamy na Twoją odpowiedź w tickecie ➜ {kanal} - jak nic nie napiszesz do {czas}, **zamknie się sam**.',
-      closing: '**Zamykamy** ticket {czas}. Dzięki, że __wpadłeś__ - do zobaczenia! 👋',
-      paymentInfo: '**Zapłać** i wrzuć __screen__ potwierdzenia - Developer **od razu** rusza z robotą!',
-      paymentWait: '**Kwotę** poda Developer po __wycenie__ - wtedy **zapłacisz**.',
-      paid: '**Płatność zaksięgowana!** 💸 Lecimy z __robotą__ - damy znać, jak wszystko będzie **gotowe** 🚀',
+      summonDm: '**Zostałeś wezwany** do swojego __ticketa__ na {serwer}!',
+      summonBack: '{staff} - **klient wrócił** na __ticket__!',
+      summonAnswered: '**Klient odpisał** {czas}.',
+      idle: '{user}, **jesteś tam?** Bez odpowiedzi ticket __zamknie się sam__ {czas}.',
+      idleDm: '**Czekamy** na Twoją odpowiedź ➜ {kanal} - bez niej ticket __zamknie się__ {czas}.',
+      closing: '**Zamykamy** ticket {czas} - dzięki, że __wpadłeś__!',
+      paymentWait: '**Kwotę** poda Developer po __wycenie__ - wtedy zapłacisz.',
+      paid: '**Płatność zaksięgowana** - lecimy z __robotą__!',
+      paidDone: 'Zamówienie **opłacone** i __zrealizowane__ - dzięki!',
       unpaid: '{staff} **cofnął** oznaczenie płatności.',
       priceSet: '{staff} **ustawił** kwotę do zapłaty: {kwota}',
       lcTitle: 'Legit Check',
-      done: '**Zamówienie zrealizowane!** Dzięki za __zaufanie__ 💙 Wystaw **legit checka** na {legit} - ticket zamknie się __sam__.',
-      doneCta: '**Skopiuj** gotowy wzór __**powyżej**__ i wklej na **legit check**.',
-      doneDm: '**Twoje zamówienie jest gotowe!** 🎁 Dzięki za __zaufanie__ 💙 Skopiuj gotowy **legit check** i wyślij go na {legit} - ticket zamknie się __sam__.',
-      closedDm: '**Hejka!** Twój ticket na **{serwer}** został __zamknięty__. Coś jeszcze? Wbijaj śmiało - **zawsze pomożemy** 😉',
-      rateAsk: '**Jak oceniasz** naszą __obsługę__? Jedno **kliknięcie** - bardzo nam to pomaga!',
-      rated: '**Dzięki wielkie** za __ocenę__! 💙 To dla nas **serio dużo** znaczy.',
-      lcClose: '**Legit check** wystawiony ✅ Ticket **zamknie się sam** {czas}.',
+      done: '**Dzięki** {user} za __zaufanie__! Wystaw **legit checka** na {legit} - wzór __poniżej__, wystarczy skopiować.',
+      doneCta: 'Ticket **zamknie się sam** po wystawieniu __legit checka__.',
+      doneDm: 'Twoje **zamówienie** {paczka} jest __gotowe__! Wystaw **legit checka** na {legit} - wzór __poniżej__.',
+      closedDm: '**Hejka!** Twój ticket został __zamknięty__ - dzięki za **zaufanie** do {serwer}!',
+      rateAsk: '**Oceń** naszą __obsługę__ - jedno kliknięcie!',
+      rated: '**Dzięki** za __ocenę__ {ocena} - to dla nas **serio dużo** znaczy.',
+      lcClose: '**Legit check** wystawiony - ticket zamknie się __sam__ {czas}.',
+      rateAgain: 'Ten ticket **już oceniłeś** - dzięki!',
+      onlyClient: 'Ten przycisk jest **tylko dla klienta**.',
+      summonDone: 'Wezwanie jest **już odhaczone**.',
+      summoned: 'Wezwałem klienta {gdzie}.',
+      closingNow: '**Zamykam** ticket.',
+      alreadyDone: 'To zamówienie jest **już zrealizowane**.',
+      priceOk: '**Ustawione** - do zapłaty {kwota}.',
+      doneOk: '**Zrealizowane** - klient dostał __prośbę o legit check__ {gdzie}.',
     },
     reviews: {
       title: 'Opinie',
       footer: 'Opinie',
       cardTitle: 'Opinia',
-      p1: '**Wystawiając** nam __opinię__ dajesz **innym** znać, co Cię u nas **__zadowoliło__**. Każda **buduje** __zaufanie__!',
-      cta: '**Kliknij** przycisk __**poniżej**__ i oceń nas w **3 kategoriach**!',
+      p1: '**Wystawiając** nam __opinię__ dajesz **innym** znać, co Cię u nas **__zadowoliło__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__, aby **wystawić** opinię.',
       button: 'Kliknij, aby wystawić opinię!',
-      thanks: '**Dzięki wielkie** za __opinię__! 💙 To dla nas **serio dużo** znaczy.',
-      cooldown: '**Już oceniłeś** nas niedawno 😄 Kolejną opinię wystawisz {czas}.',
-      onlyClients: 'Opinie wystawiają **tylko klienci** - __zamów__ coś, a potem wracaj! 😉',
+      thanks: '**Dzięki** za __opinię__ - to dla nas **dużo** znaczy!',
+      cooldown: 'Kolejną **opinię** wystawisz {czas}.',
+      onlyClients: 'Opinie wystawiają **tylko klienci** - __zamów__ coś i wracaj!',
     },
     legit: {
       title: 'Legit Check',
       footer: 'Legit Check',
-      p1: '**Kupiłeś** u nas bota albo __stronę__? Wystaw **legit checka** - pokaż innym, że **jesteśmy LEGIT**!',
-      cta: '**Skopiuj** wzór __**powyżej**__, uzupełnij i wyślij - **10 sekund** roboty!',
-      wrong: 'Coś się **nie zgadza** we wzorze 🤔 Zerknij na __przykład__ i spróbuj **jeszcze raz**!',
-      self: 'Nie wystawisz **legit checka** __samemu sobie__ 😅',
-      record: '**NOWY REKORD!** 🔥 Dzisiaj wpadło `{liczba}` legit checków - **jesteście najlepsi**!',
+      template: 'Wzór:',
+      example: 'Przykład:',
+      wrong: 'Coś się **nie zgadza** we wzorze - zerknij na __przykład__ i spróbuj jeszcze raz.',
+      self: 'Nie wystawisz **legit checka** __samemu sobie__.',
+      record: '**Nowy rekord!** Dzisiaj wpadło {liczba} legit checków.',
     },
     errors: {
-      noPerm: 'Hola hola 😅 - to **tylko dla __Developerów__**.',
-      generic: 'Ups, **coś się wysypało** 😬 Spróbuj __za chwilę__, a jak dalej nie działa - pisz na ticket.',
+      noPerm: 'To **tylko dla __Developerów__**.',
+      noAdmin: 'To **tylko dla __administratora__**.',
+      generic: '**Coś się wysypało** - spróbuj __za chwilę__.',
       notTicket: 'To **nie jest** kanał __ticketu__.',
-      badAmount: 'Ups, coś tu nie gra 😅 - wpisz __kwotę liczbą__, np. `40`.',
+      badAmount: 'Wpisz __kwotę liczbą__, np. `40`.',
     },
   },
 };

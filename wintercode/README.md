@@ -1,8 +1,9 @@
 # ❄️ WinterCode™ – bot Discord
 
-Bot dla **WinterCode™**: powitalnia, weryfikacja z captchą, cennik (Strony Internetowe + Boty Discord),
+Bot dla **WinterCode™**: powitalnia, weryfikacja jednym kliknięciem (captcha opcjonalnie), cennik (Strony Internetowe + Boty Discord),
 rozbudowane tickety (przejmowanie, zrealizowane, wezwania, Powiadom Developera, LC, transkrypty) i opinie.
 Każdy panel ma ten sam układ: **nagłówek → separator → treść → separator → baner → separator → menu/przyciski → separator → stopka**.
+Treść to zawsze **1–2 krótkie zdania** pod daną funkcję (z liczbami, kwotami i nickami w środku) – bez ścian tekstu i bez zwykłych emotek.
 
 ---
 
@@ -48,7 +49,7 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 | `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🎧︲Tickety Pomoc` | tu lądują tickety |
 | `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty` |
 
-Role: **Developer** (obsługa ticketów), **Klient** (dostaje się sama po zakupie), **Zweryfikowany** (po captchy).
+Role: **Developer** (obsługa ticketów), **Klient** (dostaje się sama po zakupie), **Zweryfikowany** (po weryfikacji).
 Panele: weryfikacja, cennik, tickety, opinie, legit check.
 
 ---
@@ -61,7 +62,7 @@ Panele: weryfikacja, cennik, tickety, opinie, legit check.
 | `/panel typ` | admin | wysyła / odświeża panel na tym kanale; `Powitanie` = podgląd karty powitalnej na Tobie |
 | `/cennik ustaw paczka cena` | admin | zmienia cenę bez restartu (cennik + otwarte, nieopłacone tickety przeliczą się same); `0` = wycena |
 | `/cennik reset paczka` | admin | wraca cena z `config.js` |
-| `/licznik co liczba` | admin | ręcznie ustawia licznik legit checków albo opinii |
+| `/licznik co liczba` | admin | ręcznie ustawia licznik legit checków albo opinii (w nazwie kanału) |
 | `/wezwij [osoba]` | Developer | wzywa klienta (kanał + PV z terminem); bez osoby = właściciel ticketu, w którym jesteś |
 
 ---
@@ -71,6 +72,9 @@ Panele: weryfikacja, cennik, tickety, opinie, legit check.
 - Klient wybiera kategorię (Zakup Bota / Zakup Strony / Bot Custom / Pomoc / Inne) → formularz → kanał np. `🤖︲bot-kuba`.
 - **Przypięte podsumowanie** (jak w AquaCode): klient + ile już u nas wydał, odpowiedzi z formularza, do zapłaty, status, kto obsługuje.
   Przyciski jeden pod drugim: **Zamknij Ticketa • Ustawienia Ticketa • Przejmij Ticketa**.
+- W ticketach zamówień wiadomość **„Płatność”**: 1 zdanie pod wybraną metodę (np. „Zapłać `30 zł` BLIKiem na numer poniżej…”),
+  potem Metoda • Numer Telefonu / Numer Konta / E-mail • Kwota • Tytuł • Status i przycisk **Skopiuj Dane**
+  (prywatnie wysyła sam numer – na telefonie przytrzymujesz i kopiujesz). Po opłaceniu przycisk znika sam.
 - Od razu pod spodem wiadomość **„Developer”** – klient klika **Powiadom Developera** i bot pinguje rolę Developer
   (albo osobę, która przejęła ticket). Cooldown 10 min, żeby nikt nie spamował.
 - **Przejmij Ticketa** → kanał przenosi się do kategorii **`🔒︲Nick`** tej osoby i zmienia nazwę na **`🔒︲nick-klient`**.
@@ -78,9 +82,9 @@ Panele: weryfikacja, cennik, tickety, opinie, legit check.
 - **Ustawienia Ticketa** (tylko Developer, prywatnie): Oznacz Jako Zrealizowane • Ustaw Cenę • Oznacz Jako Opłacone •
   Wezwij Klienta • Dodaj / Usuń Osobę • Transkrypt • Zamknij Ticket.
 - **Oznacz Jako Zrealizowane** → kanał zmienia nazwę na **`✅︲zrealizowane-klient`**, na kanale ląduje prośba o legit checka
-  (z gotowym wzorem do skopiowania), klient dostaje PV z linkiem do plików i LC, rolę **Klient**,
+  (z gotowym wzorem jak w AquaCode: `+rep @nick Bot Shop [30 zł]`), klient dostaje PV z linkiem do plików i LC, rolę **Klient**,
   a zamówienie wpada do statystyk („Wydał U Nas”).
-- Klient wrzuca LC na `✅︲legit-check` → ✅, licznik w nazwie kanału +1 → **ticket zamyka się sam** →
+- Klient wrzuca LC na `✅︲legit-check` (realizator jako `@nick` albo oznaczenie – bot rozpozna oba) → ✅, licznik w nazwie kanału +1 → **ticket zamyka się sam** →
   transkrypt HTML na `📄︲transkrypty` i na PV klienta + prośba o ocenę obsługi (1–5 ⭐).
 - **Wezwania:** Developer wzywa klienta → ping na kanale + PV z przyciskiem „Przejdź do ticketu”.
   Klient odpisze albo kliknie **Już jestem!** → Developer dostaje ping. Brak odpowiedzi przez 24 h → ticket zamyka się sam.
@@ -97,14 +101,16 @@ Wszystkie czasy liczą się od zapisanych dat, więc **restart bota niczego nie 
 
 - **Ceny i paczki** → `products` (Bot Exchange 40, Bot Shop 30, Community / Auto MM / Pullki 40, Custom = wycena;
   strony = wycena). Opisy funkcji do „Wszystkie funkcje” → `features`.
-- **Dane do płatności** → `payments[].details`, np. `'numer 123 456 789'` (bez tego bot pisze „poda Developer na tickecie”).
+- **Dane do płatności** → `payments[].details`, np. `'123 456 789'` (bez tego bot pisze „poda Developer na tickecie”).
+  `field` = nazwa pola („Numer Telefonu”), `info` = zdanie nad danymi (`{kwota}` wstawi się samo), `copy: false` chowa „Skopiuj Dane”.
 - **Portfolio** paczki → w produkcie `portfolio: [{ nazwa, opis, obraz: 'https://…', link: 'https://…' }]` – przycisk pojawi się sam.
 - **Czasy ticketów** → `tickets` (wezwanie 24 h, przypomnienie 24 h, auto-zamknięcie po LC itd.).
 - **Nazwy po przejęciu / realizacji** → `tickets.claim` (`🔒︲{staff}`, `🔒︲{staff}-{klient}`, `✅︲zrealizowane-{klient}`).
-- **Weryfikacja** → `verify` (długość kodu, próby, blokada, min. wiek konta, `hideServer`).
+- **Weryfikacja** → `verify`: domyślnie jedno kliknięcie jak w AquaCode. `captcha: true` włącza kod z obrazka
+  (długość kodu, próby, blokada), do tego min. wiek konta i `hideServer`.
 - **Opinie** → `reviews` (cooldown, tylko klienci, reakcja 💙, 3 oceny).
 - **Separator** → `sep: '︲'` (jak wolisz styl AquaCode – wpisz `'ˈ'`). **Kolor** → `color`.
-- **Wszystkie teksty** → `texts` – luźne, po polsku, zmieniasz jak chcesz.
+- **Wszystkie teksty** → `texts` – po 1–2 zdania, luźno, po polsku. `{kwota}`, `{user}`, `{czas}` itd. bot podmienia sam.
 
 Po zmianie configu zrób restart – panele na serwerze **przemalują się same**.
 

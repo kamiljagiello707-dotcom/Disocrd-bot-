@@ -25,22 +25,11 @@ const srednia = (o) => (o.oceny?.length ? o.oceny.reduce((s, n) => s + n, 0) / o
 const fmt = (n) => (Math.round(n * 10) / 10).toFixed(1);
 
 // ───────────── panel (zawsze na dole kanału) ─────────────
+// 1 zdanie + wezwanie (liczbę opinii widać w nazwie kanału „⭐︲opinie→142”)
 function buildReviewsPanel() {
-  const r = R();
-  const lista = r.list || [];
-  const sr = lista.length ? lista.reduce((s, o) => s + srednia(o), 0) / lista.length : 0;
   return ui.panel({
     title: T().title,
-    blocks: [
-      [
-        ui.quote(ui.e('review'), T().p1),
-        '',
-        ui.dane('Wszystkich Opinii', ui.code(r.count)),
-        ui.dane('Średnia Ocena', lista.length ? `${ui.code(ui.stars(Math.round(sr)))} ${ui.code(`${fmt(sr)} / 5`)}` : ui.code('jeszcze brak - bądź pierwszy!')),
-        '',
-        ui.cta(T().cta),
-      ].join('\n'),
-    ],
+    blocks: [[ui.quote(ui.e('heart'), T().p1), '', ui.cta(T().cta)].join('\n')],
     rows: [ui.buttons(ui.button('op:new', T().button, ui.e('pencil')))],
     banner: 'opinie',
     footer: T().footer,
@@ -143,12 +132,11 @@ async function handle(interaction) {
   return null;
 }
 
-// /licznik opinie – ręczna zmiana licznika
+// /licznik opinie – ręczna zmiana licznika (nazwa kanału)
 async function ustawLicznik(guild, liczba) {
   R().count = Math.max(0, liczba);
   zapisz();
   counters.odswiez(guild.client, 'reviews');
-  await registry.refresh(guild.client, 'reviews');
 }
 
 module.exports = { buildReviewsPanel, buildKarta, handle, ustawLicznik };

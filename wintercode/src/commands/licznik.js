@@ -1,4 +1,5 @@
 // /licznik co liczba – ręczna zmiana licznika legit checków albo opinii (np. po przenosinach z innego serwera)
+const config = require('../config.js');
 const { SlashCommandBuilder, PermissionFlagsBits } = require('../lib.js');
 const ui = require('../style/ui.js');
 const legit = require('../panels/legit.js');
@@ -15,7 +16,7 @@ module.exports = {
     .addStringOption((o) => o.setName('co').setDescription('Który licznik?').setRequired(true).addChoices({ name: 'Legit checki', value: 'legit' }, { name: 'Opinie', value: 'opinie' }))
     .addIntegerOption((o) => o.setName('liczba').setDescription('Nowa wartość').setRequired(true).setMinValue(0).setMaxValue(1000000)),
   async execute(interaction) {
-    if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply(ui.notice('Hola hola 😅 - to **tylko dla __administratora__**.', 'err'));
+    if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) return interaction.reply(ui.notice(config.texts.errors.noAdmin, 'err'));
     const co = interaction.options.getString('co');
     const liczba = interaction.options.getInteger('liczba');
     const [nazwa, modul] = CO[co];

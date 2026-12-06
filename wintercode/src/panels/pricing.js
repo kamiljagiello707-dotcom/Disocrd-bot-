@@ -26,7 +26,6 @@ const najnizsza = (kat) => {
     .filter((x) => x !== null && x !== undefined);
   return ceny.length ? Math.min(...ceny) : null;
 };
-const odTxt = (kat) => (najnizsza(kat) === null ? T().customPrice : `od ${ui.kwota(najnizsza(kat))}`);
 const ileFunkcji = (p) => (p.moduly || []).reduce((s, m) => s + m.funkcje.length, 0);
 const naStrone = () => config.modulesPerPage || 3;
 const ileStron = (p) => Math.max(1, Math.ceil((p.moduly || []).length / naStrone()));
@@ -39,7 +38,7 @@ function buildPricingPanel() {
   const kat = config.pricing.categories;
   return ui.panel({
     title: T().title,
-    blocks: [[ui.quote(ui.e('price'), T().p1), '', ...kat.map((k) => ui.dane(k.label, ui.code(odTxt(k.id)))), '', ui.cta(T().cta)].join('\n')],
+    blocks: [[ui.quote(ui.e('price'), T().p1), '', ui.cta(T().cta)].join('\n')],
     rows: [ui.select('pr:kat', null, kat.map((k) => ({ label: k.label, value: k.id, emoji: ui.e(k.emoji) })))],
     banner: 'cennik',
     footer: T().footer,
@@ -53,17 +52,10 @@ function buildKategoria(katId) {
   if (!k) return ui.notice(config.texts.errors.generic, 'err');
   const lista = produkty(katId);
   const min = najnizsza(katId);
-  const paczki = lista.map((p) => `> ${ui.e(p.emoji)}${ui.sep()}**${p.name}** - ${ui.code(cenaTxt(p))}${p.dopisek ? ` . ${p.dopisek}` : ''}`);
-  const info = [k.hosting ? ui.quote(ui.e('rocket'), `**Hosting u nas:** ${ui.code(k.hosting)}`) : null, ui.quote(ui.e('info'), k.info)].filter(Boolean);
+  // 1 zdanie + wezwanie – paczki z cenami są w menu, więc nie dublujemy ich tekstem
   return ui.panel({
     title: k.title,
-    blocks: [
-      `${ui.quote(ui.e(k.emoji), ui.fill(k.p1, { od: ui.code(min === null ? T().customPrice : ui.kwota(min)) }))}\n\n${ui.cta(k.cta)}`,
-      'sep',
-      `${ui.sekcja(ui.e('package'), 'Paczki')}\n${paczki.join('\n')}`,
-      'sep',
-      info.join('\n'),
-    ],
+    blocks: [`${ui.quote(ui.e(k.emoji), ui.fill(k.p1, { od: ui.code(min === null ? T().customPrice : ui.kwota(min)) }))}\n\n${ui.cta(k.cta)}`],
     rows: [
       ui.select(`pr:pick:${katId}`, k.placeholder, lista.map((p) => ({ label: `${p.name} - ${cenaTxt(p)}`, value: p.id, emoji: ui.e(p.emoji) }))),
       k.wycena ? ui.buttons(ui.button(`pr:buy:${k.wycena.product}`, k.wycena.label, ui.e('money'))) : null,

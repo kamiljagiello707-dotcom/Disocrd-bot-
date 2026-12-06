@@ -12,28 +12,41 @@ const L = () => db.load('legit');
 const zapisz = () => db.save('legit');
 const dzisiaj = () => new Date().toLocaleDateString('sv-SE', { timeZone: config.timezone }); // RRRR-MM-DD
 
-// „+rep @realizator Produkt [Kwota]”
+// „+rep @realizator Produkt [Kwota]” – realizator jako oznaczenie <@id> albo zwykły tekst @nick
 const WZOR = /^\+rep\s+<@!?(\d{17,20})>\s+(.+?)\s*\[([^\]]+)\]\s*$/is;
+const WZOR_NICK = /^\+rep\s+@([^\s<>@]{2,32})\s+(.+?)\s*\[([^\]]+)\]\s*$/is;
 const parse = (tresc) => {
   const m = WZOR.exec(String(tresc || '').trim());
   return m ? { sellerId: m[1], product: m[2].trim().slice(0, 100), amount: m[3].trim().slice(0, 40) } : null;
 };
+// @nick → osoba z serwera (nazwa użytkownika, pseudonim albo nazwa wyświetlana)
+async function rozpoznaj(message) {
+  const tresc = String(message.content || '').trim();
+  const lc = parse(tresc);
+  if (lc) return lc;
+  const m = WZOR_NICK.exec(tresc);
+  if (!m) return null;
+  const nick = m[1].toLowerCase();
+  const pasuje = (x) => [x.user?.username, x.displayName, x.user?.globalName, x.nickname].some((n) => n && n.toLowerCase() === nick);
+  let osoba = message.guild.members.cache.find(pasuje);
+  if (!osoba) {
+    const znalezione = await message.guild.members.fetch({ query: m[1], limit: 10 }).catch(() => null);
+    osoba = znalezione?.find?.(pasuje);
+  }
+  return osoba ? { sellerId: osoba.id, product: m[2].trim().slice(0, 100), amount: m[3].trim().slice(0, 40) } : null;
+}
 
 // ───────────── panel ─────────────
+// jak w AquaCode: Wzór + Przykład, nic więcej (licznik jest w nazwie kanału)
 function buildLegitPanel() {
-  const l = L();
   return ui.panel({
     title: T().title,
     blocks: [
       [
-        ui.quote(ui.e('legit'), T().p1),
+        ui.quote(ui.e('pencil'), `**${T().template}**`),
         `\`\`\`\n${config.legit.template}\n\`\`\``,
-        ui.dane('Przykład', ui.code(config.legit.example)),
-        ui.dane('Łącznie', ui.code(l.count)),
-        ui.dane('Dzisiaj', ui.code(l.days[dzisiaj()] || 0)),
-        ui.dane('Rekord Dnia', ui.code(l.record.n)),
-        '',
-        ui.cta(T().cta),
+        ui.quote(ui.e('info'), `**${T().example}**`),
+        `\`\`\`\n${config.legit.example}\n\`\`\``,
       ].join('\n'),
     ],
     banner: 'legit',
@@ -55,7 +68,7 @@ async function onMessage(message, { onLegit } = {}) {
   const tresc = message.content || '';
   const staff = ids.isStaff(message.member);
   if (staff && config.legit.staffCanChat && !/^\+rep/i.test(tresc.trim())) return;
-  const lc = parse(tresc);
+  const lc = await rozpoznaj(message);
   if (!lc || lc.sellerId === message.author.id) {
     await message.delete().catch(() => {});
     const blad = lc ? T().self : T().wrong;
@@ -78,7 +91,7 @@ async function onMessage(message, { onLegit } = {}) {
     l.record = { n: l.days[dzien], day: dzien };
   }
   zapisz();
-  if (rekord) await message.channel.send(ui.info(ui.quote(ui.e('party'), ui.fill(T().record, { liczba: l.days[dzien] })))).catch(() => {});
+  if (rekord) await message.channel.send(ui.info(ui.quote(ui.e('party'), ui.fill(T().record, { liczba: ui.code(l.days[dzien]) })))).catch(() => {});
   odswiezLicznik(message.channel);
   przyklejPanel(message.channel);
   if (onLegit) {
@@ -90,12 +103,11 @@ async function onMessage(message, { onLegit } = {}) {
   }
 }
 
-// /lc ustaw – ręczna zmiana licznika
+// /licznik legit – ręczna zmiana licznika (nazwa kanału)
 async function ustawLicznik(guild, liczba) {
   L().count = Math.max(0, liczba);
   zapisz();
   counters.odswiez(guild.client, 'legit');
-  await registry.refresh(guild.client, 'legit');
 }
 
-module.exports = { parse, buildLegitPanel, onMessage, ustawLicznik, odswiezLicznik };
+module.exports = { parse, rozpoznaj, buildLegitPanel, onMessage, ustawLicznik, odswiezLicznik };

@@ -1,5 +1,5 @@
-// ❄️ WinterCode︲WERYFIKACJA – panel z przyciskiem → captcha (obrazek z kodem) widoczna tylko dla klikającego →
-// okienko z kodem → rola Zweryfikowany (z nią widać resztę serwera). Limit prób + blokada, wiek konta, logi.
+// ❄️ WinterCode︲WERYFIKACJA (jak w AquaCode) – 1 zdanie + szare „pssst!” + przycisk → rola Zweryfikowany
+// (z nią widać resztę serwera). Opcjonalnie (verify.captcha: true) kod z obrazka z limitem prób. Wiek konta, logi.
 const { ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle } = require('../lib.js');
 const config = require('../config.js');
 const db = require('../db.js');
@@ -18,7 +18,7 @@ const VC = () => config.verify;
 function buildVerifyPanel() {
   return ui.panel({
     title: T().title,
-    blocks: [[ui.quote(ui.e('shield'), T().p1), '', ui.dane('Zweryfikowanych', ui.code(V().count)), '', ui.cta(T().cta)].join('\n')],
+    blocks: [[ui.quote(ui.e('ok'), T().p1), '', ui.cta(T().cta)].join('\n')],
     rows: [ui.buttons(ui.button('wr:start', T().button, ui.e('ok')))],
     banner: 'weryfikacja',
     footer: T().footer,
@@ -26,16 +26,6 @@ function buildVerifyPanel() {
 }
 registry.register('verify', () => buildVerifyPanel());
 
-// licznik na panelu odświeżamy najwyżej co 30 s (przy nalocie ludzi nie zajeżdżamy Discorda)
-let odswiezanie = null;
-const odswiezPanel = (client) => {
-  if (odswiezanie) return;
-  odswiezanie = setTimeout(() => {
-    odswiezanie = null;
-    registry.refresh(client, 'verify').catch(() => {});
-  }, 30 * 1000);
-  odswiezanie.unref?.();
-};
 
 // ───────────── captcha ─────────────
 function nowyKod(uid) {
@@ -52,12 +42,8 @@ function nowyKod(uid) {
 function buildCaptcha(p, dopisek) {
   const obraz = captcha.rysuj(p.kod);
   const linie = [
-    dopisek ? ui.quote(ui.e('warn'), dopisek) : null,
-    ui.quote(ui.e('search'), T().captcha),
+    dopisek ? ui.quote(ui.e('warn'), dopisek) : ui.quote(ui.e('search'), T().captcha),
     obraz ? null : `\`\`\`\n${[...p.kod].join(' ')}\n\`\`\``, // bez canvas – kod tekstem
-    '',
-    ui.dane('Kod Ważny', ui.ts(p.at + VC().codeMinutes * 60, 'R')),
-    ui.dane('Próby', ui.code(`${p.proby}/${VC().tries}`)),
   ].filter((x) => x !== null);
   return ui.panel({
     title: T().title,
@@ -69,21 +55,8 @@ function buildCaptcha(p, dopisek) {
   });
 }
 
-function buildUdane(guildId) {
-  const linki = [['pricing', 'Cennik', 'price'], ['tickets', 'Stwórz Ticket', 'ticket']]
-    .map(([k, l, em]) => {
-      const url = ids.channelUrl(guildId, k);
-      return url ? ui.linkButton(url, l, ui.e(em)) : null;
-    })
-    .filter(Boolean);
-  return ui.panel({
-    title: T().title,
-    blocks: [ui.quote(ui.e('party'), ui.fill(T().ok, { cennik: ids.channelMention('pricing') }))],
-    rows: linki.length ? [ui.buttons(...linki)] : [],
-    footer: T().footer,
-    ephemeral: true,
-  });
-}
+// po weryfikacji: 1 zdanie z linkiem do cennika
+const buildUdane = () => ui.notice(ui.fill(T().ok, { cennik: ids.channelMention('pricing') }), 'ok');
 
 // edycja prywatnej wiadomości (podmiana obrazka captcha) – stare załączniki znikają
 const doEdycji = ui.naNowo;
@@ -94,6 +67,28 @@ function okienko() {
   const n = VC().codeLength;
   const pole = new TextInputBuilder().setCustomId('kod').setStyle(TextInputStyle.Short).setRequired(true).setMinLength(n).setMaxLength(n + 4).setPlaceholder('np. K7MP2');
   return new ModalBuilder().setCustomId('wr:modal').setTitle('Weryfikacja').addLabelComponents(new LabelBuilder().setLabel('Kod z obrazka').setTextInputComponent(pole));
+}
+
+// rola Zweryfikowany + log (wspólne dla kliknięcia i captchy)
+async function zweryfikuj(interaction, proby) {
+  const uid = interaction.user.id;
+  try {
+    await interaction.member.roles.add(ids.roleId('member'), 'Weryfikacja');
+  } catch (e) {
+    console.error('⚠️ Rola weryfikacji:', e.message);
+    return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
+  }
+  const v = V();
+  delete v.pending[uid];
+  v.count += 1;
+  zapisz();
+  await odpowiedz(interaction, buildUdane());
+  return log(interaction.guild, 'Weryfikacja', [
+    ui.row(ui.e('user'), 'Kto', `<@${uid}> ${ui.code(interaction.user.username)}`),
+    ui.row(ui.e('calendar'), 'Konto Założone', ui.ts(Math.floor(interaction.user.createdTimestamp / 1000), 'R')),
+    VC().captcha ? ui.row(ui.e('ok'), 'Próby', ui.code(proby)) : null,
+    ui.row(ui.e('chart'), 'Zweryfikowanych', ui.code(v.count)),
+  ].filter(Boolean));
 }
 
 // ───────────── obsługa wr:* ─────────────
@@ -116,6 +111,7 @@ async function handle(interaction) {
       ]);
       return interaction.reply(ui.notice(ui.fill(T().young, { dni }), 'err'));
     }
+    if (!VC().captcha) return zweryfikuj(interaction, 1); // jedno kliknięcie – jak w AquaCode
     if (p?.lockUntil) Object.assign(p, { lockUntil: null, proby: 0 }); // blokada minęła – liczymy od nowa
     return interaction.reply(buildCaptcha(nowyKod(uid)));
   }
@@ -128,24 +124,7 @@ async function handle(interaction) {
     if (!p?.kod) return odpowiedz(interaction, buildCaptcha(nowyKod(uid), T().expired));
     const wpis = String(interaction.fields.getTextInputValue('kod') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (ui.now() - p.at > VC().codeMinutes * 60) return odpowiedz(interaction, buildCaptcha(nowyKod(uid), T().expired));
-    if (wpis === p.kod) {
-      try {
-        await interaction.member.roles.add(rola, 'Weryfikacja captcha');
-      } catch (e) {
-        console.error('⚠️ Rola weryfikacji:', e.message);
-        return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
-      }
-      delete v.pending[uid];
-      v.count += 1;
-      zapisz();
-      odswiezPanel(interaction.client);
-      await odpowiedz(interaction, buildUdane(interaction.guildId));
-      return log(interaction.guild, 'Weryfikacja', [
-        ui.row(ui.e('user'), 'Kto', `<@${uid}> ${ui.code(interaction.user.username)}`),
-        ui.row(ui.e('calendar'), 'Konto Założone', ui.ts(Math.floor(interaction.user.createdTimestamp / 1000), 'R')),
-        ui.row(ui.e('ok'), 'Próby', ui.code(p.proby + 1)),
-      ]);
-    }
+    if (wpis === p.kod) return zweryfikuj(interaction, p.proby + 1);
     p.proby += 1;
     if (p.proby >= VC().tries) {
       p.lockUntil = ui.now() + VC().lockMinutes * 60;

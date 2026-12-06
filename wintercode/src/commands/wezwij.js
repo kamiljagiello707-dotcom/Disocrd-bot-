@@ -20,6 +20,6 @@ module.exports = {
     if (!t) return interaction.reply(ui.notice(osoba ? `<@${osoba.id}> **nie ma** otwartego __ticketu__.` : config.texts.errors.notTicket, 'err'));
     await interaction.deferReply({ flags: ui.EPH });
     const w = await tickets.wezwij(interaction.client, interaction.guild, t, interaction.user.id);
-    return interaction.editReply(ui.forEdit(ui.notice(`Wezwałem <@${t.ownerId}> na <#${t.channelId}> ${w.dm ? 'i na __PV__' : '(PV zablokowane)'} 🔔`, 'ok')));
+    return interaction.editReply(ui.forEdit(ui.notice(`Wezwałem <@${t.ownerId}> na <#${t.channelId}> ${w.dm ? 'i na __PV__' : '(PV zablokowane)'}.`, 'ok')));
   },
 };

@@ -8,7 +8,9 @@ fs.mkdirSync(OUT, { recursive: true });
 const F = (p) => 'data:font/woff2;base64,' + fs.readFileSync(path.join(__dirname, 'node_modules/@fontsource', p)).toString('base64');
 const FONTS = `
 @font-face{font-family:Lucky;src:url(${F('luckiest-guy/files/luckiest-guy-latin-400-normal.woff2')})}
-@font-face{font-family:Fred;font-weight:700;src:url(${F('fredoka/files/fredoka-latin-700-normal.woff2')})}`;
+@font-face{font-family:Fred;font-weight:700;src:url(${F('fredoka/files/fredoka-latin-700-normal.woff2')})}
+@font-face{font-family:Fred;font-weight:700;src:url(${F('fredoka/files/fredoka-latin-ext-700-normal.woff2')});unicode-range:U+0100-024F}
+@font-face{font-family:Lucky;src:url(${F('luckiest-guy/files/luckiest-guy-latin-ext-400-normal.woff2')});unicode-range:U+0100-024F}`;
 
 const C = { ink: '#0a1a33', navy: '#12305c', blue: '#2f7fd6', sky: '#6cc4ff', ice: '#bfe9ff', snow: '#ffffff' };
 
@@ -135,6 +137,10 @@ function bgWinter(w, h, seed = 5, mx = 0.84) {
 
 // ---------- ikony ----------
 const ICON = {
+  megaphone: `<path d="M-44 -16 L10 -44 Q18 -48 18 -38 V38 Q18 48 10 44 L-44 16 Z"/>
+    <rect x="-58" y="-18" width="18" height="36" rx="6"/>
+    <path d="M-40 16 L-30 48 Q-28 54 -20 52 L-12 50 Q-6 48 -8 42 L-16 22 Z"/>
+    <path d="M32 -22 Q44 -26 50 -34 M34 0 H54 M32 22 Q44 26 50 34" fill="none" stroke-linecap="round"/>`,
   welcome: `<path d="M-46 -34 Q-46 -50 -30 -50 H34 Q50 -50 50 -34 V12 Q50 28 34 28 H-6 L-30 48 L-26 28 H-30 Q-46 28 -46 12 Z"/>
     <text x="2" y="1" font-family="Lucky" font-size="34" text-anchor="middle" dominant-baseline="middle" fill="${C.ink}" stroke="none">HEJ!</text>`,
   price: `<path d="M-48 -16 L-16 -48 H40 Q48 -48 48 -40 V16 L16 48 Q10 54 4 48 L-48 -4 Q-54 -10 -48 -16 Z" transform="rotate(90)"/>
@@ -164,6 +170,7 @@ const BANNERS = [
   { file: 'baner-weryfikacja', title: 'Weryfikacja', sub: 'Zweryfikuj się, aby wejść', icon: 'verify' },
   { file: 'baner-tickety', title: 'Tickety', sub: 'Potrzebujesz pomocy? Otwórz ticket', icon: 'ticket' },
   { file: 'baner-legit-check', title: 'Legit Check', sub: 'Sprawdzone transakcje', icon: 'legit' },
+  { file: 'baner-rekrutacja', title: 'Rekrutacja', pill: '❄ SZUKAMY DEVELOPERÓW', sub: 'Masz pasję do kodowania? Dołącz do WinterCode!', icon: 'megaphone' },
   { file: 'baner-opinie', title: 'Opinie', sub: 'Co mówią nasi klienci', icon: 'review' },
 ];
 function bannerPage(b, i) {
@@ -178,7 +185,7 @@ function bannerPage(b, i) {
     <rect x="13" y="13" width="${W - 26}" height="${H - 26}" rx="34" fill="none" stroke="#fff" stroke-width="2" opacity=".45" stroke-dasharray="2 10" stroke-linecap="round"/>`;
   const html = `
     <div style="position:absolute;left:390px;right:40px;top:0;bottom:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
-      <div style="font-family:Fred;font-weight:700;font-size:22px;color:#fff;background:${C.ink}d9;border:3px solid ${C.sky};border-radius:999px;padding:7px 22px;letter-spacing:.06em;box-shadow:0 6px 14px #04101f80;transform:rotate(-2deg)">❄ WINTERCODE</div>
+      <div style="font-family:Fred;font-weight:700;font-size:22px;color:#fff;background:${C.ink}d9;border:3px solid ${C.sky};border-radius:999px;padding:7px 22px;letter-spacing:.06em;box-shadow:0 6px 14px #04101f80;transform:rotate(-2deg)">${b.pill || '❄ WINTERCODE'}</div>
       <div data-fit="620" style="transform-origin:center;margin-top:8px">${sticker(b.title.toUpperCase(), { size: 112, grad: `#fff 0%,${C.ice} 55%,${C.sky} 100%`, snow: true })}</div>
       <div style="font-family:Fred;font-weight:700;font-size:27px;color:#fff;text-shadow:0 3px 0 ${C.ink},0 0 12px #000a">${b.sub}</div>
     </div>`;

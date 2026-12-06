@@ -22,6 +22,7 @@ module.exports = {
       ui.listRow('Panele', ui.code(w.panele), 'list'),
       ui.listRow('Poprawione Uprawnienia', ui.code(w.uprawnienia), 'lock'),
       w.ukryte ? ui.listRow('Ukryte Przed Weryfikacją', ui.code(w.ukryte), 'shield') : null,
+      w.nazwy ? ui.listRow('Nowe Nazwy', ui.code(w.nazwy), 'pencil') : null,
     ].filter(Boolean);
     await interaction.editReply(ui.forEdit(ui.notice(`**Gotowe!** Drugi raz __nic się nie zdubluje__.\n\n${wiersze.join('\n')}`, 'ok')));
     return log(interaction.guild, 'Setup', [
@@ -31,6 +32,7 @@ module.exports = {
       ui.row(ui.e('list'), 'Panele', ui.code(w.panele)),
       ui.row(ui.e('lock'), 'Poprawione Uprawnienia', ui.code(w.uprawnienia)),
       ui.row(ui.e('shield'), 'Ukryte Kanały', ui.code(w.ukryte)),
+      ui.row(ui.e('pencil'), 'Nowe Nazwy', ui.code(w.nazwy || 0)),
     ]);
   },
 };

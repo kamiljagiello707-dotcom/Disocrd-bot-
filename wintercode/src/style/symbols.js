@@ -38,14 +38,28 @@ const slowa = (nazwa) =>
     .filter(Boolean)
     .join('-');
 const S = config.sep || '︲';
-// kanały: „🎫︲stwórz-ticket”
-const channelName = (emoji, nazwa) => `${emoji}${S}${slowa(nazwa).toLowerCase()}`.slice(0, 100);
-// kanał z licznikiem: „✅︲legit-check→123”
-const counterName = (emoji, nazwa, liczba) => `${emoji}${S}${slowa(nazwa).toLowerCase()}→${liczba}`.slice(0, 100);
-// tickety: „🛒︲zakup-marek”
-const ticketChannelName = (emoji, slug, nick) => `${emoji}${S}${[slug, nick].filter(Boolean).join('-').toLowerCase()}`.slice(0, 100);
-// kategorie: „🛒︲Tickety Zakup”
-const categoryName = (emoji, nazwa) => `${emoji}${S}${nazwa}`.slice(0, 100);
+// ───── nazwy na serwerze (config.names) ─────
+const N = config.names || {};
+const NS = N.sep ?? S; // „ヽ”
+const J = N.join ?? '-'; // „·” między słowami
+// podmiana liter: „cennik” → „cεnnık” (polskie znaki zostają)
+const styl = (tekst) => [...String(tekst ?? '')].map((ch) => N.map?.[ch] ?? ch).join('');
+const slowaJ = (nazwa) => slowa(nazwa).split('-').join(J);
+// marka w nazwach: „WıntεrCodε™”
+const brandName = () => `${styl(config.name)}™`;
+// kanały: „🎫ヽstwórz·tıckεt”
+const channelName = (emoji, nazwa) => `${emoji}${NS}${styl(slowaJ(nazwa).toLowerCase())}`.slice(0, 100);
+// kanał z licznikiem: „✅ヽlεgıt·chεck→123”
+const counterName = (emoji, nazwa, liczba) => `${channelName(emoji, nazwa)}→${liczba}`.slice(0, 100);
+// tickety: „🤖ヽbot·marek” (nick bez podmiany liter – łatwo go wyszukać)
+const ticketChannelName = (emoji, slug, nick) => `${emoji}${NS}${[styl(slowaJ(slug).toLowerCase()), String(nick ?? '').toLowerCase()].filter(Boolean).join(J)}`.slice(0, 100);
+// kategorie: „❄️ヽWıntεrCodε™ • Zakupy”
+const categoryName = (emoji, nazwa) =>
+  (N.category ? N.category.replace('{emoji}', N.emoji || emoji).replace('{marka}', brandName()).replace('{nazwa}', styl(nazwa)) : `${emoji}${NS}${nazwa}`).slice(0, 100);
+// głosowe: „🔊ヽPogadanka” (spacje i wielkie litery zostają)
+const voiceName = (emoji, nazwa) => `${emoji}${NS}${styl(nazwa)}`.slice(0, 100);
+// rangi: „ヽWıntεrCodε™ • Developer” (sama nazwa rangi bez podmiany liter)
+const roleName = (nazwa) => (N.role ? N.role.replace('{marka}', brandName()).replace('{nazwa}', nazwa) : nazwa).slice(0, 100);
 // nick do nazwy kanału: małe litery, bez znaków specjalnych
 const cleanNick = (nick) =>
   String(nick ?? '')
@@ -56,4 +70,4 @@ const cleanNick = (nick) =>
     .replace(/[^a-z0-9]/g, '')
     .slice(0, 24) || 'klient';
 
-module.exports = { SYM, boldSans, fancyTitle, brandText, channelName, counterName, ticketChannelName, categoryName, cleanNick, slowa };
+module.exports = { SYM, boldSans, fancyTitle, brandText, brandName, styl, channelName, counterName, ticketChannelName, categoryName, voiceName, roleName, cleanNick, slowa };

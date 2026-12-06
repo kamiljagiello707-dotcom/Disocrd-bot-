@@ -2,7 +2,7 @@
 const { ChannelType, PermissionFlagsBits, PermissionsBitField } = require('./lib.js');
 const config = require('./config.js');
 const db = require('./db.js');
-const { channelName, categoryName } = require('./style/symbols.js');
+const { channelName, categoryName, voiceName, roleName } = require('./style/symbols.js');
 const counters = require('./counters.js');
 const registry = require('./panels/registry.js');
 
@@ -47,9 +47,14 @@ const wszystkieKategorie = () => {
 const bityRangi = (def) => (def.perms ? new PermissionsBitField(def.perms.map((n) => P[n]).filter((b) => b !== undefined)) : null);
 async function rola(guild, def, zapis, wynik) {
   const bity = bityRangi(def);
-  const ist = (zapis.roles[def.key] && (await guild.roles.fetch(zapis.roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => r.name === def.name);
+  const nazwa = roleName(def.name);
+  const ist = (zapis.roles[def.key] && (await guild.roles.fetch(zapis.roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => r.name === nazwa || r.name === def.name);
   if (ist) {
     zapis.roles[def.key] = ist.id;
+    // stara nazwa → nowy styl („ヽWıntεrCodε™ • Developer”)
+    if (config.names?.sync !== false && ist.name !== nazwa && ist.editable !== false && ist.setName) {
+      await ist.setName(nazwa, `${config.name} – /setup`).then(() => (wynik.nazwy += 1)).catch((e) => console.error(`⚠️ Nazwa rangi ${def.name}:`, e.message));
+    }
     // ranga już jest → pilnujemy tylko uprawnień (jak bot może ją edytować)
     if (bity && config.setup.syncRolePerms !== false && ist.editable !== false && ist.permissions?.bitfield !== bity.bitfield) {
       await ist
@@ -59,7 +64,7 @@ async function rola(guild, def, zapis, wynik) {
     }
     return ist;
   }
-  const r = await guild.roles.create({ name: def.name, color: def.color, hoist: Boolean(def.hoist), mentionable: false, permissions: bity ?? undefined, reason: `${config.name} – /setup` });
+  const r = await guild.roles.create({ name: nazwa, color: def.color, hoist: Boolean(def.hoist), mentionable: false, permissions: bity ?? undefined, reason: `${config.name} – /setup` });
   zapis.roles[def.key] = r.id;
   wynik.role += 1;
   wynik.noweRangi.add(r.id);
@@ -131,15 +136,24 @@ function uprawnienia(guild, typ, staffIds, botId, memberId = null) {
   return [...ukryj, { id: kto, allow: WIDZI, deny: [P.SendMessages, P.AddReactions] }, ...staff, bot]; // public: czytają, nie piszą
 }
 
-async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, przeniesPod, memberId }, zapis, gdzie, wynik, staffIds) {
+// zmiana nazwy na nowy styl – Discord pozwala na 2 zmiany na 10 min, więc nie czekamy w kolejce dłużej niż 8 s
+async function zmienNazwe(ch, nazwa, wynik) {
+  if (config.names?.sync === false || !ch.setName || ch.name === nazwa) return;
+  const ok = await Promise.race([ch.setName(nazwa, `${config.name} – /setup`).then(() => true).catch(() => false), new Promise((r) => setTimeout(() => r(false), 8000).unref?.())]);
+  if (ok) wynik.nazwy += 1;
+}
+
+async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, przeniesPod, memberId, licznik }, zapis, gdzie, wynik, staffIds) {
   const id = zapis[gdzie][key];
+  const cel = rodzaj === ChannelType.GuildText ? nazwa.toLowerCase() : nazwa;
   let ch = id && (await guild.channels.fetch(id).catch(() => null));
-  if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && c.name === (rodzaj === ChannelType.GuildText ? nazwa.toLowerCase() : nazwa) && (rodzaj !== ChannelType.GuildText || c.parentId === (parent || null)));
+  if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && c.name === cel && (rodzaj !== ChannelType.GuildText || c.parentId === (parent || null)));
   if (!ch) {
     ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: uprawnienia(guild, typ, staffIds, guild.client.user.id, memberId), reason: `${config.name} – /setup` });
     wynik.kanaly += 1;
   } else {
     if (przeniesPod && ch.parentId !== przeniesPod) await ch.setParent(przeniesPod, { lockPermissions: false }).catch(() => {});
+    if (!licznik) await zmienNazwe(ch, cel, wynik); // licznik przemianuje się sam (kolejka liczników)
     // kanał już jest → dopilnuj uprawnień (np. po włączeniu ukrywania serwera przed weryfikacją)
     wynik.uprawnienia += await synchronizuj(ch, uprawnienia(guild, typ, staffIds, guild.client.user.id, memberId));
   }
@@ -152,7 +166,7 @@ async function setup(guild, { panele = true } = {}) {
   zapis.roles ||= {};
   zapis.channels ||= {};
   zapis.categories ||= {};
-  const wynik = { role: 0, kanaly: 0, panele: 0, uprawnienia: 0, ukryte: 0, noweRangi: new Set() };
+  const wynik = { role: 0, kanaly: 0, panele: 0, uprawnienia: 0, ukryte: 0, nazwy: 0, noweRangi: new Set() };
   for (const def of config.setup.roles) await rola(guild, def, zapis, wynik);
   await ustawKolejnosc(guild, zapis, wynik);
   db.save('setup');
@@ -173,9 +187,9 @@ async function setup(guild, { panele = true } = {}) {
     const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.emoji, kat.name), typ: kat.private ? 'private' : 'public-cat', rodzaj: ChannelType.GuildCategory, memberId }, zapis, 'categories', wynik, staffIds);
     for (const c of kat.channels) {
       const glos = GLOSOWE.includes(c.type);
-      // głosowe: „🔊︲Pogadanka” (spacje i wielkie litery zostają) • tekstowe: „💬︲czat”
-      const nazwa = c.counter ? counters.nazwa(c.counter) : glos ? categoryName(c.emoji, c.name) : channelName(c.emoji, c.name);
-      await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k.id, przeniesPod: k.id, memberId, rodzaj: glos ? ChannelType.GuildVoice : ChannelType.GuildText }, zapis, 'channels', wynik, staffIds);
+      // głosowe: „🔊ヽPogadanka” (spacje i wielkie litery zostają) • tekstowe: „💬ヽczat”
+      const nazwa = c.counter ? counters.nazwa(c.counter) : glos ? voiceName(c.emoji, c.name) : channelName(c.emoji, c.name);
+      await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k.id, przeniesPod: k.id, memberId, licznik: Boolean(c.counter), rodzaj: glos ? ChannelType.GuildVoice : ChannelType.GuildText }, zapis, 'channels', wynik, staffIds);
     }
   }
   db.save('setup');

@@ -18,6 +18,16 @@ module.exports = {
   },
   sep: '︲', // separator po KAŻDEJ emotce: w tekście, przyciskach, menu, placeholderach i nazwach kanałów (AquaCode: 'ˈ')
   sepSpace: '', // spacja wokół separatora ('' = „🛒︲Tekst”, ' ' = „🛒 ︲ Tekst”)
+  // nazwy na serwerze: kategorie „❄️ヽWıntεrCodε™ • Zakupy”, kanały „💸ヽcεnnık”, rangi „ヽWıntεrCodε™ • Developer”
+  names: {
+    sep: 'ヽ', // emotka ヽ nazwa
+    join: '·', // między słowami w kanałach tekstowych (zwykłą spację Discord zamienia na „-”)
+    map: { i: 'ı', e: 'ε', E: 'Ɛ' }, // podmiana liter w nazwach (polskie znaki i nicki zostają)
+    emoji: '❄️', // emotka przed każdą kategorią ('' = emotka z kategorii)
+    category: '{emoji}ヽ{marka} • {nazwa}',
+    role: 'ヽ{marka} • {nazwa}',
+    sync: true, // /setup sam przemianowuje stare kanały, kategorie i rangi na ten styl
+  },
   emojiWRamce: true, // zwykłe emoji w tekście w ramce `🔥` (własne <:x:id> zawsze bez ramki)
   bannerFirst: true, // baner NAD menu i przyciskami (nagłówek → treść → baner → menu → stopka)
   sekcja: '##', // wielkość nagłówków sekcji („Informacje O Kliencie:”, „Paczki”)
@@ -503,22 +513,24 @@ module.exports = {
     // typ: public = czytają, nie piszą • write = piszą, reakcje tylko istniejące • chat = piszą + reakcje • staff = tylko ekipa
     //      voice = kanał głosowy • voice-staff = głosowy tylko dla ekipy
     categories: [
-      { key: 'start', emoji: '❄️', name: 'WinterCode', channels: [
+      { key: 'start', emoji: '❄️', name: 'Start', channels: [
         { key: 'welcome', emoji: '👋', name: 'powitalnia', type: 'public' },
         { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'public' },
         { key: 'rules', emoji: '📜', name: 'regulamin', type: 'public' },
       ] },
-      { key: 'info', emoji: '📢', name: 'Informacje', verified: true, channels: [
+      { key: 'info', emoji: '📢', name: 'Ważne', verified: true, channels: [
         { key: 'news', emoji: '📢', name: 'ogłoszenia', type: 'public' },
-        { key: 'team', emoji: '👑', name: 'nasza kadra', type: 'public' },
         { key: 'giveaways', emoji: '🎉', name: 'konkursy', type: 'public' },
         { key: 'promos', emoji: '🏷️', name: 'promocje', type: 'public' },
+        { key: 'team', emoji: '👑', name: 'nasza kadra', type: 'public' },
       ] },
-      { key: 'shop', emoji: '🛒', name: 'Sklep', verified: true, channels: [
+      { key: 'shop', emoji: '🛒', name: 'Zakupy', verified: true, channels: [
         { key: 'pricing', emoji: '💸', name: 'cennik', type: 'public' },
-        { key: 'portfolio', emoji: '🖼️', name: 'portfolio', type: 'public' },
         { key: 'tickets', emoji: '🎫', name: 'stwórz ticket', type: 'public' },
+        { key: 'portfolio', emoji: '🖼️', name: 'portfolio', type: 'public' },
         { key: 'clientPanel', emoji: '👤', name: 'panel klienta', type: 'public' },
+      ] },
+      { key: 'legits', emoji: '⭐', name: 'Legitki', verified: true, channels: [
         { key: 'reviews', emoji: '⭐', name: 'opinie', type: 'public', counter: 'reviews' },
         { key: 'legit', emoji: '✅', name: 'legit check', type: 'write', counter: 'legit' },
       ] },
@@ -557,9 +569,9 @@ module.exports = {
     idleCloseHours: 12, // … a po kolejnych X godzinach ticket zamyka się sam
     // przejęcie: kanał wędruje do kategorii przejmującego, nazwy zmieniają się same (Discord: max 2 zmiany nazwy / 10 min na kanał)
     claim: {
-      category: '🔒︲{staff}', // kategoria osoby, która przejęła ({staff} = jej nick)
-      channel: '🔒︲{staff}-{klient}', // kanał po przejęciu
-      done: '✅︲zrealizowane-{klient}', // kanał po „Oznacz jako zrealizowane”
+      category: '{emoji}ヽ{marka} • {staff}', // kategoria osoby, która przejęła ({staff} = jej nick)
+      channel: '🔒ヽ{staff}·{klient}', // kanał po przejęciu
+      done: '✅ヽzrεalızowanε·{klient}', // kanał po „Oznacz jako zrealizowane”
     },
     // pytania: type 'produkt' (wybór z cennika, kat = boty/strony), 'platnosc' (wybór metody), 'text' (pole; style short/paragraph)
     // display: inline = w linii • block = osobny blok kodu. Max 5 pytań na kategorię (limit Discorda).

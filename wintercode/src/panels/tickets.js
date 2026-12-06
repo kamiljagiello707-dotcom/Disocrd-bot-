@@ -28,7 +28,7 @@ const config = require('../config.js');
 const db = require('../db.js');
 const ids = require('../ids.js');
 const ui = require('../style/ui.js');
-const { ticketChannelName, cleanNick, slowa } = require('../style/symbols.js');
+const { ticketChannelName, cleanNick, slowa, brandName } = require('../style/symbols.js');
 const registry = require('./registry.js');
 const pricing = require('./pricing.js');
 const paydata = require('./paydata.js');
@@ -205,7 +205,7 @@ async function kategoriaPrzejmujacego(guild, t) {
   const zadanie = (async () => {
     const d = D();
     d.claimCats ||= {};
-    const nazwa = ui.fill(CL().category, { staff: t.claimedNick || 'Developer' }).slice(0, 100);
+    const nazwa = ui.fill(CL().category, { staff: t.claimedNick || 'Developer', emoji: config.names?.emoji || '🔒', marka: brandName() }).slice(0, 100);
     const id = d.claimCats[t.claimedBy];
     let k = id && (await guild.channels.fetch(id).catch(() => null));
     if (k) {

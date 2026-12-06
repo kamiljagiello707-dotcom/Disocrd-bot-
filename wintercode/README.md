@@ -53,15 +53,18 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**:
 
 | Kategoria | Kanały |
 |---|---|
-| `❄️︲WinterCode` | `👋︲powitalnia`, `✅︲weryfikacja`, `📜︲regulamin` (widzą wszyscy) |
-| `📢︲Informacje` | `📢︲ogłoszenia`, `👑︲nasza-kadra`, `🎉︲konkursy`, `🏷️︲promocje` |
-| `🛒︲Sklep` | `💸︲cennik`, `🖼️︲portfolio`, `🎫︲stwórz-ticket`, `👤︲panel-klienta`, `⭐︲opinie→0`, `✅︲legit-check→0` |
-| `💬︲Społeczność` | `💬︲czat` (pisanie + reakcje), `💡︲propozycje` (bot sam daje reakcje do głosowania) |
-| `🔊︲Głosowe` | `🔊︲Pogadanka`, `🎧︲Pomoc`, `🔒︲Ekipa` (tylko ekipa) |
-| `🤖︲Tickety Boty`, `🌐︲Tickety Strony`, `🧩︲Tickety Bot Custom`, `🎧︲Tickety Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
-| `🔒︲Administracja` | `📁︲logi`, `📄︲transkrypty`, `📦︲wysyłka`, `💳︲dane-płatności`, `🗂️︲dodaj-portfolio`, `🎉︲dodaj-konkurs`, `🏷️︲dodaj-promocję`, `💬︲czat-ekipy` |
+| `❄️ヽWıntεrCodε™ • Start` | `👋ヽpowıtalnıa`, `✅ヽwεryfıkacja`, `📜ヽrεgulamın` (widzą wszyscy) |
+| `❄️ヽWıntεrCodε™ • Ważnε` | `📢ヽogłoszεnıa`, `🎉ヽkonkursy`, `🏷️ヽpromocjε`, `👑ヽnasza·kadra` |
+| `❄️ヽWıntεrCodε™ • Zakupy` | `💸ヽcεnnık`, `🎫ヽstwórz·tıckεt`, `🖼️ヽportfolıo`, `👤ヽpanεl·klıεnta` |
+| `❄️ヽWıntεrCodε™ • Lεgıtkı` | `⭐ヽopınıε→0`, `✅ヽlεgıt·chεck→0` |
+| `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (bot sam daje reakcje do głosowania) |
+| `❄️ヽWıntεrCodε™ • Głosowε` | `🔊ヽPogadanka`, `🎧ヽPomoc`, `🔒ヽƐkıpa` (tylko ekipa) |
+| `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
+| `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `💬ヽczat·εkıpy` |
 
-Wszystko poza `❄️︲WinterCode` widać **dopiero po weryfikacji**.
+Rangi: `ヽWıntεrCodε™ • Developer` itd. Styl nazw zmienisz w `config.names` – `/setup` sam przemianuje stare kanały, kategorie i rangi.
+
+Wszystko poza `Start` widać **dopiero po weryfikacji**.
 
 **Rangi** (od najwyższej):
 
@@ -75,17 +78,17 @@ Wszystko poza `❄️︲WinterCode` widać **dopiero po weryfikacji**.
 | **Klient** | po pierwszym zakupie | nadaje się sama |
 | **Zweryfikowany** | po weryfikacji | zwykłe pisanie i głosowe |
 
-Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `🔒︲Administracja` i panele ekipy.
+Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `Admınıstracja` i panele ekipy.
 Zarząd widzi wszystkie tickety, Support – tickety Pomoc i Inne.
 Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję.
 
 ### 🔐 Uprawnienia i ukrywanie serwera
-- **Nowa osoba widzi tylko `👋︲powitalnia` i `✅︲weryfikacja`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
+- **Nowa osoba widzi tylko `👋ヽpowıtalnıa` i `✅ヽwεryfıkacja`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
 - `/setup` chowa też **Twoje stare kanały** (np. `#czat`) przed niezweryfikowanymi – Zweryfikowany i Developer je widzą.
   Kanały, które już były **prywatne** (np. `#zarząd`), zostają prywatne – bot ich nie otwiera.
 - Każda ranga ma swoje uprawnienia – pełna lista w `config.setup.roles[].perms` (tabela wyżej).
-- Kanały: panele = wszyscy czytają, nikt nie pisze • `💬︲czat` = piszą i reagują • `💡︲propozycje` i legit check = piszą,
-  reagują tylko istniejącymi reakcjami • głosowe = zweryfikowani • `🔒︲Administracja` i `🔒︲Ekipa` = tylko ekipa.
+- Kanały: panele = wszyscy czytają, nikt nie pisze • `💬ヽczat` = piszą i reagują • `💡ヽpropozycjε` i legit check = piszą,
+  reagują tylko istniejącymi reakcjami • głosowe = zweryfikowani • `Admınıstracja` i `🔒ヽƐkıpa` = tylko ekipa.
 - Ktoś grzebał w uprawnieniach? **Odpal `/setup` jeszcze raz** – brakujące uprawnienia rang i kanałów wrócą same
   (w odpowiedzi zobaczysz, ile poprawił). Nie chcesz, żeby ruszał rangi? `config.setup.syncRolePerms: false`.
   Nie chcesz chować starych kanałów? `config.verify.hideOther: false`.
@@ -107,8 +110,8 @@ Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opini
 
 ## 🎫 Tickety – jak to śmiga
 
-- Klient wybiera kategorię (Zakup Bota / Zakup Strony / Bot Custom / Pomoc / Inne) → formularz → kanał np. `🤖︲bot-kuba`.
-  **Bot Custom** ma swoją kategorię `🧩︲Tickety Bot Custom`, więc zamówienia „na wymiar” nie mieszają się z gotowymi paczkami.
+- Klient wybiera kategorię (Zakup Bota / Zakup Strony / Bot Custom / Pomoc / Inne) → formularz → kanał np. `🤖ヽbot·kuba`.
+  **Bot Custom** ma swoją kategorię `Tıckεty Bot Custom`, więc zamówienia „na wymiar” nie mieszają się z gotowymi paczkami.
 - **Przypięte podsumowanie** (jak w AquaCode): klient + ile już u nas wydał, odpowiedzi z formularza, do zapłaty, status, kto obsługuje.
   Przyciski jeden pod drugim: **Zamknij Ticketa • Ustawienia Ticketa • Przejmij Ticketa**.
 - W ticketach zamówień wiadomość **„Płatność”**: 1 zdanie pod wybraną metodę (np. „Zapłać `30 zł` BLIKiem na numer poniżej…”),
@@ -116,18 +119,18 @@ Panele: weryfikacja, regulamin, cennik, portfolio, tickety, panel klienta, opini
   (prywatnie wysyła sam numer – na telefonie przytrzymujesz i kopiujesz). Po opłaceniu przycisk znika sam.
 - Od razu pod spodem wiadomość **„Developer”** – klient klika **Powiadom Developera** i bot pinguje rolę Developer
   (albo osobę, która przejęła ticket). Cooldown 10 min, żeby nikt nie spamował.
-- **Przejmij Ticketa** → kanał przenosi się do kategorii **`🔒︲Nick`** tej osoby i zmienia nazwę na **`🔒︲nick-klient`**.
+- **Przejmij Ticketa** → kanał przenosi się do kategorii **`❄️ヽWıntεrCodε™ • Nick`** tej osoby i zmienia nazwę na **`🔒ヽnick·klient`**.
   Odprzejęcie = kanał wraca na swoje miejsce, a pusta kategoria znika sama.
   Na kanale ląduje **karta Developera** z awatarem: ile zamówień zrealizował, średnia ocena, opinie, obsłużone tickety
   i ostatnia realizacja – klient od razu widzi, kto się nim zajmuje.
 - **Ustawienia Ticketa** (tylko Developer, prywatnie): Oznacz Jako Zrealizowane • Ustaw Cenę • Oznacz Jako Opłacone •
   Wezwij Klienta • Dodaj / Usuń Osobę • Transkrypt • Zamknij Ticket.
-- **Oznacz Jako Zrealizowane** → kanał zmienia nazwę na **`✅︲zrealizowane-klient`**, na kanale ląduje prośba o legit checka
+- **Oznacz Jako Zrealizowane** → kanał zmienia nazwę na **`✅ヽzrεalızowanε·klient`**, na kanale ląduje prośba o legit checka
   (z gotowym wzorem jak w AquaCode: `+rep @nick Bot Shop [30 zł] [BLIK]` + ten sam wzór zwykłą wiadomością pod spodem,
   żeby na telefonie dało się go przytrzymać i skopiować), klient dostaje PV „Zamówienie Zrealizowane” (wzór LC, Pobierz Pliki, Przejdź do ticketa), rolę **Klient**,
   a zamówienie wpada do statystyk („Wydał U Nas”).
-- Klient wrzuca LC na `✅︲legit-check` (realizator jako `@nick` albo oznaczenie – bot rozpozna oba) → ✅, licznik w nazwie kanału +1 → **ticket zamyka się sam** →
-  transkrypt HTML na `📄︲transkrypty` i na PV klienta + prośba o ocenę obsługi (1–5 ⭐).
+- Klient wrzuca LC na `✅ヽlεgıt·chεck` (realizator jako `@nick` albo oznaczenie – bot rozpozna oba) → ✅, licznik w nazwie kanału +1 → **ticket zamyka się sam** →
+  transkrypt HTML na `📄ヽtranskrypty` i na PV klienta + prośba o ocenę obsługi (1–5 ⭐).
 - **Wezwania:** Developer wzywa klienta → ping na kanale + PV z przyciskiem „Przejdź do ticketu”.
   Klient odpisze albo kliknie **Już jestem!** → Developer dostaje ping. Brak odpowiedzi przez 24 h → ticket zamyka się sam.
 - Klient milczy 24 h po odpowiedzi ekipy → przypomnienie (kanał + PV), po kolejnych 12 h ticket się zamyka.
@@ -141,7 +144,7 @@ Wszystkie czasy liczą się od zapisanych dat, więc **restart bota niczego nie 
 
 ## 💳 Dane Płatności (BLIK, przelew, PayPal, PSC, LTC)
 
-Kanał `💳︲dane-płatności` widzi tylko ekipa. Panel pokazuje każdą metodę i jej dane, a w menu masz:
+Kanał `💳ヽdanε·płatnoścı` widzi tylko ekipa. Panel pokazuje każdą metodę i jej dane, a w menu masz:
 
 - **Dodaj Dane** → wybierasz metodę → formularz pod nią:
   - **BLIK**: numer telefonu, odbiorca (np. Kamil), tytuł, opis,
@@ -166,7 +169,7 @@ Nowa metoda (np. USDT)? Dopisz ją w `config.payments` z własnymi `fields` – 
 
 ## 📦 Wysyłka na PV (pliki botów i zamówienia)
 
-Kanał `📦︲wysyłka` widzi tylko ekipa. Klikasz **Wyślij Na PV** → w okienku:
+Kanał `📦ヽwysyłka` widzi tylko ekipa. Klikasz **Wyślij Na PV** → w okienku:
 **klient** (wybierasz osobę) → **co wysyłasz** (paczka z cennika albo *Inne*) → **pliki** (do 10 szt.) i/lub **link** → opcjonalnie **wiadomość**
 (np. „Token wpisz w .env, potem /setup”).
 
@@ -183,7 +186,7 @@ Panel sam liczy wysłane paczki i pokazuje ostatnią, a każda wysyłka ląduje 
 
 ## 👤 Panel Klienta
 
-Kanał `👤︲panel-klienta`: **1 zdanie + menu** – cała rozpiska dopiero po wybraniu opcji (prywatnie):
+Kanał `👤ヽpanεl·klıεnta`: **1 zdanie + menu** – cała rozpiska dopiero po wybraniu opcji (prywatnie):
 
 - **Moje Statystyki** – Wydane U Nas, Zamówienia, Pierwsze i Ostatnie Zamówienie, Miejsce W Topce, Opinie, Tickety
   (każde w osobnym wierszu, z Twoim awatarem).
@@ -198,16 +201,16 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ## 📜 Regulamin i propozycje
 
-- `📜︲regulamin` widać **przed weryfikacją**. Każda zasada to 1 linijka z własną emotką – zmieniasz je w `config.rules`.
-- `💡︲propozycje`: ktoś pisze pomysł → bot sam daje reakcje **like / x** do głosowania (`config.ideas.reactions`).
+- `📜ヽrεgulamın` widać **przed weryfikacją**. Każda zasada to 1 linijka z własną emotką – zmieniasz je w `config.rules`.
+- `💡ヽpropozycjε`: ktoś pisze pomysł → bot sam daje reakcje **like / x** do głosowania (`config.ideas.reactions`).
 
 ---
 
 ## 🖼️ Portfolio
 
-- `🗂️︲dodaj-portfolio` (tylko ekipa) → menu **Dodaj / Edytuj / Usuń Realizację**.
+- `🗂️ヽdodaj·portfolıo` (tylko ekipa) → menu **Dodaj / Edytuj / Usuń Realizację**.
   W okienku: **nazwa projektu**, **paczka** z cennika, **opis**, **link** (opcjonalnie) i **zdjęcie** (PNG / JPG / GIF / WebP, do 8 MB).
-- Każda realizacja to osobna karta na `🖼️︲portfolio`: nazwa w nagłówku, opis, paczka, data, zdjęcie
+- Każda realizacja to osobna karta na `🖼️ヽportfolıo`: nazwa w nagłówku, opis, paczka, data, zdjęcie
   i przyciski **Zobacz** (link) + **Zamów Podobny** (od razu formularz ticketu na tę paczkę).
 - Realizacja wpada też do cennika – karta paczki pokazuje **Portfolio (X)**.
 - **Edycja** podmienia tę samą kartę (puste pole zdjęcia = zostaje stare), **usunięcie** kasuje kartę i zdjęcie.
@@ -218,10 +221,10 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ## 🎉 Konkursy
 
-- `🎉︲dodaj-konkurs` (tylko ekipa) → menu **Nowy Konkurs / Zakończ Teraz / Losuj Ponownie / Usuń Konkurs**.
+- `🎉ヽdodaj·konkurs` (tylko ekipa) → menu **Nowy Konkurs / Zakończ Teraz / Losuj Ponownie / Usuń Konkurs**.
 - **Nowy Konkurs** → okienko: nagroda, czas (`30m`, `12h`, `3d`, `1tyg` – sama liczba = godziny), ilu zwycięzców,
   kto może dołączyć (**Wszyscy** albo **Tylko Klienci**) i opcjonalny opis.
-- Karta ląduje na `🎉︲konkursy` + ping @everyone (znika po 3 s). Klient klika **Dołącz** – drugi klik = wypisanie.
+- Karta ląduje na `🎉ヽkonkursy` + ping @everyone (znika po 3 s). Klient klika **Dołącz** – drugi klik = wypisanie.
   Licznik uczestników na karcie odświeża się sam.
 - **Losowanie jest automatyczne** o czasie – też po restarcie (bot liczy od zapisanej daty). Kto wyszedł z serwera
   albo nie ma już rangi Klient, nie wygra.
@@ -234,10 +237,10 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ## 🏷️ Promocje
 
-- `🏷️︲dodaj-promocję` – promki dodaje i kończy **tylko Właściciel i Zarząd** (`config.promos.roles`).
+- `🏷️ヽdodaj·promocję` – promki dodaje i kończy **tylko Właściciel i Zarząd** (`config.promos.roles`).
 - **Nowa Promocja** → okienko: nazwa, rabat w % (max 90), na co (**Wszystko**, cała kategoria albo jedna paczka),
   czas i opcjonalnie start później (np. `2h` = rusza za 2 godziny).
-- Start i koniec **same o czasie** (też po restarcie). Na start: ogłoszenie na `🏷️︲promocje` + ping,
+- Start i koniec **same o czasie** (też po restarcie). Na start: ogłoszenie na `🏷️ヽpromocjε` + ping,
   cennik i karty paczek pokazują `~~30 zł~~ 24 zł` z rabatem i czasem do końca.
 - Otwarte, nieopłacone tickety **przeliczają się same**. Ticket założony w trakcie promki **trzyma niższą cenę**,
   nawet jak promka się skończy.
@@ -250,7 +253,7 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ## 👑 Nasza Kadra
 
-- Panel na `👑︲nasza-kadra` to **1 zdanie + menu** z ekipą – bot sam zbiera ją z rang **Właściciel**, **Zarząd**, **Developer**, **Support**
+- Panel na `👑ヽnasza·kadra` to **1 zdanie + menu** z ekipą – bot sam zbiera ją z rang **Właściciel**, **Zarząd**, **Developer**, **Support**
   (kolejność w `config.team.roles`).
 - Dasz komuś rangę ekipy albo ją zabierzesz → menu **odświeża się samo** (po kilku sekundach).
 - Rozpiska dopiero **po wybraniu osoby** (prywatnie): ranga, awatar, zrealizowane zamówienia, średnia ocena, oceny,
@@ -271,7 +274,7 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 - **Ikonki wierszy danych** → `IKONY` w `src/style/ui.js` – każdy wiersz („Wydane U Nas”, „Zamówienia”, „Kwota”…) dostaje
   swoją emotkę po etykiecie. Zasada: **jedna wartość = jeden wiersz**, nic nie sklejamy w jednej linii.
 - **Czasy ticketów** → `tickets` (wezwanie 24 h, przypomnienie 24 h, auto-zamknięcie po LC itd.).
-- **Nazwy po przejęciu / realizacji** → `tickets.claim` (`🔒︲{staff}`, `🔒︲{staff}-{klient}`, `✅︲zrealizowane-{klient}`).
+- **Nazwy po przejęciu / realizacji** → `tickets.claim` (`{emoji}ヽ{marka} • {staff}`, `🔒ヽ{staff}·{klient}`, `✅ヽzrεalızowanε·{klient}`).
 - **Weryfikacja** → `verify`: domyślnie jedno kliknięcie jak w AquaCode. `captcha: true` włącza kod z obrazka
   (długość kodu, próby, blokada), do tego min. wiek konta i `hideServer`.
 - **Opinie** → `reviews` (cooldown, tylko klienci, reakcja 💙, 3 oceny).

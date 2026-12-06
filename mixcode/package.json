@@ -1,0 +1,22 @@
+{
+  "name": "mixcode-bot",
+  "version": "1.0.0",
+  "description": "MixCode™ – bot Discord: regulamin, cennik botów, tickety z przypomnieniami i system legit checków",
+  "main": "src/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "banners": "node assets/banery.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.7"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

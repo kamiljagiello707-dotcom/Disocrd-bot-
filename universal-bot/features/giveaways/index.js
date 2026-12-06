@@ -71,7 +71,7 @@ async function announce(ctx, channel, g, winnerIds, reroll = false) {
     content: winnerIds.length
       ? [
           `### 🎉 ${reroll ? 'Nowe losowanie!' : 'Konkurs zakończony!'}`,
-          `Gratulacje ${winnerIds.map((id) => `<@${id}>`).join(', ')}! Wygrywacie **${g.prize}** 🍃`,
+          `Gratulacje ${winnerIds.map((id) => `<@${id}>`).join(', ')}! ${winnerIds.length === 1 ? 'Wygrywasz' : 'Wygrywacie'} **${g.prize}** 🍃`,
           '> Zgłoś się po odbiór nagrody, otwierając ticket.',
           `-# [Przejdź do konkursu](${link})`,
         ]

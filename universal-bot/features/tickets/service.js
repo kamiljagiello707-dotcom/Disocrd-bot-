@@ -99,6 +99,8 @@ function renderTicket(ticket, guild) {
 
   const answers = (category.questions ?? [])
     .filter((q) => ticket.answers[q.id])
+    // produkt wybrany z listy jest już pokazany wyżej – bez powtórzenia
+    .filter((q) => !(product && q.id === 'produkt' && ticket.answers[q.id] === product.name))
     .map((q) => {
       const value = ticket.answers[q.id];
       if (q.discountCode) {
@@ -269,6 +271,8 @@ async function markCompleted(interaction, { product, price }) {
     content: [
       '### ✅ Zamówienie zrealizowane',
       `<@${ticket.ownerId}>, dziękujemy za zakup w **${channel.guild.name}**! 🍃`,
+      `**Sprzedawca:** <@${ticket.lc.sellerId}> ・ **Produkt:** ${ticket.lc.product} ・ **Kwota:** ${ticket.lc.price}`,
+      '',
       `Wystaw Legit Checka na kanale ${isSnowflake(lcChannelId) ? `<#${lcChannelId}>` : 'LC'}, kopiując poniższy wzór:`,
       '```',
       buildLcTemplate(ticket),

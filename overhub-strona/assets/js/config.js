@@ -9,9 +9,9 @@ window.OVERHUB = {
   ip: 'overhub.pl',
 
   discord: {
-    url: 'https://discord.gg/overhub', // ← wklej swój link zaproszenia
-    etykieta: 'dc.overhub.pl',
-    kod: '', // kod zaproszenia (np. 'overhub') – strona pokaże wtedy liczbę osób i online z Discorda
+    url: 'https://discord.gg/pRjuUUyft', // link zaproszenia na Discorda
+    etykieta: 'discord.gg/pRjuUUyft',
+    kod: 'pRjuUUyft', // kod zaproszenia – strona pokazuje z niego liczbę osób i online
   },
 
   waluta: 'zł',
@@ -28,40 +28,13 @@ window.OVERHUB = {
       produkty: [
         {
           id: 'portfel',
-          nazwa: 'Doładowanie portfela',
+          nazwa: 'Doładowanie wPLN',
           opis: 'Doładowanie portfela wPLN na serwerze OVERHUB.PL. Środki wydasz w /sklep na rangi, klucze i przedmioty.',
           ikona: 'assets/img/ikona-portfel.png',
           cena: 1.0,
           ilosc: { min: 2, max: 500, start: 10, krok: 1 },
           mnoznik: 1, // promocja: 2 = gracz dostaje x2 wPLN (pokazuje się plakietka „x2”)
           otrzymujesz: (ile, p) => `${ile * (p.mnoznik || 1)} wPLN`,
-        },
-        {
-          id: 'vip',
-          nazwa: 'Ranga VIP',
-          opis: 'Kolorowy nick, /kit vip co 24 h, 3 dodatkowe domy i pierwszeństwo przy wejściu na pełny serwer. Ważna 30 dni.',
-          ikona: 'assets/img/ikona-ranga.png',
-          cena: 14.99,
-          ilosc: null,
-          otrzymujesz: () => 'VIP • 30 dni',
-        },
-        {
-          id: 'svip',
-          nazwa: 'Ranga SVIP',
-          opis: 'Wszystko z VIP-a, do tego /kit svip, /feed, /craft i 6 dodatkowych domów. Ważna 30 dni.',
-          ikona: 'assets/img/ikona-ranga.png',
-          cena: 29.99,
-          ilosc: null,
-          otrzymujesz: () => 'SVIP • 30 dni',
-        },
-        {
-          id: 'klucze',
-          nazwa: 'Klucz Over',
-          opis: 'Klucz do skrzyni Over na spawnie – w środku serca, rubinowy sprzęt i rzadkie przedmioty.',
-          ikona: 'assets/img/ikona-klucz.png',
-          cena: 2.49,
-          ilosc: { min: 1, max: 64, start: 5, krok: 1 },
-          otrzymujesz: (ile) => `${ile} × Klucz Over`,
         },
       ],
     },
@@ -82,28 +55,15 @@ window.OVERHUB = {
 
   /* ───── Dane na żywo ─────
      status: publiczne API statusu serwera (liczba graczy, wersja)
-     zakupy / top: adresy JSON z Twojego sklepu. Puste = strona pokazuje przykładowe dane poniżej. */
+     zakupy: lista zakupów (plik assets/data/zakupy.json albo adres z Twojego backendu).
+             Dopisz zakup → pojawi się w „Ostatnich zakupach”, a topka przeliczy się sama.
+     top: osobny adres z topką (puste = topka liczona z zakupów). */
   api: {
     status: 'https://api.mcsrvstat.us/3/',
-    zakupy: '', // oczekiwany format: [{ nick, produkt, kwota, czas: '2026-12-07T18:30:00Z' }]
-    top: '', // oczekiwany format: [{ nick, kwota }]
+    zakupy: 'assets/data/zakupy.json', // format: [{ nick, produkt, kwota, czas: '2026-12-07T18:30:00Z' }]
+    top: '', // format: [{ nick, kwota }] – puste = liczona z zakupów
     glowa: 'https://mc-heads.net/avatar/{nick}/64',
     skin: 'https://mc-heads.net/skin/{nick}',
-  },
-
-  /* ───── Przykładowe dane (do czasu podpięcia API sklepu) ───── */
-  demo: {
-    zakupy: [
-      { nick: 'Ruby_Slayer', produkt: 'Doładowanie Do Portfela', kwota: 10, minutTemu: 14 },
-      { nick: 'xMati_LF', produkt: 'Ranga SVIP', kwota: 29.99, minutTemu: 63 },
-      { nick: 'Krwawy_Kuba', produkt: 'Klucz Over x5', kwota: 12.45, minutTemu: 180 },
-      { nick: 'OverPvP_', produkt: 'Doładowanie Do Portfela', kwota: 20, minutTemu: 1440 + 95 },
-    ],
-    top: [
-      { nick: 'Ruby_Slayer', kwota: 742.5 },
-      { nick: 'xMati_LF', kwota: 518.0 },
-      { nick: 'Krwawy_Kuba', kwota: 401.99 },
-    ],
   },
 
   /* ───── Regulamin – UZUPEŁNIJ dane sprzedawcy ───── */

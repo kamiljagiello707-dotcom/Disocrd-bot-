@@ -238,51 +238,87 @@
     }
   }
 
+  const pusto = (tytul, tekst) => `
+    <div class="pusto" data-reveal>
+      <img class="pix" src="assets/img/ikona-portfel.png" alt="" width="56" height="56">
+      <b>${tytul}</b>
+      <p>${tekst}</p>
+      <a class="btn" href="sklep.html">Doładuj wPLN <svg class="strz"><use href="#i-strz"/></svg></a>
+    </div>`;
+
+  // ───────── zakupy z pliku / backendu (tylko prawdziwe) ─────────
+  async function wszystkieZakupy() {
+    const lista = (await pobierz(C.api.zakupy)) || [];
+    return lista
+      .filter((z) => z && /^[A-Za-z0-9_]{1,16}$/.test(z.nick || '') && !Number.isNaN(new Date(z.czas).getTime()))
+      .map((z) => ({ ...z, kwota: Number(z.kwota) || 0 }))
+      .sort((a, b) => new Date(b.czas) - new Date(a.czas));
+  }
+
   // ───────── ostatnie zakupy ─────────
   const zakupyBox = $('.zakupy');
-  let widziane = new Set();
-  async function zakupy() {
-    let lista = await pobierz(C.api.zakupy);
-    if (!lista) lista = C.demo.zakupy.map((z) => ({ ...z, czas: new Date(Date.now() - z.minutTemu * 60000).toISOString() }));
-    lista = lista
-      .filter((z) => z && z.nick)
-      .sort((a, b) => new Date(b.czas) - new Date(a.czas))
-      .slice(0, 4);
-    const pierwszy = widziane.size === 0;
+  let widziane = null;
+  function pokazZakupy(wszystkie) {
+    const lista = wszystkie.slice(0, 4);
+    const klucze = lista.map((z) => `${z.nick}|${z.czas}`);
+    if (widziane && widziane.join() === klucze.join()) return;
+    if (!lista.length) {
+      zakupyBox.innerHTML = pusto('Jeszcze nikt nic nie kupił', 'Bądź pierwszy – Twój zakup pojawi się tutaj od razu po realizacji!');
+      widziane = [];
+      obserwuj(zakupyBox);
+      return;
+    }
+    const pierwszy = !widziane || !widziane.length;
     zakupyBox.innerHTML = lista
       .map((z, n) => {
-        const klucz = `${z.nick}|${z.czas}`;
         const nowy = Date.now() - new Date(z.czas).getTime() < 60 * 60000;
-        const wjazd = !pierwszy && !widziane.has(klucz);
+        const wjazd = !pierwszy && !widziane.includes(klucze[n]);
         return `
         <article class="zakup ${nowy ? 'nowy' : ''}" ${pierwszy ? `data-reveal style="--opozn:${n * 0.08}s"` : ''} ${wjazd ? 'data-wjazd' : ''}>
           ${nowy ? '<span class="zakup-nowe">NOWE</span>' : ''}
           <div class="zakup-kto"><img src="${esc(glowa(z.nick))}" alt="" width="40" height="40" loading="lazy" onerror="this.onerror=null;this.src='assets/img/favicon-64.png'">${esc(z.nick)}</div>
-          <div class="zakup-co">${esc(z.produkt)}</div>
+          <div class="zakup-co">${esc(z.produkt || 'Doładowanie wPLN')}</div>
           <div class="zakup-dol"><span class="zakup-kiedy" data-czas="${esc(z.czas)}">${kiedy(z.czas)}</span><span class="zakup-kwota">${zl(z.kwota)}</span></div>
         </article>`;
       })
       .join('');
-    widziane = new Set(lista.map((z) => `${z.nick}|${z.czas}`));
+    widziane = klucze;
     $$('[data-wjazd]', zakupyBox).forEach((el) =>
       el.animate([{ transform: 'translateY(-16px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.2,1.3,.4,1)' }),
     );
     obserwuj(zakupyBox);
   }
-  if (zakupyBox) {
-    zakupy();
-    setInterval(() => $$('[data-czas]', zakupyBox).forEach((el) => (el.textContent = kiedy(el.dataset.czas))), 30000);
-    if (C.api.zakupy) setInterval(zakupy, 30000);
-  }
 
   // ───────── top wspierających (podium 2-1-3 z postaciami 3D) ─────────
   const podium = $('.podium');
-  async function top() {
-    let lista = await pobierz(C.api.top);
-    if (!lista) lista = C.demo.top;
-    lista = [...lista].filter((x) => x && x.nick).sort((a, b) => b.kwota - a.kwota).slice(0, 3);
-    const kolejnosc = [1, 0, 2];
-    podium.innerHTML = kolejnosc
+  let ostatniTop = null;
+  let postacie = [];
+  function liczTop(wszystkie) {
+    const suma = new Map();
+    wszystkie.forEach((z) => {
+      const k = z.nick.toLowerCase();
+      const byl = suma.get(k);
+      suma.set(k, { nick: byl ? byl.nick : z.nick, kwota: (byl ? byl.kwota : 0) + z.kwota });
+    });
+    return [...suma.values()];
+  }
+  function pokazTop(lista) {
+    lista = lista
+      .filter((x) => x && x.nick && Number(x.kwota) > 0)
+      .sort((a, b) => b.kwota - a.kwota)
+      .slice(0, 3);
+    const klucz = JSON.stringify(lista);
+    if (klucz === ostatniTop) return;
+    ostatniTop = klucz;
+    // stare podglądy 3D zwalniamy, żeby nie zapychać karty graficznej
+    postacie.forEach((p) => p && p.v.dispose());
+    postacie = [];
+    if (!lista.length) {
+      podium.innerHTML = pusto('Podium czeka na pierwszych', 'Topka liczy się sama z zakupów – zgarnij miejsce nr 1!');
+      obserwuj(podium);
+      return;
+    }
+    podium.innerHTML = [1, 0, 2]
       .filter((i) => lista[i])
       .map(
         (i) => `
@@ -303,6 +339,7 @@
       const box = $('.postac', m);
       const skin = C.api.skin.replace('{nick}', encodeURIComponent(lista[i].nick));
       const p = postac(box, { skin, poza: 'podium', obrot: [0, 0.35, -0.35][i], zoom: i === 0 ? 0.82 : 0.8 });
+      postacie.push(p);
       if (p) {
         let start = null;
         box.addEventListener('pointerdown', (e) => (start = { x: e.clientX, y: e.clientY }));
@@ -313,5 +350,15 @@
       }
     });
   }
-  if (podium) top();
+
+  async function odswiezSklep() {
+    const wszystkie = await wszystkieZakupy();
+    if (zakupyBox) pokazZakupy(wszystkie);
+    if (podium) pokazTop(C.api.top ? (await pobierz(C.api.top)) || [] : liczTop(wszystkie));
+  }
+  if (zakupyBox || podium) {
+    odswiezSklep();
+    setInterval(odswiezSklep, 30000);
+    setInterval(() => $$('[data-czas]').forEach((el) => (el.textContent = kiedy(el.dataset.czas))), 30000);
+  }
 })();

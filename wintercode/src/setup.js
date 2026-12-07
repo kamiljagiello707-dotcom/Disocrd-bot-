@@ -29,6 +29,7 @@ const PANELE = [
   ['portfolio', 'portfolio'],
   ['portfolioAdmin', 'portfolioAdmin'],
   ['team', 'team'],
+  ['recruitment', 'recruitment'],
   ['rules', 'rules'],
   ['clientPanel', 'clientPanel'],
   ['giveawayAdmin', 'giveawayAdmin'],

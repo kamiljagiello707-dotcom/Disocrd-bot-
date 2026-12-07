@@ -47,6 +47,7 @@ const boosts = require('./panels/boosts.js');
 const botsettings = require('./panels/botsettings.js');
 const earn = require('./panels/earn.js');
 const devpay = require('./panels/devpay.js');
+const recruitment = require('./panels/recruitment.js');
 require('./panels/rules.js');
 const ids = require('./ids.js');
 const { log } = require('./logs.js');
@@ -105,6 +106,7 @@ const MODULY = {
   us: (i) => botsettings.handle(i),
   zs: (i) => earn.handle(i),
   rz: (i) => devpay.handle(i),
+  rk: (i) => recruitment.handle(i),
 };
 
 async function bezpiecznie(interaction, fn) {
@@ -247,6 +249,7 @@ async function onReady() {
   await ustawOpis(); // po emotkach – opis bierze już Twoje wc_
   await rejestrujKomendy();
   await tickets.cleanup(client); // tickety bez kanałów znikają, podsumowania dostają aktualny wygląd
+  await recruitment.cleanup(client).catch((e) => console.error('⚠️ Rekrutacja (start):', e.message)); // karty podań bez ticketu → „zamknięty”
   await registry.refreshAll(client); // panele przemalowują się same (nowe ceny, nowy wygląd, Twoje emotki)
   await giveaways.odswiezKarty(client); // aktywne konkursy i promki też dostają aktualny wygląd
   await promos.odswiezKarty(client);

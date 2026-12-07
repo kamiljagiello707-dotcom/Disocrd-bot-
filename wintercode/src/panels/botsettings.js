@@ -33,6 +33,11 @@ function earnTxt() {
   const s = settings.get('earn');
   return s.enabled === false ? 'wyłączone' : `${s.perHour} pkt / godz.`;
 }
+// „Developer, Pomocnik” / „zamknięta”
+function rekrutacjaTxt() {
+  const lista = require('./recruitment.js').otwarte();
+  return lista.length ? lista.map((p) => p.name).join(', ') : 'zamknięta';
+}
 const nagrodyTxt = (lista) => (lista || []).map((r) => `${r.pkt}=${r.proc}`).join(', ');
 
 // ───────────── panel ─────────────
@@ -50,6 +55,7 @@ function buildPanel() {
         wiersz('Fałszywe Konto', ui.code(`młodsze niż ${inv.fakeDays} dni`), 'warn'),
         wiersz('Propozycje', ui.code(id.onlyClients ? 'tylko klienci' : 'wszyscy'), 'idea'),
         wiersz('Zarabiaj Na Statusie', ui.code(earnTxt()), 'money'),
+        wiersz('Rekrutacja', ui.code(rekrutacjaTxt()), 'users'),
         '',
         szara('arrow', T().cta),
       ].join('\n'),
@@ -63,6 +69,7 @@ function buildPanel() {
         { label: T().opt.invites, value: 'invites', emoji: ce('invite') },
         { label: T().opt.ideas, value: 'ideas', emoji: ce('idea') },
         { label: T().opt.earn, value: 'earn', emoji: ce('money') },
+        { label: T().opt.recruit, value: 'recruit', emoji: ce('users') },
       ]),
     ],
     footer: T().title,
@@ -150,6 +157,26 @@ function okienko(v) {
         tekst('pkt', 'Ile punktów za godzinę?', { max: 4, wartosc: s.perHour }),
         tekst('nagrody', 'Nagrody: punkty=rabat % (po przecinku)', { max: 100, wartosc: nagrodyTxt(s.rewards), placeholder: 'np. 100=5, 250=10, 500=15' }),
         rangaPole('rola', 'Ranga za link w statusie (opcjonalnie)', { wymagana: false, domyslna: s.rola && ids.roleId(s.rola) }),
+      );
+  }
+  if (v === 'recruit') {
+    const s = settings.get('recruitment');
+    const pozycje = config.recruitment?.positions || [];
+    return new ModalBuilder()
+      .setCustomId('us:recruitm')
+      .setTitle(T().opt.recruit)
+      .addLabelComponents(
+        new LabelBuilder()
+          .setLabel('Na jakie stanowiska szukacie?')
+          .setStringSelectMenuComponent(
+            new StringSelectMenuBuilder()
+              .setCustomId('pozycje')
+              .setRequired(false)
+              .setMinValues(0)
+              .setMaxValues(Math.max(1, pozycje.length))
+              .addOptions(pozycje.slice(0, 25).map((p) => opcja(p.name, p.id, ce(p.emoji), (s.open || []).includes(p.id)))),
+          ),
+        tekst('dni', 'Co ile dni można złożyć podanie?', { max: 3, wartosc: s.cooldownDays }),
       );
   }
   return null;
@@ -280,6 +307,16 @@ async function handle(interaction) {
       ui.row(ui.e('gift'), 'Nagrody', ui.code(nagrodyTxt(s.rewards))),
       ui.row(ui.e('crown'), 'Ranga', s.rola ? `<@&${s.rola}>` : ui.code('brak')),
     ]);
+  }
+
+  if (akcja === 'recruitm') {
+    const dni = liczba(interaction, 'dni');
+    if (dni === null || dni < 0 || dni > 365) return zla(interaction, 'Co ile dni');
+    const znane = (config.recruitment?.positions || []).map((p) => p.id);
+    const open = (interaction.fields.getStringSelectValues('pozycje') || []).filter((id) => znane.includes(id));
+    settings.set('recruitment', { open, cooldownDays: dni });
+    await registry.refresh(interaction.client, 'recruitment'); // panel rekrutacji pokazuje nowe stanowiska
+    return zapisano(interaction, 'Rekrutacja', [ui.row(ui.e('users'), 'Szukamy', ui.code(rekrutacjaTxt())), ui.row(ui.e('time'), 'Co Ile', ui.code(`${dni} dni`))]);
   }
 
   if (akcja === 'ideasm') {

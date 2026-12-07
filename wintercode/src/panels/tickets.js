@@ -8,6 +8,8 @@
 //   po legit checku ticket zamyka się sam → transkrypt (kanał + PV) → ocena obsługi
 // • system wezwań: Wezwij klienta (kanał + PV z terminem) → „Już jestem!” / odpowiedź klienta → info dla ekipy;
 //   brak odpowiedzi do terminu = ticket zamyka się sam
+// • zamówienia: panel „Dopisz Funkcje” – klient dopisuje to, o czym zapomniał w formularzu (lista w panelu + info dla Developera)
+// • ticket rekrutacji (ukryta kategoria) – otwiera go moduł rekrutacji, wygląd podsumowania daje recruitment.js
 // • przypomnienie (kanał + PV) i auto-zamknięcie martwego ticketu. Wszystko liczone z zapisanych dat – przetrwa restart.
 const {
   ModalBuilder,
@@ -40,6 +42,8 @@ const TK = () => config.tickets;
 const D = () => db.load('tickets');
 const zapisz = () => db.save('tickets');
 const kat = (id) => config.tickets.categories.find((c) => c.id === id);
+const widoczne = () => config.tickets.categories.filter((c) => !c.hidden); // w menu ticketów (bez rekrutacji)
+const rekrutacja = () => require('./recruitment.js'); // późny require – rekrutacja otwiera tickety
 const losoweId = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
 const rolaObslugi = (c) => [...new Set((c?.roles?.length ? c.roles : ['staff']).map(ids.roleId).filter(Boolean))];
 // kto WIDZI ticket: obsługa kategorii + Zarząd (pingujemy tylko obsługę)
@@ -69,7 +73,7 @@ function buildTicketPanel() {
   return ui.panel({
     title: T().title,
     blocks: [`${ui.quote(ui.e('ticket'), T().p1)}\n\n${ui.cta(T().cta)}`],
-    rows: [ui.select('tk:open', null, config.tickets.categories.map((c) => ({ label: c.label, value: c.id, emoji: ui.e(c.emoji), description: c.description })))],
+    rows: [ui.select('tk:open', null, widoczne().map((c) => ({ label: c.label, value: c.id, emoji: ui.e(c.emoji), description: c.description })))],
     banner: 'tickety',
     footer: T().footer,
   });
@@ -79,6 +83,7 @@ registry.register('tickets', () => buildTicketPanel());
 // ───────────── podsumowanie w tickecie (przypięte) ─────────────
 function buildSummary(t) {
   const c = kat(t.cat) || { label: t.cat, questions: [], intro: '' };
+  if (c.recruit) return rekrutacja().buildTicket(t);
   const w = wydal(t.ownerId);
   const klient = [
     ui.sekcja(ui.e('user'), 'Informacje O Kliencie:'),
@@ -110,6 +115,7 @@ function buildSummary(t) {
   if (c.order) info.push(ui.listRow('Do Zapłaty', ui.code(t.order?.cena ? ui.kwota(t.order.cena) : config.texts.pricing.customPrice)));
   if (c.order && t.order?.promo) info.push(ui.listRow('Promocja', ui.code(`-${t.order.promo.proc}%`)));
   if (c.order && t.order?.kod) info.push(ui.listRow('Kod Rabatowy', ui.code(`${t.order.kod.kod} (${kody().rabatTxt(t.order.kod)})`), 'ticket'));
+  if (t.extras?.length) info.push(ui.listRow('Dopisane Funkcje', ui.code(t.extras.length), 'plus'));
   info.push(ui.listRow('Status', ui.code(statusOgolny(t))));
   if (t.summons) info.push(ui.listRow('Wezwania Klienta', ui.code(t.summons)));
   info.push(ui.listRow('Obsługuje', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('czeka na Developera')));
@@ -136,6 +142,32 @@ function buildDeveloper(t) {
     rows: [ui.buttons(ui.button('tk:dev', T().devButton, ui.e('bell')))],
     footer: T().devTitle,
   });
+}
+
+// „Dopisz Funkcje” – od razu po otwarciu zamówienia: klient dopisuje, o czym zapomniał w formularzu
+const maxDopiskow = () => TK().extrasMax || 10;
+function buildDopisz(t) {
+  const lista = t.extras || [];
+  const zamkniete = Boolean(t.done) || lista.length >= maxDopiskow();
+  const dopiski = lista.map((x, i) => `> ${ui.code(String(i + 1).padStart(2, '0'))}${ui.sep()}${ui.clean(ui.tnij(String(x.text).replace(/\s+/g, ' '), 180))} - ${ui.ts(x.at, 'R')}`);
+  return ui.panel({
+    title: T().extraTitle,
+    blocks: [
+      [
+        ui.quote(ui.e('pencil'), T().extraP1),
+        '',
+        ...(dopiski.length ? [ui.listRow('Dopisane', ui.code(`${lista.length}/${maxDopiskow()}`), 'list'), ...dopiski] : [ui.listRow('Dopisane', ui.code(T().extraNone), 'list')]),
+        '',
+        ui.cta(t.done ? T().extraDone : T().extraCta),
+      ].join('\n'),
+    ],
+    rows: [ui.buttons(ui.button('tk:extra', T().extraButton, ui.e('plus'), 'gray', zamkniete))],
+    footer: T().extraTitle,
+  });
+}
+async function odswiezDopisz(client, t) {
+  const msg = await wiadomosc(client, t, 'extraMsgId');
+  if (msg) await msg.edit(ui.forEdit(buildDopisz(t))).catch(() => {});
 }
 
 const kody = () => require('./codes.js'); // późny require – kody pytają tickety o zamówienia klienta
@@ -202,6 +234,7 @@ const nickKlienta = (t) => cleanNick(t.ownerTag);
 function nazwaKanalu(t) {
   const c = kat(t.cat) || {};
   const z = { klient: nickKlienta(t), staff: cleanNick(t.claimedNick || 'dev') };
+  if (c.recruit && t.recStatus && t.recStatus !== 'pending') return ui.fill(config.recruitment[t.recStatus === 'accepted' ? 'channelAccepted' : 'channelRejected'], z).toLowerCase().slice(0, 100);
   if (t.done && CL().done) return ui.fill(CL().done, z).toLowerCase().slice(0, 100);
   if (t.claimedBy && CL().channel) return ui.fill(CL().channel, z).toLowerCase().slice(0, 100);
   return ticketChannelName(c.channelEmoji || ui.raw(c.emoji), c.slug || c.id, z.klient);
@@ -358,7 +391,7 @@ function pole(q, pre) {
 }
 async function openTicketModal(interaction, catId, pre = {}) {
   const c = kat(catId);
-  if (!c) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
+  if (!c || c.hidden) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
   const blad = await sprawdzLimit(interaction);
   if (blad) return interaction.reply(ui.notice(blad, 'err'));
   const modal = new ModalBuilder().setCustomId(`tk:modal:${c.id}`).setTitle(ui.tnij(c.label, 45));
@@ -366,15 +399,24 @@ async function openTicketModal(interaction, catId, pre = {}) {
   return interaction.showModal(modal);
 }
 
-async function createTicket(interaction, catId) {
+// opcje (rekrutacja): { answers – gotowe odpowiedzi, extra – pola doklejane do ticketu, opened – tekst po otwarciu }
+// zwraca ticket albo null (limit, błąd) – odpowiedź dla osoby jest już wysłana
+async function createTicket(interaction, catId, opcje = {}) {
   const c = kat(catId);
-  if (!c) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
+  if (!c || (c.hidden && !opcje.answers)) {
+    await interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
+    return null;
+  }
   const guild = interaction.guild;
   const user = interaction.user;
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const stop = async (tekst) => {
+    await interaction.editReply(ui.forEdit(ui.notice(tekst, 'err')));
+    return null;
+  };
   const blad = await sprawdzLimit(interaction);
-  if (blad) return interaction.editReply(ui.forEdit(ui.notice(blad, 'err')));
-  const answers = {};
+  if (blad) return stop(blad);
+  const answers = { ...(opcje.answers || {}) };
   const order = c.order ? { produkt: c.product || null, cena: null, platnosc: null, paid: false } : null;
   for (const q of c.questions.slice(0, 5)) {
     if (q.type === 'produkt') order.produkt = interaction.fields.getStringSelectValues(q.id)?.[0] || order.produkt;
@@ -406,6 +448,7 @@ async function createTicket(interaction, catId) {
     lastClient: ui.now(),
     lastStaff: null,
     summons: 0,
+    ...(opcje.extra || {}),
   };
   let ch;
   try {
@@ -423,7 +466,7 @@ async function createTicket(interaction, catId) {
     });
   } catch (e) {
     console.error('⚠️ Tworzenie ticketu:', e.message);
-    return interaction.editReply(ui.forEdit(ui.notice(config.texts.errors.generic, 'err')));
+    return stop(config.texts.errors.generic);
   }
   const d = D();
   d.counter += 1;
@@ -439,14 +482,21 @@ async function createTicket(interaction, catId) {
     const pay = await ch.send(buildPlatnosc(t)).catch(() => null);
     if (pay) t.payMsgId = pay.id;
   }
-  // „Developer” – klient od razu może zawołać ekipę
-  const dev = await ch.send(buildDeveloper(t)).catch(() => null);
-  if (dev) t.devMsgId = dev.id;
+  // „Dopisz Funkcje” – zapomniane rzeczy z formularza
+  if (c.extras) {
+    const dop = await ch.send(buildDopisz(t)).catch(() => null);
+    if (dop) t.extraMsgId = dop.id;
+  }
+  // „Developer” – klient od razu może zawołać ekipę (w rekrutacji nie)
+  if (!c.recruit) {
+    const dev = await ch.send(buildDeveloper(t)).catch(() => null);
+    if (dev) t.devMsgId = dev.id;
+  }
   zapisz();
   // ping klienta i ekipy – znika po chwili
   const ping = await ch.send({ content: [`<@${user.id}>`, ...staff.map((x) => `<@&${x}>`)].join(' '), allowedMentions: { users: [user.id], roles: staff } }).catch(() => null);
   if (ping) setTimeout(() => ping.delete().catch(() => {}), (config.tickets.pingDelete ?? 3) * 1000);
-  await interaction.editReply(ui.forEdit(ui.notice(ui.fill(T().opened, { kanal: `<#${ch.id}>` }), 'ok')));
+  await interaction.editReply(ui.forEdit(ui.notice(ui.fill(opcje.opened || T().opened, { kanal: `<#${ch.id}>` }), 'ok')));
   const p = order && pricing.produkt(order.produkt);
   await log(guild, 'Nowy Ticket', [
     ui.row(ui.e('list'), 'ID Ticketa', ui.code(t.id)),
@@ -523,6 +573,7 @@ async function closeTicket(guild, channel, t, kto, powod) {
   delete d.open[channel.id];
   d.history = [...(d.history || []), { ...t, closing: undefined }].slice(-300);
   zapisz();
+  if (c?.recruit) await rekrutacja().poZamknieciu(guild.client, t).catch((e) => console.error('⚠️ Rekrutacja (zamknięcie):', e.message));
   await channel.delete(`${t.id} – ${t.closeReason}`).catch(() => {});
   await sprzatnijKategorie(guild);
 }
@@ -537,6 +588,7 @@ const OCENY = [
 ];
 function buildZamknietyDm(t, ocena = false, plik = null) {
   const c = kat(t.cat);
+  const bezOceny = Boolean(c?.recruit); // rekrutacji się nie ocenia
   return ui.panel({
     title: 'Ticket Zamknięty',
     blocks: [
@@ -549,11 +601,13 @@ function buildZamknietyDm(t, ocena = false, plik = null) {
         ui.listRow('Obsługiwał', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('nikt')),
         ui.listRow('Powód', ui.code(t.closeReason)),
         '',
-        ocena ? ui.quote(ui.e('star'), ui.fill(T().rated, { ocena: ui.code(ui.stars(ocena)) })) : ui.cta(T().rateAsk),
-      ].join('\n'),
+        bezOceny ? null : ocena ? ui.quote(ui.e('star'), ui.fill(T().rated, { ocena: ui.code(ui.stars(ocena)) })) : ui.cta(T().rateAsk),
+      ]
+        .filter((x) => x !== null)
+        .join('\n'),
     ],
     extra: plik ? [new FileBuilder().setURL(`attachment://${plik}`)] : [],
-    rows: ocena ? [] : [ui.select(`tk:rate:${t.id}`, `${ui.raw('star')}${ui.sep()}Oceń naszą obsługę`, OCENY.map(([n, l]) => ({ label: `${n}/5 - ${l}`, value: String(n) })))],
+    rows: ocena || bezOceny ? [] : [ui.select(`tk:rate:${t.id}`, `${ui.raw('star')}${ui.sep()}Oceń naszą obsługę`, OCENY.map(([n, l]) => ({ label: `${n}/5 - ${l}`, value: String(n) })))],
     footer: 'Ticket Zamknięty',
   });
 }
@@ -706,6 +760,7 @@ async function cleanup(client) {
     await odswiezPodsumowanie(client, t);
     const dev = await wiadomosc(client, t, 'devMsgId');
     if (dev) await dev.edit(ui.forEdit(buildDeveloper(t))).catch(() => {});
+    await odswiezDopisz(client, t);
     ustawKanal(client, t).catch(() => {});
   }
   zapisz();
@@ -741,15 +796,16 @@ async function przeliczCeny(client, produktId) {
 function opcjeUstawien(t) {
   const c = kat(t.cat);
   const zam = c?.order && !t.done;
+  const rek = Boolean(c?.recruit);
   return [
-    !t.done ? { label: 'Oznacz Jako Zrealizowane', value: 'done', emoji: ui.e('ok'), description: 'Nowa nazwa kanału i prośba o legit check' } : null,
+    !t.done && !rek ? { label: 'Oznacz Jako Zrealizowane', value: 'done', emoji: ui.e('ok'), description: 'Nowa nazwa kanału i prośba o legit check' } : null,
     zam ? { label: 'Ustaw Cenę', value: 'price', emoji: ui.e('price'), description: 'Zmień kwotę do zapłaty' } : null,
     zam
       ? t.order?.paid
         ? { label: 'Cofnij Opłacenie', value: 'paid', emoji: ui.e('card'), description: 'Płatność jednak nie doszła' }
         : { label: 'Oznacz Jako Opłacone', value: 'paid', emoji: ui.e('card'), description: 'Klient zapłacił - startujemy z robotą' }
       : null,
-    !t.done ? { label: 'Wyślij Dane Płatności', value: 'pay', emoji: ui.e('card'), description: 'Karta z danymi do wpłaty na kanał' } : null,
+    !t.done && !rek ? { label: 'Wyślij Dane Płatności', value: 'pay', emoji: ui.e('card'), description: 'Karta z danymi do wpłaty na kanał' } : null,
     { label: 'Wezwij Klienta', value: 'summon', emoji: ui.e('bell'), description: TK().summonHours ? `Ping na kanale i PV - ${TK().summonHours} h na odpowiedź` : 'Ping na kanale i PV' },
     { label: 'Dodaj Osobę', value: 'add', emoji: ui.e('plus'), description: 'Dodaj kogoś do ticketu' },
     { label: 'Usuń Osobę', value: 'remove', emoji: ui.e('minus'), description: 'Usuń kogoś z ticketu' },
@@ -953,6 +1009,44 @@ async function handle(interaction) {
     ]);
   }
 
+  // „Dopisz Funkcje” – klient (albo ekipa) dopisuje to, o czym zapomniał w formularzu
+  if (akcja === 'extra' || akcja === 'extram') {
+    if (!staff && !klient) return interaction.reply(ui.notice(T().onlyClient, 'err'));
+    if (!c?.extras) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
+    if (t.done) return interaction.reply(ui.notice(T().extraDone, 'info'));
+    if ((t.extras || []).length >= maxDopiskow()) return interaction.reply(ui.notice(ui.fill(T().extraLimit, { max: maxDopiskow() }), 'info'));
+    if (akcja === 'extra') {
+      return interaction.showModal(
+        new ModalBuilder()
+          .setCustomId('tk:extram')
+          .setTitle(T().extraModal)
+          .addLabelComponents(tekstPole('funkcja', T().extraLabel, { styl: TextInputStyle.Paragraph, max: 500, placeholder: T().extraPlaceholder })),
+      );
+    }
+    const tekst = (interaction.fields.getTextInputValue('funkcja') || '').trim().slice(0, 500);
+    if (tekst.replace(/\s/g, '').length < 3) return interaction.reply(ui.notice(T().extraShort, 'err'));
+    t.extras = [...(t.extras || []), { text: tekst, by: interaction.user.id, at: ui.now() }];
+    zapisz();
+    await interaction.reply(ui.notice(T().extraOk, 'ok'));
+    await odswiezDopisz(interaction.client, t);
+    await odswiezPodsumowanie(interaction.client, t);
+    // info na kanale (ping osoby, która przejęła) + PV dla niej
+    const kto = t.claimedBy && t.claimedBy !== interaction.user.id ? t.claimedBy : null;
+    await interaction.channel
+      .send(ui.info([ui.quote(ui.e('plus'), ui.fill(T().extraAdded, { user: `<@${interaction.user.id}>` })), `\`\`\`\n${tekst.replace(/```/g, 'ˋˋˋ')}\n\`\`\``, kto ? `-# <@${kto}>` : null].filter(Boolean), { mentions: { users: kto ? [kto] : [] } }))
+      .catch(() => {});
+    if (kto) {
+      const dev = await interaction.client.users.fetch(kto).catch(() => null);
+      if (dev) await dev.send(ui.panel({ title: T().extraTitle, blocks: [[ui.quote(ui.e('plus'), ui.fill(T().extraDm, { kanal: `<#${t.channelId}>` })), `\`\`\`\n${tekst.replace(/```/g, 'ˋˋˋ')}\n\`\`\``].join('\n')], rows: [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketa', ui.e('lock')))], footer: T().extraTitle })).catch(() => {});
+    }
+    return log(guild, 'Dopisana Funkcja', [
+      ui.row(ui.e('list'), 'ID Ticketa', ui.code(t.id)),
+      ui.row(ui.e('user'), 'Kto', `<@${interaction.user.id}>`),
+      ui.row(ui.e('plus'), 'Dopisek', ui.code(ui.tnij(tekst.replace(/\s+/g, ' '), 200))),
+      ui.row(ui.e('ticket'), 'Kanał', `<#${t.channelId}>`),
+    ]);
+  }
+
   // od tu tylko ekipa
   if (!staff) return interaction.reply(ui.notice(config.texts.errors.noPerm, 'err'));
 
@@ -1078,6 +1172,7 @@ async function handle(interaction) {
     // ranga Klient sama; panel klienta się odświeża
     await require('./client.js').poZamowieniu(guild, t.ownerId).catch(() => null);
     await odswiezPodsumowanie(interaction.client, t);
+    await odswiezDopisz(interaction.client, t);
     ustawKanal(interaction.client, t).catch((e) => console.error('⚠️ Zrealizowane:', e.message)); // ✅︲zrealizowane-klient
     await interaction.channel.send(buildLcProsba(t, guild.id)).catch((e) => console.error('⚠️ Prośba o LC:', e.message));
     await interaction.channel.send(lcDoSkopiowania(t)).catch(() => {});
@@ -1128,6 +1223,6 @@ async function handle(interaction) {
 }
 
 module.exports = {
-  buildTicketPanel, buildSummary, buildDeveloper, buildPlatnosc, buildUstawienia, buildWezwanie, buildWezwanieDm, buildLcProsba, buildZrealizowaneDm, buildZamknietyDm,
+  buildTicketPanel, buildSummary, buildDeveloper, buildDopisz, odswiezDopisz, buildPlatnosc, buildUstawienia, buildWezwanie, buildWezwanieDm, buildLcProsba, buildZrealizowaneDm, buildZamknietyDm,
   odswiezPodsumowanie, odswiezPlatnosci, openTicketModal, createTicket, closeTicket, wezwij, onMessage, tick, onLegit, cleanup, przeliczCeny, handle, kluczKategorii, wydal, nazwaKanalu, ustawKanal, sprzatnijKategorie,
 };

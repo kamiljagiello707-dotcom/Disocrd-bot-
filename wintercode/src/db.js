@@ -22,6 +22,7 @@ const DOMYSLNE = {
   clients: () => ({ transfers: {}, moved: 0 }),
   giveaways: () => ({ counter: 0, list: [], cykle: [] }),
   ideas: () => ({ counter: 0, list: [], last: {} }),
+  recruitment: () => ({ counter: 0, apps: {}, last: {} }),
   invites: () => ({ members: {}, links: {}, bonus: {} }),
   promos: () => ({ counter: 0, list: [], cykle: [] }),
   codes: () => ({ list: [], welcome: {} }),

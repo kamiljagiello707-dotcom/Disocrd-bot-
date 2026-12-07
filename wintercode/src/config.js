@@ -109,6 +109,7 @@ module.exports = {
     zaproszenia: 'assets/banner-zaproszenia.webp',
     zarabiaj: 'assets/banner-zarabiaj.webp',
     rozliczenia: 'assets/banner-rozliczenia.webp',
+    rekrutacja: 'assets/banner-rekrutacja.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -503,6 +504,10 @@ module.exports = {
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
         'ManageMessages', 'ModerateMembers', 'MuteMembers', 'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite',
       ] },
+      { key: 'grafik', name: 'Grafik', color: 0x9ad9ff, hoist: true, perms: [ // nadaje ją rekrutacja (stanowisko Grafik)
+        'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
+        'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite',
+      ] },
       { key: 'bots', name: 'Boty', color: 0x7d8fa3, hoist: true, perms: ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak'] },
       { key: 'client', name: 'Klient', color: 0xade1ff, hoist: false, perms: [
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'Connect', 'Speak', 'Stream', 'UseVAD',
@@ -531,6 +536,7 @@ module.exports = {
         { key: 'giveaways', emoji: '🎉', name: 'konkursy', type: 'public' },
         { key: 'promos', emoji: '🏷️', name: 'promocje', type: 'public' },
         { key: 'team', emoji: '👑', name: 'nasza kadra', type: 'public' },
+        { key: 'recruitment', emoji: '💼', name: 'rekrutacja', type: 'public' },
       ] },
       { key: 'shop', emoji: '🛒', name: 'Zakupy', verified: true, channels: [
         { key: 'pricing', emoji: '💸', name: 'cennik', type: 'public' },
@@ -565,6 +571,7 @@ module.exports = {
         { key: 'botSettings', emoji: '⚙️', name: 'ustawienia bota', type: 'staff' },
         { key: 'devPay', emoji: '💵', name: 'rozliczenia', type: 'staff' },
         { key: 'staffChat', emoji: '💬', name: 'czat ekipy', type: 'staff' },
+        { key: 'applications', emoji: '📨', name: 'podania', type: 'staff' },
       ] },
     ],
   },
@@ -580,6 +587,7 @@ module.exports = {
     summonHours: 24, // wezwany klient ma tyle godzin na odpowiedź – potem ticket zamyka się sam (0 = bez zamykania)
     idleHours: 24, // klient milczy X godzin po odpowiedzi ekipy → przypomnienie na kanale i PV
     idleCloseHours: 12, // … a po kolejnych X godzinach ticket zamyka się sam
+    extrasMax: 10, // „Dopisz Funkcje” – ile dopisków klient może dodać w jednym tickecie
     // przejęcie: kanał wędruje do kategorii przejmującego, nazwy zmieniają się same (Discord: max 2 zmiany nazwy / 10 min na kanał)
     claim: {
       category: '{emoji}ヽ{marka} • {staff}', // kategoria osoby, która przejęła ({staff} = jej nick)
@@ -591,7 +599,7 @@ module.exports = {
     categories: [
       {
         id: 'bot', label: 'Zakup Bota', description: 'Gotowa paczka z cennika', emoji: 'bot', channelEmoji: '🤖', slug: 'bot',
-        kategoria: 'Tickety Boty', kategoriaEmoji: '🤖', order: true, roles: ['staff'], banner: 'ticket',
+        kategoria: 'Tickety Boty', kategoriaEmoji: '🤖', order: true, extras: true, roles: ['staff'], banner: 'ticket',
         intro: '**Dzięki** za __zamówienie__ - **Developer** zaraz się odezwie!',
         questions: [
           { id: 'produkt', type: 'produkt', kat: 'boty', label: 'Który bot?' },
@@ -603,7 +611,7 @@ module.exports = {
       },
       {
         id: 'strona', label: 'Zakup Strony', description: 'Strona internetowa - wycena na tickecie', emoji: 'www', channelEmoji: '🌐', slug: 'strona',
-        kategoria: 'Tickety Strony', kategoriaEmoji: '🌐', order: true, roles: ['staff'], banner: 'ticket',
+        kategoria: 'Tickety Strony', kategoriaEmoji: '🌐', order: true, extras: true, roles: ['staff'], banner: 'ticket',
         intro: '**Opisz** stronę na spokojnie - **wycenimy** ją i __damy znać__!',
         questions: [
           { id: 'produkt', type: 'produkt', kat: 'strony', label: 'Jaka strona?' },
@@ -615,7 +623,7 @@ module.exports = {
       },
       {
         id: 'custom', label: 'Bot Custom', description: 'Bot od zera pod Ciebie - wycena', emoji: 'pencil', channelEmoji: '🧩', slug: 'custom',
-        kategoria: 'Tickety Bot Custom', kategoriaEmoji: '🧩', order: true, product: 'bot-custom', roles: ['staff'], banner: 'ticket',
+        kategoria: 'Tickety Bot Custom', kategoriaEmoji: '🧩', order: true, extras: true, product: 'bot-custom', roles: ['staff'], banner: 'ticket',
         intro: '**Opisz** swojego bota - **wycenimy** go i __damy znać__!',
         questions: [
           { id: 'opis', type: 'text', label: 'Jakiego bota potrzebujesz?', placeholder: 'Wypisz systemy, np. tickety, sklep, ekonomia, weryfikacja...', style: 'paragraph', required: true, display: 'block' },
@@ -640,6 +648,11 @@ module.exports = {
         intro: '**Daj znać** szczegóły, a __zaraz__ się odezwiemy!',
         questions: [{ id: 'sprawa', type: 'text', label: 'Z czym przychodzisz?', placeholder: 'np. współpraca, partnerstwo, pytanie', style: 'paragraph', required: true, display: 'block' }],
       },
+      // ticket rekrutacji – otwiera się sam po podaniu z kanału „rekrutacja” (nie ma go w menu ticketów), widzi go tylko Zarząd
+      {
+        id: 'rekrutacja', label: 'Rekrutacja', emoji: 'users', channelEmoji: '💼', slug: 'rekrutacja',
+        kategoria: 'Tickety Rekrutacja', kategoriaEmoji: '💼', recruit: true, hidden: true, roles: ['admin'], banner: 'rekrutacja', questions: [],
+      },
     ],
   },
 
@@ -660,6 +673,7 @@ module.exports = {
       { key: 'admin', emoji: 'shield' },
       { key: 'staff', emoji: 'bot' },
       { key: 'support', emoji: 'support' },
+      { key: 'grafik', emoji: 'pencil' },
     ],
   },
 
@@ -774,6 +788,47 @@ module.exports = {
     maxMB: 10, // limit plików na 1 wysyłkę (Discord dla botów: 10 MB) – większe daj linkiem
   },
 
+  // ───────────── REKRUTACJA ─────────────
+  // Panel na kanale „rekrutacja” → wybór stanowiska → podanie w okienku → prywatny ticket z Zarządem + karta na „podania”.
+  // Przyjmij = ranga stanowiska (role = klucz rangi z setup.roles) + PV. Stanowiska otwierasz i zamykasz w „Ustawienia Bota”.
+  recruitment: {
+    cooldownDays: 7, // co ile dni można złożyć kolejne podanie
+    positions: [
+      {
+        id: 'dev', name: 'Developer', emoji: 'bot', role: 'staff', open: true,
+        questions: [
+          { id: 'wiek', label: 'Ile masz lat?', max: 3, placeholder: 'np. 17' },
+          { id: 'tech', label: 'W czym piszesz?', max: 200, placeholder: 'np. discord.js, Python, HTML/CSS, Next.js' },
+          { id: 'portfolio', label: 'Portfolio / GitHub', max: 200, placeholder: 'link do Twoich projektów' },
+          { id: 'czas', label: 'Ile czasu dziennie masz?', max: 50, placeholder: 'np. 2-3 h' },
+          { id: 'dlaczego', label: 'Dlaczego Ty?', style: 'paragraph', max: 500, placeholder: 'Czym nas przekonasz?' },
+        ],
+      },
+      {
+        id: 'pomocnik', name: 'Pomocnik', emoji: 'support', role: 'support', open: true, // dostaje rangę Support (tickety Pomoc i Inne)
+        questions: [
+          { id: 'wiek', label: 'Ile masz lat?', max: 3, placeholder: 'np. 16' },
+          { id: 'doswiadczenie', label: 'Gdzie już pomagałeś?', style: 'paragraph', max: 500, placeholder: 'Serwery, stanowiska, jak długo...' },
+          { id: 'sytuacja', label: 'Klient się denerwuje - co robisz?', style: 'paragraph', max: 400, placeholder: 'Opisz krok po kroku' },
+          { id: 'czas', label: 'Ile czasu dziennie masz?', max: 50, placeholder: 'np. 2-3 h' },
+          { id: 'dlaczego', label: 'Dlaczego Ty?', style: 'paragraph', max: 500, placeholder: 'Czym nas przekonasz?' },
+        ],
+      },
+      {
+        id: 'grafik', name: 'Grafik', emoji: 'pencil', role: 'grafik', open: true,
+        questions: [
+          { id: 'wiek', label: 'Ile masz lat?', max: 3, placeholder: 'np. 18' },
+          { id: 'programy', label: 'W czym robisz grafiki?', max: 200, placeholder: 'np. Photoshop, Figma, Blender' },
+          { id: 'portfolio', label: 'Portfolio (link do prac)', max: 200, placeholder: 'np. behance.net/...' },
+          { id: 'czas', label: 'Ile czasu dziennie masz?', max: 50, placeholder: 'np. 2-3 h' },
+          { id: 'dlaczego', label: 'Dlaczego Ty?', style: 'paragraph', max: 500, placeholder: 'Czym nas przekonasz?' },
+        ],
+      },
+    ],
+    channelAccepted: '✅ヽprzyjęty·{klient}', // nazwa ticketu po decyzji
+    channelRejected: '❌ヽodrzucony·{klient}',
+  },
+
   // ───────────── TEKSTY ─────────────
   texts: {
     // ZASADA: panel = 1 zdanie pod daną funkcję + szare wezwanie. Zero zwykłych emotek w tekście (ikonki dają własne emotki).
@@ -873,6 +928,20 @@ module.exports = {
       alreadyDone: 'To zamówienie jest **już zrealizowane**.',
       priceOk: '**Ustawione** - do zapłaty {kwota}.',
       doneOk: '**Zrealizowane** - klient dostał __prośbę o legit check__ {gdzie}.',
+      extraTitle: 'Dopisz Funkcje',
+      extraP1: '**Zapomniałeś** czegoś w __formularzu__? Dopisz to tutaj - **Developer** zobaczy od razu.',
+      extraCta: '**Kliknij** __**poniżej**__ - możesz dopisywać **kilka razy**.',
+      extraButton: 'Dopisz Funkcje',
+      extraNone: 'jeszcze nic',
+      extraModal: 'Dopisz Funkcje',
+      extraLabel: 'Co chcesz dopisać?',
+      extraPlaceholder: 'np. system weryfikacji, logi wiadomości, ciemny motyw strony...',
+      extraAdded: '{user} **dopisał** do zamówienia:',
+      extraOk: '**Dopisane!** Developer już to __widzi__.',
+      extraDone: 'Zamówienie jest **już zrealizowane** - napisz po prostu na __czacie__.',
+      extraLimit: 'Masz już **{max} dopisków** - resztę napisz na __czacie__.',
+      extraShort: 'Napisz **chociaż kilka słów** - co dokładnie dopisać?',
+      extraDm: '**Klient dopisał funkcję** w tickecie {kanal} - zerknij!',
     },
     reviews: {
       title: 'Opinie',
@@ -1016,6 +1085,39 @@ module.exports = {
       planned: '**Zaplanowane!** {nazwa} ruszy {kiedy}.',
       endedOk: '{nazwa} **zakończona** - ceny wróciły do normy.',
       cancelled: '{nazwa} **odwołana** - nie ruszy.',
+    },
+    recruitment: {
+      title: 'Rekrutacja',
+      p1: '**Chcesz tworzyć** z nami __boty__, **pomagać** klientom albo robić __grafiki__? Dołącz do ekipy {marka}!',
+      looking: 'Szukamy',
+      none: 'teraz nikogo',
+      cta: '**Wybierz** stanowisko __**poniżej**__ - **Zarząd** odpisze na __tickecie__.',
+      placeholder: 'Kliknij, aby wybrać stanowisko',
+      modalTitle: 'Podanie: {stanowisko}',
+      summaryTitle: 'Podanie',
+      intro: '**Dzięki** za __podanie__ - **Zarząd** przejrzy je i odpisze __tutaj__!',
+      opened: '**Podanie wysłane!** Pogadamy tutaj ➜ {kanal}',
+      cardTitle: 'Nowe Podanie',
+      status: { pending: 'Czeka na decyzję', accepted: 'Przyjęty', rejected: 'Odrzucony' },
+      accept: 'Przyjmij Do Zespołu',
+      reject: 'Odrzuć Podanie',
+      openTicket: 'Przejdź do ticketa',
+      reasonLabel: 'Powód (dostanie go kandydat)',
+      reasonPlaceholder: 'np. Za mało doświadczenia - wróć za miesiąc!',
+      closed: 'Rekrutacja na to **stanowisko** jest teraz __zamknięta__.',
+      pending: 'Masz już **podanie w trakcie** - poczekaj na __decyzję__.',
+      cooldown: 'Kolejne **podanie** złożysz {czas}.',
+      noPerm: 'Decyzje podejmuje **tylko __Zarząd__**.',
+      decided: 'To podanie ma **już decyzję**.',
+      gone: 'Tego **podania** już __nie ma__.',
+      acceptedTicket: '{user} **witaj w ekipie!** Ranga {stanowisko} jest już __Twoja__ - tu dogadamy szczegóły.',
+      rejectedTicket: '{user} tym razem **się nie udało** - spróbuj ponownie __za jakiś czas__.',
+      acceptedOk: '**Przyjęty!** {gdzie}',
+      rejectedOk: '**Odrzucone.** {gdzie}',
+      noRole: 'Rangi **nie nadałem** - odpal __/setup__.',
+      dmTitle: 'Rekrutacja',
+      dmAccepted: '**Gratulacje!** Przyjęliśmy Cię na stanowisko {stanowisko} w {marka}!',
+      dmRejected: 'Tym razem **się nie udało** na stanowisko {stanowisko} - spróbuj ponownie __za jakiś czas__.',
     },
     ideas: {
       title: 'Propozycje',
@@ -1188,7 +1290,7 @@ module.exports = {
       p1: '**Zmieniaj** ustawienia bota bez wchodzenia na __hosting__ - działają od razu.',
       cta: '**Wybierz** __**poniżej**__, co chcesz ustawić.',
       placeholder: 'Kliknij, aby wybrać, co chcesz ustawić',
-      opt: { boost: 'Nagrody Za Boosty', invAdd: 'Dodaj Nagrodę Za Zaproszenia', invDel: 'Usuń Nagrodę Za Zaproszenia', bonus: 'Bonus Zaproszeń', invites: 'Zaproszenia', ideas: 'Propozycje', earn: 'Zarabiaj Na Statusie' },
+      opt: { boost: 'Nagrody Za Boosty', invAdd: 'Dodaj Nagrodę Za Zaproszenia', invDel: 'Usuń Nagrodę Za Zaproszenia', bonus: 'Bonus Zaproszeń', invites: 'Zaproszenia', ideas: 'Propozycje', earn: 'Zarabiaj Na Statusie', recruit: 'Rekrutacja' },
       badRewards: 'Nagrody wpisz jak __100=5, 250=10__ (punkty=rabat %).',
       saved: '**Zapisane!** Działa __od razu__.',
       noPerm: 'Ustawienia zmienia **tylko __Właściciel i Zarząd__**.',

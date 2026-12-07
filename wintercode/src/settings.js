@@ -10,6 +10,7 @@ const DOMYSLNE = {
   ideas: () => ({ onlyClients: true, cooldownMin: 30, dmAuthor: true, stickyDelay: 3, ...(config.ideas || {}) }),
   earn: () => ({ enabled: true, tekst: '', perHour: 10, rola: 'promoter', dni: 14, rewards: [], top: 10, ...(config.earn || {}) }),
   devPay: () => ({ enabled: true, proc: 70, min: 20, ...(config.devPay || {}) }),
+  recruitment: () => ({ open: (config.recruitment?.positions || []).filter((p) => p.open).map((p) => p.id), cooldownDays: config.recruitment?.cooldownDays ?? 7 }),
 };
 
 function get(sekcja) {

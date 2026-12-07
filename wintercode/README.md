@@ -56,13 +56,13 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**. Za każdym
 | Kategoria | Kanały |
 |---|---|
 | `❄️ヽWıntεrCodε™ • Start` | `👋ヽpowıtalnıa`, `📨ヽzaproszεnıa`, `✅ヽwεryfıkacja`, `📜ヽrεgulamın` (widzą wszyscy) |
-| `❄️ヽWıntεrCodε™ • Ważnε` | `📢ヽogłoszεnıa`, `🎉ヽkonkursy`, `🏷️ヽpromocjε`, `👑ヽnasza·kadra` |
+| `❄️ヽWıntεrCodε™ • Ważnε` | `📢ヽogłoszεnıa`, `🎉ヽkonkursy`, `🏷️ヽpromocjε`, `👑ヽnasza·kadra`, `💼ヽrεkrutacja` |
 | `❄️ヽWıntεrCodε™ • Zakupy` | `💸ヽcεnnık`, `🎫ヽstwórz·tıckεt`, `🖼️ヽportfolıo`, `👤ヽpanεl·klıεnta` |
 | `❄️ヽWıntεrCodε™ • Lεgıtkı` | `⭐ヽopınıε→0`, `✅ヽlεgıt·chεck→0` |
 | `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (pomysły klientów przez przycisk, głosy Za / Przeciw), `🚀ヽboosty` (podziękowania za boosty), `💰ヽzarabıaj·na·statusıε` (punkty za link w statusie) |
 | `❄️ヽWıntεrCodε™ • Głosowε` | `🔊ヽPogadanka`, `🎧ヽPomoc`, `🔒ヽƐkıpa` (tylko ekipa) |
-| `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Pomoc` | tu lądują tickety (każdy typ w swojej kategorii) |
-| `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `🎟️ヽkody·rabatowε`, `⚙️ヽustawıεnıa·bota`, `💵ヽrozlıczεnıa`, `💬ヽczat·εkıpy` |
+| `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Pomoc` / `Rekrutacja` | tu lądują tickety (każdy typ w swojej kategorii) |
+| `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `🎟️ヽkody·rabatowε`, `⚙️ヽustawıεnıa·bota`, `💵ヽrozlıczεnıa`, `📨ヽpodanıa`, `💬ヽczat·εkıpy` |
 
 Rangi: `ヽWıntεrCodε™ • Developer` itd. Styl nazw zmienisz w `config.names` – `/setup` sam przemianuje stare kanały, kategorie i rangi.
 
@@ -76,6 +76,7 @@ Wszystko poza `Start` widać **dopiero po weryfikacji**.
 | **Zarząd** | prawa ręka | bany, kicki, kanały, rangi, emotki, logi serwera, @everyone – bez admina |
 | **Developer** | robi zamówienia | tickety, wiadomości, wątki, wyciszanie, nicki, przenoszenie na głosowych |
 | **Support** | pomoc klientom | tickety Pomoc/Inne, wiadomości, wyciszanie |
+| **Grafik** | grafiki (z rekrutacji) | zwykłe pisanie, pliki, głosowe |
 | **Boty** | inne boty | nadaje się sama, jak bot wejdzie na serwer |
 | **Klient** | po pierwszym zakupie | nadaje się sama |
 | **Zweryfikowany** | po weryfikacji | zwykłe pisanie i głosowe |
@@ -87,7 +88,7 @@ Zarząd, Developer i Support to **ekipa** (`config.setup.staffRoles`): widzą `A
 Twoja własna ikona na randze **zostaje** – bot jej nie nadpisze. Chcesz inną? Podmień PNG w `ikony-rang/` (kwadrat 256×256, przezroczyste tło)
 albo wyłącz: `config.setup.roleIcons.enabled: false`.
 Zarząd widzi wszystkie tickety, Support – tickety Pomoc i Inne.
-Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra, propozycje + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję, kody rabatowe, ustawienia bota.
+Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel klienta, opinie, legit check, nasza kadra, rekrutacja, propozycje + dla ekipy: wysyłka, dane płatności, dodaj portfolio, dodaj konkurs, dodaj promocję, kody rabatowe, ustawienia bota.
 
 ### 🔐 Uprawnienia i ukrywanie serwera
 - **Nowa osoba widzi tylko kanały ze `Start`.** Po weryfikacji dostaje `Zweryfikowany` i widzi cały serwer.
@@ -125,6 +126,9 @@ Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel k
 - W ticketach zamówień wiadomość **„Płatność”**: 1 zdanie pod wybraną metodę (np. „Zapłać `30 zł` BLIKiem na numer poniżej…”),
   potem Metoda • Numer Telefonu / Numer Konta / E-mail • Kwota • Tytuł • Status i przycisk **Skopiuj Dane**
   (prywatnie wysyła sam numer – na telefonie przytrzymujesz i kopiujesz). Po opłaceniu przycisk znika sam.
+- W ticketach zamówień (Bot / Strona / Bot Custom) jest też panel **„Dopisz Funkcje”** – klient zapomniał czegoś w formularzu?
+  Klika **Dopisz Funkcje**, wpisuje i gotowe: dopisek ląduje w panelu (lista z godziną), na kanale (z pingiem osoby, która przejęła ticket),
+  na PV Developera, w podsumowaniu („Dopisane Funkcje”) i w logach. Max 10 dopisków (`config.tickets.extrasMax`), po realizacji przycisk się blokuje.
 - Od razu pod spodem wiadomość **„Developer”** – klient klika **Powiadom Developera** i bot pinguje rolę Developer
   (albo osobę, która przejęła ticket). Cooldown 10 min, żeby nikt nie spamował.
 - **Przejmij Ticketa** → kanał przenosi się do kategorii **`❄️ヽWıntεrCodε™ • Nick`** tej osoby i zmienia nazwę na **`🔒ヽnick·klient`**.
@@ -347,9 +351,23 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 | **Zaproszenia** | fałszywe konto (dni), ile osób w topce |
 | **Propozycje** | tylko klienci czy wszyscy, co ile minut |
 | **Zarabiaj Na Statusie** | tak / nie, co wpisać w status, punkty za godzinę, nagrody (`100=5, 250=10`), ranga |
+| **Rekrutacja** | które stanowiska są otwarte (żadne = rekrutacja zamknięta), co ile dni można złożyć kolejne podanie |
 
 Konkursy i promki (też cykliczne) ustawiasz na `🎉ヽdodaj·konkurs` i `🏷️ヽdodaj·promocję`, kody na `🎟️ヽkody·rabatowε`.
 To, co zmienisz na Discordzie, zapisuje się w `data/settings.json` i wygrywa z `config.js`.
+
+---
+
+## 💼 Rekrutacja
+
+- Panel na `💼ヽrεkrutacja`: klient wybiera stanowisko (**Developer / Pomocnik / Grafik**) → formularz (wiek, doświadczenie, portfolio, czas, dlaczego on).
+- Otwiera się **prywatny ticket** `💼ヽrεkrutacja·nick` w kategorii `Tıckεty Rεkrutacja` – widzi go tylko kandydat i Zarząd (dostaje ping).
+  W środku przypięte podanie: dane kandydata z awatarem, wszystkie odpowiedzi i przyciski **Przyjmij Do Zespołu / Odrzuć Podanie**.
+- Na `📨ヽpodanıa` (ekipa) ląduje karta podania z tymi samymi przyciskami i linkiem do ticketa.
+- **Przyjmij** → ranga sama (Developer → `Developer`, Pomocnik → `Support`, Grafik → `Grafik`), kanał zmienia się na `✅ヽprzyjęty·nick`, kandydat dostaje PV.
+  **Odrzuć** → okienko z powodem, kanał `❌ヽodrzucony·nick`, powód leci na PV. Decyzje podejmuje tylko Właściciel i Zarząd.
+- Jedno podanie naraz + odstęp między podaniami (domyślnie `7 dni`). Stanowiska otwierasz / zamykasz w **Ustawieniach Bota → Rekrutacja**,
+  pytania i role zmienisz w `config.recruitment`.
 
 ---
 
@@ -393,7 +411,7 @@ Po zmianie configu zrób restart – panele na serwerze **przemalują się same*
   (Developer Portal → Twoja aplikacja → **Emojis**) z prefiksem `wc_` – działają na każdym serwerze, nic nie musisz klikać.
   Chcesz podmienić ikonkę? Wrzuć nowy PNG o tej samej nazwie do `emotki/` (kwadrat, 128×128, przezroczyste tło),
   usuń starą emotkę w Developer Portal i zrób restart.
-- Banery są w `assets/` jako lekkie **WebP** (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`, `-konkurs`, `-promocja`, `-propozycje`, `-zaproszenia` …).
+- Banery są w `assets/` jako lekkie **WebP** (`banner-powitalnia`, `-weryfikacja`, `-cennik`, `-boty`, `-strony`, `-tickety`, `-opinie`, `-legit`, `-konkurs`, `-promocja`, `-propozycje`, `-zaproszenia`, `-rekrutacja` …).
   Zalecany rozmiar **1200×400 px**. Własny baner może być PNG, JPG albo WebP – wpisz ścieżkę w `config.banners`. Możesz też wpisać link `https://…` w `config.banners`. Pusty = sekcja bez banera.
 
 - `assets/logo.jpg` (512×512) – logo do wgrania jako awatar bota (Developer Portal → **Bot** → ikonka).

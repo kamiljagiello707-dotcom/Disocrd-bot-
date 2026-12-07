@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OVERHUB.PL – Serwer Minecraft Lifesteal</title>
+  <meta name="description" content="OVERHUB.PL – serwer Minecraft z trybem Lifesteal. Skopiuj IP, wbijaj do gry, doładuj konto i dołącz do ekipy na Discordzie.">
+  <meta name="theme-color" content="#e3192b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="OVERHUB.PL – Serwer Minecraft Lifesteal">
+  <meta property="og:description" content="Graj z nami! Lifesteal, eventy i sklep z doładowaniami.">
+  <meta property="og:image" content="assets/img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/favicon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Pixelify+Sans:wght@500;700&family=Space+Mono:wght@700&family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-dc" viewBox="0 0 24 24"><path fill="currentColor" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.6 1.25a18.3 18.3 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.05 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .09-.03c.46-.63.87-1.3 1.22-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1 0-.12l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1 0 .13c-.6.35-1.22.65-1.88.89a.08.08 0 0 0-.04.11c.36.7.77 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .04-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.42 2.15-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42Z"/></symbol>
+    <symbol id="i-kopiuj" viewBox="0 0 24 24"><path fill="currentColor" d="M8 3h11v2H8zM6 5h2v12H6zM19 5h2v12h-2zM8 17h11v2H8zM3 8h2v13H3zM5 21h11v2H5z"/></symbol>
+    <symbol id="i-strz" viewBox="0 0 24 24"><path fill="currentColor" d="M4 11h12v2H4zM12 7h2v2h-2zM14 9h2v2h-2zM16 11h2v2h-2zM14 13h2v2h-2zM12 15h2v2h-2z"/></symbol>
+    <symbol id="i-gora" viewBox="0 0 24 24"><path fill="currentColor" d="M11 6h2v14h-2zM9 8h2v2H9zM7 10h2v2H7zM13 8h2v2h-2zM15 10h2v2h-2z"/></symbol>
+  </svg>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="marka" href="index.html" aria-label="OVERHUB.PL – strona główna"><img src="assets/img/logo-256.png" alt="" width="60" height="52"><span>OVERHUB<b>.PL</b></span></a>
+      <nav aria-label="Główne menu">
+        <ul class="menu">
+          <li><a href="index.html" class="aktywny" aria-current="page">Strona główna</a></li>
+          <li><a href="sklep.html">Doładowania</a></li>
+          <li><a href="regulamin.html">Regulamin</a></li>
+        </ul>
+      </nav>
+      <a class="nav-dc" data-dc href="#" target="_blank" rel="noopener">Discord <svg><use href="#i-dc"/></svg></a>
+      <button class="burger" type="button" aria-label="Otwórz menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ═════ HERO ═════ -->
+    <section class="hero">
+      <div class="kostki" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="hero-tekst">
+          <div class="status" tabindex="0">
+            <i></i><span data-ip>overhub.pl</span><span class="kropka">·</span><span><b data-online>0</b> <span data-gracze-slowo>graczy</span> online</span>
+            <div class="status-dymek">Sprawdzam status serwera…</div>
+          </div>
+          <h1><span>Graj</span><span>z</span><span class="czerw">nami!</span></h1>
+          <p class="hero-opis">Lifesteal, eventy i ekipa, która ogarnia.<br>Wbijaj na OVERHUB.PL i walcz o serca!</p>
+          <div class="hero-przyciski">
+            <button class="btn btn-ciemny" type="button" data-kopiuj-ip><svg><use href="#i-kopiuj"/></svg><span data-lab>Skopiuj IP</span></button>
+            <a class="btn" href="sklep.html">Doładuj konto <svg class="strz"><use href="#i-strz"/></svg></a>
+          </div>
+          <div class="hero-info"><span>IP: <b data-ip>overhub.pl</b></span><i></i><span>Dołącz do ekipy na <a data-dc href="#" target="_blank" rel="noopener">Discordzie</a></span></div>
+        </div>
+        <div class="hero-3d">
+          <div class="cien-postaci"></div>
+          <div class="dymek" tabindex="0" role="button" aria-label="Kliknij postać">kliknij mnie</div>
+          <div class="ladowanie">Ładuję postać…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ TRYBY + DISCORD ═════ -->
+    <section class="sekcja" id="tryby">
+      <div class="wrap">
+        <div class="sekcja-gora" data-reveal>
+          <span class="chip">Sklep serwera</span>
+          <h2>Wybierz tryb</h2>
+          <p>Kliknij tryb, żeby przejść do sklepu i zobaczyć, co możesz zgarnąć.</p>
+        </div>
+        <div class="tryby"></div>
+
+        <div class="dc" data-reveal>
+          <div class="dc-tlo"></div>
+          <div class="dc-srodek">
+            <div class="dc-obraz"><img src="assets/img/logo-512.png" alt="Maskotka OVERHUB" width="430" height="430" loading="lazy"></div>
+            <div class="dc-tekst">
+              <a class="dc-link" data-dc href="#" target="_blank" rel="noopener"><svg><use href="#i-dc"/></svg><span data-dc-etykieta>dc.overhub.pl</span></a>
+              <h2>Discord OVERHUB</h2>
+              <p>Ogłoszenia, eventy, giveawaye i pomoc administracji w jednym miejscu. Coś nie tak z doładowaniem? Załóż ticket – ogarniemy.</p>
+              <div class="dc-liczby" hidden></div>
+              <a class="btn btn-dc" data-dc href="#" target="_blank" rel="noopener"><svg><use href="#i-dc"/></svg>Dołącz do Discorda</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ OSTATNIE ZAKUPY ═════ -->
+    <section class="sekcja" id="zakupy">
+      <div class="wrap">
+        <div class="sekcja-gora" data-reveal>
+          <span class="chip">Sklep na żywo</span>
+          <h2>Ostatnie zakupy</h2>
+          <p>Zobacz, co ostatnio zgarnęli gracze z serwera.</p>
+        </div>
+        <div class="zakupy">
+          <div class="zakup szkielet"></div><div class="zakup szkielet"></div><div class="zakup szkielet"></div><div class="zakup szkielet"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════ TOP WSPIERAJĄCYCH ═════ -->
+    <section class="sekcja" id="top">
+      <div class="wrap">
+        <div class="sekcja-gora" data-reveal>
+          <span class="chip">Ranking sklepu</span>
+          <h2>Top wspierających</h2>
+          <p>Gracze, którzy najmocniej wspierają serwer. Dzięki, że jesteście!</p>
+        </div>
+        <div class="podium"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="stopka">
+    <div class="wrap">
+      <div class="stopka-gora">
+        <a class="marka" href="index.html"><img src="assets/img/logo-256.png" alt="" width="60" height="52" loading="lazy"><span>OVERHUB<b>.PL</b></span></a>
+        <ul class="stopka-menu">
+          <li><a href="index.html">Strona główna</a></li>
+          <li><a href="sklep.html">Doładowania</a></li>
+          <li><a href="regulamin.html">Regulamin</a></li>
+          <li><a data-dc href="#" target="_blank" rel="noopener">Discord</a></li>
+        </ul>
+        <div class="ip-box"><span>IP:</span><b data-ip>overhub.pl</b><button type="button" data-kopiuj-ip><span data-lab>Kopiuj</span></button></div>
+      </div>
+      <p class="stopka-pomoc">Potrzebujesz pomocy z zamówieniem? Wbijaj na <a data-dc href="#" target="_blank" rel="noopener">Discorda</a> i załóż ticket.</p>
+      <div class="stopka-dol">
+        <span>© <span data-lata>2025–2026</span> OVERHUB.PL. Wszelkie prawa zastrzeżone.</span>
+        <span>Nie jesteśmy powiązani z Mojang Studios ani Microsoft.</span>
+        <span data-design></span>
+      </div>
+    </div>
+  </footer>
+
+  <button class="na-gore" type="button" aria-label="Wróć na górę"><svg><use href="#i-gora"/></svg></button>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/vendor/skinview3d.bundle.js" defer></script>
+  <script src="assets/js/index.js" defer></script>
+</body>
+</html>

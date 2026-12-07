@@ -1,6 +1,6 @@
 # ❄️ WinterCode™ – bot Discord
 
-Bot dla **WinterCode™**: powitalnia, weryfikacja jednym kliknięciem (captcha opcjonalnie), cennik (Strony Internetowe + Boty Discord),
+Bot dla **WinterCode™**: powitalnia, weryfikacja jednym kliknięciem (captcha opcjonalnie), cennik (Strony Internetowe + Boty Discord + Grafiki),
 rozbudowane tickety (przejmowanie, zrealizowane, wezwania, Powiadom Developera, LC, transkrypty), opinie
 i **wysyłka plików / zamówień na PV klienta**, a dane do wpłat (BLIK, przelew, PayPal, PSC, LTC) ustawiasz w panelu **Dane Płatności**.
 Każdy panel ma ten sam układ: **nagłówek → separator → treść → separator → baner → separator → menu/przyciski → separator → stopka**.
@@ -61,7 +61,7 @@ Zakłada wszystko sam – odpalony drugi raz **niczego nie dubluje**. Za każdym
 | `❄️ヽWıntεrCodε™ • Lεgıtkı` | `⭐ヽopınıε→0`, `✅ヽlεgıt·chεck→0` |
 | `❄️ヽWıntεrCodε™ • Społεczność` | `💬ヽczat` (pisanie + reakcje), `💡ヽpropozycjε` (pomysły klientów przez przycisk, głosy Za / Przeciw), `🚀ヽboosty` (podziękowania za boosty), `💰ヽzarabıaj·na·statusıε` (punkty za link w statusie) |
 | `❄️ヽWıntεrCodε™ • Głosowε` | `🔊ヽPogadanka`, `🎧ヽPomoc`, `🔒ヽƐkıpa` (tylko ekipa) |
-| `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Pomoc` / `Rekrutacja` | tu lądują tickety (każdy typ w swojej kategorii) |
+| `❄️ヽWıntεrCodε™ • Tıckεty Boty` / `Strony` / `Bot Custom` / `Grafiki` / `Pomoc` / `Rekrutacja` | tu lądują tickety (każdy typ w swojej kategorii) |
 | `❄️ヽWıntεrCodε™ • Admınıstracja` | `📁ヽlogı`, `📄ヽtranskrypty`, `📦ヽwysyłka`, `💳ヽdanε·płatnoścı`, `🗂️ヽdodaj·portfolıo`, `🎉ヽdodaj·konkurs`, `🏷️ヽdodaj·promocję`, `🎟️ヽkody·rabatowε`, `⚙️ヽustawıεnıa·bota`, `💵ヽrozlıczεnıa`, `📨ヽpodanıa`, `💬ヽczat·εkıpy` |
 
 Rangi: `ヽWıntεrCodε™ • Developer` itd. Styl nazw zmienisz w `config.names` – `/setup` sam przemianuje stare kanały, kategorie i rangi.
@@ -76,7 +76,7 @@ Wszystko poza `Start` widać **dopiero po weryfikacji**.
 | **Zarząd** | prawa ręka | bany, kicki, kanały, rangi, emotki, logi serwera, @everyone – bez admina |
 | **Developer** | robi zamówienia | tickety, wiadomości, wątki, wyciszanie, nicki, przenoszenie na głosowych |
 | **Support** | pomoc klientom | tickety Pomoc/Inne, wiadomości, wyciszanie |
-| **Grafik** | grafiki (z rekrutacji) | zwykłe pisanie, pliki, głosowe |
+| **Grafik** | robi grafiki (z rekrutacji) | tickety **Zakup Grafiki**, z kanałów ekipy **tylko** `💬ヽczat·εkıpy` i `💵ヽrozlıczεnıa` |
 | **Boty** | inne boty | nadaje się sama, jak bot wejdzie na serwer |
 | **Klient** | po pierwszym zakupie | nadaje się sama |
 | **Zweryfikowany** | po weryfikacji | zwykłe pisanie i głosowe |
@@ -119,7 +119,10 @@ Panele: weryfikacja, regulamin, zaproszenia, cennik, portfolio, tickety, panel k
 
 ## 🎫 Tickety – jak to śmiga
 
-- Klient wybiera kategorię (Zakup Bota / Zakup Strony / Bot Custom / Pomoc / Inne) → formularz → kanał np. `🤖ヽbot·kuba`.
+- Klient wybiera kategorię (Zakup Bota / Zakup Strony / Bot Custom / Zakup Grafiki / Pomoc / Inne) → formularz → kanał np. `🤖ヽbot·kuba`.
+- **Zakup Grafiki** (`🎨ヽgrafıka·nick` w `Tıckεty Grafıkı`) widzi i obsługuje **tylko Grafik + Zarząd** – w tickecie wszędzie jest „Grafik”
+  zamiast „Developer” (Powiadom Grafika, Dopisz Funkcje…), a działka po realizacji wpada Grafikowi do rozliczeń.
+  Każdy ticket obsługują tylko rangi jego kategorii (`roles` w `config.tickets.categories`) i Zarząd.
   **Bot Custom** ma swoją kategorię `Tıckεty Bot Custom`, więc zamówienia „na wymiar” nie mieszają się z gotowymi paczkami.
 - **Przypięte podsumowanie** (jak w AquaCode): klient + ile już u nas wydał, odpowiedzi z formularza, do zapłaty, status, kto obsługuje.
   Przyciski jeden pod drugim: **Zamknij Ticketa • Ustawienia Ticketa • Przejmij Ticketa**.
@@ -327,14 +330,14 @@ Ranga **Klient** nadaje się sama po pierwszym **Oznacz Jako Zrealizowane**. Kli
 
 ---
 
-## 💵 Rozliczenia Developerów
+## 💵 Rozliczenia Ekipy (Developerzy i Graficy)
 
 - **Oznacz Jako Zrealizowane** w tickecie → osoba, która **przejęła ticket**, dostaje swoją **działkę** (domyślnie `70%` kwoty)
   na saldo + PV „Wpadło X za zlecenie”. Ten sam ticket nigdy nie liczy się dwa razy.
-- Panel `💵ヽrozlıczεnıa` (tylko ekipa): **Moje Zarobki** (do wypłaty, ten miesiąc, łącznie, wypłacone, zlecenia),
-  **Poproś O Wypłatę** (metoda + dane – widzi je tylko Zarząd), **Historia**, **Topka Developerów**.
+- Panel `💵ヽrozlıczεnıa` (ekipa + Grafik – `config.devPay.workers`): **Moje Zarobki** (do wypłaty, ten miesiąc, łącznie, wypłacone, zlecenia),
+  **Poproś O Wypłatę** (metoda + dane – widzi je tylko Zarząd), **Historia**, **Topka Ekipy**.
 - **Panel Zarządu** (Właściciel i Zarząd): **Prośby O Wypłatę** (Wypłacono / Odrzuć → PV do developera),
-  **Rozlicz Developera** (Wypłać Całość, Korekta Salda +/-, Ustaw Działkę – np. `0%` dla właściciela), **Ustawienia Rozliczeń**
+  **Rozlicz Osobę** (Wypłać Całość, Korekta Salda +/-, Ustaw Działkę – np. `0%` dla właściciela), **Ustawienia Rozliczeń**
   (domyślna działka, minimalna wypłata). Wszystko leci też do logów.
 
 ---

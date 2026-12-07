@@ -27,9 +27,9 @@ const MEDALE = ['crown', 'medal', 'star'];
 const zaokr = (n) => Math.round(Number(n || 0) * 100) / 100;
 const kw = (n) => ui.code(ui.kwota(n));
 
-// kto wypłaca (Właściciel, Zarząd, administrator) i kto ma zarobki (ekipa)
+// kto wypłaca (Właściciel, Zarząd, administrator) i kto ma zarobki (ekipa + devPay.workers, np. Grafik)
 const szef = (m) => ids.isAdmin(m) || (config.devPay?.roles || ['owner', 'admin']).some((k) => ids.roleId(k) && m?.roles?.cache?.has(ids.roleId(k)));
-const ekipa = (m) => ids.isStaff(m);
+const ekipa = (m) => ids.isStaff(m, config.devPay?.workers || []);
 const dzialka = (devId) => D().devs[devId]?.proc ?? S().proc;
 const poczatekMiesiaca = () => {
   const d = new Date();

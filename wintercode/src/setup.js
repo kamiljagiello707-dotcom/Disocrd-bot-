@@ -46,7 +46,10 @@ const wszystkieKategorie = () => {
   const typy = [];
   for (const c of config.tickets.categories) {
     const key = kluczKategorii(c);
-    if (!typy.some((x) => x.key === key)) typy.push({ key, emoji: c.kategoriaEmoji || c.channelEmoji || '🎫', name: c.kategoria || 'Tickety', private: true, channels: [] });
+    const typ = typy.find((x) => x.key === key);
+    // roles = rangi obsługi spoza ekipy (np. Grafik) – widzą kategorię swoich ticketów
+    if (typ) typ.roles = [...new Set([...typ.roles, ...(c.roles || [])])];
+    else typy.push({ key, emoji: c.kategoriaEmoji || c.channelEmoji || '🎫', name: c.kategoria || 'Tickety', private: true, channels: [], roles: [...(c.roles || [])] });
   }
   // kolejność: publiczne (Start, Sklep) → kategorie ticketów → prywatne (Administracja)
   const kat = config.setup.categories;
@@ -221,14 +224,16 @@ async function setup(guild, { panele = true } = {}) {
     for (const m of [...wszyscy.values()].filter((x) => x.user?.bot && x.id !== guild.client.user.id && !x.roles?.cache?.has(zapis.roles.bots))) await m.roles.add(zapis.roles.bots).catch(() => {});
   }
   const ukryte = config.verify?.enabled && config.verify?.hideServer ? zapis.roles.member : null;
+  // ekipa + dodatkowe rangi z configu (np. Grafik na „czat ekipy” i „rozliczenia”) – reszta kanałów ekipy dla nich zamknięta
+  const zDodatkowymi = (roles) => [...new Set([...staffIds, ...(roles || []).map((k) => zapis.roles[k]).filter(Boolean)])];
   for (const kat of wszystkieKategorie()) {
     const memberId = kat.verified ? ukryte : null;
-    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.emoji, kat.name), typ: kat.private ? 'private' : 'public-cat', rodzaj: ChannelType.GuildCategory, memberId }, zapis, 'categories', wynik, staffIds);
+    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.emoji, kat.name), typ: kat.private ? 'private' : 'public-cat', rodzaj: ChannelType.GuildCategory, memberId }, zapis, 'categories', wynik, zDodatkowymi(kat.roles));
     for (const c of kat.channels) {
       const glos = GLOSOWE.includes(c.type);
       // głosowe: „🔊ヽPogadanka” (spacje i wielkie litery zostają) • tekstowe: „💬ヽczat”
       const nazwa = c.counter ? counters.nazwa(c.counter) : glos ? voiceName(c.emoji, c.name) : channelName(c.emoji, c.name);
-      await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k.id, przeniesPod: k.id, memberId, licznik: Boolean(c.counter), rodzaj: glos ? ChannelType.GuildVoice : ChannelType.GuildText }, zapis, 'channels', wynik, staffIds);
+      await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k.id, przeniesPod: k.id, memberId, licznik: Boolean(c.counter), rodzaj: glos ? ChannelType.GuildVoice : ChannelType.GuildText }, zapis, 'channels', wynik, zDodatkowymi(c.roles));
     }
   }
   db.save('setup');

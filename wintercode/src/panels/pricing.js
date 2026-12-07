@@ -1,4 +1,4 @@
-// ❄️ WinterCode︲CENNIK – publiczny panel z 2 kategoriami w menu (Strony Internetowe / Boty Discord) →
+// ❄️ WinterCode︲CENNIK – publiczny panel z kategoriami w menu (Strony Internetowe / Boty Discord / Grafiki) →
 // widok kategorii (paczki z cenami, menu paczek, „Wyceń swojego”) → karta paczki jak w AquaCode (cena, moduły
 // w pigułkach, przyciski jeden pod drugim) → Wszystkie funkcje (strony), Portfolio, Co przygotować, Zakup → ticket.
 // Cała nawigacja dzieje się w JEDNEJ prywatnej wiadomości (podmiana treści), więc nic nie śmieci na kanale.
@@ -35,7 +35,7 @@ const naStrone = () => config.modulesPerPage || 3;
 const ileStron = (p) => Math.max(1, Math.ceil((p.moduly || []).length / naStrone()));
 // do jakiej kategorii ticketu idzie zakup tej paczki
 const ticketDla = (p) => (p.kat === 'boty' && p.custom ? 'custom' : kategoria(p.kat)?.ticket || 'bot');
-const kupNapis = (p) => (p.custom ? T().buyCustom : p.kat === 'strony' ? T().buySite : T().buyBot);
+const kupNapis = (p) => (p.custom ? T().buyCustom : kategoria(p.kat)?.buy || (p.kat === 'strony' ? T().buySite : T().buyBot));
 
 // ───────────── panel publiczny ─────────────
 function buildPricingPanel() {

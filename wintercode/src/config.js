@@ -60,7 +60,7 @@ module.exports = {
     calendar: '📅', time: '⏰', chart: '📊', money: '💵', card: '💳', plus: '➕', minus: '➖', transcript: '📄', list: '📋',
     wave: '👋', warn: '⚠️', party: '🎉', gift: '🎁', crown: '👑', medal: '🏅', shield: '🛡️', folder: '📁', idea: '💡',
     search: '🔍', package: '📦', refresh: '🔄', like: '👍', dislike: '👎', review: '📝', hammer: '🔨', invite: '📨', leave: '🚪',
-    blik: '📱', przelew: '🏦', paypal: '🅿️', psc: '💳', ltc: '🪙',
+    blik: '📱', przelew: '🏦', paypal: '🅿️', psc: '💳', ltc: '🪙', paleta: '🎨',
   },
 
   // Twoje emotki w kolorach WinterCode (folder emotki/) wgrywane przy starcie jako emotki aplikacji – nazwa w configu → plik
@@ -74,7 +74,7 @@ module.exports = {
       bell: 'dzwonek', pencil: 'olowek', legit: 'legit', star: 'gwiazda', calendar: 'kalendarz', time: 'zegar', chart: 'statystyki',
       money: 'kasa', card: 'e32', plus: 'pos_plus', minus: 'zakaz', transcript: 'zwoj', list: 'lista', wave: 'dziekujemy', warn: 'ostrzezenie',
       party: 'konfetti', gift: 'prezent', crown: 'korona', medal: 'medal', shield: 'tarcza', folder: 'e29', idea: 'pomysl', search: 'lupa',
-      package: 'paczka', refresh: 'odswiez', like: 'like', dislike: 'dislike', review: 'opinie', hammer: 'mlotek', invite: 'invite', leave: 'leave', blik: 'e30', przelew: 'e32', paypal: 'e31', psc: 'e21', ltc: 'e19',
+      package: 'paczka', refresh: 'odswiez', like: 'like', dislike: 'dislike', review: 'opinie', hammer: 'mlotek', invite: 'invite', leave: 'leave', blik: 'e30', przelew: 'e32', paypal: 'e31', psc: 'e21', ltc: 'e19', paleta: 'paleta',
     },
   },
 
@@ -110,6 +110,7 @@ module.exports = {
     zarabiaj: 'assets/banner-zarabiaj.webp',
     rozliczenia: 'assets/banner-rozliczenia.webp',
     rekrutacja: 'assets/banner-rekrutacja.webp',
+    grafiki: 'assets/banner-grafiki.webp',
   },
 
   // ───────────── STATUS BOTA (zmienia się co 30 s) ─────────────
@@ -181,6 +182,22 @@ module.exports = {
           ['Banery', 'masz swoje? Super - jak nie, zrobimy je za Ciebie', 'folder'],
           ['Teksty', 'regulamin, cennik, opisy kategorii ticketów', 'pencil'],
           ['Token Bota', 'nie masz? Pomożemy go założyć w 2 minuty', 'lock'],
+        ],
+      },
+      {
+        id: 'grafiki', label: 'Grafiki', emoji: 'paleta', banner: 'grafiki', title: 'Grafiki', ticket: 'grafika',
+        p1: '**Logo**, banery albo __emotki__ pod serwer już __od__ {od} - **zaprojektujemy** wszystko w Twoim klimacie!',
+        cta: '**Wybierz** grafikę __**poniżej**__, a zobaczysz **cenę** i __co dostajesz__.',
+        placeholder: '🎨︲Kliknij, aby wybrać grafikę!',
+        wycena: { label: 'Wyceń swoją grafikę', product: 'grafika-custom' },
+        buy: 'Kliknij, aby zamówić tę grafikę!',
+        hosting: null,
+        prepare: [
+          ['Nazwa I Napisy', 'nazwa serwera i teksty, które mają być na grafice', 'pencil'],
+          ['Kolory', 'np. #6CC4FF - kolor przewodni albo 2-3 kolory', 'heart'],
+          ['Logo', 'masz już swoje? Wrzuć PNG - dopasujemy resztę', 'idea'],
+          ['Inspiracje', 'screeny grafik, które Ci się podobają', 'search'],
+          ['Rozmiar', 'np. baner 1200×400, emotki 128×128 - jak nie wiesz, dobierzemy', 'folder'],
         ],
       },
     ],
@@ -303,6 +320,52 @@ module.exports = {
       moduly: [
         { nazwa: 'Twój pomysł', emoji: 'idea', funkcje: ['Dowolny Projekt', 'Panel Użytkownika', 'Baza Danych', 'Integracje API'] },
         { nazwa: 'Opieka', emoji: 'shield', funkcje: ['Poprawki', 'Hosting', 'Aktualizacje'] },
+      ],
+      portfolio: [],
+    },
+    // ───── GRAFIKI ─────
+    {
+      id: 'grafika-logo', kat: 'grafiki', name: 'Logo Serwera', price: 15, emoji: 'star', time: '1-2 dni',
+      opis: '**Logo** pod Twój serwer albo __markę__ - czytelne na ikonce i **ostre** na banerze.',
+      moduly: [
+        { nazwa: 'Co dostajesz', emoji: 'gift', funkcje: ['Logo PNG', 'Przezroczyste Tło', 'Wersja Na Ikonę', 'Wersja Na Awatar Bota'] },
+        { nazwa: 'Poprawki', emoji: 'refresh', funkcje: ['2 Rundy Poprawek', 'Twoje Kolory'] },
+      ],
+      portfolio: [],
+    },
+    {
+      id: 'grafika-banery', kat: 'grafiki', name: 'Pakiet Banerów', price: 20, emoji: 'folder', time: '1-3 dni', dopisek: '6 banerów',
+      opis: '**Banery** pod panele - __tickety__, cennik, opinie i reszta. **Jeden styl**, Twoje kolory.',
+      moduly: [
+        { nazwa: 'Co dostajesz', emoji: 'gift', funkcje: ['6 Banerów', 'Rozmiar 1200×400', 'PNG I WebP', 'Twoje Logo Na Każdym'] },
+        { nazwa: 'Poprawki', emoji: 'refresh', funkcje: ['2 Rundy Poprawek', 'Dodatkowy Baner 4 zł'] },
+      ],
+      portfolio: [],
+    },
+    {
+      id: 'grafika-emotki', kat: 'grafiki', name: 'Pakiet Emotek', price: 15, emoji: 'heart', time: '1-2 dni', dopisek: '20 emotek',
+      opis: '**Emotki** w kolorach serwera - do __paneli bota__, kanałów i **reakcji**.',
+      moduly: [
+        { nazwa: 'Co dostajesz', emoji: 'gift', funkcje: ['20 Emotek', '128×128 PNG', 'Jeden Kolor Marki', 'Gotowe Pod Bota'] },
+        { nazwa: 'Poprawki', emoji: 'refresh', funkcje: ['Podmiana Ikon', 'Dodatkowe Emotki'] },
+      ],
+      portfolio: [],
+    },
+    {
+      id: 'grafika-pakiet', kat: 'grafiki', name: 'Pakiet Serwera', price: 45, emoji: 'package', time: '3-5 dni', dopisek: 'logo + banery + emotki',
+      opis: '**Wszystko naraz** - logo, __banery__, emotki i **ikony rang** w jednym stylu. Najbardziej __opłacalne__.',
+      moduly: [
+        { nazwa: 'Co dostajesz', emoji: 'gift', funkcje: ['Logo', '6 Banerów', '20 Emotek', 'Ikony Rang', 'Baner Serwera'] },
+        { nazwa: 'Poprawki', emoji: 'refresh', funkcje: ['3 Rundy Poprawek', 'Wszystkie Pliki Źródłowe'] },
+      ],
+      portfolio: [],
+    },
+    {
+      id: 'grafika-custom', kat: 'grafiki', name: 'Grafika Custom', price: null, emoji: 'paleta', time: 'wg ustaleń', custom: true,
+      opis: 'Masz **inny pomysł**? Miniaturka, __reklama__, animacja - **zrobimy** to pod Ciebie.',
+      moduly: [
+        { nazwa: 'Twój pomysł', emoji: 'idea', funkcje: ['Miniaturki', 'Reklamy Serwera', 'Animowane GIF', 'Grafiki Na Social Media'] },
+        { nazwa: 'Poprawki', emoji: 'refresh', funkcje: ['Poprawki Do Skutku', 'Pliki Źródłowe'] },
       ],
       portfolio: [],
     },
@@ -504,6 +567,7 @@ module.exports = {
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
         'ManageMessages', 'ModerateMembers', 'MuteMembers', 'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite',
       ] },
+      // Grafik: tickety Zakup Grafiki + z kanałów ekipy TYLKO czat ekipy i rozliczenia (nie jest w staffRoles)
       { key: 'grafik', name: 'Grafik', color: 0x9ad9ff, hoist: true, perms: [ // nadaje ją rekrutacja (stanowisko Grafik)
         'ViewChannel', 'SendMessages', 'ReadMessageHistory', 'EmbedLinks', 'AttachFiles', 'AddReactions', 'UseExternalEmojis', 'UseExternalStickers',
         'Connect', 'Speak', 'Stream', 'UseVAD', 'ChangeNickname', 'CreateInstantInvite',
@@ -569,8 +633,8 @@ module.exports = {
         { key: 'promoAdmin', emoji: '🏷️', name: 'dodaj promocję', type: 'staff' },
         { key: 'codesAdmin', emoji: '🎟️', name: 'kody rabatowe', type: 'staff' },
         { key: 'botSettings', emoji: '⚙️', name: 'ustawienia bota', type: 'staff' },
-        { key: 'devPay', emoji: '💵', name: 'rozliczenia', type: 'staff' },
-        { key: 'staffChat', emoji: '💬', name: 'czat ekipy', type: 'staff' },
+        { key: 'devPay', emoji: '💵', name: 'rozliczenia', type: 'staff', roles: ['grafik'] }, // roles = dodatkowe rangi spoza ekipy, które widzą kanał
+        { key: 'staffChat', emoji: '💬', name: 'czat ekipy', type: 'staff', roles: ['grafik'] },
         { key: 'applications', emoji: '📨', name: 'podania', type: 'staff' },
       ] },
     ],
@@ -630,6 +694,19 @@ module.exports = {
           { id: 'serwer', type: 'text', emoji: 'discord', label: 'Nazwa Twojego serwera', placeholder: 'np. NitroLand', required: true },
           { id: 'budzet', type: 'text', emoji: 'money', label: 'Budżet (opcjonalnie)', placeholder: 'np. 60 zł', required: false },
           { id: 'termin', type: 'text', emoji: 'calendar', label: 'Na kiedy? (opcjonalnie)', placeholder: 'np. do piątku', required: false },
+          { id: 'platnosc', type: 'platnosc', label: 'Jak płacisz?' },
+        ],
+      },
+      {
+        id: 'grafika', label: 'Zakup Grafiki', description: 'Logo, banery, emotki - obsługuje Grafik', emoji: 'paleta', channelEmoji: '🎨', slug: 'grafika',
+        kategoria: 'Tickety Grafiki', kategoriaEmoji: '🎨', order: true, extras: true, roles: ['grafik'], banner: 'grafiki',
+        obsluga: ['Grafik', 'Grafika'], // „Developer” w tekstach tego ticketu → „Grafik” / „Grafika”
+        intro: '**Dzięki** za __zamówienie__ - **Grafik** zaraz się odezwie!',
+        questions: [
+          { id: 'produkt', type: 'produkt', kat: 'grafiki', label: 'Jaka grafika?' },
+          { id: 'opis', type: 'text', label: 'Co ma być na grafice?', placeholder: 'Napisy, motyw, postać, elementy - im więcej, tym lepiej', style: 'paragraph', required: true, display: 'block' },
+          { id: 'kolory', type: 'text', emoji: 'heart', label: 'Kolory i styl', placeholder: 'np. niebieski, zimowy, pixel-art', required: true },
+          { id: 'inspiracje', type: 'text', emoji: 'search', label: 'Inspiracje (opcjonalnie)', placeholder: 'linki albo „wrzucę screeny na tickecie”', required: false },
           { id: 'platnosc', type: 'platnosc', label: 'Jak płacisz?' },
         ],
       },
@@ -746,6 +823,7 @@ module.exports = {
     proc: 70, // domyślna działka developera w % (każdemu ustawisz inną w Panelu Zarządu)
     min: 20, // minimalna wypłata (PLN)
     roles: ['owner', 'admin'], // kto wypłaca i poprawia salda
+    workers: ['grafik'], // rangi spoza ekipy, które też mają zarobki (ekipa ma je zawsze)
     dm: true, // PV do developera: nowe zlecenie na saldzie, wypłata poszła / odrzucona
     top: 10,
   },
@@ -858,7 +936,7 @@ module.exports = {
     pricing: {
       title: 'Cennik',
       footer: 'Cennik',
-      p1: '**Szukasz bota** na serwer albo __strony__ z prawdziwego zdarzenia? U nas **ogarniesz** jedno i drugie!',
+      p1: '**Szukasz bota**, __strony__ albo **grafik** pod serwer? U nas **ogarniesz** wszystko w jednym miejscu!',
       cta: '**Wybierz** kategorię __**poniżej**__ - zobaczysz paczki, **ceny** i __funkcje__.',
       customPrice: 'wycena indywidualna',
       once: 'jednorazowo',
@@ -875,7 +953,7 @@ module.exports = {
     tickets: {
       title: 'Tickety',
       footer: 'Tickety',
-      p1: '**Chcesz zamówić bota** albo __stronę__? A może **potrzebujesz pomocy** od __Developera__?',
+      p1: '**Chcesz zamówić bota**, __stronę__ albo **grafikę**? A może **potrzebujesz pomocy** od __ekipy__?',
       cta: '**Skorzystaj** z menu __**poniżej**__, a my **zajmiemy się resztą**!',
       summaryTitle: 'Ticket',
       opened: '**Gotowe!** Twój ticket czeka ➜ {kanal}',
@@ -1249,7 +1327,7 @@ module.exports = {
       p1: '**Robisz** zlecenia, a bot sam **liczy** Twoją __działkę__ - wypłatę zgłaszasz jednym kliknięciem.',
       cta: '**Wybierz** __**poniżej**__, co chcesz zrobić.',
       placeholder: 'Kliknij, aby wybrać, co chcesz zrobić',
-      opt: { me: 'Moje Zarobki', ask: 'Poproś O Wypłatę', hist: 'Historia', top: 'Topka Developerów', admin: 'Panel Zarządu' },
+      opt: { me: 'Moje Zarobki', ask: 'Poproś O Wypłatę', hist: 'Historia', top: 'Topka Ekipy', admin: 'Panel Zarządu' },
       off: 'Rozliczenia są teraz **wyłączone**.',
       meTitle: 'Moje Zarobki',
       meP1: 'Tak wyglądają **zarobki** {user}.',
@@ -1262,15 +1340,15 @@ module.exports = {
       histTitle: 'Historia Rozliczeń',
       histP1: '**Ostatnie** rozliczenia {user}.',
       histEmpty: 'Nie masz jeszcze **żadnych** rozliczeń - pierwsze __zlecenie__ i lecimy!',
-      topTitle: 'Topka Developerów',
+      topTitle: 'Topka Ekipy',
       topP1: '**Najwięcej** zarobione w tym __miesiącu__.',
       topEmpty: 'W tym miesiącu **jeszcze nic** - pierwsze zlecenie __czeka__!',
       adminTitle: 'Panel Zarządu',
-      adminP1: '**Wypłacaj**, poprawiaj salda i ustawiaj __działki__ developerów.',
-      adminOpt: { req: 'Prośby O Wypłatę', dev: 'Rozlicz Developera', set: 'Ustawienia Rozliczeń' },
+      adminP1: '**Wypłacaj**, poprawiaj salda i ustawiaj __działki__ ekipy.',
+      adminOpt: { req: 'Prośby O Wypłatę', dev: 'Rozlicz Osobę', set: 'Ustawienia Rozliczeń' },
       pickReq: 'Kliknij, aby wybrać prośbę',
       noReq: 'Nie ma **żadnych** próśb o wypłatę - __czysto__!',
-      pickDev: 'Kliknij, aby wybrać developera',
+      pickDev: 'Kliknij, aby wybrać osobę',
       devP1: 'Rozliczenie {dev}.',
       reqP1: 'Prośba o wypłatę od {dev}.',
       paidOk: '**Wypłacone!** {dev} dostał {kwota}.',

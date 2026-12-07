@@ -42,12 +42,18 @@ const TK = () => config.tickets;
 const D = () => db.load('tickets');
 const zapisz = () => db.save('tickets');
 const kat = (id) => config.tickets.categories.find((c) => c.id === id);
+// obsługa kategorii: tickety Grafiki mówią „Grafik / Grafika” zamiast „Developer / Developera” (config: obsluga)
+const obs = (t) => kat(t?.cat)?.obsluga || ['Developer', 'Developera'];
+const podmien = (s, t) => (typeof s === 'string' && kat(t?.cat)?.obsluga ? s.replace(/Developera/g, obs(t)[1]).replace(/Developer/g, obs(t)[0]) : s);
+const TT = (t) => (kat(t?.cat)?.obsluga ? new Proxy(T(), { get: (o, k) => podmien(o[k], t) }) : T());
 const widoczne = () => config.tickets.categories.filter((c) => !c.hidden); // w menu ticketów (bez rekrutacji)
 const rekrutacja = () => require('./recruitment.js'); // późny require – rekrutacja otwiera tickety
 const losoweId = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
 const rolaObslugi = (c) => [...new Set((c?.roles?.length ? c.roles : ['staff']).map(ids.roleId).filter(Boolean))];
 // kto WIDZI ticket: obsługa kategorii + Zarząd (pingujemy tylko obsługę)
 const widzaTicket = (c) => [...new Set([...rolaObslugi(c), ids.roleId('admin')].filter(Boolean))];
+// kto OBSŁUGUJE ticket: administrator albo rangi, które go widzą (np. ticket Grafiki – Grafik i Zarząd, bez Developera)
+const obslugaTicketu = (member, c) => Boolean(member) && (ids.isAdmin(member) || widzaTicket(c).some((r) => member.roles?.cache?.has(r)));
 const kluczKategorii = (c) => `t_${slowa(c.kategoria || 'Tickety').toLowerCase().replace(/-/g, '_')}`;
 // pytanie z formularza jako etykieta: „Kolor i styl (opcjonalnie)” → „Kolor i styl”
 const bezOpcj = (l) => String(l).replace(/\s*\([^)]*\)\s*$/, '').replace(/\?$/, '');
@@ -66,7 +72,7 @@ function wydal(userId) {
   return { suma: lista.reduce((s, o) => s + (o.kwota || 0), 0), ile: lista.length };
 }
 const statusTxt = (t) => (t.done ? 'Zrealizowane' : t.order?.paid ? 'Opłacone - w realizacji' : t.order?.cena ? 'Czeka na płatność' : 'Czeka na wycenę');
-const statusOgolny = (t) => (kat(t.cat)?.order ? statusTxt(t) : t.claimedBy ? 'W trakcie' : 'Czeka na Developera');
+const statusOgolny = (t) => (kat(t.cat)?.order ? statusTxt(t) : t.claimedBy ? 'W trakcie' : `Czeka na ${obs(t)[1]}`);
 
 // ───────────── panel ticketów ─────────────
 function buildTicketPanel() {
@@ -118,7 +124,7 @@ function buildSummary(t) {
   if (t.extras?.length) info.push(ui.listRow('Dopisane Funkcje', ui.code(t.extras.length), 'plus'));
   info.push(ui.listRow('Status', ui.code(statusOgolny(t))));
   if (t.summons) info.push(ui.listRow('Wezwania Klienta', ui.code(t.summons)));
-  info.push(ui.listRow('Obsługuje', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('czeka na Developera')));
+  info.push(ui.listRow('Obsługuje', t.claimedBy ? `<@${t.claimedBy}>` : ui.code(`czeka na ${obs(t)[1]}`)));
   return ui.panel({
     title: T().summaryTitle,
     blocks: [ui.quote(ui.e('wave'), `**Siema** <@${t.ownerId}>! ${c.intro}`), { text: klient, thumbnail: t.avatar }, 'sep', [info.join('\n'), ...bloki].join('\n')],
@@ -134,6 +140,7 @@ function buildSummary(t) {
 
 // wiadomość „Developer” – od razu po otwarciu: nagłówek, 1 zdanie, przycisk
 function buildDeveloper(t) {
+  const T = () => TT(t); // „Developer” albo „Grafik” – zależnie od kategorii
   const linie = [ui.quote(ui.e('bell'), T().dev)];
   if (t.devAt) linie.push(`> -# ${ui.e('time')}${ui.sep()}${ui.fill(T().devLast, { czas: ui.ts(t.devAt, 'R') })}`);
   return ui.panel({
@@ -147,6 +154,7 @@ function buildDeveloper(t) {
 // „Dopisz Funkcje” – od razu po otwarciu zamówienia: klient dopisuje, o czym zapomniał w formularzu
 const maxDopiskow = () => TK().extrasMax || 10;
 function buildDopisz(t) {
+  const T = () => TT(t);
   const lista = t.extras || [];
   const zamkniete = Boolean(t.done) || lista.length >= maxDopiskow();
   const dopiski = lista.map((x, i) => `> ${ui.code(String(i + 1).padStart(2, '0'))}${ui.sep()}${ui.clean(ui.tnij(String(x.text).replace(/\s+/g, ' '), 180))} - ${ui.ts(x.at, 'R')}`);
@@ -180,6 +188,7 @@ function guzikiPlatnosci(t, m, otwarta) {
 // wiadomość „Płatność” w tickecie – 1 zdanie pod metodę + dane z panelu „Dane Płatności” (BLIK, przelew, PayPal, PSC, LTC…)
 const doSkopiowania = (m) => Boolean(m && paydata.glowna(m.id)) && m.copy !== false;
 function buildPlatnosc(t, { podglad = false } = {}) {
+  const T = () => TT(t);
   const m = platnosc(t.order?.platnosc);
   const kwota = t.order?.cena ? ui.kwota(t.order.cena) : null;
   const zdanie = t.done ? T().paidDone : t.order?.paid ? T().paid : kwota && m?.info ? ui.fill(m.info, { kwota: ui.code(kwota) }) : T().paymentWait;
@@ -692,7 +701,7 @@ async function onMessage(message) {
     t.idleWarnAt = null; // klient odpisał – liczymy od nowa
     zapisz();
     await klientJest(message.client || message.guild.client, t).catch((e) => console.error('⚠️ Wezwanie:', e.message));
-  } else if (ids.isStaff(message.member, kat(t.cat)?.roles || [])) {
+  } else if (obslugaTicketu(message.member, kat(t.cat))) {
     t.lastStaff = ui.now();
     zapisz();
   }
@@ -888,7 +897,7 @@ function buildZrealizowaneDm(t, guildId) {
         ui.quote(ui.e('ok'), ui.fill(T().doneDm, { id: ui.code(`#${t.id}`), paczka: `**${nazwaZamowienia(t)}**` })),
         ui.quote(ui.e('arrow'), ui.fill(T().doneAsk, { legit: ids.channelMention('legit') })),
         t.done.note || (t.done.link && !link) ? '' : null,
-        t.done.note ? ui.quote(ui.e('chat'), `**Wiadomość Od Developera:** ${ui.code(t.done.note)}`) : null,
+        t.done.note ? ui.quote(ui.e('chat'), `**Wiadomość Od ${obs(t)[1]}:** ${ui.code(t.done.note)}`) : null,
         t.done.link && !link ? ui.quote(ui.e('package'), `**Do Pobrania:** ${ui.code(t.done.link)}`) : null,
       ]
         .filter((x) => x !== null)
@@ -938,18 +947,18 @@ async function handle(interaction) {
   const t = D().open[interaction.channelId];
   if (!t) return interaction.reply(ui.notice(config.texts.errors.notTicket, 'err'));
   const c = kat(t.cat);
-  const staff = ids.isStaff(interaction.member, c?.roles || []);
+  const staff = obslugaTicketu(interaction.member, c);
   const klient = interaction.user.id === t.ownerId;
 
   // Powiadom Developera – od razu po otwarciu (osoba, która przejęła, albo cała rola)
   if (akcja === 'dev') {
     const za = (t.devAt || 0) + TK().devCooldownMinutes * 60;
-    if (za > ui.now()) return interaction.reply(ui.notice(ui.fill(T().devCooldown, { czas: ui.ts(za, 'R') }), 'info'));
+    if (za > ui.now()) return interaction.reply(ui.notice(ui.fill(TT(t).devCooldown, { czas: ui.ts(za, 'R') }), 'info'));
     t.devAt = ui.now();
     zapisz();
     await interaction.update(ui.forEdit(buildDeveloper(t)));
     const role = rolaObslugi(c);
-    const kto = t.claimedBy ? `<@${t.claimedBy}>` : role.map((x) => `<@&${x}>`).join(' ') || '`Developer`';
+    const kto = t.claimedBy ? `<@${t.claimedBy}>` : role.map((x) => `<@&${x}>`).join(' ') || ui.code(obs(t)[0]);
     return interaction.channel
       .send(ui.info(ui.quote(ui.e('bell'), ui.fill(T().devCalled, { user: `<@${interaction.user.id}>`, kto })), { mentions: t.claimedBy ? { users: [t.claimedBy] } : { roles: role } }))
       .catch(() => {});
@@ -980,7 +989,7 @@ async function handle(interaction) {
     if (a1 === 's') await interaction.update(ui.forEdit(buildUstawienia(t)));
     await odp(interaction, ui.notice(T().closingNow, 'ok'));
     const powod = (interaction.fields.getTextInputValue('powod') || '').trim();
-    return closeTicket(guild, interaction.channel, t, interaction.user.id, powod.slice(0, 300) || (klient ? 'Zamknięty przez klienta' : 'Zamknięty przez Developera'));
+    return closeTicket(guild, interaction.channel, t, interaction.user.id, powod.slice(0, 300) || (klient ? 'Zamknięty przez klienta' : `Zamknięty przez ${obs(t)[1]}`));
   }
 
   // „Kod Rabatowy” pod płatnością – klient (albo ekipa) wpisuje kod, cena przelicza się sama
@@ -1013,31 +1022,31 @@ async function handle(interaction) {
   if (akcja === 'extra' || akcja === 'extram') {
     if (!staff && !klient) return interaction.reply(ui.notice(T().onlyClient, 'err'));
     if (!c?.extras) return interaction.reply(ui.notice(config.texts.errors.generic, 'err'));
-    if (t.done) return interaction.reply(ui.notice(T().extraDone, 'info'));
-    if ((t.extras || []).length >= maxDopiskow()) return interaction.reply(ui.notice(ui.fill(T().extraLimit, { max: maxDopiskow() }), 'info'));
+    if (t.done) return interaction.reply(ui.notice(TT(t).extraDone, 'info'));
+    if ((t.extras || []).length >= maxDopiskow()) return interaction.reply(ui.notice(ui.fill(TT(t).extraLimit, { max: maxDopiskow() }), 'info'));
     if (akcja === 'extra') {
       return interaction.showModal(
         new ModalBuilder()
           .setCustomId('tk:extram')
-          .setTitle(T().extraModal)
-          .addLabelComponents(tekstPole('funkcja', T().extraLabel, { styl: TextInputStyle.Paragraph, max: 500, placeholder: T().extraPlaceholder })),
+          .setTitle(TT(t).extraModal)
+          .addLabelComponents(tekstPole('funkcja', TT(t).extraLabel, { styl: TextInputStyle.Paragraph, max: 500, placeholder: TT(t).extraPlaceholder })),
       );
     }
     const tekst = (interaction.fields.getTextInputValue('funkcja') || '').trim().slice(0, 500);
-    if (tekst.replace(/\s/g, '').length < 3) return interaction.reply(ui.notice(T().extraShort, 'err'));
+    if (tekst.replace(/\s/g, '').length < 3) return interaction.reply(ui.notice(TT(t).extraShort, 'err'));
     t.extras = [...(t.extras || []), { text: tekst, by: interaction.user.id, at: ui.now() }];
     zapisz();
-    await interaction.reply(ui.notice(T().extraOk, 'ok'));
+    await interaction.reply(ui.notice(TT(t).extraOk, 'ok'));
     await odswiezDopisz(interaction.client, t);
     await odswiezPodsumowanie(interaction.client, t);
     // info na kanale (ping osoby, która przejęła) + PV dla niej
     const kto = t.claimedBy && t.claimedBy !== interaction.user.id ? t.claimedBy : null;
     await interaction.channel
-      .send(ui.info([ui.quote(ui.e('plus'), ui.fill(T().extraAdded, { user: `<@${interaction.user.id}>` })), `\`\`\`\n${tekst.replace(/```/g, 'ˋˋˋ')}\n\`\`\``, kto ? `-# <@${kto}>` : null].filter(Boolean), { mentions: { users: kto ? [kto] : [] } }))
+      .send(ui.info([ui.quote(ui.e('plus'), ui.fill(TT(t).extraAdded, { user: `<@${interaction.user.id}>` })), `\`\`\`\n${tekst.replace(/```/g, 'ˋˋˋ')}\n\`\`\``, kto ? `-# <@${kto}>` : null].filter(Boolean), { mentions: { users: kto ? [kto] : [] } }))
       .catch(() => {});
     if (kto) {
       const dev = await interaction.client.users.fetch(kto).catch(() => null);
-      if (dev) await dev.send(ui.panel({ title: T().extraTitle, blocks: [[ui.quote(ui.e('plus'), ui.fill(T().extraDm, { kanal: `<#${t.channelId}>` })), `\`\`\`\n${tekst.replace(/```/g, 'ˋˋˋ')}\n\`\`\``].join('\n')], rows: [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketa', ui.e('lock')))], footer: T().extraTitle })).catch(() => {});
+      if (dev) await dev.send(ui.panel({ title: TT(t).extraTitle, blocks: [[ui.quote(ui.e('plus'), ui.fill(TT(t).extraDm, { kanal: `<#${t.channelId}>` })), `\`\`\`\n${tekst.replace(/```/g, 'ˋˋˋ')}\n\`\`\``].join('\n')], rows: [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketa', ui.e('lock')))], footer: TT(t).extraTitle })).catch(() => {});
     }
     return log(guild, 'Dopisana Funkcja', [
       ui.row(ui.e('list'), 'ID Ticketa', ui.code(t.id)),
@@ -1187,7 +1196,7 @@ async function handle(interaction) {
       ui.row(ui.e(p?.emoji || 'package'), 'Paczka', ui.code(p?.name || c?.label || '—')),
       ui.row(ui.e('money'), 'Kwota', ui.code(ui.kwota(kw))),
       ui.row(ui.e('support'), 'Realizował', `<@${interaction.user.id}>`),
-      ...(dzialka ? [ui.row(ui.e('chart'), 'Działka Developera', ui.code(`${ui.kwota(dzialka.kwota)} (${dzialka.proc}%) dla ${t.claimedNick || 'dev'}`))] : []),
+      ...(dzialka ? [ui.row(ui.e('chart'), `Działka ${obs(t)[1]}`, ui.code(`${ui.kwota(dzialka.kwota)} (${dzialka.proc}%) dla ${t.claimedNick || 'dev'}`))] : []),
     ]);
   }
   // „Wyślij Dane Płatności” → wybrana metoda: nowa karta „Płatność” na dole kanału (stara znika)

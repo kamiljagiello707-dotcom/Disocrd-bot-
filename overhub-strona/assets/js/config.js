@@ -9,9 +9,9 @@ window.OVERHUB = {
   ip: 'overhub.pl',
 
   discord: {
-    url: 'https://discord.gg/pRjuUUyft', // link zaproszenia na Discorda
-    etykieta: 'discord.gg/pRjuUUyft',
-    kod: 'pRjuUUyft', // kod zaproszenia – strona pokazuje z niego liczbę osób i online
+    url: 'https://discord.gg/byWJvvs4WZ', // link zaproszenia na Discorda
+    etykieta: 'discord.gg/byWJvvs4WZ',
+    kod: 'byWJvvs4WZ', // kod zaproszenia – strona pokazuje z niego liczbę osób i online
   },
 
   waluta: 'zł',

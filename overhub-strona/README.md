@@ -16,8 +16,7 @@ Gotowa strona w czystym HTML/CSS/JS. Nie trzeba niczego budować ani instalować
 Wszystko, co zmieniasz na co dzień, jest w jednym pliku:
 
 - **`ip`** to adres serwera. Strona sama sprawdza status i liczbę graczy.
-- **`discord.url`** to link zaproszenia na Discorda (teraz `discord.gg/pRjuUUyft`). Z **`discord.kod`** baner pokazuje liczbę osób i ile jest online.
-  - ⚠️ To zaproszenie wygasa 5 stycznia 2027. Zrób na Discordzie link „bez wygasania” i podmień `url` i `kod`.
+- **`discord.url`** to link zaproszenia na Discorda (teraz `discord.gg/byWJvvs4WZ`). Z **`discord.kod`** baner pokazuje liczbę osób i ile jest online.
 - **`tryby[].produkty`** – w sklepie jest jeden produkt: doładowanie wPLN. `cena` to cena za 1 wPLN, a `ilosc` ustawia suwak (min, max, start).
   - **`mnoznik: 2`** włącza promocję x2 na doładowania (pokazuje się plakietka „x2”).
 - **`platnosci`** to metody płatności. Prowizja w % dolicza się do sumy.

@@ -38,3 +38,12 @@ const truncate = (text, max) => (text.length > max ? text.slice(0, Math.max(0, m
 const pad = (n, len = 4) => String(n).padStart(len, '0');
 
 module.exports = { SEP, esc, line, field, fieldRaw, title, hint, code, quoteBlock, ts, number, money, truncate, pad };
+
+// Odmiana: plural(5, 'produkt', 'produkty', 'produktów') → 'produktów'
+function plural(n, one, few, many) {
+  if (n === 1) return one;
+  const d = n % 10;
+  const t = n % 100;
+  return d >= 2 && d <= 4 && (t < 10 || t >= 20) ? few : many;
+}
+module.exports.plural = plural;

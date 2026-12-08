@@ -6,7 +6,6 @@ const ui = require('../../utils/components');
 const f = require('../../utils/format');
 
 const TITLE = 'Weryfikacja';
-const EMOJI = '✅';
 const cfg = () => config.verification;
 
 function panel(guild) {
@@ -15,7 +14,7 @@ function panel(guild) {
     buttons.push(ui.button({ text: 'Regulamin', icon: 'regulamin', url: `https://discord.com/channels/${guild.id}/${cfg().rulesChannelId}` }));
   }
   return builder.build({
-    guild, emoji: EMOJI, title: TITLE,
+    guild, title: TITLE,
     blocks: [[
       f.line(':weryfikacja:', 'Chcesz **dołączyć** do społeczności?'),
       f.line(':strzalka_prawo:', '__Zweryfikuj się__ i rozwiąż proste zadanie, a odblokujesz kanały.'),
@@ -56,9 +55,9 @@ function log(guild, member) {
   ];
   const avatar = member.user.displayAvatarURL?.({ size: 128, extension: 'png' });
   return builder.build({
-    guild, emoji: EMOJI, title: TITLE,
+    guild, title: TITLE,
     blocks: [avatar ? { text: lines.join('\n'), thumbnail: avatar } : lines.join('\n')],
   });
 }
 
-module.exports = { TITLE, EMOJI, panel, challengeModal, log };
+module.exports = { TITLE, panel, challengeModal, log };

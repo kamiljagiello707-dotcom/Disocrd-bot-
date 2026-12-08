@@ -24,19 +24,28 @@ function nextNumber() {
 // Sprawdza wartości formularza. Zwraca komunikat błędu albo null.
 function validateForm(cat, values, { reportedId, reporterId, reportedIsBot } = {}) {
   for (const f of cat.fields) {
-    const v = (values[f.id] ?? '').trim();
+    const v = String(values[f.id] ?? '').trim();
     if (f.required !== false && !v) return `Pole **${f.label}** jest wymagane. Wypełnij formularz jeszcze raz.`;
     if (v && f.min && v.length < f.min) return `Pole **${f.label}** musi mieć co najmniej ${f.min} znaków.`;
     if (f.validate === 'invite' && v && !/^(https?:\/\/)?(www\.)?(discord\.gg|discord(app)?\.com\/invite)\/[\w-]{2,32}\/?$/i.test(v)) {
       return `Pole **${f.label}** musi zawierać zaproszenie, np. \`discord.gg/abc123\`. Popraw je i wyślij formularz ponownie.`;
     }
+    if (f.validate === 'quantity' && v && !(/^\d{1,7}$/.test(v) && Number(v) > 0)) {
+      return `Pole **${f.label}** musi być liczbą większą od zera, np. \`1\`.`;
+    }
   }
   if (cat.reportUser) {
     if (!reportedId) return 'Wybierz osobę, którą zgłaszasz.';
     if (reportedId === reporterId) return 'Nie możesz zgłosić samego siebie. Wybierz inną osobę.';
-    if (reportedIsBot) return 'Nie możesz zgłosić bota. Jeśli bot działa źle, wybierz kategorię **Pomoc**.';
+    if (reportedIsBot) return 'Nie możesz zgłosić bota.';
   }
   return null;
+}
+
+// Kwota wpisana przez obsługę: „19,99” / „19.99 zł” → 19.99
+function parseAmount(text) {
+  const m = /^\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(zł|zl|pln)?\s*$/i.exec(String(text));
+  return m ? Number(m[1].replace(',', '.')) : null;
 }
 
 // Nazwa kanału: pomoc-0001-nick
@@ -56,7 +65,7 @@ async function createChannel(guild, { cat, number, user }) {
     { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
     { id: user.id, allow: MEMBER_ALLOW },
     { id: guild.members.me.id, allow: [...MEMBER_ALLOW, PermissionFlagsBits.ManageChannels] },
-    ...cfg().staffRoleIds.map((id) => ({ id, allow: [...MEMBER_ALLOW, PermissionFlagsBits.ManageMessages] })),
+    ...config.roles.staff.map((id) => ({ id, allow: [...MEMBER_ALLOW, PermissionFlagsBits.ManageMessages] })),
   ];
   return guild.channels.create({
     name: channelName(cat, number, user.username),
@@ -88,5 +97,5 @@ async function fetchHistory(channel, limit = 2000) {
 
 module.exports = {
   category, priority, getTicket, saveTicket, updateTicket, openTicketsOf, nextNumber,
-  validateForm, channelName, createChannel, addMember, removeMember, fetchHistory,
+  validateForm, parseAmount, channelName, createChannel, addMember, removeMember, fetchHistory,
 };

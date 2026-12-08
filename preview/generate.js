@@ -25,65 +25,116 @@ emojis.setLoaded(Object.fromEntries(icons.map((icon, i) => {
 const avatar = (letter, color) => `https://preview.local/${letter}/${color.slice(1)}`;
 const avatarData = (letter, color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="${color}"/><text x="40" y="52" font-size="36" font-family="Arial" font-weight="bold" fill="#fff" text-anchor="middle">${letter}</text></svg>`)}`;
 
-// Atrapy serwera i ról.
-const guild = m.makeGuild({ name: 'Moja Społeczność' });
+// Atrapy serwera, ról i danych sklepu.
+const guild = m.makeGuild({ name: 'ChristmasShop' });
+guild.memberCount = 8421;
 const staffRole = m.makeRole(guild, 'Obsługa', 10);
-staffRole.color = 0x5865f2;
-const verifiedRole = m.makeRole(guild, 'Zweryfikowany', 20);
-verifiedRole.color = 0x57f287;
-const author = m.makeMember(guild, m.makeUser('jan_kowalski', { createdAt: Date.now() - 400 * 86400000 }));
-author.user.displayAvatarURL = () => avatar('J', '#e67e22');
-const staff = m.makeMember(guild, m.makeUser('ola'), { roles: [staffRole] });
-const ticketChannel = m.makeChannel(guild, 'pomoc-0001-jankowalski');
-const logChannel = m.makeChannel(guild, 'logi-ticketów');
-Object.assign(config.tickets, { staffRoleIds: [staffRole.id], banner: 'preview/baner-demo.png' });
-Object.assign(config.verification, { verifiedRoleId: verifiedRole.id, rulesChannelId: '123', banner: '' });
+staffRole.color = 0xd62828;
+const sellerRole = m.makeRole(guild, 'Sprzedawca', 9);
+const notifyRole = m.makeRole(guild, 'Dostawy', 3);
+notifyRole.color = 0xf4a261;
+const author = m.makeMember(guild, m.makeUser('renifer_rudolf', { createdAt: Date.now() - 400 * 86400000 }));
+author.user.displayAvatarURL = () => avatar('R', '#2a9d8f');
+const staff = m.makeMember(guild, m.makeUser('mikolaj'), { roles: [staffRole, sellerRole] });
+staff.user.displayAvatarURL = () => avatar('M', '#d62828');
+staff.displayName = 'Mikołaj';
+const ticketChannel = m.makeChannel(guild, 'zakup-0001-reniferrudolf');
+const lcChannel = m.makeChannel(guild, 'opinie');
+config.roles.staff = [staffRole.id];
+config.roles.seller = [sellerRole.id];
+config.legitcheck.channelId = lcChannel.id;
+config.welcome = { ...config.welcome, rulesChannelId: '1', shopChannelId: '2' };
+config.roleSelect.roles[0].roleId = notifyRole.id;
+config.roleSelect.roles[1].roleId = notifyRole.id;
+for (const k of ['tickets', 'shop', 'legitcheck', 'staffPanel', 'clientPanel', 'payments', 'rules', 'blacklist', 'welcome', 'verification', 'roleSelect', 'invites', 'partnerships', 'settlements']) config[k].banner = 'preview/baner-demo.png';
+
+const shop = require('../database/shop');
+const now = Date.now();
+shop.addOrder({ clientId: author.id, sellerId: staff.id, product: 'Nitro Boost 1M', qty: 1, amount: 19.99, method: 'blik', createdAt: now - 86400000 * 3 });
+shop.addOrder({ clientId: author.id, sellerId: staff.id, product: 'Netflix Premium 1M', qty: 2, amount: 25.98, method: 'paypal', createdAt: now - 86400000 });
+shop.addOrder({ clientId: staff.id, sellerId: staff.id, product: 'ChatGPT Plus 1M', qty: 1, amount: 39.99, method: 'litecoin' });
+for (const [p, a, d] of [['Nitro Boost 1M', 19.99, 3], ['Netflix Premium 1M', 12.99, 1], ['Spotify Premium 3M', 14.99, 0]]) shop.addLegitCheck({ authorId: author.id, sellerId: staff.id, qty: 1, product: p, method: 'BLIK', amount: a, createdAt: now - 86400000 * d });
+shop.addBalance(staff.id, 24, 'Partnerstwo: zimowo');
 
 const tViews = require('../features/tickety/views');
 const vViews = require('../features/weryfikacja/views');
+const feat = (n) => require(`../features/${n}`);
 const f = require('../utils/format');
 
-const now = Date.now();
 const ticket = {
-  channelId: ticketChannel.id, number: 1, userId: author.id, category: 'pomoc', priority: 'normalny',
-  fields: { temat: 'Nie widzę kanału #ogólny', opis: 'Po wejściu na serwer nie widzę kanału ogólnego.\nRole mam nadane, odświeżałem aplikację.' },
-  reportedId: null, claimedBy: null, members: [], status: 'open', createdAt: now - 120000,
+  channelId: ticketChannel.id, number: 1, userId: author.id, category: 'zakup', priority: 'normalny',
+  fields: { produkt: 'Nitro Boost 1M', ilosc: '1', metoda: 'blik' },
+  reportedId: null, claimedBy: staff.id, members: [], status: 'open', createdAt: now - 120000,
 };
-const claimed = { ...ticket, claimedBy: staff.id };
-const closed = { ...claimed, closedBy: staff.id, closeReason: 'Sprawa została rozwiązana.', closedAt: now };
+const order = shop.orders()[0];
+const blEntry = { userId: author.id, reason: 'Próba oszustwa', byId: staff.id, createdAt: now - 3600000, active: true };
+const payoutReq = { id: 'abc', userId: staff.id, amount: 24, method: 'blik', details: '500 600 700', status: 'pending', createdAt: now };
+const nitroCat = config.shop.categories[0];
 
-// Każdy wpis: [opis, autor, wiadomość, ephemeral?]
-const transcriptFile = Buffer.from('<html></html>');
+// Każdy wpis: [opis, wiadomość, ephemeral?]
 const scenes = [
-  ['Tickety', [
-    ['Panel ticketów (kanał panelu)', tViews.panel(guild)],
-    ['Wiadomość w kanale zgłoszenia', tViews.ticketMessage(guild, ticket, { avatar: author.user.displayAvatarURL(), pings: [{ user: author.id }, { role: staffRole.id }] })],
-    ['Po przejęciu (ta sama wiadomość, odświeżona)', tViews.ticketMessage(guild, claimed, { avatar: author.user.displayAvatarURL() })],
-    ['Informacja: przejęcie', tViews.notice(guild, [f.line(':support:', `<@${staff.id}> zajmuje się tym zgłoszeniem.`)])],
-    ['Informacja: dodanie osoby', tViews.notice(guild, [f.fieldRaw(':plus:', 'Dodano', `<@${author.id}>`), f.fieldRaw(':support:', 'Przez', `<@${staff.id}>`)])],
-    ['Odpowiedź ephemeral: sukces', builder.success(guild, `Utworzono zgłoszenie **#0001**: <#${ticketChannel.id}>.`, 'Tickety'), true],
-    ['Odpowiedź ephemeral: błąd', builder.error(guild, `Masz już otwarte zgłoszenie: <#${ticketChannel.id}>. Dokończ je, zanim otworzysz nowe.`, 'Tickety'), true],
-    ['Informacja: zamykanie', tViews.notice(guild, [f.line(':klodka_zamknieta:', `Zgłoszenie zostanie zamknięte ${f.ts(now + 5000, 'R')}.`), f.field(':olowek:', 'Powód', 'Sprawa została rozwiązana.')])],
-    ['Log: otwarcie', tViews.logOpen(guild, ticket)],
-    ['Log: zamknięcie z transkryptem', tViews.logClose(guild, closed, transcriptFile)],
-    ['DM do autora po zamknięciu', tViews.dmClosed(guild, closed, transcriptFile)],
+  ['Nasze produkty', [
+    ['Panel produktów', feat('sklep').views.panel(guild)],
+    ['Po wyborze kategorii', feat('sklep').views.categoryView(guild, nitroCat), true],
+    ['Produkty z przyciskiem „Kup teraz”', feat('sklep').views.productsView(guild, { ...nitroCat.subcategories[0], categoryId: 'nitro' }, 0), true],
   ]],
-  ['Weryfikacja', [
-    ['Panel weryfikacji', vViews.panel(guild)],
-    ['Błąd: zła odpowiedź', builder.error(guild, 'Zła odpowiedź. Zostało prób: **2**. Użyj przycisku **Zweryfikuj się** jeszcze raz.', 'Weryfikacja'), true],
-    ['Sukces', builder.success(guild, 'Weryfikacja zakończona. Masz teraz dostęp do serwera – **miłej zabawy**!', 'Weryfikacja'), true],
-    ['Log weryfikacji', vViews.log(guild, author)],
+  ['Tickety', [
+    ['Panel ticketów', tViews.panel(guild)],
+    ['Ticket zakupu (formularz wypełniony z produktu)', tViews.ticketMessage(guild, ticket, { avatar: author.user.displayAvatarURL(), pings: [{ user: author.id }, { role: staffRole.id }] })],
+    ['Potwierdzenie zamówienia + wzór legit checka', tViews.orderConfirmed(guild, order)],
+  ]],
+  ['Legit check i Dzienne LC', [
+    ['Wzór (zawsze ostatnia wiadomość na kanale opinii)', feat('legitcheck').views.panel(guild)],
+    ['Dzienne podsumowanie', feat('legitcheck').views.dailyView(guild, require('../features/legitcheck/service').dailySummary())],
+  ]],
+  ['Panel klienta', [
+    ['Panel', feat('panelklienta').views.panel(guild)],
+    ['Moje statystyki', feat('panelklienta').views.statsView(guild, author.user), true],
+    ['Historia zakupów', feat('panelklienta').views.historyView(guild, author.id, 0, true), true],
+    ['Topka klientów', feat('panelklienta').views.topView(guild, author.id), true],
+    ['Klucz przeniesienia', feat('panelklienta').views.keyView(guild, 'XMAS-4F2A9C-B71E03', true), true],
+  ]],
+  ['Nasza kadra', [
+    ['Panel', feat('kadra').views.panel(guild)],
+    ['Karta sprzedawcy', feat('kadra').views.sellerView(guild, staff, 0), true],
+  ]],
+  ['Informacje', [
+    ['Nasze statystyki (odświeżane co 5 min)', feat('statystyki').views.panel(guild)],
+    ['Metody płatności', feat('platnosci').views.panel(guild)],
+    ['Regulamin', feat('regulamin').views.panel(guild)],
+    ['Regulamin – sekcja', feat('regulamin').views.sectionView(guild, 0, true), true],
+  ]],
+  ['Społeczność', [
+    ['Powitalnia', feat('powitalnia').views.welcome(guild, author)],
+    ['Weryfikacja', vViews.panel(guild)],
+    ['Zaznacz role', feat('zaznaczrole').views.panel(guild)],
+    ['Zaproszenia', feat('zaproszenia').views.panel(guild)],
+    ['Moje zaproszenia', feat('zaproszenia').views.mineView(guild, staff.id), true],
+  ]],
+  ['Partnerstwa i rozliczenia', [
+    ['Partnerstwa', feat('partnerstwa').views.panel(guild)],
+    ['Log partnerstwa', feat('partnerstwa').views.logView(guild, { makerId: staff.id, code: 'zimowo' }, { name: 'Zimowa Kraina', members: 1520 }, 24)],
+    ['Rozliczenia', feat('rozliczenia').views.panel(guild)],
+    ['Moje saldo', feat('rozliczenia').views.balanceView(guild, staff.id), true],
+    ['Prośba o wypłatę (kanał administracji)', feat('rozliczenia').views.requestView(guild, payoutReq)],
+  ]],
+  ['Administracja', [
+    ['Panel zarządzania', feat('adminpanel').views.panel(guild)],
+    ['Statystyki dnia', feat('adminpanel').views.todayView(guild), true],
+    ['Karta blacklisty', feat('blacklista').views.card(guild, blEntry, author.user.displayAvatarURL())],
+    ['Po usunięciu z blacklisty (przyciski wyłączone)', feat('blacklista').views.card(guild, { ...blEntry, active: false, removedAt: now, removedBy: staff.id }, author.user.displayAvatarURL())],
+    ['Błąd (ephemeral)', builder.error(guild, 'Masz już otwarte zgłoszenie. Dokończ je, zanim otworzysz nowe.', 'Tickety'), true],
+    ['Sukces (ephemeral)', builder.success(guild, 'Zapisano zamówienie: **Nitro Boost 1M** za __19,99 zł__.', 'Tickety'), true],
   ]],
 ];
 
 const modals = [
-  ['Formularz: Pomoc', tViews.formModal(config.tickets.categories[0]).toJSON()],
-  ['Formularz: Zgłoszenie użytkownika', tViews.formModal(config.tickets.categories[1]).toJSON()],
-  ['Formularz: Zamknięcie', tViews.closeModal('1').toJSON()],
-  ['Formularz: Weryfikacja', vViews.challengeModal({ token: 'x', a: 7, b: 5 }).toJSON()],
+  ['Formularz zakupu (wypełniony z „Kup teraz”)', tViews.formModal(config.tickets.categories[0], { produkt: 'Nitro Boost 1M', ilosc: '1' }).toJSON()],
+  ['Potwierdzenie zamówienia (obsługa)', tViews.confirmModal(ticket).toJSON()],
+  ['Weryfikacja', vViews.challengeModal({ token: 'x', a: 7, b: 5 }).toJSON()],
 ];
 
-const users = { [author.id]: 'jan_kowalski', [staff.id]: 'ola' };
+const users = { [author.id]: 'renifer_rudolf', [staff.id]: 'Mikołaj' };
 const ctx = {
   emojiUrl: (id) => idToFile.get(id) ?? '',
   user: (id) => users[id] ?? 'użytkownik',

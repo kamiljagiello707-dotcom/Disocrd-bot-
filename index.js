@@ -10,10 +10,13 @@ if (!process.env.DISCORD_TOKEN) {
 }
 
 // Tylko potrzebne intencje:
-// Guilds – serwer, kanały, interakcje; GuildMembers – rola przy wejściu (weryfikacja);
-// MessageContent – treść wiadomości w transkryptach ticketów.
+// Guilds – serwer, kanały, interakcje; GuildMembers – powitalnia, weryfikacja, kadra, zaproszenia;
+// GuildMessages + MessageContent – legit checki, partnerstwa, transkrypty; GuildInvites – licznik zaproszeń.
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.MessageContent],
+  intents: [
+    GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent, GatewayIntentBits.GuildInvites,
+  ],
   partials: [Partials.Channel],
 });
 

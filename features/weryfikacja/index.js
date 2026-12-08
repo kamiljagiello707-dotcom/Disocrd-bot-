@@ -4,6 +4,7 @@ const config = require('../../config');
 const builder = require('../../utils/messageBuilder');
 const f = require('../../utils/format');
 const { respond } = require('../../utils/respond');
+const { replies } = require('../../utils/feature');
 const { ensurePanel } = require('../../utils/panels');
 const { canManageRole } = require('../../utils/permissions');
 const service = require('./service');
@@ -11,7 +12,7 @@ const views = require('./views');
 
 const { TITLE } = views;
 const cfg = () => config.verification;
-const err = (i, text) => respond(i, builder.error(i.guild, text, TITLE));
+const { err } = replies(TITLE);
 
 // Wspólne warunki dla przycisku i formularza. Zwraca komunikat błędu albo null.
 function precheck(interaction) {

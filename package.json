@@ -1,7 +1,7 @@
 {
-  "name": "community-bot",
+  "name": "christmasshop-bot",
   "version": "1.0.0",
-  "description": "Bot Discord (Components V2): Tickety i Weryfikacja",
+  "description": "Bot sklepu Discord ChristmasShop (Components V2)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

@@ -31,7 +31,9 @@ function ticketEnv(opts = {}) {
   const staffRole = m.makeRole(guild, 'Obsługa', 10);
   const log = m.makeChannel(guild, 'logi');
   const panelCh = m.makeChannel(guild, 'tickety');
-  Object.assign(config.tickets, { staffRoleIds: [staffRole.id], logChannelId: log.id, panelChannelId: panelCh.id, categoryId: '', closeDelaySeconds: 0 });
+  Object.assign(config.tickets, { logChannelId: log.id, panelChannelId: panelCh.id, categoryId: '', closeDelaySeconds: 0 });
+  config.roles.staff = [staffRole.id];
+  config.roles.admin = [staffRole.id];
   const author = m.makeMember(guild, m.makeUser('jan'));
   const staff = m.makeMember(guild, m.makeUser('ola'), { roles: [staffRole] });
   const stranger = m.makeMember(guild, m.makeUser('obcy'));
@@ -68,7 +70,7 @@ test('tickety: panel → formularz → kanał z pingami, log i odpowiedź epheme
 test('tickety: limit otwartych zgłoszeń + ponowne wysłanie formularza', async () => {
   const env = ticketEnv();
   await openTicket(env);
-  const sel = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:open', values: ['inne'], message: env.panelMsg });
+  const sel = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:open', values: ['reklamacja'], message: env.panelMsg });
   await route(sel);
   assert.equal(sel.modal, null);
   assert.match(lastText(sel), /Masz już otwarte zgłoszenie/);
@@ -78,23 +80,23 @@ test('tickety: limit otwartych zgłoszeń + ponowne wysłanie formularza', async
   assert.equal([...env.guild.channels.cache.values()].filter((c) => c.options).length, 1);
 });
 
-test('tickety: zła wartość w formularzu (zaproszenie, zgłoszenie siebie, za krótki opis)', async () => {
+test('tickety: zła wartość w formularzu (zaproszenie, ilość, za krótki opis)', async () => {
   const env = ticketEnv();
-  const bad = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:form:wspolpraca', kind: 'modal', fields: { text: { zaproszenie: 'https://google.com', opis: 'Proponuję partnerstwo serwerów.' } } });
+  const bad = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:form:partnerstwo', kind: 'modal', fields: { text: { zaproszenie: 'https://google.com', osoby: '150', opis: 'Proponuję partnerstwo serwerów.' } } });
   await route(bad);
   assert.ok(ephemeralReply(bad));
   assert.match(lastText(bad), /❌ ︲ Pole \*\*Zaproszenie na serwer\*\* musi zawierać zaproszenie/);
 
-  const self = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:form:zgloszenie', kind: 'modal', fields: { text: { opis: 'Ktoś mnie obraża na czacie.' }, users: { osoba: env.author.user } } });
-  await route(self);
-  assert.match(lastText(self), /Nie możesz zgłosić samego siebie/);
+  const qty = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:form:zakup', kind: 'modal', fields: { text: { produkt: 'Nitro Boost 1M', ilosc: 'dwa' }, selects: { metoda: ['blik'] } } });
+  await route(qty);
+  assert.match(lastText(qty), /Pole \*\*Ilość\*\* musi być liczbą/);
 
   const short = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:form:pomoc', kind: 'modal', fields: { text: { temat: 'abc', opis: 'krótko' } } });
   await route(short);
   assert.match(lastText(short), /co najmniej 10 znaków/);
   assert.equal([...env.guild.channels.cache.values()].filter((c) => c.options).length, 0);
 
-  const ok = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:form:wspolpraca', kind: 'modal', fields: { text: { zaproszenie: 'discord.gg/abc123', opis: 'Proponuję partnerstwo serwerów.' } } });
+  const ok = m.makeInteraction({ guild: env.guild, member: env.author, customId: 'tickety:form:partnerstwo', kind: 'modal', fields: { text: { zaproszenie: 'discord.gg/abc123', osoby: '150', opis: 'Proponuję partnerstwo serwerów.' } } });
   await route(ok);
   assert.match(lastText(ok), /Utworzono zgłoszenie/);
 });

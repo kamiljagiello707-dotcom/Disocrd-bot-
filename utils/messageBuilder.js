@@ -208,7 +208,8 @@ const edit = (o) => build({ ...o, ephemeral: false });
 const reply = ({ guild, emoji, title, text, rows, ephemeral = true }) =>
   build({ guild, emoji, title, blocks: [text], rows, ephemeral });
 
-const error = (guild, text, title = 'Błąd') => reply({ guild, emoji: '❌', title, text: `> ❌ ︲ ${text}` });
-const success = (guild, text, title = 'Gotowe') => reply({ guild, emoji: '✅', title, text: `> ✅ ︲ ${text}` });
+// Ikony z zestawu (:nie: / :tak:) – bez zwykłych emotek w treści.
+const error = (guild, text, title = 'Błąd', rows) => reply({ guild, title, text: `> :nie: ︲ ${text}`, rows });
+const success = (guild, text, title = 'Gotowe', rows) => reply({ guild, title, text: `> :tak: ︲ ${text}`, rows });
 
 module.exports = { init, build, edit, reply, error, success, guildName, countComponents, textLength, MAX_TEXT, MAX_COMPONENTS };

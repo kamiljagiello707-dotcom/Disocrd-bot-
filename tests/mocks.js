@@ -69,6 +69,7 @@ function makeMember(guild, user, { perms = [], roles = [] } = {}) {
   const cache = new Collection(roles.map((r) => [r.id, r]));
   const member = {
     id: user.id, user, guild, displayName: user.username,
+    get client() { return guild.client; },
     permissions: permSet(perms),
     roles: {
       cache,
@@ -101,6 +102,7 @@ function makeChannel(guild, name, { botPerms } = {}) {
       async delete(uid) { channel.overwrites.delete(uid); },
     },
     async delete() { channel.deleted = true; guild.channels.cache.delete(channel.id); },
+    async setName(n) { channel.name = n; },
   };
   guild.channels.cache.set(channel.id, channel);
   return channel;
@@ -110,12 +112,13 @@ function makeMessage(channel, payload) {
   const msg = {
     id: id(), channel, payload, attachments: new Collection(), edits: [],
     async edit(p) { checkPayload(p); msg.edits.push(p); msg.payload = p; return msg; },
+    async delete() { msg.deleted = true; },
   };
   return msg;
 }
 
 function makeGuild({ name = 'Moja Społeczność', botPerms = ['ManageChannels', 'ManageRoles', 'ViewChannel', 'SendMessages'], botPosition = 50 } = {}) {
-  const guild = { id: id(), name, botPerms, roles: { cache: new Collection() }, members: { cache: new Collection() }, channels: { cache: new Collection() } };
+  const guild = { id: id(), name, botPerms, memberCount: 1234, roles: { cache: new Collection() }, members: { cache: new Collection() }, channels: { cache: new Collection() }, invites: { list: new Collection(), async fetch() { return guild.invites.list; } }, iconURL: () => null };
   const everyone = { id: guild.id, name: '@everyone', position: 0, managed: false, comparePositionTo: (r) => -r.position };
   guild.roles.cache.set(everyone.id, everyone);
   guild.roles.everyone = everyone;
@@ -125,6 +128,7 @@ function makeGuild({ name = 'Moja Społeczność', botPerms = ['ManageChannels',
     users: { cache: new Collection(), async fetch(uid) { return client.users.cache.get(uid); } },
     guilds: { cache: new Collection([[guild.id, guild]]) },
     channels: { async fetch(cid) { return guild.channels.cache.get(cid) ?? null; } },
+    async fetchInvite() { return { guild: { name: 'Serwer partnera' }, memberCount: 321 }; },
   };
   guild.client = client;
 
@@ -173,8 +177,18 @@ function makeInteraction({ guild, member, customId, values, fields, channel, mes
   return i;
 }
 
+// Wiadomość użytkownika (dla zdarzenia messageCreate).
+function makeUserMessage({ guild, member, channel, content }) {
+  return {
+    id: id(), guild, member, author: member.user, channel, channelId: channel.id, content, client: guild.client,
+    reactions: [], deleted: false,
+    async react(e) { this.reactions.push(e); },
+    async delete() { this.deleted = true; },
+  };
+}
+
 // Ostatnia wiadomość wysłana jako odpowiedź (reply / editReply / followUp).
 const lastResponse = (i) => [...i.responses].reverse().find((r) => r.p)?.p;
 const isEphemeral = (p) => Boolean(p.flags & MessageFlags.Ephemeral);
 
-module.exports = { checkPayload, textOf, makeGuild, makeRole, makeUser, makeMember, makeChannel, makeMessage, makeInteraction, lastResponse, isEphemeral, sent };
+module.exports = { makeUserMessage, checkPayload, textOf, makeGuild, makeRole, makeUser, makeMember, makeChannel, makeMessage, makeInteraction, lastResponse, isEphemeral, sent };

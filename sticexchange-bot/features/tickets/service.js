@@ -68,30 +68,95 @@ const normalizeCode = (text) => {
   return raw ? `SX-${raw.replace(/^SX/, '')}` : '';
 };
 
-// ── Metody wymiany i kwoty ───────────────────────────────────
+// ── Metody wymiany i waluty ──────────────────────────────────
 const methods = () => settings().methods ?? [];
 const getMethod = (id) => methods().find((m) => m.id === id) ?? null;
 const methodLabel = (id) => getMethod(id)?.label ?? String(id ?? '—');
 /** „<emotka> **BLIK**” – do pól z raw: true */
 const methodText = (id) => {
   const m = getMethod(id);
-  return m ? `${icon(m.icon ?? 'pieniadze')} **${m.label}**` : f.code(id);
+  return m ? `${icon(m.icon ?? 'pieniadze')} **${m.label}**` : f.under(id);
 };
 const routeText = (from, to) => `${methodText(from)} ${icon('strzalka')} ${methodText(to)}`;
 const routePlain = (from, to) => `${methodLabel(from)} → ${methodLabel(to)}`;
 
-const CURRENCIES = { ZL: 'PLN', ZŁ: 'PLN', PLN: 'PLN', '€': 'EUR', EUR: 'EUR', EURO: 'EUR', $: 'USD', USD: 'USD', USDT: 'USDT' };
+const DEFAULT_CURRENCIES = [{ id: 'PLN', label: 'Polski złoty', icon: 'pln' }];
+const currencies = () => (settings().currencies?.length ? settings().currencies : DEFAULT_CURRENCIES);
+const getCurrency = (id) => currencies().find((c) => c.id === id) ?? null;
+
+// ── Kwoty ────────────────────────────────────────────────────
+/** „150”, „1 250,50”, „99.99 zł” → liczba albo null */
+function parseNumber(text) {
+  const match = String(text ?? '')
+    .replace(/\s/g, '')
+    .match(/\d+(?:[.,]\d{1,2})?/);
+  const value = match ? Number(match[0].replace(',', '.')) : NaN;
+  return Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : null;
+}
+
+const CURRENCY_ALIASES = { ZL: 'PLN', ZŁ: 'PLN', PLN: 'PLN', '€': 'EUR', EUR: 'EUR', EURO: 'EUR', $: 'USD', USD: 'USD', USDT: 'USDT' };
+/** „100 PLN” → { value, currency } (stare kwoty z waluty w tekście) */
 function parseAmount(text) {
   const match = String(text ?? '').replace(/\s/g, '').match(/(\d+(?:[.,]\d+)?)([^\d.,]*)/);
   if (!match) return null;
   const value = Number(match[1].replace(',', '.'));
-  const currency = CURRENCIES[match[2].toUpperCase()] ?? (match[2] ? match[2].toUpperCase().slice(0, 6) : 'PLN');
+  const currency = CURRENCY_ALIASES[match[2].toUpperCase()] ?? (match[2] ? match[2].toUpperCase().slice(0, 6) : 'PLN');
   return Number.isFinite(value) && value > 0 ? { value, currency } : null;
 }
-const money = (value, currency) =>
-  `${value.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 
-// ── Statystyki exchangerów ───────────────────────────────────
+const money = (value, currency) =>
+  `${Number(value).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+const percent = (value) => `${Number(value).toLocaleString('pl-PL', { maximumFractionDigits: 2 })}%`;
+const plural = (n, one, few, many) => {
+  if (n === 1) return one;
+  const d = n % 10;
+  const t = n % 100;
+  return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many;
+};
+
+// ── 💸 Prowizje ──────────────────────────────────────────────
+// Stawka dla pary „z czego>na co”: najpierw dokładna para, potem grupa 'crypto', potem '*'.
+function feeRate(from, to) {
+  const fees = settings().fees ?? {};
+  const pairs = fees.pairs ?? {};
+  const keys = (id) => [id, getMethod(id)?.crypto ? 'crypto' : null, '*'].filter(Boolean);
+  for (const a of keys(from)) {
+    for (const b of keys(to)) {
+      const rate = pairs[`${a}>${b}`];
+      if (rate != null && Number.isFinite(Number(rate))) return Number(rate);
+    }
+  }
+  return Number(fees.default ?? 0) || 0;
+}
+
+/** Wycena wymiany: prowizja (z minimum) i kwota „Otrzymasz”. */
+function quoteFor({ from, to, value, currency }) {
+  const rate = feeRate(from, to);
+  const minimum = Number(settings().fees?.minimum?.[currency] ?? 0) || 0;
+  const byRate = Math.round(value * rate) / 100;
+  const fee = Math.min(value, Math.max(byRate, minimum));
+  const receive = Math.round((value - fee) * 100) / 100;
+  return { from, to, value, currency, rate, minimum, fee, minApplied: minimum > byRate, receive };
+}
+
+/** Kwota z formularza → wycena; błąd, gdy kwota jest zła albo zbyt mała. */
+function buildQuote(from, to, currencyId, amountText) {
+  const value = parseNumber(amountText);
+  if (!value) throw new UserError('Podaj kwotę liczbą, np. `150` albo `99,50`.');
+  const currency = getCurrency(currencyId)?.id ?? currencies()[0]?.id ?? 'PLN';
+  const quote = quoteFor({ from, to, value, currency });
+  if (quote.receive <= 0) {
+    throw new UserError(`Kwota jest za mała – minimalna prowizja to ${f.under(money(quote.minimum, currency))}.`);
+  }
+  return quote;
+}
+
+const feeText = (q) =>
+  q.minApplied
+    ? `${f.under(money(q.fee, q.currency))} ︲ minimalna prowizja`
+    : `${f.under(percent(q.rate))} ︲ ${f.under(money(q.fee, q.currency))}`;
+
+// ── Statystyki exchangerów i klientów ────────────────────────
 function staffStats(guildId, userId) {
   const s = db.get(staffKey(guildId, userId), null);
   return { done: 0, lc: 0, volume: {}, ...(typeof s === 'object' && s ? s : {}) };
@@ -99,11 +164,26 @@ function staffStats(guildId, userId) {
 function addStaffStat(guildId, userId, change) {
   return db.update(staffKey(guildId, userId), (s) => change({ done: 0, lc: 0, volume: {}, ...(s ?? {}) }), null);
 }
+const clientKey = (guildId, userId) => `client:${guildId}:${userId}`;
+function clientStats(guildId, userId) {
+  const s = db.get(clientKey(guildId, userId), null);
+  return { count: 0, volume: {}, ...(typeof s === 'object' && s ? s : {}) };
+}
+function addClientExchange(guildId, userId, value, currency) {
+  return db.update(
+    clientKey(guildId, userId),
+    (s) => {
+      const c = { count: 0, volume: {}, ...(s ?? {}) };
+      return { ...c, count: c.count + 1, volume: { ...c.volume, [currency]: (c.volume[currency] ?? 0) + value } };
+    },
+    null,
+  );
+}
 const volumeText = (volume) =>
   Object.entries(volume ?? {})
     .filter(([, v]) => v > 0)
-    .map(([c, v]) => f.code(money(v, c)))
-    .join(' · ') || '`0,00 PLN`';
+    .map(([c, v]) => f.under(money(v, c)))
+    .join(' + ') || f.under(money(0, currencies()[0]?.id ?? 'PLN'));
 
 // ── Dane ─────────────────────────────────────────────────────
 const getCategory = (id) => (settings().categories ?? []).find((c) => c.id === id) ?? null;
@@ -140,19 +220,34 @@ function readField(interaction, id) {
 }
 
 // ── Formularze ───────────────────────────────────────────────
-function methodSelect(customId, { placeholder, selected, required = true } = {}) {
+function listSelect(customId, options, { selected, required = true } = {}) {
   return new StringSelectMenuBuilder()
     .setCustomId(customId)
-    .setPlaceholder((placeholder ?? 'Wybierz metodę...').slice(0, 150))
+    .setPlaceholder(f.placeholder())
     .setRequired(required)
     .setMinValues(required ? 1 : 0)
     .setMaxValues(1)
-    .addOptions(
-      methods()
-        .slice(0, 25)
-        .map((m) => ({ label: m.label.slice(0, 100), value: m.id, emoji: icon(m.icon ?? 'pieniadze'), default: m.id === selected })),
-    );
+    .addOptions(options.slice(0, 25).map((o) => ({ ...o, default: o.value === selected })));
 }
+
+const methodSelect = (customId, opts) =>
+  listSelect(
+    customId,
+    methods().map((m) => ({ label: f.label(m.label), value: m.id, emoji: icon(m.icon ?? 'pieniadze') })),
+    opts,
+  );
+
+const currencySelect = (customId, opts) =>
+  listSelect(
+    customId,
+    currencies().map((c) => ({
+      label: f.label(c.id),
+      value: c.id,
+      emoji: icon(c.icon ?? 'pieniadze'),
+      ...(c.label ? { description: c.label.slice(0, 100) } : {}),
+    })),
+    { ...opts, selected: opts?.selected ?? currencies()[0]?.id },
+  );
 
 function buildOpenModal(category) {
   const modal = new ModalBuilder()
@@ -164,21 +259,19 @@ function buildOpenModal(category) {
     if (q.description) label.setDescription(q.description.slice(0, 100));
     const required = q.required !== false;
     if (q.type === 'method') {
-      label.setStringSelectMenuComponent(methodSelect(q.id, { placeholder: q.placeholder, required }));
+      label.setStringSelectMenuComponent(methodSelect(q.id, { required }));
+    } else if (q.type === 'currency') {
+      label.setStringSelectMenuComponent(currencySelect(q.id, { required }));
     } else if (q.type === 'select') {
       label.setStringSelectMenuComponent(
-        new StringSelectMenuBuilder()
-          .setCustomId(q.id)
-          .setPlaceholder((q.placeholder ?? 'Wybierz z listy...').slice(0, 150))
-          .setRequired(required)
-          .setMinValues(required ? 1 : 0)
-          .setMaxValues(1)
-          .addOptions(
-            (q.options ?? []).slice(0, 25).map((option) => {
-              const o = typeof option === 'string' ? { label: option } : option;
-              return { label: o.label.slice(0, 100), value: (o.value ?? o.label).slice(0, 100) };
-            }),
-          ),
+        listSelect(
+          q.id,
+          (q.options ?? []).map((option) => {
+            const o = typeof option === 'string' ? { label: option } : option;
+            return { label: f.label(o.label).slice(0, 100), value: (o.value ?? o.label).slice(0, 100) };
+          }),
+          { required },
+        ),
       );
     } else {
       const paragraph = q.style === 'paragraph';
@@ -202,17 +295,25 @@ async function showOpenModal(interaction, categoryId) {
   await interaction.showModal(buildOpenModal(category));
 }
 
+const quoteOf = (ticket) => ticket.exchange?.quote ?? ticket.quote ?? null;
+const amountInput = (value) => String(value).replace('.', ',');
+
 /** Formularz „Wymiana zrealizowana” – wypełniony danymi z ticketu. */
 function buildDoneModal(ticket) {
-  const amount = new TextInputBuilder().setCustomId('amount').setStyle(TextInputStyle.Short).setMaxLength(50).setPlaceholder('np. 100 PLN');
-  if (ticket.answers?.kwota) amount.setValue(String(ticket.answers.kwota).slice(0, 50));
+  const q = quoteOf(ticket);
+  const amount = new TextInputBuilder().setCustomId('amount').setStyle(TextInputStyle.Short).setMaxLength(20).setPlaceholder('np. 150');
+  if (q) amount.setValue(amountInput(q.value));
   return new ModalBuilder()
     .setCustomId('tickets:done')
     .setTitle('Wymiana zrealizowana')
     .addLabelComponents(
-      new LabelBuilder().setLabel('Klient wysłał').setStringSelectMenuComponent(methodSelect('from', { selected: ticket.answers?.from })),
-      new LabelBuilder().setLabel('Klient otrzymał').setStringSelectMenuComponent(methodSelect('to', { selected: ticket.answers?.to })),
-      new LabelBuilder().setLabel('Kwota').setDescription('Ile wysłał klient? Trafi do Legit Checka.').setTextInputComponent(amount),
+      new LabelBuilder().setLabel('Klient wysłał').setStringSelectMenuComponent(methodSelect('from', { selected: q?.from ?? ticket.answers?.from })),
+      new LabelBuilder().setLabel('Klient otrzymał').setStringSelectMenuComponent(methodSelect('to', { selected: q?.to ?? ticket.answers?.to })),
+      new LabelBuilder().setLabel('Waluta').setStringSelectMenuComponent(currencySelect('currency', { selected: q?.currency })),
+      new LabelBuilder()
+        .setLabel('Kwota')
+        .setDescription('Ile wysłał klient? Bot przeliczy prowizję i wpisze kwotę do Legit Checka.')
+        .setTextInputComponent(amount),
     );
 }
 
@@ -298,21 +399,38 @@ function manageSelect(ticket) {
   ].filter(Boolean);
   return new StringSelectMenuBuilder()
     .setCustomId('tickets:manage')
-    .setPlaceholder(f.placeholder('⚙️', 'Zarządzaj ticketem...'))
+    .setPlaceholder(f.placeholder())
     .addOptions(options);
 }
 
+const exchangesText = (n) => `${n} ${plural(n, 'wymiana', 'wymiany', 'wymian')}`;
+
 function clientBlock(ticket) {
+  // Stan sprzed tej wymiany – zapisany przy otwarciu ticketu
+  const stats = ticket.clientBefore ?? clientStats(ticket.guildId, ticket.ownerId);
   return {
     thumbnail: ticket.ownerAvatar,
     text: [
       f.title('osoba', 'Informacje o kliencie'),
-      f.field('strzalki', 'Klient', `<@${ticket.ownerId}> ${f.code(ticket.ownerTag)}`, { raw: true }),
-      f.field('strzalki', 'ID użytkownika', ticket.ownerId),
-      ticket.ownerCreatedAt ? f.field('strzalki', 'Konto założone', timestamp(ticket.ownerCreatedAt, 'R'), { raw: true }) : null,
-      ticket.ownerJoinedAt ? f.field('strzalki', 'Na serwerze od', timestamp(ticket.ownerJoinedAt, 'R'), { raw: true }) : null,
+      f.field('strzalki', 'Klient', `<@${ticket.ownerId}> ${f.DIVIDER} ${f.under(ticket.ownerTag)}`, { raw: true }),
+      f.field('strzalki', 'ID', ticket.ownerId, { code: true }),
+      ticket.ownerCreatedAt ? f.field('kalendarz', 'Konto założone', timestamp(ticket.ownerCreatedAt, 'R'), { raw: true }) : null,
+      ticket.ownerJoinedAt ? f.field('members', 'Na serwerze od', timestamp(ticket.ownerJoinedAt, 'R'), { raw: true }) : null,
+      stats.count
+        ? f.line('pieniadze', `Ten klient wymienił już łącznie ${volumeText(stats.volume)} ${f.DIVIDER} ${exchangesText(stats.count)}.`)
+        : f.line('iskry', 'To **pierwsza wymiana** tego klienta.'),
     ],
   };
+}
+
+/** Pola z wyceną: kwota, kierunek, prowizja, „Otrzymasz”. */
+function quoteFields(q) {
+  return [
+    f.field('pieniadze', 'Kwota', money(q.value, q.currency)),
+    f.field('strzalki', 'Kierunek', routeText(q.from, q.to), { raw: true }),
+    f.field('procent', 'Prowizja', feeText(q), { raw: true }),
+    f.field('iskry', 'Otrzymasz', `**${f.under(money(q.receive, q.currency))}**`, { raw: true }),
+  ];
 }
 
 function renderTicket(ticket) {
@@ -321,15 +439,16 @@ function renderTicket(ticket) {
   const blocks = [clientBlock(ticket)];
 
   if (category.exchange) {
-    const ex = ticket.exchange ?? {};
-    const from = ex.from ?? ticket.answers?.from;
-    const to = ex.to ?? ticket.answers?.to;
+    const q = quoteOf(ticket);
     blocks.push([
-      f.title('strzalki', 'Szczegóły wymiany'),
-      f.field('paragon', 'ID transakcji', ticket.code),
-      f.field('portfel', 'Wysyłasz', methodText(from), { raw: true }),
-      f.field('pieniadze', 'Otrzymujesz', methodText(to), { raw: true }),
-      f.field('procent', 'Kwota', ex.amount ?? ticket.answers?.kwota),
+      f.title('portfel', 'Szczegóły wymiany'),
+      f.field('paragon', 'ID transakcji', ticket.code, { code: true }),
+      ...(q
+        ? quoteFields(q)
+        : [
+            f.field('strzalki', 'Kierunek', routeText(ticket.answers?.from, ticket.answers?.to), { raw: true }),
+            f.field('pieniadze', 'Kwota', ticket.answers?.kwota),
+          ]),
       ticket.answers?.dane ? f.field('info', 'Dodatkowe informacje', ticket.answers.dane) : null,
       f.field('zegar', 'Utworzono', timestamp(ticket.createdAt, 'R'), { raw: true }),
       f.field('statystyki', 'Status', statusText(ticket), { raw: true }),
@@ -340,7 +459,7 @@ function renderTicket(ticket) {
       .map(([id, value]) => f.field('strzalki', questions.find((q) => q.id === id)?.label ?? id, value));
     blocks.push([
       f.title('lista', 'Informacje o zgłoszeniu'),
-      f.field('paragon', 'ID ticketu', ticket.code),
+      f.field('paragon', 'ID ticketu', ticket.code, { code: true }),
       f.field('folder', 'Kategoria', category.label),
       ...answers,
       f.field('zegar', 'Utworzono', timestamp(ticket.createdAt, 'R'), { raw: true }),
@@ -355,7 +474,7 @@ function renderTicket(ticket) {
       f.title('gwarancja', `Transakcja ${tx.code}`),
       f.field('strzalki', 'Wymiana', routeText(tx.from, tx.to), { raw: true }),
       f.field('strzalki', 'Kwota', tx.amount),
-      f.field('strzalki', 'Exchanger', tx.exchangerId ? `<@${tx.exchangerId}>` : '`—`', { raw: true }),
+      f.field('strzalki', 'Exchanger', tx.exchangerId ? `<@${tx.exchangerId}>` : f.under('Nieznany'), { raw: true }),
       f.field('strzalki', 'Zakończona', timestamp(tx.closedAt, 'D'), { raw: true }),
       tx.lc ? f.field('strzalki', 'Legit Check', `[#${tx.lc.number} – zobacz](${tx.lc.url})`, { raw: true }) : null,
     ]);
@@ -368,7 +487,11 @@ function renderTicket(ticket) {
     : f.note('info', 'Exchanger zaraz się odezwie. Długo cisza? Wybierz „Powiadom exchangerów”.');
   blocks.push(
     category.exchange
-      ? [hint, f.note('tarcza', '**Uwaga:** exchanger nigdy nie pisze pierwszy w DM. Środki wysyłaj tylko na dane podane w tym tickecie.')]
+      ? [
+          hint,
+          quoteOf(ticket) ? f.note('procent', '„Otrzymasz” to kwota po prowizji – exchanger potwierdzi ją przed wymianą.') : null,
+          f.note('tarcza', '**Uwaga:** exchanger nigdy nie pisze pierwszy w DM. Środki wysyłaj tylko na dane podane w tym tickecie.'),
+        ]
       : hint,
   );
 
@@ -393,8 +516,12 @@ async function createTicket(interaction, categoryId) {
     const value = readField(interaction, q.id);
     if (value) answers[q.id] = value;
   }
-  if (category.exchange && answers.from && answers.from === answers.to) {
-    throw new UserError('Metoda wysyłki i odbioru jest taka sama – wybierz dwie różne metody.');
+  let quote = null;
+  if (category.exchange) {
+    if (answers.from && answers.from === answers.to) {
+      throw new UserError('Metoda wysyłki i odbioru jest taka sama – wybierz dwie różne metody.');
+    }
+    quote = buildQuote(answers.from, answers.to, answers.waluta, answers.kwota);
   }
 
   const s = settings();
@@ -410,6 +537,8 @@ async function createTicket(interaction, categoryId) {
     ownerJoinedAt: member?.joinedTimestamp ?? null,
     categoryId: category.id,
     answers,
+    quote,
+    clientBefore: clientStats(guild.id, user.id),
     status: 'open',
     claimedBy: null,
     claimedName: null,
@@ -453,8 +582,7 @@ async function createTicket(interaction, categoryId) {
     f.title('plus', `Otwarto ticket ${ticket.code}`),
     f.field('osoba', 'Klient', `${user}`, { raw: true }),
     f.field('folder', 'Kategoria', category.label),
-    category.exchange ? f.field('strzalki', 'Wymiana', routeText(answers.from, answers.to), { raw: true }) : null,
-    answers.kwota ? f.field('procent', 'Kwota', answers.kwota) : null,
+    ...(quote ? quoteFields(quote) : []),
     f.field('hashtag', 'Kanał', `${channel}`, { raw: true }),
   ]);
   return channel;
@@ -484,8 +612,8 @@ async function claimTicket(interaction) {
         thumbnail: user.displayAvatarURL({ extension: 'png', size: 256 }),
         text: [
           f.title('korona', 'Przejęto ticket!'),
-          f.field('osoba', 'Wymianą zajmuje się', `${user} ${f.code(staffRoleName(member))}`, { raw: true }),
-          f.field('strzalki', 'Zrealizowane wymiany', `${f.code(stats.done)} · ${volumeText(stats.volume)}`, { raw: true }),
+          f.field('osoba', 'Wymianą zajmuje się', `${user} ${f.DIVIDER} ${f.under(staffRoleName(member))}`, { raw: true }),
+          f.field('statystyki', 'Zrealizowane wymiany', `${f.under(stats.done)} ${f.DIVIDER} ${volumeText(stats.volume)}`, { raw: true }),
           f.field('legit_check', 'Legit Checki', String(stats.lc)),
         ],
       },
@@ -604,8 +732,8 @@ async function notifyExchangers(interaction, { fromReminder = false } = {}) {
       [
         f.title('dzwonek', 'Wezwano exchangerów!'),
         f.line('ogloszenie', `${user} czeka na exchangera w tym tickecie.`),
-        exchange ? f.field('strzalki', 'Wymiana', routeText(ticket.answers?.from, ticket.answers?.to), { raw: true }) : null,
-        exchange && ticket.answers?.kwota ? f.field('procent', 'Kwota', ticket.answers.kwota) : null,
+        exchange ? f.field('strzalki', 'Kierunek', routeText(ticket.answers?.from, ticket.answers?.to), { raw: true }) : null,
+        exchange && quoteOf(ticket) ? f.field('pieniadze', 'Kwota', money(quoteOf(ticket).value, quoteOf(ticket).currency)) : null,
         f.field('zegar', 'Czeka od', timestamp(ticket.createdAt, 'R'), { raw: true }),
       ],
       f.note('klepsydra', `Kolejne wezwanie będzie możliwe ${timestamp(Date.now() + cooldown, 'R')}.`),
@@ -641,24 +769,25 @@ function assertDone(interaction) {
   return ticket;
 }
 
-async function markCompleted(interaction, { from, to, amount }) {
+async function markCompleted(interaction, { from, to, currency, amount }) {
   const { channel, user, member } = interaction;
   const ticket = assertDone(interaction);
   if (from === to) throw new UserError('Metoda wysyłki i odbioru jest taka sama.');
+  const quote = buildQuote(from, to, currency, amount);
 
   ticket.status = 'completed';
-  ticket.exchange = { from, to, amount, by: user.id, at: Date.now() };
+  ticket.exchange = { from, to, amount: money(quote.value, quote.currency), quote, by: user.id, at: Date.now() };
   if (!ticket.claimedBy) {
     ticket.claimedBy = user.id;
     ticket.claimedName = nickOf(member, user);
   }
   saveTicket(ticket);
-  const parsed = parseAmount(amount);
   addStaffStat(ticket.guildId, user.id, (s) => ({
     ...s,
     done: s.done + 1,
-    volume: parsed ? { ...s.volume, [parsed.currency]: (s.volume[parsed.currency] ?? 0) + parsed.value } : s.volume,
+    volume: { ...s.volume, [quote.currency]: (s.volume[quote.currency] ?? 0) + quote.value },
   }));
+  addClientExchange(ticket.guildId, ticket.ownerId, quote.value, quote.currency);
   renameChannel(channel, ticket);
   await disableReminder(channel, ticket, 'Wymiana zrealizowana');
 
@@ -690,8 +819,7 @@ async function markCompleted(interaction, { from, to, amount }) {
     f.title('tak', `Wymiana ${ticket.code} zrealizowana`),
     f.field('osoba', 'Klient', `<@${ticket.ownerId}>`, { raw: true }),
     f.field('korona', 'Exchanger', `${user}`, { raw: true }),
-    f.field('strzalki', 'Wymiana', routeText(from, to), { raw: true }),
-    f.field('procent', 'Kwota', amount),
+    ...quoteFields(quote),
   ]);
 }
 
@@ -722,9 +850,10 @@ async function settleAfterLegitCheck(client, guildId, userId, { number, url }) {
         ],
         [
           f.title('gwarancja', `Transakcja ${ticket.code}`),
-          f.field('strzalki', 'Wymiana', routeText(ex.from, ex.to), { raw: true }),
+          f.field('strzalki', 'Kierunek', routeText(ex.from, ex.to), { raw: true }),
           f.field('strzalki', 'Kwota', ex.amount),
-          f.field('strzalki', 'Exchanger', ex.by ? `<@${ex.by}>` : '`—`', { raw: true }),
+          ex.quote ? f.field('strzalki', 'Otrzymałeś', money(ex.quote.receive, ex.quote.currency)) : null,
+          f.field('strzalki', 'Exchanger', ex.by ? `<@${ex.by}>` : f.under('Nieznany'), { raw: true }),
           f.field('strzalki', 'Rozliczono', timestamp(Date.now(), 'f'), { raw: true }),
           f.field('strzalki', 'Legit Check', `[#${number} – zobacz](${url})`, { raw: true }),
         ],
@@ -749,12 +878,15 @@ function transcriptInfo(guild, ticket, extra = []) {
   const category = getCategory(ticket.categoryId);
   const name = (id) => (id ? (guild?.members?.cache?.get(id)?.displayName ?? id) : null);
   const ex = ticket.exchange ?? ticket.answers ?? {};
+  const q = quoteOf(ticket);
   return [
     ['ID transakcji', ticket.code],
     ['Kategoria', category?.label ?? ticket.categoryId],
     ['Klient', `${ticket.ownerTag} (${ticket.ownerId})`],
     category?.exchange ? ['Wymiana', routePlain(ex.from, ex.to)] : null,
-    category?.exchange ? ['Kwota', ticket.exchange?.amount ?? ticket.answers?.kwota] : null,
+    category?.exchange && q ? ['Kwota', money(q.value, q.currency)] : null,
+    category?.exchange && q ? ['Prowizja', money(q.fee, q.currency)] : null,
+    category?.exchange && q ? ['Do wypłaty', money(q.receive, q.currency)] : null,
     ['Exchanger', name(ticket.claimedBy) ?? 'Nikt'],
     ticket.lc ? ['Legit Check', `#${ticket.lc.number}`] : null,
     ['Otwarto', plDate(ticket.createdAt)],
@@ -806,7 +938,12 @@ async function closeTicket(channel, { by, reason, silent = false, delaySeconds }
   const delay = Math.max(3, Number(delaySeconds ?? s.closeDelaySeconds) || 10);
   const closedAt = Date.now();
   const sendToOwner = s.transcript?.sendToOwner !== false;
-  const ex = ticket.exchange ?? (category?.exchange ? { from: ticket.answers?.from, to: ticket.answers?.to, amount: ticket.answers?.kwota } : null);
+  const q = quoteOf(ticket);
+  const ex =
+    ticket.exchange ??
+    (category?.exchange
+      ? { from: ticket.answers?.from, to: ticket.answers?.to, amount: q ? money(q.value, q.currency) : ticket.answers?.kwota }
+      : null);
 
   // Archiwum transakcji – do reklamacji po ID
   db.set(txKey(ticket.code), {
@@ -830,7 +967,7 @@ async function closeTicket(channel, { by, reason, silent = false, delaySeconds }
       blocks: [
         [
           f.title('klodka_zamknieta', 'Zamykamy ticket'),
-          f.field('osoba', 'Zamknął', by ? `<@${by}>` : '`System`', { raw: true }),
+          f.field('osoba', 'Zamknął', by ? `<@${by}>` : f.under('System'), { raw: true }),
           f.field('info', 'Powód', reason || 'Brak'),
         ],
         f.note('klepsydra', `Kanał zniknie ${timestamp(closedAt + delay * 1000, 'R')}.${sendToOwner ? ' Transkrypt wyślemy Ci w wiadomości prywatnej.' : ''}`),
@@ -850,14 +987,15 @@ async function closeTicket(channel, { by, reason, silent = false, delaySeconds }
   const lcButton = ticket.lc ? { buttons: [{ url: ticket.lc.url, label: f.label(`Legit Check #${ticket.lc.number}`), emoji: icon('legit_check') }] } : null;
 
   const details = [
-    f.field('strzalki', 'ID transakcji', ticket.code),
+    f.field('strzalki', 'ID transakcji', ticket.code, { code: true }),
     f.field('strzalki', 'Kategoria', category?.label ?? ticket.categoryId),
-    ex?.from ? f.field('strzalki', 'Wymiana', routeText(ex.from, ex.to), { raw: true }) : null,
+    ex?.from ? f.field('strzalki', 'Kierunek', routeText(ex.from, ex.to), { raw: true }) : null,
     ex?.amount ? f.field('strzalki', 'Kwota', ex.amount) : null,
-    f.field('strzalki', 'Exchanger', ticket.claimedBy ? `<@${ticket.claimedBy}>` : '`Nikt`', { raw: true }),
+    q ? f.field('strzalki', 'Do wypłaty', money(q.receive, q.currency)) : null,
+    f.field('strzalki', 'Exchanger', ticket.claimedBy ? `<@${ticket.claimedBy}>` : f.under('Nikt'), { raw: true }),
     f.field('strzalki', 'Otwarto', timestamp(ticket.createdAt, 'f'), { raw: true }),
     f.field('strzalki', 'Zamknięto', timestamp(closedAt, 'f'), { raw: true }),
-    f.field('strzalki', 'Zamknął', by ? `<@${by}>` : '`System`', { raw: true }),
+    f.field('strzalki', 'Zamknął', by ? `<@${by}>` : f.under('System'), { raw: true }),
     f.field('strzalki', 'Powód', reason || 'Brak'),
   ];
 
@@ -873,7 +1011,7 @@ async function closeTicket(channel, { by, reason, silent = false, delaySeconds }
             thumbnail: ticket.ownerAvatar,
             text: [
               f.title('zwoj', `Transkrypt ${ticket.code}`),
-              f.field('osoba', 'Klient', `<@${ticket.ownerId}> ${f.code(ticket.ownerTag)}`, { raw: true }),
+              f.field('osoba', 'Klient', `<@${ticket.ownerId}> ${f.DIVIDER} ${f.under(ticket.ownerTag)}`, { raw: true }),
               file ? f.field('czat', 'Wiadomości', String(file.count)) : null,
             ],
           },
@@ -921,8 +1059,8 @@ async function closeTicket(channel, { by, reason, silent = false, delaySeconds }
     f.title('klodka_zamknieta', `Zamknięto ticket ${ticket.code}`),
     f.field('osoba', 'Klient', `<@${ticket.ownerId}>`, { raw: true }),
     f.field('folder', 'Kategoria', category?.label ?? ticket.categoryId),
-    f.field('korona', 'Exchanger', ticket.claimedBy ? `<@${ticket.claimedBy}>` : '`Nikt`', { raw: true }),
-    f.field('zakaz', 'Zamknął', by ? `<@${by}>` : '`System`', { raw: true }),
+    f.field('korona', 'Exchanger', ticket.claimedBy ? `<@${ticket.claimedBy}>` : f.under('Nikt'), { raw: true }),
+    f.field('zakaz', 'Zamknął', by ? `<@${by}>` : f.under('System'), { raw: true }),
     f.field('info', 'Powód', reason || 'Brak'),
     sendToOwner ? f.field('koperta', 'Transkrypt w DM', dmSent ? 'Wysłany' : 'Klient ma zamknięte DM') : null,
   ]);
@@ -973,6 +1111,11 @@ module.exports = {
   staffStats,
   addStaffStat,
   parseAmount,
+  parseNumber,
+  money,
+  feeRate,
+  quoteFor,
+  clientStats,
   normalizeCode,
   MEMBER_PERMS_OBJ,
 };

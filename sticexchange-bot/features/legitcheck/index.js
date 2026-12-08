@@ -1,9 +1,9 @@
 // ✅ Legit Check SticExchange
-//  • kanał LC: klient wysyła „+rep @exchanger BLIK → PayPal [100 PLN]”
-//  • bot usuwa wiadomość i publikuje kartę Legit Checka (numer, avatar, ikonki metod, ID transakcji)
-//  • zły format → wzór i przykład (podpowiedź znika po chwili)
+//  • kanał LC: klient wysyła „+rep @exchanger BLIK → PayPal [100,00 PLN]” – wiadomość zostaje na kanale
+//  • bot sprawdza format, liczy Legit Checki (statystyki exchangera) i trzyma licznik w nazwie kanału
+//  • zły format → wiadomość znika, a bot pokazuje wzór i przykład (podpowiedź znika po chwili)
 //  • zrealizowany ticket klienta dostaje podsumowanie „Ticket rozliczony” i zamyka się sam
-//  • /legitcheck panel – panel z instrukcją (zawsze na dole kanału przy stickyPanel)
+//  • panel ze WZOREM i PRZYKŁADEM zawsze na dole kanału (/legitcheck panel)
 
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, Events } = require('discord.js');
 const { isSnowflake, fillTemplate, timestamp } = require('../../utils/helpers');
@@ -14,20 +14,27 @@ const f = require('../../utils/format');
 const tickets = require('../tickets/service');
 
 const META = { name: 'legitcheck', displayName: 'Legit Check' };
-const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 const LC_TEMPLATE = '+rep {exchanger} {from} → {to} [{amount}]';
-const ARROW = /\s*(?:->|→|➜|=>|»|>|\bna\b)\s*/i;
+const ARROW = /\s*(?:->|→|➜|➔|=>|»|>|\bna\b)\s*/i;
+const RENAME_EVERY = 5 * 60_000; // Discord: 2 zmiany nazwy kanału na 10 minut
 
 const fill = (ctx, vars) => fillTemplate(ctx.settings.template ?? LC_TEMPLATE, vars);
-const pattern = (ctx) => fill(ctx, { exchanger: '@exchanger', from: 'Co wysłałeś', to: 'Co dostałeś', amount: 'Kwota' });
-const example = (ctx) => fill(ctx, { exchanger: '@Drax', from: 'BLIK', to: 'PayPal', amount: '100 PLN' });
+const pattern = (ctx) => fill(ctx, { exchanger: '@exchanger', from: 'Z CZEGO', to: 'NA CO', amount: 'KWOTA WALUTA' });
+const example = (ctx, exchangerId) =>
+  fill(ctx, { exchanger: exchangerId ? `<@${exchangerId}>` : '@exchanger', from: 'BLIK', to: 'Litecoin', amount: '150,00 PLN' });
 
-const howTo = (ctx) => [f.field('olowek', 'Wzór', pattern(ctx)), f.field('strzalka', 'Przykład', example(ctx))];
+// WZÓR i PRZYKŁAD – osobne cytaty
+const howTo = (ctx, exchangerId) => [
+  [f.line('olowek', '**__WZÓR__**'), `> \`${pattern(ctx).replace(/`/g, 'ˋ')}\``],
+  [f.line('lupa', '**__PRZYKŁAD__**'), `> **${example(ctx, exchangerId)}**`],
+];
 
-function renderPanel(ctx) {
+/** Panel na dole kanału. exchangerId – exchanger z ostatniego LC (do przykładu). */
+function renderPanel(ctx, exchangerId) {
   return {
     banner: ctx.settings.banner || undefined,
-    blocks: [fillIcons(ctx.settings.panelText ?? ''), [f.title('lista', 'Jak wystawić Legit Checka?'), ...howTo(ctx)]],
+    allowedMentions: { parse: [] },
+    blocks: [fillIcons(ctx.settings.panelText ?? ''), ...howTo(ctx, exchangerId)],
   };
 }
 
@@ -36,10 +43,6 @@ function findMethod(text) {
   const key = String(text ?? '').trim().toLowerCase();
   return (tickets.settings().methods ?? []).find((m) => m.label.toLowerCase() === key || m.id === key) ?? null;
 }
-const side = (text) => {
-  const m = findMethod(text);
-  return m ? tickets.methodText(m.id) : `**${text}**`;
-};
 
 // „+rep @exchanger BLIK → PayPal [100 PLN]” → { exchangerId, from, to, amount } albo null
 function parse(ctx, message) {
@@ -71,12 +74,36 @@ async function rejectMessage(ctx, message) {
       mention: `${message.author}`,
       allowedMentions: { users: [message.author.id] },
       blocks: [
-        [f.title('ostrzezenie', 'Ups, zły format!'), f.line('strzalka', 'Legit Check musi wyglądać tak:'), ...howTo(ctx)],
+        [f.title('ostrzezenie', 'Ups, zły format!'), f.line('strzalka', 'Twoja wiadomość zniknęła – Legit Check musi wyglądać tak:')],
+        ...howTo(ctx),
         f.note('klepsydra', `Ta wiadomość zniknie ${timestamp(Date.now() + seconds * 1000, 'R')}.`),
       ],
     })
     .catch(() => null);
   if (hint) setTimeout(() => hint.delete().catch(() => {}), seconds * 1000);
+}
+
+// ── Licznik w nazwie kanału ──────────────────────────────────
+// Najwyżej jedna zmiana na 5 minut; kolejne LC w tym czasie trafią do nazwy przy następnej zmianie.
+const renames = new Map(); // channelId → { last, timer }
+const counterKey = (guildId) => `counter:${guildId}`;
+const startCount = (ctx) => Math.max(0, Math.floor(Number(ctx.settings.startCount) || 0));
+const currentCount = (ctx, guildId) => ctx.db.get(counterKey(guildId), startCount(ctx));
+
+function scheduleRename(ctx, channel) {
+  const template = ctx.settings.channelName;
+  if (!template || !channel?.setName) return;
+  const state = renames.get(channel.id) ?? { last: 0, timer: null };
+  renames.set(channel.id, state);
+  if (state.timer) return; // zmiana już zaplanowana – weźmie najnowszy licznik
+  const wait = Math.max(0, state.last + RENAME_EVERY - Date.now());
+  state.timer = setTimeout(async () => {
+    state.timer = null;
+    state.last = Date.now();
+    const name = fillTemplate(template, { count: currentCount(ctx, channel.guild.id) }).slice(0, 100);
+    if (channel.name !== name) await channel.setName(name, 'Licznik Legit Checków').catch((e) => ctx.logger.warn(`Nazwa kanału LC: ${e.message}`));
+  }, wait);
+  state.timer.unref?.();
 }
 
 async function handleMessage(ctx, message) {
@@ -87,49 +114,25 @@ async function handleMessage(ctx, message) {
   if (!lc) return rejectMessage(ctx, message);
 
   const { guild } = message;
-  const number = ctx.db.update(`counter:${guild.id}`, (n) => n + 1, 0);
-  const stats = tickets.addStaffStat(guild.id, lc.exchangerId, (s) => ({ ...s, lc: s.lc + 1 }));
+  const number = ctx.db.update(counterKey(guild.id), (n) => n + 1, startCount(ctx));
+  tickets.addStaffStat(guild.id, lc.exchangerId, (s) => ({ ...s, lc: s.lc + 1 }));
   const ticket = tickets.completedTicketOf(guild.id, message.author.id);
-  const images = [...message.attachments.values()]
-    .filter((a) => IMAGE.test(a.name ?? ''))
-    .slice(0, 4)
-    .map((a, i) => ({ url: a.url, name: `lc-${number}-${i + 1}${a.name.match(IMAGE)[0]}` }));
-
-  const card = await ctx.ui.send(message.channel, {
-    allowedMentions: { parse: [] },
-    banner: ctx.settings.banner || undefined,
-    blocks: [
-      {
-        thumbnail: message.author.displayAvatarURL({ extension: 'png', size: 256 }),
-        text: [
-          f.title('legit_check', `Legit Check #${number}`),
-          f.field('osoba', 'Klient', `${message.author}`, { raw: true }),
-          f.field('korona', 'Exchanger', `<@${lc.exchangerId}>`, { raw: true }),
-          f.field('strzalki', 'Wymiana', `${side(lc.from)} ${f.icon('strzalka')} ${side(lc.to)}`, { raw: true }),
-          f.field('procent', 'Kwota', lc.amount),
-          ticket ? f.field('paragon', 'Transakcja', ticket.code) : null,
-          f.field('kalendarz', 'Data', timestamp(message.createdTimestamp, 'f'), { raw: true }),
-        ],
-      },
-      images.length ? { gallery: images } : null,
-      f.note('serce', `Dzięki, ${message.author}! To już **${stats.lc}.** Legit Check dla <@${lc.exchangerId}>.`),
-    ],
-  });
   ctx.db.set(`lc:${guild.id}:${number}`, {
     number,
     userId: message.author.id,
     ...lc,
     code: ticket?.code ?? null,
-    messageId: card.id,
+    messageId: message.id,
+    url: message.url,
     createdAt: Date.now(),
   });
-  if (ctx.settings.deleteOriginal !== false) await message.delete().catch(() => {});
 
   // Zrealizowany ticket klienta → „Ticket rozliczony” (+ zamknięcie)
-  await tickets.settleAfterLegitCheck(message.client, guild.id, message.author.id, { number, url: card.url });
+  await tickets.settleAfterLegitCheck(message.client, guild.id, message.author.id, { number, url: message.url });
+  scheduleRename(ctx, message.channel);
 
   if (ctx.settings.stickyPanel !== false && ctx.db.get(`sticky:${message.channelId}`, null)) {
-    await resendSticky(message.channel, ctx.db, (ch) => ctx.ui.send(ch, renderPanel(ctx)));
+    await resendSticky(message.channel, ctx.db, (ch) => ctx.ui.send(ch, renderPanel(ctx, lc.exchangerId)));
   }
 }
 
@@ -139,12 +142,13 @@ const command = {
     .setDescription('Legit Check')
     .setDMPermission(false)
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-    .addSubcommand((s) => s.setName('panel').setDescription('Wysyła panel z instrukcją Legit Checka na ten kanał')),
+    .addSubcommand((s) => s.setName('panel').setDescription('Wysyła panel ze wzorem Legit Checka na ten kanał')),
 
   async execute(interaction, ctx) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const message = await ctx.ui.send(interaction.channel, renderPanel(ctx));
     rememberSticky(ctx.db, message);
+    if (interaction.channelId === ctx.settings.channelId) scheduleRename(ctx, interaction.channel);
     await ctx.ui.reply(interaction, { content: f.line('tak', 'Panel Legit Checka został wysłany.') });
   },
 };

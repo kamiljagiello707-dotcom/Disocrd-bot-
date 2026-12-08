@@ -71,26 +71,52 @@ module.exports = {
       // Discord pozwala zmienić nazwę kanału 2 razy na 10 minut.
       channelNames: {
         open: '{emoji}︲{category}-{user}', // np. ❓︲pomoc-kacper
-        exchange: '💱︲{from}-{to}-{user}', // ticket wymiany, np. 💱︲blik-paypal-kacper
+        exchange: '💱︲{from}➔{to}-{user}', // ticket wymiany, np. 💱︲blik➔litecoin-kacper
         claimed: '🔒︲{staff}-{user}', // po przejęciu, np. 🔒︲drax-kacper
         completed: '✅︲zrealizowane-{user}', // po „Wymiana zrealizowana”
       },
 
-      // Metody wymiany – lista w formularzu „Co wysyłasz?” / „Co chcesz otrzymać?” (maks. 25).
+      // Metody wymiany – lista w formularzu „Z czego” / „Na co” (maks. 25).
       //  icon – ikonka z assets/emojis
+      //  crypto: true – kryptowaluta (grupa 'crypto' w prowizjach)
       //  roleIds – exchangerzy obsługujący tę metodę: dostają ping i dostęp do ticketu
       methods: [
         { id: 'blik', label: 'BLIK', icon: 'blik', roleIds: [] },
+        { id: 'kod_blik', label: 'KOD BLIK', icon: 'blik', roleIds: [] },
         { id: 'paypal', label: 'PayPal', icon: 'paypal', roleIds: [] },
         { id: 'psc', label: 'PaySafeCard', icon: 'psc', roleIds: [] },
         { id: 'przelew', label: 'Przelew bankowy', icon: 'pln', roleIds: [] },
         { id: 'revolut', label: 'Revolut', icon: 'karta', roleIds: [] },
-        { id: 'usdt', label: 'USDT', icon: 'usdt', roleIds: [] },
-        { id: 'btc', label: 'Bitcoin', icon: 'bitcoin', roleIds: [] },
-        { id: 'ltc', label: 'Litecoin', icon: 'litecoin', roleIds: [] },
-        { id: 'eth', label: 'Ethereum', icon: 'ethereum', roleIds: [] },
-        { id: 'sol', label: 'Solana', icon: 'solana', roleIds: [] },
+        { id: 'usdt', label: 'USDT', icon: 'usdt', crypto: true, roleIds: [] },
+        { id: 'btc', label: 'Bitcoin', icon: 'bitcoin', crypto: true, roleIds: [] },
+        { id: 'ltc', label: 'Litecoin', icon: 'litecoin', crypto: true, roleIds: [] },
+        { id: 'eth', label: 'Ethereum', icon: 'ethereum', crypto: true, roleIds: [] },
+        { id: 'sol', label: 'Solana', icon: 'solana', crypto: true, roleIds: [] },
       ],
+
+      // Waluty w formularzu wymiany.
+      currencies: [
+        { id: 'PLN', label: 'Polski złoty', icon: 'pln' },
+        { id: 'EUR', label: 'Euro', icon: 'eur' },
+        { id: 'USD', label: 'Dolar amerykański', icon: 'usd' },
+      ],
+
+      // 💸 Prowizje – z nich bot liczy „Otrzymasz” w tickecie.
+      // ⚠️ To PRZYKŁADOWE stawki – wpisz swoje.
+      fees: {
+        default: 6, // % – gdy para metod nie ma własnej stawki
+        minimum: { PLN: 1.8, EUR: 0.5, USD: 0.5 }, // minimalna prowizja w danej walucie
+        // Stawki w % dla pary „z czego>na co”. Zamiast id metody możesz wpisać
+        // 'crypto' (każda kryptowaluta) albo '*' (dowolna metoda). Wygrywa najdokładniejsza para.
+        pairs: {
+          'blik>crypto': 7,
+          'blik>paypal': 6,
+          'kod_blik>*': 8,
+          'paypal>*': 8,
+          'psc>*': 15,
+          'crypto>*': 4,
+        },
+      },
 
       // 🔔 Powiadamianie exchangerów
       notify: {
@@ -111,9 +137,10 @@ module.exports = {
       closeAfterLcSeconds: 60,
 
       panelText: [
-        '> :strzalki: ︲ **Chcesz wymienić środki?** BLIK, PayPal, PaySafeCard, krypto – __szybko__ i **bezpiecznie**.',
-        '> :tarcza: ︲ Każda wymiana ma **ID transakcji** i potwierdzenie na kanale **Legit Check**.',
-        '> :strzalka: ︲ Wybierz kategorię z menu poniżej – exchanger **odpisze najszybciej, jak się da**!',
+        '> :strzalki: ︲ Chcesz **wymienić środki**, potrzebujesz **pomocy** albo chcesz __dołączyć do zespołu__?',
+        '> :tarcza: ︲ Każda wymiana ma **ID transakcji**, a prowizję liczymy __od razu__ w tickecie.',
+        '',
+        '> :strzalka: ︲ __Wybierz__ kategorię z listy poniżej, aby **stworzyć ticket**!',
       ],
 
       // Kategorie ticketów (maks. 25).
@@ -123,6 +150,8 @@ module.exports = {
       //  { id, label, description, placeholder, style: 'short'|'paragraph', required }
       //  { id, label, description, type: 'select', options: ['A', 'B'] }  ← lista wyboru
       //  { id, label, type: 'method' }                                    ← lista metod wymiany
+      //  { id, label, type: 'currency' }                                  ← lista walut
+      // Kategoria wymiany (exchange: true) musi mieć pytania o id: waluta, kwota, from, to.
       categories: [
         {
           id: 'wymiana',
@@ -132,9 +161,10 @@ module.exports = {
           exchange: true,
           description: 'BLIK, PayPal, PSC, przelew albo krypto',
           questions: [
-            { id: 'from', label: 'Co wysyłasz?', type: 'method', placeholder: 'Wybierz, czym płacisz...' },
-            { id: 'to', label: 'Co chcesz otrzymać?', type: 'method', placeholder: 'Wybierz, co dostajesz...' },
-            { id: 'kwota', label: 'Kwota', description: 'Ile wysyłasz? Podaj walutę.', placeholder: 'np. 100 PLN', style: 'short' },
+            { id: 'waluta', label: 'Waluta', type: 'currency', description: 'Wybierz walutę, w której podajesz kwotę.' },
+            { id: 'kwota', label: 'Kwota', description: 'Wpisz kwotę w walucie wybranej powyżej.', placeholder: 'np. 150', style: 'short' },
+            { id: 'from', label: 'Z czego', type: 'method', description: 'Wybierz metodę, z której wysyłasz środki.' },
+            { id: 'to', label: 'Na co', type: 'method', description: 'Wybierz metodę, na którą chcesz dostać środki.' },
             {
               id: 'dane',
               label: 'Dodatkowe informacje',
@@ -181,22 +211,22 @@ module.exports = {
       ],
     },
 
-    // ✅ Legit Check
+    // ✅ Legit Check – wiadomości klientów zostają na kanale, bot pilnuje formatu i liczy LC.
     legitcheck: {
       enabled: true,
       channelId: 'ID_KANALU_LEGIT_CHECK',
-      banner: '', // np. 'assets/banners/legit-check.png'
+      banner: '', // baner panelu ze wzorem, np. 'assets/banners/legit-check.png'
       keyword: '+rep', // wiadomość LC musi zaczynać się od tego słowa
       // Wzór LC. Zmienne: {exchanger} {from} {to} {amount}
       // Strzałkę można wpisać jako →, ->, > albo „na”. Kwota w nawiasie [ ].
       template: '+rep {exchanger} {from} → {to} [{amount}]',
-      deleteOriginal: true, // usuwa wiadomość klienta i wysyła ją w ładnej formie
-      stickyPanel: true, // panel z instrukcją zawsze na dole kanału
+      // Licznik LC w nazwie kanału ('' = bez licznika). Zmienna: {count}
+      // Nazwa zmienia się najwyżej raz na 5 minut (limit Discorda).
+      channelName: '✅︲legit-check→{count}',
+      startCount: 0, // od ilu liczyć, jeśli kanał ma już Legit Checki sprzed bota
+      stickyPanel: true, // panel ze wzorem zawsze na dole kanału
       invalidDeleteSeconds: 15, // po ilu sekundach znika podpowiedź o złym formacie
-      panelText: [
-        '> :legit_check: ︲ **Wymiana zakończona?** Wystaw __Legit Checka__ – pokaż innym, że na **SticExchange** można polegać!',
-        '> :strzalka: ︲ Gotowy wzór z Twoimi danymi dostaniesz w **tickecie** po wymianie.',
-      ],
+      panelText: ['> :legit_check: ︲ **Wymiana zakończona?** Wystaw __Legit Checka__ – gotowy wzór dostaniesz w **tickecie**.'],
     },
   },
 };

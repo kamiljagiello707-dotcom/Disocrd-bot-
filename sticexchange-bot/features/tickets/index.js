@@ -1,9 +1,10 @@
 // 🎫 Tickety SticExchange
 //  • /ticket panel – panel z menu wyboru kategorii
-//  • wybór kategorii → formularz (metody wymiany, kwota) → prywatny kanał z ID transakcji
+//  • wybór kategorii → formularz (waluta, kwota, z czego, na co) → prywatny kanał z ID transakcji,
+//    prowizją i kwotą „Otrzymasz” wyliczoną z config.js (fees)
 //  • menu „Zarządzaj ticketem”: przejmij / odprzejmij, wymiana zrealizowana (Legit Check),
 //    powiadom exchangerów, transkrypt, dodaj / usuń osobę, zamknij
-//  • nazwa kanału: 💱︲blik-paypal-kacper → 🔒︲drax-kacper → ✅︲zrealizowane-kacper
+//  • nazwa kanału: 💱︲blik➔paypal-kacper → 🔒︲drax-kacper → ✅︲zrealizowane-kacper
 //  • brak przejęcia po X min → przypomnienie z przyciskiem „Powiadom exchangerów”
 //  • zamknięcie → transkrypt HTML na kanał transkryptów + w DM do klienta
 
@@ -37,7 +38,7 @@ function renderPanel(ctx) {
     content: service.panelText(),
     select: new StringSelectMenuBuilder()
       .setCustomId(ctx.customId('create'))
-      .setPlaceholder(f.placeholder('💱', 'Wybierz kategorię ticketu...'))
+      .setPlaceholder(f.placeholder())
       .addOptions(
         categories.map((c) => ({
           value: c.id,
@@ -257,6 +258,7 @@ module.exports = {
         await service.markCompleted(interaction, {
           from: interaction.fields.getStringSelectValues('from')[0],
           to: interaction.fields.getStringSelectValues('to')[0],
+          currency: interaction.fields.getStringSelectValues('currency')[0],
           amount: interaction.fields.getTextInputValue('amount').trim(),
         });
         await ctx.ui.followUp(interaction, {

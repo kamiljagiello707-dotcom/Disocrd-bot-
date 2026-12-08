@@ -3,7 +3,7 @@
 // ╰──────────────────────────────────────────────────────────╯
 // KAŻDA wiadomość bota powstaje tutaj. Układ kontenera:
 //
-//   # ```{EMOTKA} × {ꜱᴇʀᴡᴇʀ} ・ {ꜰᴜɴᴋᴄᴊᴀ}```     nagłówek
+//   # ```{EMOTKA} ︲ {ꜱᴇʀᴡᴇʀ} × {𝗙𝗨𝗡𝗞𝗖𝗝𝗔}```   nagłówek (na telefonie funkcja łamie się do 2. linii)
 //   ───────────────── separator
 //   treść (jeden lub kilka bloków, separator między blokami;
 //          blok może mieć miniaturkę po prawej, np. avatar)
@@ -12,7 +12,7 @@
 //   ───────────────── separator
 //   menu wyboru / przyciski
 //   ───────────────── separator
-//   -# {IKONKA} © {Serwer} ・ {Funkcja}          stopka (zawsze na końcu)
+//   -# {IKONKA} © {Rok} {Serwer} × **{Funkcja}**  stopka (zawsze na końcu)
 //
 // Brakujące elementy (np. brak banera albo menu) są pomijane razem z separatorem.
 
@@ -36,7 +36,7 @@ const {
   escapeMarkdown,
 } = require('discord.js');
 const config = require('../config');
-const { toSmallCaps } = require('./smallcaps');
+const { toSmallCaps, toBoldSans } = require('./smallcaps');
 const { icon, has } = require('./emojis');
 const logger = require('./logger').child('message');
 
@@ -52,8 +52,9 @@ const codeSafe = (value) => String(value).replace(/`/g, 'ˋ').replace(/\s*\n\s*/
 
 const serverNameOf = (guild) => guild?.name ?? config.botName;
 
+// Nazwa serwera małymi kapitalikami, nazwa funkcji dużymi, pogrubionymi literami.
 function buildHeader(emoji, serverName, title) {
-  const line = `${emoji} × ${toSmallCaps(serverName)} ・ ${toSmallCaps(title)}`;
+  const line = `${emoji} ︲ ${toSmallCaps(serverName)} × ${toBoldSans(title)}`;
   return `# \`\`\`${codeSafe(line)}\`\`\``;
 }
 
@@ -65,7 +66,8 @@ function footerIcon() {
 
 function buildFooter(serverName, title) {
   const emoji = footerIcon();
-  return `-# ${emoji ? `${emoji} ` : ''}© ${escapeMarkdown(String(serverName))} ・ ${escapeMarkdown(String(title))}`;
+  const year = new Date().getFullYear();
+  return `-# ${emoji ? `${emoji} ` : ''}© ${year} ${escapeMarkdown(String(serverName))} × **${escapeMarkdown(String(title))}**`;
 }
 
 const joinLines = (value) =>

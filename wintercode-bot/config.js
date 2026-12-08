@@ -188,17 +188,21 @@ module.exports = {
     welcome: {
       enabled: true,
       channelId: 'ID_KANALU_POWITAN',
-      rulesChannelId: 'ID_KANALU_REGULAMINU', // przycisk „Sprawdź regulamin!” ('' = bez przycisku)
+      rulesChannelId: 'ID_KANALU_REGULAMINU', // przycisk „Regulamin” ('' = bez przycisku)
+      verificationChannelId: 'ID_KANALU_WERYFIKACJI', // przycisk „Weryfikacja” ('' = bez przycisku)
       banner: 'assets/banners/powitalnia.png',
       // Zmienne: {user} {username} {server} {memberCount}
-      greeting: 'Hejka, {user}!',
+      // Powitanie (obok avatara)
       message: [
-        '> Miło Cię widzieć na **{server}**! Rozgość się i czuj się jak u siebie. :iskry:',
-        '-# :pinezka: ︲ Pamiętaj o przestrzeganiu regulaminu serwera.',
+        '> :machanie: ︲ **Hejka** {user}! Miło Cię u nas __widzieć__!',
+        '> :iskry: ︲ **Fajnie**, że jesteś na **{server}**. Rozgość się!',
       ],
+      // Mała szara linia pod powitaniem ('' = brak)
+      reminder: '-# :pinezka: ︲ **Przypominamy**, że łamanie __regulaminu__ może skończyć się karą.',
+      // Blok z przyciskami regulaminu i weryfikacji
       rulesText: [
         '### :regulamin: ︲ Sprawdź nasz regulamin',
-        '> Przeczytaj **regulamin** i **zweryfikuj się** – odblokujesz wszystkie kanały. Potrzebujesz bota? Otwórz __ticket__!',
+        'Zanim otworzysz __ticket__, zajrzyj do **regulaminu** i zweryfikuj się.',
       ],
     },
 

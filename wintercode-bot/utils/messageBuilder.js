@@ -119,6 +119,8 @@ function buildButtonRows(buttons) {
 
 // ── Bloki treści ─────────────────────────────────────────────
 // 'tekst' | ['linia', ...] | { text, thumbnail } | { text, button } | { gallery: [zdjęcia] }
+// Dodatkowo w bloku: below – tekst pod miniaturką (pełna szerokość),
+// buttons – przyciski w tym samym bloku, zaraz pod tekstem (bez separatora).
 function normalizeBlock(block) {
   if (block == null || block === false) return null;
   if (typeof block === 'string' || Array.isArray(block)) block = { text: block };
@@ -127,8 +129,10 @@ function normalizeBlock(block) {
     return media.length ? { media, text: '' } : null;
   }
   const text = joinLines(block.text);
-  if (!text.trim()) return null;
-  return { ...block, text };
+  const below = joinLines(block.below);
+  const rows = buildButtonRows(block.buttons);
+  if (!text.trim() && !rows.length) return null;
+  return { ...block, text, below: below.trim() ? below : '', rows };
 }
 
 // Pilnuje łącznego limitu 4000 znaków – skraca najdłuższe bloki.
@@ -170,7 +174,8 @@ function createMessage(o = {}) {
 
   const files = [...(o.files ?? [])];
   const blocks = [...(o.blocks ?? []), ...(o.content != null ? [o.content] : [])].map(normalizeBlock).filter(Boolean);
-  fitTexts(blocks, header.length + footer.length + (o.mention?.length ?? 0));
+  const belowLength = blocks.reduce((sum, b) => sum + (b.below?.length ?? 0), 0);
+  fitTexts(blocks, header.length + footer.length + (o.mention?.length ?? 0) + belowLength);
 
   const banner = resolveFile(o.banner);
   if (banner?.file) files.push(banner.file);
@@ -196,16 +201,19 @@ function createMessage(o = {}) {
     }
     const thumb = block.thumbnail ? resolveFile(block.thumbnail) : null;
     if (thumb?.file) files.push(thumb.file);
-    if (thumb || block.button) {
-      parts.push((c) => {
+    parts.push((c) => {
+      if (block.text.trim() && (thumb || block.button)) {
         const section = new SectionBuilder().addTextDisplayComponents(textDisplay(block.text));
         if (thumb) section.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumb.url));
         else section.setButtonAccessory(toButton(block.button));
-        return c.addSectionComponents(section);
-      });
-    } else {
-      parts.push((c) => c.addTextDisplayComponents(textDisplay(block.text)));
-    }
+        c.addSectionComponents(section);
+      } else if (block.text.trim()) {
+        c.addTextDisplayComponents(textDisplay(block.text));
+      }
+      if (block.below) c.addTextDisplayComponents(textDisplay(block.below));
+      if (block.rows.length) c.addActionRowComponents(block.rows);
+      return c;
+    });
   }
 
   if (banner) {

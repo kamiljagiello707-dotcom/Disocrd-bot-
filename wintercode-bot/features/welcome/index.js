@@ -1,6 +1,7 @@
 // 👋 Powitalnia – wiadomość powitalna dla każdej nowej osoby na serwerze.
-//  • powitanie z avatarem, przypomnienie o regulaminie, baner
-//  • przycisk „Sprawdź regulamin!” (link do kanału) + licznik członków na szarym przycisku
+//  • powitanie z avatarem i krótkie przypomnienie o regulaminie
+//  • blok „Sprawdź nasz regulamin” z przyciskami Regulamin / Weryfikacja (linki do kanałów)
+//  • szary przycisk z numerem członka, baner, stopka
 
 const { Events } = require('discord.js');
 const { fetchChannel, fillTemplate, isSnowflake } = require('../../utils/helpers');
@@ -13,23 +14,16 @@ function renderWelcome(ctx, member) {
   const { guild, user } = member;
   const vars = { user: `${user}`, username: user.username, server: guild.name, memberCount: guild.memberCount };
   const text = (value) => fillIcons(fillTemplate(value ?? '', vars));
-  const { rulesChannelId } = ctx.settings;
+  const { rulesChannelId, verificationChannelId } = ctx.settings;
+  const channelLink = (id) => `https://discord.com/channels/${guild.id}/${id}`;
 
-  const buttons = [];
+  const links = [];
   if (isSnowflake(rulesChannelId)) {
-    buttons.push({
-      url: `https://discord.com/channels/${guild.id}/${rulesChannelId}`,
-      label: f.label('Sprawdź regulamin!'),
-      emoji: icon('regulamin'),
-    });
+    links.push({ url: channelLink(rulesChannelId), label: f.label('Regulamin'), emoji: icon('regulamin') });
   }
-  // Szary, nieklikalny przycisk z numerem członka.
-  buttons.push({
-    customId: ctx.customId('count'),
-    label: f.label(`Dzięki, że wbiłeś! Jesteś naszym ${guild.memberCount}. członkiem!`),
-    emoji: icon('serce'),
-    disabled: true,
-  });
+  if (isSnowflake(verificationChannelId)) {
+    links.push({ url: channelLink(verificationChannelId), label: f.label('Weryfikacja'), emoji: icon('weryfikacja') });
+  }
 
   return {
     allowedMentions: { users: [user.id] },
@@ -37,11 +31,22 @@ function renderWelcome(ctx, member) {
     blocks: [
       {
         thumbnail: user.displayAvatarURL({ extension: 'png', size: 256 }),
-        text: [f.title('machanie', text(ctx.settings.greeting ?? 'Hejka, {user}!')), text(ctx.settings.message)],
+        text: text(ctx.settings.message),
+        below: text(ctx.settings.reminder),
       },
-      text(ctx.settings.rulesText),
+      { text: text(ctx.settings.rulesText), buttons: links },
+      // Szary, nieklikalny przycisk z numerem członka.
+      {
+        buttons: [
+          {
+            customId: ctx.customId('count'),
+            label: f.label(`Jesteś naszym ${guild.memberCount}. członkiem!`),
+            emoji: icon('members'),
+            disabled: true,
+          },
+        ],
+      },
     ],
-    buttons,
   };
 }
 

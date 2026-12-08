@@ -23,7 +23,7 @@ Każda funkcja ma swój baner z `assets/banners`.
 |---|---|
 | 🎫 **Tickety z LC** | Panel z menu kategorii → formularz → prywatny kanał `🛒︲zamowienie-kacper`. Przejęcie zmienia nazwę na `🔒︲snowdev-kacper` i pokazuje kartę realizatora (avatar, rola, zrealizowane zlecenia, Legit Checki). „Zrealizowane” zmienia nazwę na `✅︲zrealizowane-kacper` i wysyła klientowi wzór LC. Po Legit Checku bot wysyła podsumowanie „Ticket rozliczony” i zamyka ticket. |
 | ✅ **Legit Check** | Klient wysyła `+rep @realizator Usługa [Kwota] [Płatność]`. Bot usuwa wiadomość i publikuje kartę LC z numerem, avatarem i banerem (zdjęcia zostają). Zły format → wzór i przykład, które znikają po 15 s. Panel z instrukcją jest zawsze na dole kanału. |
-| 👋 **Powitalnia** | Powitanie z avatarem, przypomnienie o regulaminie, przycisk „Sprawdź regulamin!” i licznik członków na szarym przycisku. |
+| 👋 **Powitalnia** | Powitanie z avatarem i krótkim przypomnieniem, blok „Sprawdź nasz regulamin” z przyciskami Regulamin / Weryfikacja, szary przycisk z numerem członka, baner. |
 | 🛡️ **Weryfikacja** | Panel z przyciskiem, który nadaje rolę (i opcjonalnie zabiera inną). |
 | 💰 **Cennik** | Panel z menu kategorii. Wybór kategorii pokazuje cennik (widoczny tylko dla klikającego), a wybór usługi otwiera ticket zamówienia z wpisaną usługą. Pozycje dodajesz komendami, a panel odświeża się sam. |
 | ⭐ **Opinie** | Panel z menu oceny (1–5 ⭐) → formularz: treść, co poprawić, ocena czasu realizacji i kontaktu. Opinia trafia na kanał z avatarem autora, a panel przesuwa się pod nią. Panel pokazuje średnią ocen. Limit: 1 opinia na 24 h. |
@@ -69,7 +69,7 @@ Wpisz ID (PPM → *Kopiuj ID*, wymaga włączonego trybu dewelopera w Discordzie
 | `features.tickets.logChannelId` | kanał logów (`''` = brak logów) |
 | `features.legitcheck.channelId` | kanał Legit Checków |
 | `features.welcome.channelId` | kanał powitań |
-| `features.welcome.rulesChannelId` | kanał regulaminu (przycisk w powitaniu) |
+| `features.welcome.rulesChannelId`, `verificationChannelId` | kanały regulaminu i weryfikacji (przyciski w powitaniu) |
 | `features.verification.roleId` | rola nadawana po weryfikacji |
 | `features.reviews.channelId` | kanał opinii |
 

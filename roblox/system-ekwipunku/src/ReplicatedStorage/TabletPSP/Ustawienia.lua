@@ -4,8 +4,8 @@
 
 	TABLET
 		To zwykły Tool o nazwie z NazwaTabletu (niżej). Po wzięciu do ręki
-		otwiera się tablet. Daj go kierownikowi przez ekwipunek (folder rangi
-		"Kierownik PSP" w ServerStorage > EkwipunekPrzedmioty) albo StarterPack.
+		otwiera się tablet. Wrzuć go do StarterPack - używać mogą tylko osoby
+		z listy Kierownicy (niżej), reszta zobaczy "Brak dostępu".
 
 	OBIEKTY NA MAPIE (Properties > Tags > +)
 		BramaPSP           - brama garażowa (Part albo Model, Anchored). Otwiera się do góry.
@@ -39,9 +39,9 @@ Ustawienia.KolorAkcentu = Color3.fromRGB(225, 38, 45)
 -- ============================================================
 
 Ustawienia.Kierownicy = {
-	Rangi = { "Kierownik PSP" }, -- atrybut Ranga (z systemu ekwipunku)
-	Druzyny = {}, -- nazwy drużyn (Team)
-	Gracze = {}, -- UserId
+	Druzyny = {}, -- nazwy drużyn (Team), np. { "Kierownik PSP" }
+	Gracze = {}, -- UserId, np. { 12345678 }
+	Rangi = { "Kierownik PSP" }, -- atrybut Ranga gracza (jeśli gra go używa)
 }
 Ustawienia.KierownikOdRangiWGrupie = 255
 

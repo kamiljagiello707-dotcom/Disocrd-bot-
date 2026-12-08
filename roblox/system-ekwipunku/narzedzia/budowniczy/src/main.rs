@@ -780,9 +780,10 @@ fn instrukcja_tabletu() -> InstanceBuilder {
         - Do ReplicatedStorage  -> TabletPSP  do  ReplicatedStorage\n\
         - Do ServerScriptService -> TabletPSPSerwer  do  ServerScriptService\n\
         - Do StarterPlayerScripts -> TabletPSPKlient  do  StarterPlayer > StarterPlayerScripts\n\
-        - Do ServerStorage -> folder 'Kierownik PSP' (z tabletem) do EkwipunekPrzedmioty, PojazdyPSP do ServerStorage\n\
-        - Do Workspace (przyklad) -> RemizaPSP  do  Workspace\n\
-        Bez systemu ekwipunku: wrzuć Tool 'Tablet PSP' do StarterPack.\n\
+        - Do StarterPack -> Tool 'Tablet PSP'  do  StarterPack\n\
+        - Do ServerStorage -> PojazdyPSP  do  ServerStorage\n\
+        - Do Workspace (przyklad) -> RemizaPSP  do  Workspace (opcjonalnie)\n\
+        Kto może używać: Ustawienia > Kierownicy (Druzyny albo Gracze = UserId). Właściciel gry zawsze.\n\
         Tagi: BramaPSP, SwiatloPSP (atrybut Strefa), AlarmSyrena, AlarmSwiatlo, MiejscePojazduPSP.\n\
         Ustawienia: ReplicatedStorage > TabletPSP > Ustawienia.";
     InstanceBuilder::new("StringValue")
@@ -843,6 +844,18 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
 
     // 1. Przedmioty klienta: czyszczenie i zapakowanie w folder "OSP"
     let mut przedmioty = wczytaj(plik_przedmiotow)?;
+    // Działa też z już zapakowanym przedmioty/OSP.rbxm (jeden folder "OSP" w środku)
+    let korzen_przedmiotow = przedmioty.root_ref();
+    if let [jedyny] = przedmioty.root().children() {
+        let jedyny = *jedyny;
+        let obiekt = przedmioty.get_by_ref(jedyny).ok_or("brak obiektu")?;
+        if obiekt.class == "Folder" && obiekt.name == "OSP" {
+            for r in obiekt.children().to_vec() {
+                przedmioty.transfer_within(r, korzen_przedmiotow);
+            }
+            przedmioty.destroy(jedyny);
+        }
+    }
     wyczysc_przedmioty(&mut przedmioty)?;
     let mut osp = WeakDom::new(folder("Korzen"));
     let osp_ref = osp.insert(osp.root_ref(), folder("OSP"));
@@ -912,14 +925,8 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
             .with_child(folder("Do ReplicatedStorage").with_child(zrodla.tablet_wspolne()?))
             .with_child(folder("Do ServerScriptService").with_child(zrodla.tablet_serwer()?))
             .with_child(folder("Do StarterPlayerScripts").with_child(zrodla.tablet_klient()?))
-            .with_child(
-                folder("Do ServerStorage")
-                    .with_child(
-                        folder("EkwipunekPrzedmioty")
-                            .with_child(folder("Kierownik PSP").with_child(zrodla.tablet_narzedzie())),
-                    )
-                    .with_child(zrodla.pojazdy_psp()),
-            )
+            .with_child(folder("Do StarterPack").with_child(zrodla.tablet_narzedzie()))
+            .with_child(folder("Do ServerStorage").with_child(zrodla.pojazdy_psp()))
             .with_child(folder("Do Workspace (przyklad)").with_child(zrodla.remiza_psp(-70.0, -40.0))),
     );
     zapisz(&build.join("TabletKierownikaPSP.rbxm"), &tablet, &[tablet_ref])?;

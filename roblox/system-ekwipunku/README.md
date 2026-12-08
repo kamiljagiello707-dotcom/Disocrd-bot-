@@ -124,7 +124,7 @@ Wszystkie teksty są w `ReplicatedStorage → Mentor → Ustawienia`. Rozdział 
 
 ## Tablet kierownika PSP
 
-Wstaw `TabletKierownikaPSP.rbxm` i rozłóż foldery (`TabletPSP` do ReplicatedStorage, `TabletPSPSerwer` do ServerScriptService, `TabletPSPKlient` do StarterPlayerScripts). Folder `Kierownik PSP` (z narzędziem „Tablet PSP”) wrzuć do `ServerStorage → EkwipunekPrzedmioty`, a `PojazdyPSP` do ServerStorage. Bez systemu ekwipunku tablet wrzuca się do StarterPack.
+Wstaw `TabletKierownikaPSP.rbxm` i rozłóż foldery (`TabletPSP` do ReplicatedStorage, `TabletPSPSerwer` do ServerScriptService, `TabletPSPKlient` do StarterPlayerScripts). Narzędzie „Tablet PSP” wrzuć do StarterPack, a `PojazdyPSP` do ServerStorage. Kto może używać tabletu, ustawia się w `Kierownicy` (drużyny albo UserId). Z systemem ekwipunku tablet można zamiast tego włożyć do `ServerStorage → EkwipunekPrzedmioty → Kierownik PSP`.
 
 Tablet otwiera się po wzięciu go do ręki: wysuwa się z dołu ekranu, ma pasek statusu (godzina, zasięg, bateria), a na Stronie Głównej logo, czerwony napis **ZARZĄDZAJ SWOJĄ PSP** i 6 aplikacji z informacją na żywo:
 

@@ -1,0 +1,18 @@
+{
+  "name": "christasshop-bot",
+  "version": "1.0.0",
+  "description": "ChristasShop™ – czerwony, świąteczny bot Discord dla sklepu (produkty ze stanem, tickety, legit check, dzienne LC, kadra, panel klienta, blacklista, zaproszenia, partnerstwa, rozliczenia, panel zarządzania)",
+  "main": "src/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.7"
+  }
+}

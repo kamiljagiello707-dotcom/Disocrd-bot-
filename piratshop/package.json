@@ -1,0 +1,19 @@
+{
+  "name": "piratshop-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PiratShop™ – bot Discord sklepu Minecraft: panel klienta (profil, historia zakupów, topka, nick MC, przenoszenie danych) i panel zarządzania. Dane w MongoDB.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

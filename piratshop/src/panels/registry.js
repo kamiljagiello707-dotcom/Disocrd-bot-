@@ -1,0 +1,77 @@
+// 🏴‍☠️ PiratShop︲gdzie wiszą panele (MongoDB → guilds.panels) – wysyłka bez dublowania i odświeżanie po zmianach
+const state = require('../state.js');
+const ui = require('../style/ui.js');
+
+const builders = {}; // klucz → async (guild) => payload  (rejestrują je moduły)
+const register = (klucz, build) => (builders[klucz] = build);
+
+// wyślij panel na kanał: jak już tam wisi – podmień treść, jak nie – wyślij nowy (stary z innego kanału usuń)
+async function sendPanel(channel, klucz) {
+  const guildId = channel.guild.id;
+  const zapis = state.get(guildId).panels[klucz];
+  const payload = await builders[klucz](channel.guild);
+  if (zapis?.channelId === channel.id) {
+    const stara = await channel.messages.fetch(zapis.messageId).catch(() => null);
+    if (stara) {
+      await stara.edit({ ...payload, attachments: [] });
+      return stara;
+    }
+  } else if (zapis) {
+    // panel przeniesiony na inny kanał – stara wiadomość znika, żeby nie było dwóch
+    const ch = await channel.guild.channels.fetch(zapis.channelId).catch(() => null);
+    const msg = ch && (await ch.messages.fetch(zapis.messageId).catch(() => null));
+    if (msg) await msg.delete().catch(() => {});
+  }
+  const msg = await channel.send(payload);
+  await state.ustaw(guildId, 'panels', klucz, { channelId: channel.id, messageId: msg.id });
+  return msg;
+}
+
+// odśwież treść panelu na jednym serwerze (bez ponownego wysyłania banera);
+// panel, którego kanału albo wiadomości już nie ma, znika z bazy (sprzątanie)
+async function refresh(guild, klucz) {
+  const zapis = guild && state.get(guild.id).panels[klucz];
+  if (!zapis || !builders[klucz]) return false;
+  const ch = await guild.channels.fetch(zapis.channelId).catch((e) => (e.status === 404 || e.code === 10003 ? 'brak' : null));
+  const msg = ch && ch !== 'brak' ? await ch.messages.fetch(zapis.messageId).catch((e) => (e.status === 404 || e.code === 10008 ? 'brak' : null)) : null;
+  if (ch === 'brak' || msg === 'brak') {
+    await state.usun(guild.id, 'panels', klucz);
+    console.log(`🧹 Panel ${klucz}: kanał albo wiadomość usunięte – wpis wyczyszczony (wyślij go znowu przez /setup).`);
+    return false;
+  }
+  if (!msg) return false; // chwilowy błąd Discorda – spróbujemy następnym razem
+  await msg.edit(ui.forEdit(await builders[klucz](guild))).catch((e) => console.error(`⚠️ Panel ${klucz}:`, e.message));
+  return true;
+}
+
+// odśwież wszystkie panele (albo jeden klucz) na wszystkich serwerach, gdzie wiszą
+async function refreshAll(client, tylko) {
+  let n = 0;
+  for (const gid of state.guildIds()) {
+    const guild = client.guilds.cache.get(gid) || (await client.guilds.fetch(gid).catch(() => null));
+    if (!guild) continue;
+    for (const klucz of Object.keys(state.get(gid).panels)) if (!tylko || tylko === klucz) if (await refresh(guild, klucz).catch(() => false)) n += 1;
+  }
+  return n;
+}
+
+// po wyborze w menu panelu – przywróć panel, żeby placeholder wrócił i dało się wybrać tę samą opcję jeszcze raz
+async function reset(interaction, klucz) {
+  if (!builders[klucz] || !interaction.message || interaction.message.flags?.has?.(64)) return;
+  await interaction.message.edit(ui.forEdit(await builders[klucz](interaction.guild))).catch(() => {});
+}
+
+// odśwież za chwilę (kilka zmian pod rząd = jedna edycja wiadomości)
+const czeka = new Map();
+function refreshSoon(guild, klucz, ms = 5000) {
+  const id = `${guild?.id}:${klucz}`;
+  if (!guild || czeka.has(id)) return;
+  const t = setTimeout(() => {
+    czeka.delete(id);
+    refresh(guild, klucz).catch(() => {});
+  }, ms);
+  t.unref?.();
+  czeka.set(id, t);
+}
+
+module.exports = { register, sendPanel, refresh, refreshAll, refreshSoon, reset, builders };

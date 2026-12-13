@@ -34,9 +34,11 @@ module.exports = {
     name: 'WinterCode × monkey',
     link: 'https://discord.gg/wintercode', // ← wpisz swój link
     // Logo jest pocięte na górną i dolną część, żeby w opisie zajmowało 2 linijki
+    // (pierwsze dwie emotki idą do opisu, kolejne są tylko wgrywane na serwer)
     emojis: [
       { name: 'WinterCode_1', file: 'assets/emoji/wintercode_1.png' },
       { name: 'WinterCode_2', file: 'assets/emoji/wintercode_2.png' },
+      { name: 'WinterCode_W', file: 'assets/emoji/wintercode_w.png' }, // duże W
     ],
   },
 

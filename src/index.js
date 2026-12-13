@@ -395,13 +395,14 @@ async function setupProfile() {
     }
   } catch (e) {
     if (e.code === 50013) console.error('Opis bota: brak uprawnienia „Zarządzanie wyrażeniami” – nadaj je roli bota, żeby wgrał emotki');
-    else if (e.code === 30008) console.error('Opis bota: serwer ma pełny limit emotek – zwolnij 2 miejsca');
+    else if (e.code === 30008) console.error('Opis bota: serwer ma pełny limit emotek – zwolnij miejsce na emotki');
     else console.error('Opis bota: nie udało się wgrać emotek:', e);
     return;
   }
 
   const description = `${tags[0]} **${p.name}**\n${tags[1]} **${p.link}**`;
   console.log(`──── Opis bota (do wklejenia) ────\n${description}\n──────────────────────────────────`);
+  if (tags.length > 2) console.log(`Pozostałe emotki: ${tags.slice(2).join(' ')}`);
   try {
     await client.application.fetch();
     if (client.application.description !== description) {

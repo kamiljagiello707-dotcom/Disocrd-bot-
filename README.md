@@ -22,7 +22,7 @@ Bot ticketów do Discorda (discord.js v14) w nowym układzie wiadomości Discord
 6. `npm start`, a potem na wybranym kanale wpisz `/panel`.
 
 ## ✦ Opis bota (Dane o użytkowniku)
-Przy starcie bot sam wgrywa na serwer emotki `:WinterCode_1:` i `:WinterCode_2:` (pliki w `assets/emoji/`) i ustawia sobie opis:
+Przy starcie bot sam wgrywa na serwer emotki `:WinterCode_1:`, `:WinterCode_2:` i duże W `:WinterCode_W:` (pliki w `assets/emoji/`) i ustawia sobie opis:
 ```
 <:WinterCode_1:ID> **WinterCode × monkey**
 <:WinterCode_2:ID> **https://discord.gg/wintercode**

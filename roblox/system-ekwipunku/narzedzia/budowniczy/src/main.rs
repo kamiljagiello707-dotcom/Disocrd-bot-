@@ -5,8 +5,11 @@
 //!          build/EkranWczytywania.rbxm, build/SystemAlarmowyOSP.rbxm,
 //!          build/SystemMentora.rbxm, build/TabletKierownikaPSP.rbxm,
 //!          build/SystemWezwan112.rbxm, build/SystemPowiadomien.rbxm,
+//!          build/MundurOSP.rbxm,
 //!          build/TestEkwipunku.rbxl
 //!   budowniczy czytaj <plik.rbxm|.rbxl>     (wypisuje drzewo, do sprawdzania)
+//!   budowniczy json <plik.rbxm|.rbxl>       (części jako JSON, do podglądu 3D)
+//!   budowniczy mundur-json                  (wzorce munduru OSP jako JSON)
 //!   budowniczy sprawdz <Klasa>...           (klasy bazowe i właściwości z bazy API)
 
 use std::fs::{self, File};
@@ -19,6 +22,8 @@ use rbx_dom_weak::types::{
 };
 use rbx_dom_weak::{ustr, InstanceBuilder, WeakDom};
 
+mod mundur;
+
 type Wynik<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn main() {
@@ -28,6 +33,14 @@ fn main() {
             zbuduj(Path::new(&argumenty[2]), Path::new(&argumenty[3]))
         }
         Some("czytaj") if argumenty.len() == 3 => czytaj(Path::new(&argumenty[2])),
+        Some("json") if argumenty.len() == 3 => json(Path::new(&argumenty[2])),
+        Some("mundur-json") => {
+            let mut dom = WeakDom::new(folder("Korzen"));
+            dom.insert(dom.root_ref(), mundur::modele());
+            dom.insert(dom.root_ref(), mundur::przyklad(0.0, 8.0));
+            wypisz_json(&dom);
+            Ok(())
+        }
         Some("sprawdz") => sprawdz(&argumenty[2..]),
         _ => {
             eprintln!("użycie: budowniczy zbuduj <Items.rbxm> <katalog> | czytaj <plik> | sprawdz <Klasa>...");
@@ -709,6 +722,25 @@ impl Zrodla<'_> {
         Ok(folder("PrzykladyPowiadomien").with_child(sedan).with_child(smietnik).with_child(szafka))
     }
 
+    fn mundur_wspolne(&self) -> Wynik<InstanceBuilder> {
+        let k = self.src.join("ReplicatedStorage/MundurOSP");
+        Ok(folder("MundurOSP").with_child(skrypt("ModuleScript", "Ustawienia", &k.join("Ustawienia.lua"))?))
+    }
+
+    fn mundur_serwer(&self) -> Wynik<InstanceBuilder> {
+        let k = self.src.join("ServerScriptService/MundurOSPSerwer");
+        Ok(skrypt("Script", "MundurOSPSerwer", &k.join("init.server.lua"))?
+            .with_child(skrypt("ModuleScript", "Mundur", &k.join("Mundur.lua"))?))
+    }
+
+    fn mundur_klient(&self) -> Wynik<InstanceBuilder> {
+        skrypt(
+            "LocalScript",
+            "MundurOSPKlient",
+            &self.src.join("StarterPlayerScripts/MundurOSPKlient.client.lua"),
+        )
+    }
+
     fn stanowisko(&self) -> Wynik<InstanceBuilder> {
         let napis = InstanceBuilder::new("TextLabel")
             .with_name("Napis")
@@ -744,6 +776,22 @@ impl Zrodla<'_> {
         )?);
         Ok(tablica)
     }
+}
+
+fn instrukcja_munduru() -> InstanceBuilder {
+    let tekst = "MUNDUR OSP (R6) - INSTALACJA\n\
+        Przeciągnij ZAWARTOŚĆ każdego folderu do usługi o tej samej nazwie:\n\
+        - Do ReplicatedStorage  -> MundurOSP  do  ReplicatedStorage\n\
+        - Do ServerScriptService -> MundurOSPSerwer  do  ServerScriptService\n\
+        - Do ServerStorage -> MundurOSPModele  do  ServerStorage\n\
+        - Do StarterPlayerScripts -> MundurOSPKlient  do  StarterPlayer > StarterPlayerScripts\n\
+        - Do Workspace (przyklad) -> PrzykladMunduruOSP  do  Workspace (szafka + manekin)\n\
+        Gra musi być R6: Game Settings > Avatar > R6.\n\
+        Własna szafka: Tag SzafkaMundurOSP. Manekin: Tag ManekinMundurOSP.\n\
+        Ustawienia (kolory, napisy, kto może założyć): ReplicatedStorage > MundurOSP > Ustawienia.";
+    InstanceBuilder::new("StringValue")
+        .with_name("CZYTAJ_MNIE")
+        .with_property("Value", tekst)
 }
 
 fn instrukcja_powiadomien() -> InstanceBuilder {
@@ -957,6 +1005,20 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
     );
     zapisz(&build.join("SystemPowiadomien.rbxm"), &powiadomienia, &[powiadomienia_ref])?;
 
+    // 3g. Mundur OSP (R6)
+    let mut mundur_dom = WeakDom::new(folder("Korzen"));
+    let mundur_ref = mundur_dom.insert(
+        mundur_dom.root_ref(),
+        folder("MundurOSP")
+            .with_child(instrukcja_munduru())
+            .with_child(folder("Do ReplicatedStorage").with_child(zrodla.mundur_wspolne()?))
+            .with_child(folder("Do ServerScriptService").with_child(zrodla.mundur_serwer()?))
+            .with_child(folder("Do ServerStorage").with_child(mundur::modele()))
+            .with_child(folder("Do StarterPlayerScripts").with_child(zrodla.mundur_klient()?))
+            .with_child(folder("Do Workspace (przyklad)").with_child(mundur::przyklad(0.0, 8.0))),
+    );
+    zapisz(&build.join("MundurOSP.rbxm"), &mundur_dom, &[mundur_ref])?;
+
     // 4. Gotowe miejsce testowe: wszystko na swoich miejscach
     let mut miejsce = WeakDom::new(InstanceBuilder::new("DataModel"));
     let dm = miejsce.root_ref();
@@ -990,7 +1052,8 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
             .with_child(zrodla.stanowisko_kierownika()?)
             .with_child(zrodla.scena_wezwan())
             .with_child(zrodla.miejsca_wezwan(true))
-            .with_child(zrodla.przyklady_powiadomien()?),
+            .with_child(zrodla.przyklady_powiadomien()?)
+            .with_child(mundur::przyklad(-20.0, 30.0)),
     );
     let _ = workspace;
     miejsce.insert(dm, InstanceBuilder::new("Lighting").with_name("Lighting"));
@@ -1009,7 +1072,8 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
             .with_child(zrodla.mentor_wspolne()?)
             .with_child(zrodla.tablet_wspolne()?)
             .with_child(zrodla.wezwania_wspolne()?)
-            .with_child(zrodla.powiadomienia_wspolne()?),
+            .with_child(zrodla.powiadomienia_wspolne()?)
+            .with_child(zrodla.mundur_wspolne()?),
     );
     miejsce.insert(
         dm,
@@ -1020,7 +1084,8 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
             .with_child(zrodla.mentor_serwer()?)
             .with_child(zrodla.tablet_serwer()?)
             .with_child(zrodla.wezwania_serwer()?)
-            .with_child(zrodla.powiadomienia_serwer()?),
+            .with_child(zrodla.powiadomienia_serwer()?)
+            .with_child(zrodla.mundur_serwer()?),
     );
     let magazyn_miejsca = miejsce.insert(
         dm,
@@ -1031,7 +1096,8 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
                     .with_child(folder("Obywatel"))
                     .with_child(folder("Kierownik PSP").with_child(zrodla.tablet_narzedzie())),
             )
-            .with_child(zrodla.pojazdy_psp()),
+            .with_child(zrodla.pojazdy_psp())
+            .with_child(mundur::modele()),
     );
     let magazyn_przedmiotow = miejsce.get_by_ref(magazyn_miejsca).unwrap().children()[0];
     let kopia = osp.clone_into_external(osp_ref, &mut miejsce);
@@ -1049,7 +1115,8 @@ fn zbuduj(plik_przedmiotow: &Path, projekt: &Path) -> Wynik<()> {
                 .with_child(zrodla.mentor_klient()?)
                 .with_child(zrodla.tablet_klient()?)
                 .with_child(zrodla.wezwania_klient()?)
-                .with_child(zrodla.powiadomienia_klient()?),
+                .with_child(zrodla.powiadomienia_klient()?)
+                .with_child(zrodla.mundur_klient()?),
         ),
     );
     miejsce.insert(
@@ -1109,7 +1176,7 @@ fn sprawdz(klasy: &[String]) -> Wynik<()> {
         if let Some(wyliczenie) = nazwa.strip_prefix("Enum.") {
             match baza.enums.get(wyliczenie) {
                 Some(e) => {
-                    let mut pozycje: Vec<String> = e.items.keys().map(|k| k.to_string()).collect();
+                    let mut pozycje: Vec<String> = e.items.iter().map(|(k, v)| format!("{k}={v}")).collect();
                     pozycje.sort();
                     println!("{nazwa}: {}", pozycje.join(", "));
                 }
@@ -1138,4 +1205,116 @@ fn sprawdz(klasy: &[String]) -> Wynik<()> {
         println!("  {}", wlasciwosci.join(", "));
     }
     Ok(())
+}
+
+/// Wszystkie części (BasePart) z położeniem i wyglądem jako JSON, do podglądu 3D
+fn json(sciezka: &Path) -> Wynik<()> {
+    let dom = wczytaj(sciezka)?;
+    wypisz_json(&dom);
+    Ok(())
+}
+
+fn wypisz_json(dom: &WeakDom) {
+    fn liczba(v: f32) -> String {
+        let r = (v * 10000.0).round() / 10000.0;
+        if r == 0.0 { "0".to_string() } else { format!("{r}") }
+    }
+    fn tekst(t: &str) -> String {
+        let mut w = String::from("\"");
+        for z in t.chars() {
+            match z {
+                '"' => w.push_str("\\\""),
+                '\\' => w.push_str("\\\\"),
+                '\n' => w.push_str("\\n"),
+                _ => w.push(z),
+            }
+        }
+        w.push('"');
+        w
+    }
+    let mut wpisy = Vec::new();
+    for obiekt in dom.descendants() {
+        if !["Part", "WedgePart", "MeshPart"].contains(&obiekt.class.as_str()) {
+            continue;
+        }
+        let w = |nazwa: &str| obiekt.properties.get(&ustr(nazwa));
+        let Some(Variant::Vector3(rozmiar)) = w("Size") else { continue };
+        let Some(Variant::CFrame(cf)) = w("CFrame") else { continue };
+        let kolor = match w("Color") {
+            Some(Variant::Color3uint8(c)) => [c.r, c.g, c.b],
+            Some(Variant::Color3(c)) => [(c.r * 255.0) as u8, (c.g * 255.0) as u8, (c.b * 255.0) as u8],
+            _ => [163, 162, 165],
+        };
+        let enum_lub = |nazwa: &str, domyslnie: u32| match w(nazwa) {
+            Some(Variant::Enum(e)) => e.to_u32(),
+            _ => domyslnie,
+        };
+        let przezr = match w("Transparency") {
+            Some(Variant::Float32(t)) => *t,
+            _ => 0.0,
+        };
+        let mut sciezka = Vec::new();
+        let mut r = obiekt.referent();
+        while let Some(o) = dom.get_by_ref(r) {
+            if r == dom.root_ref() {
+                break;
+            }
+            sciezka.push(o.name.clone());
+            r = o.parent();
+        }
+        sciezka.reverse();
+        let mut siatka = String::from("null");
+        let mut napisy = Vec::new();
+        for &d in obiekt.children() {
+            let dz = dom.get_by_ref(d).unwrap();
+            if dz.class == "SpecialMesh" {
+                if let Some(Variant::Enum(e)) = dz.properties.get(&ustr("MeshType")) {
+                    siatka = e.to_u32().to_string();
+                }
+            }
+            if dz.class == "SurfaceGui" {
+                let sciana = match dz.properties.get(&ustr("Face")) {
+                    Some(Variant::Enum(e)) => e.to_u32(),
+                    _ => 5,
+                };
+                for &e in dz.children() {
+                    let etykieta = dom.get_by_ref(e).unwrap();
+                    if let Some(Variant::String(t)) = etykieta.properties.get(&ustr("Text")) {
+                        let kolor_tekstu = match etykieta.properties.get(&ustr("TextColor3")) {
+                            Some(Variant::Color3(c)) => [(c.r * 255.0) as u8, (c.g * 255.0) as u8, (c.b * 255.0) as u8],
+                            _ => [0, 0, 0],
+                        };
+                        napisy.push(format!(
+                            "{{\"face\":{sciana},\"text\":{},\"color\":[{},{},{}]}}",
+                            tekst(t),
+                            kolor_tekstu[0],
+                            kolor_tekstu[1],
+                            kolor_tekstu[2]
+                        ));
+                    }
+                }
+            }
+        }
+        let m = &cf.orientation;
+        let obrot = [m.x.x, m.x.y, m.x.z, m.y.x, m.y.y, m.y.z, m.z.x, m.z.y, m.z.z]
+            .iter()
+            .map(|v| liczba(*v))
+            .collect::<Vec<_>>()
+            .join(",");
+        wpisy.push(format!(
+            "{{\"path\":{},\"cls\":{},\"size\":[{},{},{}],\"pos\":[{},{},{}],\"rot\":[{}],\"color\":[{},{},{}],\"mat\":{},\"shape\":{},\"transp\":{},\"mesh\":{},\"gui\":[{}]}}",
+            tekst(&sciezka.join("/")),
+            tekst(&obiekt.class),
+            liczba(rozmiar.x), liczba(rozmiar.y), liczba(rozmiar.z),
+            liczba(cf.position.x), liczba(cf.position.y), liczba(cf.position.z),
+            obrot,
+            kolor[0], kolor[1], kolor[2],
+            enum_lub("Material", 256),
+            enum_lub("Shape", 1),
+            liczba(przezr),
+            siatka,
+            napisy.join(",")
+        ));
+    }
+    println!("[\n{}\n]", wpisy.join(",\n"));
 }

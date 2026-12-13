@@ -20,6 +20,9 @@
       },
       "Powiadomienia": {
         "$path": "src/ReplicatedStorage/Powiadomienia"
+      },
+      "MundurOSP": {
+        "$path": "src/ReplicatedStorage/MundurOSP"
       }
     },
     "ServerScriptService": {
@@ -40,6 +43,9 @@
       },
       "PowiadomieniaSerwer": {
         "$path": "src/ServerScriptService/PowiadomieniaSerwer.server.lua"
+      },
+      "MundurOSPSerwer": {
+        "$path": "src/ServerScriptService/MundurOSPSerwer"
       }
     },
     "StarterPlayer": {
@@ -61,6 +67,9 @@
         },
         "PowiadomieniaKlient": {
           "$path": "src/StarterPlayerScripts/PowiadomieniaKlient.client.lua"
+        },
+        "MundurOSPKlient": {
+          "$path": "src/StarterPlayerScripts/MundurOSPKlient.client.lua"
         }
       }
     },

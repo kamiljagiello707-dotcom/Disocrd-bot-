@@ -13,6 +13,7 @@ Ekwipunek otwierany klawiszem **X**, z rangami. Każdy gracz startuje jako **Oby
 | `build/TabletKierownikaPSP.rbxm` | Tablet kierownika PSP z przykładową remizą |
 | `build/SystemWezwan112.rbxm` | System wezwań 112 (10 rodzajów zdarzeń) |
 | `build/SystemPowiadomien.rbxm` | Powiadomienia w prawym górnym rogu |
+| `build/MundurOSP.rbxm` | Mundur OSP 3D pod R6 (kurtka, spodnie z butami, czapka) z szafką i manekinem |
 | `build/TestEkwipunku.rbxl` | Gotowe miejsce testowe ze wszystkim: otwórz i kliknij Play |
 | `przedmioty/OSP.rbxm` | Przedmioty OSP klienta (oczyszczone) |
 | `src/` | Kod źródłowy (Luau) |
@@ -189,6 +190,45 @@ U gracza (`LocalScript`): `Powiadomienia.Pokaz({...})` zwraca kartę z `:Aktuali
 - opcjonalnie `PowiadomienieTytul`, `PowiadomienieTyp`, `PowiadomienieIkona`, `PowiadomienieZasieg`
 
 Do tego automatyczne „Wsiadasz do pojazdu” i „Wysiadasz z pojazdu” (VehicleSeat). Ikony: `info`, `ok`, `uwaga`, `blad`, `drzwi`, `auto`, `szukaj`, `klucz`, `skrzynka`, `osoba`, `telefon`.
+
+## Mundur OSP (R6)
+
+Wstaw `MundurOSP.rbxm` i rozłóż foldery:
+- `MundurOSP` do ReplicatedStorage,
+- `MundurOSPSerwer` do ServerScriptService,
+- `MundurOSPModele` do ServerStorage,
+- `MundurOSPKlient` do StarterPlayerScripts,
+- `PrzykladMunduruOSP` (szafka i manekin) do Workspace.
+
+Gra musi być R6.
+
+Mundur to prawdziwa geometria 3D z części (Part), nie tekstura:
+- **Kurtka:** wysoki kołnierz, listwa z guzikami, kieszenie z klapkami, rzepy, kieszenie na rękawach z zamkiem, wzmocnienia łokci, ciemniejsze boki i napis OCHOTNICZA STRAŻ POŻARNA na piersi i plecach.
+- **Spodnie:** pas ze szlufkami, kieszenie cargo, kieszenie przy kolanach, wzmocnienia kolan, tylne kieszenie i buty.
+- **Czapka:** korona z przeszyciami, daszek, emblemat OSP i regulacja z tyłu.
+
+Każdy element to Model z grupami nazwanymi jak części ciała R6 (`Torso`, `Left Arm`, `Right Arm`, `Left Leg`, `Right Leg`, `Head`). Serwer klonuje części i spawa je (`Weld`) do tej części ciała, więc ruszają się z każdą animacją R6. Modele w `ServerStorage → MundurOSPModele` można poprawiać w Studio: część `Srodek` w każdej grupie to położenie danej części ciała.
+
+- **Szafka:** dowolna część albo Model z Tagiem `SzafkaMundurOSP`. Przycisk E otwiera panel z przełącznikami Kurtka, Spodnie i Czapka oraz „Załóż cały mundur” i „Zdejmij wszystko”.
+- **Manekin:** część z Tagiem `ManekinMundurOSP`. Atrybut `Elementy` wybiera, co manekin ma na sobie.
+
+W `ReplicatedStorage → MundurOSP → Ustawienia` ustawisz:
+- kolory ról (np. granat dla PSP),
+- napisy,
+- kto może założyć mundur (rangi i drużyny),
+- czy mundur wraca po śmierci,
+- chowanie koszulki, czapek i włosów gracza.
+
+Z kodu (serwer):
+
+```lua
+local Mundur = require(game.ServerScriptService.MundurOSPSerwer.Mundur)
+Mundur.Zaloz(gracz)             -- cały mundur
+Mundur.Zaloz(gracz, "Czapka")
+Mundur.Zdejmij(gracz, "Kurtka") -- nil = wszystko
+```
+
+`MundurOSPModele` nie leży w `src/`, bo geometrię składa budowniczy (`narzedzia/budowniczy/src/mundur.rs`).
 
 ## Budowanie ze źródeł
 

@@ -25,6 +25,21 @@ module.exports = {
   // Role obsługi, które widzą wszystkie tickety (pierwsza jest pokazywana jako „Obsługa”)
   staffRoleIds: ['ID_ROLI_SPRZEDAWCY'],
 
+  // ───── Opis bota („Dane o użytkowniku” w profilu) ─────
+  // Przy starcie bot wgrywa emotki logo na serwer GUILD_ID (jeśli ich tam nie ma)
+  // i ustawia sobie opis:  [logo] WinterCode × monkey
+  //                        [logo] link
+  profile: {
+    enabled: true,
+    name: 'WinterCode × monkey',
+    link: 'https://discord.gg/wintercode', // ← wpisz swój link
+    // Logo jest pocięte na górną i dolną część, żeby w opisie zajmowało 2 linijki
+    emojis: [
+      { name: 'WinterCode_1', file: 'assets/emoji/wintercode_1.png' },
+      { name: 'WinterCode_2', file: 'assets/emoji/wintercode_2.png' },
+    ],
+  },
+
   // Prefiks nazw kanałów ticketów, np. „||🛒ˈzamówienie•nick”
   channelPrefix: '||',
   maxTicketsPerUser: 1,

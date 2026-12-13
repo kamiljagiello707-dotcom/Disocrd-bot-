@@ -375,6 +375,44 @@ const commands = [
     .addSubcommand((s) => s.setName('zamknij').setDescription('🔒 Zamknij ticket').addStringOption((o) => o.setName('powod').setDescription('Powód zamknięcia'))),
 ].map((c) => c.toJSON());
 
+// ───────────── opis bota (emotki logo + nazwa + link) ─────────────
+async function setupProfile() {
+  const p = config.profile;
+  if (!p?.enabled) return;
+  const guild = client.guilds.cache.get(process.env.GUILD_ID) || client.guilds.cache.first();
+  if (!guild) return console.warn('Opis bota: bot nie jest na żadnym serwerze, nie mam gdzie wgrać emotek');
+
+  const tags = [];
+  try {
+    const existing = await guild.emojis.fetch();
+    for (const e of p.emojis) {
+      let emoji = existing.find((x) => x.name === e.name);
+      if (!emoji) {
+        emoji = await guild.emojis.create({ attachment: path.join(__dirname, '..', e.file), name: e.name, reason: `Logo do opisu bota ${p.name}` });
+        console.log(`Opis bota: wgrano emotkę :${e.name}: na serwer ${guild.name}`);
+      }
+      tags.push(`<:${emoji.name}:${emoji.id}>`);
+    }
+  } catch (e) {
+    if (e.code === 50013) console.error('Opis bota: brak uprawnienia „Zarządzanie wyrażeniami” – nadaj je roli bota, żeby wgrał emotki');
+    else if (e.code === 30008) console.error('Opis bota: serwer ma pełny limit emotek – zwolnij 2 miejsca');
+    else console.error('Opis bota: nie udało się wgrać emotek:', e);
+    return;
+  }
+
+  const description = `${tags[0]} **${p.name}**\n${tags[1]} **${p.link}**`;
+  console.log(`──── Opis bota (do wklejenia) ────\n${description}\n──────────────────────────────────`);
+  try {
+    await client.application.fetch();
+    if (client.application.description !== description) {
+      await client.application.edit({ description });
+      console.log('Opis bota ustawiony');
+    }
+  } catch (e) {
+    console.error('Opis bota: nie udało się ustawić opisu (wklej go ręcznie w Developer Portal → General Information → Description):', e.message);
+  }
+}
+
 client.once('ready', async () => {
   console.log(`${config.brandEmoji} ${config.shopName} ${S} Zalogowano jako ${client.user.tag}`);
   client.user.setActivity(`🎫 ${S} ${config.shopName} tickety`);
@@ -390,6 +428,7 @@ client.once('ready', async () => {
   } catch (e) {
     console.error('Błąd rejestracji komend:', e);
   }
+  await setupProfile();
 });
 
 // ───────────── akcje wspólne ─────────────

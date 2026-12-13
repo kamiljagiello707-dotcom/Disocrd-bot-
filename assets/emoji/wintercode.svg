@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="1024" viewBox="0 0 512 1024">
+  <defs>
+    <linearGradient id="ice" x1="0" y1="140" x2="0" y2="890" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e6f8ff"/>
+      <stop offset="0.28" stop-color="#7dd3fc"/>
+      <stop offset="0.62" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <!-- W (góra) -->
+  <polyline points="78,196 170,446 256,268 342,446 434,196" fill="none" stroke="url(#ice)"
+            stroke-width="76" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- iskra śniegu nad W -->
+  <path d="M256,118 C262,160 270,168 312,174 C270,180 262,188 256,230 C250,188 242,180 200,174 C242,168 250,160 256,118 Z" fill="#ffffff"/>
+  <!-- C (dół) -->
+  <path d="M 357 609 A 138 138 0 1 0 357 815" fill="none" stroke="url(#ice)" stroke-width="76" stroke-linecap="round"/>
+  <!-- kursor _ -->
+  <rect x="404" y="806" width="86" height="44" rx="12" fill="#ffffff"/>
+</svg>

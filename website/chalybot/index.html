@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ChalyBot</title>
+<meta name="claude:search" content="Strona bota ChalyBot do Discorda dla sklepów, serwerów exchange i społeczności, w żółto-grafitowych barwach logo z robotem. Można tu przeglądać moduły i komendy, porównać licencję darmową i płatne, ustawiać moduły w panelu serwera, oglądać profil gracza i utworzyć ticket do wsparcia. Przypomina stronę bota typu MEE6 lub Carl-bot z panelem w przeglądarce.">
+<meta name="description" content="ChalyBot: bot do Discorda z ticketami, moderacją, exchange, sklepem, poziomami i panelem w przeglądarce.">
+<meta name="theme-color" content="#17181C">
+<link rel="icon" type="image/png" href="assets/chalybot-icon.png">
+<meta property="og:title" content="ChalyBot">
+<meta property="og:image" content="assets/chalybot-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="bot-body"><circle cx="551" cy="118" r="78"/><rect x="519" y="170" width="64" height="170"/><rect x="40" y="542" width="96" height="186" rx="32"/><path d="M935 542A200 200 0 0 0 736 371H366A200 200 0 0 0 166 571V693A200 200 0 0 0 366 893H736A200 200 0 0 0 935 722" fill="none" stroke-width="98" stroke-linecap="round"/></g>
+    <g id="bot-eyes"><rect x="380" y="533" width="87" height="192" rx="43.5"/><rect x="635" y="533" width="87" height="192" rx="43.5"/></g>
+    <g id="bot"><use href="#bot-body"/><use href="#bot-eyes"/></g>
+  </defs>
+</svg>
+
+<div id="bar" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#start" aria-label="ChalyBot, strona główna">
+      <svg class="brand-ic" viewBox="20 20 990 940" fill="currentColor" stroke="currentColor"><use href="#bot"/></svg><span>halybot</span>
+    </a>
+    <nav class="links" id="links" aria-label="Menu główne">
+      <a href="#start" data-nav="start">Start</a>
+      <a href="#moduly" data-nav="moduly">Moduły</a>
+      <a href="#komendy" data-nav="komendy">Komendy</a>
+      <a href="#panel" data-nav="panel">Panel</a>
+      <a href="#profil" data-nav="profil">Profil</a>
+      <a href="#licencje" data-nav="licencje">Licencje</a>
+      <a href="#wsparcie" data-nav="wsparcie">Wsparcie</a>
+    </nav>
+    <button class="kbtn" id="openPal" type="button" aria-label="Szukaj na stronie"><i data-i="search"></i><span>Szukaj</span><kbd>Ctrl K</kbd></button>
+    <a class="btn y sm hide-s" data-invite href="#">Dodaj bota</a>
+    <button class="burger" id="burger" type="button" aria-label="Otwórz menu" aria-expanded="false" aria-controls="links"><i data-i="menu"></i></button>
+  </div>
+</header>
+
+<main id="app">
+
+<!-- ===================== START ===================== -->
+<section class="view" id="v-start" data-view="start">
+  <div class="hero band">
+    <div class="wrap hero-in">
+      <div class="hero-txt">
+        <p class="pill"><i data-i="sparkles"></i>Nowy układ wiadomości Discorda: kontenery, menu i przyciski</p>
+        <h1>Bot do Discorda dla sklepów, exchange i społeczności</h1>
+        <p class="lead">ChalyBot łączy tickety, moderację, kalkulator wymiany, sklep i profil gracza w jednym bocie. Moduły włączasz w panelu w przeglądarce, kanały i role wybierasz z listy.</p>
+        <div class="cta">
+          <a class="btn y lg" data-invite href="#"><i data-i="user-plus"></i>Dodaj ChalyBota</a>
+          <a class="btn ghost lg" href="#panel"><i data-i="layout-dashboard"></i>Otwórz panel</a>
+        </div>
+        <ul class="facts">
+          <li><b id="fMods">21</b><span>modułów</span></li>
+          <li><b id="fCmds">70</b><span>komend</span></li>
+          <li><b>0 zł</b><span>licencja na start</span></li>
+        </ul>
+      </div>
+      <div class="hero-art" id="heroArt" aria-hidden="true">
+        <div class="glow"></div>
+        <svg class="mascot" id="mascot" viewBox="0 0 1040 1080">
+          <ellipse cx="530" cy="1040" rx="370" ry="30" fill="#0B0B0D" opacity=".55"/>
+          <g transform="translate(18 24)" fill="#8F6E05" stroke="#8F6E05"><use href="#bot-body"/><use href="#bot-eyes"/></g>
+          <rect x="214" y="419" width="673" height="425" rx="152" fill="#202127"/>
+          <circle class="halo" cx="551" cy="118" r="78" fill="#F5C518"/>
+          <g fill="#F5C518" stroke="#F5C518"><use href="#bot-body"/></g>
+          <path d="M138 610V571A228 228 0 0 1 366 343H700" fill="none" stroke="#FFE27A" stroke-width="12" stroke-linecap="round" opacity=".85"/>
+          <circle cx="528" cy="96" r="20" fill="#FFE9A0" opacity=".9"/>
+          <g id="eyes"><g class="blink" fill="#F5C518"><use href="#bot-eyes"/></g></g>
+        </svg>
+        <div class="dmsg float f1">
+          <div class="dav"><svg viewBox="20 20 990 940" fill="currentColor" stroke="currentColor"><use href="#bot"/></svg></div>
+          <div class="dm-b">
+            <p class="dm-n"><b>ChalyBot</b><span class="app">APLIKACJA</span><span class="tm">dziś o 18:42</span></p>
+            <div class="cv2">
+              <p class="cv-t">Centrum pomocy</p>
+              <p>Wybierz kategorię, a otworzymy prywatny kanał z obsługą.</p>
+              <div class="dsel">Wybierz kategorię ticketa<i data-i="chevron-down"></i></div>
+              <div class="dbtns"><span class="db sec">Kurs wymiany</span><span class="db sec">Opinie</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="note float f2"><i data-i="ticket"></i><span><b>Ticket #0143</b> przejęty przez Mati</span></div>
+        <div class="note float f3"><i data-i="shield-check"></i><span><b>AutoMod</b> usunął zaproszenie</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band alt">
+    <div class="wrap">
+      <div class="shead">
+        <h2>Jeden bot do czterech rodzajów serwerów</h2>
+        <p>Włączasz tylko moduły pod swój serwer. Reszta nie zaśmieca listy komend.</p>
+      </div>
+      <div class="segs" id="segs"></div>
+    </div>
+  </div>
+
+  <div class="band">
+    <div class="wrap demo-wrap">
+      <div class="shead">
+        <h2>Kliknij przyciski i zobacz bota w akcji</h2>
+        <p>To symulacja kanału na Discordzie. Wybierz scenariusz i używaj menu oraz przycisków tak jak na serwerze.</p>
+      </div>
+      <div class="seg" id="demoTabs" role="tablist" aria-label="Scenariusze"></div>
+      <div class="dc" id="demo">
+        <div class="dc-side" aria-hidden="true">
+          <p class="dc-srv">Exchange Hub<i data-i="chevron-down"></i></p>
+          <p class="dc-cat">Informacje</p>
+          <p class="dc-ch"><i data-i="hash"></i>ogłoszenia</p>
+          <p class="dc-ch"><i data-i="hash"></i>opinie</p>
+          <p class="dc-cat">Obsługa</p>
+          <p class="dc-ch on" id="dcChan"><i data-i="hash"></i>centrum-pomocy</p>
+          <p class="dc-ch"><i data-i="hash"></i>sklep</p>
+          <p class="dc-ch"><i data-i="volume-2"></i>Lobby</p>
+        </div>
+        <div class="dc-main">
+          <div class="dc-top"><i data-i="hash"></i><b id="dcTitle">centrum-pomocy</b><button class="dc-reset" id="demoReset" type="button"><i data-i="rotate-ccw"></i>Od nowa</button></div>
+          <div class="dc-log" id="dcLog" aria-live="polite"></div>
+          <div class="dc-input"><i data-i="plus"></i><span id="dcHint">Napisz na #centrum-pomocy</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band alt">
+    <div class="wrap">
+      <div class="shead row">
+        <div><h2>Moduły włączasz jednym przełącznikiem</h2><p>Każdy moduł ma własne ustawienia w panelu i komendy na serwerze.</p></div>
+        <a class="btn ghost" href="#moduly">Wszystkie moduły<i data-i="arrow-right"></i></a>
+      </div>
+      <div class="mgrid" id="homeMods"></div>
+    </div>
+  </div>
+
+  <div class="band ybd">
+    <div class="wrap">
+      <div class="shead"><h2>Od dodania bota do pierwszego ticketa</h2><p>Bez plików konfiguracyjnych i bez kopiowania ID kanałów.</p></div>
+      <ol class="steps" id="steps"></ol>
+      <div class="cta"><a class="btn dark lg" data-invite href="#"><i data-i="user-plus"></i>Dodaj ChalyBota</a><a class="btn line-d lg" href="#licencje">Porównaj licencje</a></div>
+    </div>
+  </div>
+
+  <div class="band">
+    <div class="wrap duo">
+      <a class="promo" href="#panel">
+        <div class="promo-t"><i data-i="layout-dashboard"></i><div><h3>Panel w przeglądarce</h3><p>Moduły, kanały, role, progi kar i kreator przycisków z podglądem na żywo.</p></div></div>
+        <div class="mini-dash" aria-hidden="true">
+          <div class="md-row"><span><i data-i="ticket"></i>Tickety</span><span class="sw on"></span></div>
+          <div class="md-row"><span><i data-i="arrow-left-right"></i>Exchange</span><span class="sw on"></span></div>
+          <div class="md-row"><span><i data-i="shield-alert"></i>AutoMod</span><span class="sw on"></span></div>
+          <div class="md-row"><span><i data-i="coins"></i>Ekonomia</span><span class="sw"></span></div>
+        </div>
+        <span class="more">Otwórz panel<i data-i="arrow-right"></i></span>
+      </a>
+      <a class="promo" href="#profil">
+        <div class="promo-t"><i data-i="user"></i><div><h3>Profil gracza</h3><p>Poziom, odznaki, opinie, wymiany i ranking, także jako karta /profil na Discordzie.</p></div></div>
+        <div class="mini-prof" aria-hidden="true">
+          <div class="mp-av">K</div>
+          <div class="mp-b"><p><b>Kuba</b><span>Poziom 27</span></p><div class="xp"><i style="width:80%"></i></div><p class="mp-s">6 420 / 8 000 XP · #11 w rankingu</p></div>
+        </div>
+        <span class="more">Zobacz profil<i data-i="arrow-right"></i></span>
+      </a>
+    </div>
+  </div>
+
+  <div class="band alt">
+    <div class="wrap">
+      <div class="shead row">
+        <div><h2>Licencja darmowa i dwie płatne</h2><p>Darmowa nie wygasa. Płatne odblokowują moduły dla sklepów i exchange.</p></div>
+        <a class="btn ghost" href="#licencje">Pełne porównanie<i data-i="arrow-right"></i></a>
+      </div>
+      <div class="plans" id="homePlans"></div>
+    </div>
+  </div>
+
+  <div class="band">
+    <div class="wrap faqw">
+      <div class="shead"><h2>Najczęstsze pytania</h2><p>Nie ma tu odpowiedzi? <a href="#wsparcie">Otwórz ticket</a>.</p></div>
+      <div class="faq" id="homeFaq"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MODUŁY ===================== -->
+<section class="view" id="v-moduly" data-view="moduly">
+  <div class="band phead">
+    <div class="wrap">
+      <h1>Moduły</h1>
+      <p class="lead">Kliknij moduł, żeby zobaczyć funkcje, komendy i limity licencji.</p>
+      <div class="tools">
+        <label class="search"><i data-i="search"></i><input id="modQ" type="search" placeholder="Szukaj modułu lub funkcji" autocomplete="off"></label>
+        <div class="chips" id="modCats" role="tablist" aria-label="Kategorie modułów"></div>
+      </div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap">
+      <div class="mgrid" id="modGrid"></div>
+      <p class="empty" id="modEmpty" hidden>Brak modułów dla tego wyszukiwania.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== KOMENDY ===================== -->
+<section class="view" id="v-komendy" data-view="komendy">
+  <div class="band phead">
+    <div class="wrap">
+      <h1>Komendy</h1>
+      <p class="lead">Wszystkie komendy slash ChalyBota. Kliknij komendę, żeby ją skopiować.</p>
+      <div class="tools">
+        <label class="search"><i data-i="search"></i><input id="cmdQ" type="search" placeholder="Np. ban, ticket, kurs" autocomplete="off"></label>
+        <label class="sel"><span>Moduł</span><select id="cmdMod"></select></label>
+        <label class="sel"><span>Dla kogo</span><select id="cmdPerm"><option value="">Wszyscy użytkownicy</option><option>Wszyscy</option><option>Obsługa</option><option>Moderator</option><option>Administrator</option><option>Właściciel</option></select></label>
+      </div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap">
+      <p class="count" id="cmdCount"></p>
+      <div class="scroll tbl-w">
+        <table class="tbl stack" id="cmdTable">
+          <thead><tr><th>Komenda</th><th>Opis</th><th>Moduł</th><th>Uprawnienia</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PANEL ===================== -->
+<section class="view" id="v-panel" data-view="panel">
+  <div class="dash">
+    <aside class="dside">
+      <label class="srv-pick"><span class="srv-ic" id="srvIc">E</span><select id="srvSel" aria-label="Serwer"></select><i data-i="chevron-down"></i></label>
+      <nav class="dnav" id="dnav" aria-label="Sekcje panelu"></nav>
+    </aside>
+    <div class="dmain">
+      <div class="dtop">
+        <div><h1 id="dTitle">Przegląd</h1><p class="dsub" id="dSub"></p></div>
+        <span class="demo-note"><i data-i="info"></i>Podgląd na przykładowych danych</span>
+      </div>
+      <div id="dBody" class="dbody"></div>
+    </div>
+  </div>
+  <div class="savebar" id="savebar" role="region" aria-label="Niezapisane zmiany">
+    <p><i data-i="triangle-alert"></i>Masz niezapisane zmiany</p>
+    <button class="btn ghost sm" id="sbReset" type="button">Resetuj</button>
+    <button class="btn y sm" id="sbSave" type="button"><i data-i="save"></i>Zapisz</button>
+  </div>
+</section>
+
+<!-- ===================== PROFIL ===================== -->
+<section class="view" id="v-profil" data-view="profil">
+  <div class="band phead slim">
+    <div class="wrap">
+      <div class="pcard" id="pcard"></div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap">
+      <div class="tabs" id="pTabs" role="tablist" aria-label="Profil"></div>
+      <div id="pBody" class="pbody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== LICENCJE ===================== -->
+<section class="view" id="v-licencje" data-view="licencje">
+  <div class="band phead">
+    <div class="wrap">
+      <h1>Licencje</h1>
+      <p class="lead">Darmowa na zawsze albo płatna miesięcznie, rocznie z rabatem lub jednorazowo.</p>
+      <div class="seg big" id="period" role="tablist" aria-label="Okres rozliczenia">
+        <button type="button" data-p="m" class="on">Miesięcznie</button>
+        <button type="button" data-p="y">Rocznie <em>−20%</em></button>
+        <button type="button" data-p="l">Dożywotnio</button>
+      </div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap">
+      <div class="plans" id="plans"></div>
+    </div>
+  </div>
+  <div class="band alt">
+    <div class="wrap">
+      <div class="shead"><h2>Kategorie licencji</h2><p>Licencja jest przypisana do serwera albo do konta, a okres wybierasz przy zakupie.</p></div>
+      <div class="ltypes" id="ltypes"></div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap">
+      <div class="shead"><h2>Porównanie licencji</h2><p>Co dokładnie dostajesz w każdym planie.</p></div>
+      <div class="scroll tbl-w"><table class="tbl cmp" id="cmp"></table></div>
+    </div>
+  </div>
+  <div class="band ybd">
+    <div class="wrap">
+      <div class="shead"><h2>Benefity płatnych licencji</h2><p>Poza modułami dostajesz też to.</p></div>
+      <div class="bens" id="bens"></div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap duo">
+      <form class="card act" id="actForm" novalidate>
+        <h2>Aktywuj klucz licencji</h2>
+        <p class="mut">Klucz dostajesz po zakupie w wiadomości prywatnej i w tickecie.</p>
+        <label class="fld"><span>Klucz</span><input class="in mono" id="actKey" placeholder="CHALY-XXXX-XXXX-XXXX" maxlength="19" autocomplete="off" spellcheck="false"></label>
+        <label class="fld"><span>Serwer</span><select class="in" id="actSrv"></select></label>
+        <button class="btn y" type="submit"><i data-i="key-round"></i>Aktywuj</button>
+        <p class="msg" id="actMsg" role="status"></p>
+      </form>
+      <div class="faqw">
+        <h2 class="h2s">Pytania o licencje</h2>
+        <div class="faq" id="licFaq"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== WSPARCIE ===================== -->
+<section class="view" id="v-wsparcie" data-view="wsparcie">
+  <div class="band phead">
+    <div class="wrap">
+      <h1>Wsparcie</h1>
+      <p class="lead">Utwórz ticket tutaj albo na naszym serwerze. Odpowiedź dostaniesz w tickecie i w wiadomości prywatnej od bota.</p>
+      <div class="infos">
+        <span><i data-i="clock"></i>Obsługa: <b id="supHours"></b></span>
+        <a id="supLink" href="#" target="_blank" rel="noopener"><i data-i="external-link"></i>Serwer wsparcia na Discordzie</a>
+      </div>
+    </div>
+  </div>
+  <div class="band">
+    <div class="wrap sup">
+      <form class="card tform" id="tForm" novalidate>
+        <h2>Nowy ticket</h2>
+        <p class="lbl">Kategoria</p>
+        <div class="tcats" id="tCats" role="radiogroup" aria-label="Kategoria ticketa"></div>
+        <div class="row2">
+          <label class="fld"><span>Nick na Discordzie</span><input class="in" id="tNick" placeholder="np. kuba.trades" autocomplete="off"></label>
+          <label class="fld"><span>ID serwera <em>(opcjonalnie)</em></span><input class="in mono" id="tGuild" inputmode="numeric" placeholder="17–20 cyfr" autocomplete="off"></label>
+        </div>
+        <p class="lbl">Priorytet</p>
+        <div class="seg sm" id="tPrio" role="radiogroup" aria-label="Priorytet">
+          <button type="button" data-v="Niski">Niski</button><button type="button" data-v="Normalny" class="on">Normalny</button><button type="button" data-v="Wysoki">Wysoki</button>
+        </div>
+        <label class="fld"><span>Temat</span><input class="in" id="tSubj" maxlength="80" placeholder="Krótko, czego dotyczy sprawa" autocomplete="off"></label>
+        <label class="fld"><span>Opis <em id="tCnt">0 / 1000</em></span><textarea class="in" id="tDesc" rows="5" maxlength="1000" placeholder="Opisz problem: co robisz, co się dzieje, czego się spodziewasz."></textarea></label>
+        <label class="drop" id="tDrop"><input type="file" id="tFiles" multiple accept="image/*,.txt,.log,.pdf"><i data-i="paperclip"></i><span>Dodaj zrzuty ekranu lub pliki (max 3, do 8 MB)</span></label>
+        <ul class="files" id="tFileList"></ul>
+        <label class="check"><input type="checkbox" id="tOk"><span>Zgadzam się na kontakt w sprawie ticketa przez wiadomość prywatną od bota.</span></label>
+        <button class="btn y lg" type="submit"><i data-i="send"></i>Utwórz ticket</button>
+        <p class="msg" id="tMsg" role="status"></p>
+      </form>
+      <div class="card tlist" id="tPane"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="assets/chalybot-logo.png" alt="ChalyBot" width="1360" height="480">
+      <p>Bot do Discorda dla sklepów, exchange i społeczności.</p>
+      <a class="btn y sm" data-invite href="#"><i data-i="user-plus"></i>Dodaj bota</a>
+    </div>
+    <div class="foot-col"><p>Bot</p><a href="#moduly">Moduły</a><a href="#komendy">Komendy</a><a href="#panel">Panel</a><a href="#profil">Profil gracza</a></div>
+    <div class="foot-col"><p>Licencje</p><a href="#licencje">Cennik</a><a href="#licencje" data-scroll="ltypes">Kategorie licencji</a><a href="#licencje" data-scroll="actForm">Aktywuj klucz</a></div>
+    <div class="foot-col"><p>Pomoc</p><a href="#wsparcie">Utwórz ticket</a><a data-support href="#" target="_blank" rel="noopener">Serwer wsparcia</a><a href="#start" data-scroll="homeFaq">Pytania</a></div>
+  </div>
+  <div class="wrap foot-b"><span>© <span id="year">2026</span> ChalyBot. Nie jest powiązany z Discord Inc.</span></div>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="m-bg" data-close></div>
+  <div class="m-box" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="m-x" type="button" data-close aria-label="Zamknij"><i data-i="x"></i></button>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<div class="pal" id="pal" hidden>
+  <div class="m-bg" data-pclose></div>
+  <div class="pal-box" role="dialog" aria-modal="true" aria-label="Szukaj">
+    <label class="pal-in"><i data-i="search"></i><input id="palQ" type="search" placeholder="Szukaj modułu, komendy lub strony" autocomplete="off"><kbd>Esc</kbd></label>
+    <ul class="pal-list" id="palList" role="listbox"></ul>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

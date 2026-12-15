@@ -9,7 +9,19 @@ window.CONFIG = {
   // Przykład: 'https://api.chalybot.pl' (endpointy: POST /tickets, POST /licenses/activate, PUT /guilds/:id/settings)
   apiUrl: '',
   supportHours: 'codziennie 10:00–22:00',
-  yearlyDiscount: 20
+  yearlyDiscount: 20,
+  // Kody rabatowe w koszyku licencji (procent). Przykładowe: zmień albo usuń.
+  promoCodes: { START10: 10, CHALY20: 20 },
+  // Metody płatności w koszyku licencji. 'ticket' = zamówienie przez ticket.
+  payMethods: [
+    { id: 'blik', name: 'BLIK', icon: 'smartphone', note: 'Kod z aplikacji banku' },
+    { id: 'card', name: 'Karta płatnicza', icon: 'credit-card', note: 'Visa, Mastercard' },
+    { id: 'paypal', name: 'PayPal', icon: 'wallet', note: 'Konto PayPal' },
+    { id: 'transfer', name: 'Przelew online', icon: 'landmark', note: 'Szybki przelew z banku' },
+    { id: 'psc', name: 'Paysafecard', icon: 'banknote', note: 'Kod PIN karty' },
+    { id: 'crypto', name: 'Krypto', icon: 'bitcoin', note: 'BTC, USDT, LTC' },
+    { id: 'ticket', name: 'Przez ticket', icon: 'ticket', note: 'Inna metoda, ustalamy w tickecie' }
+  ]
 };
 
 window.CATS = [
@@ -202,7 +214,13 @@ window.SAMPLE = {
     { id: 'nova', name: 'NovaShop', members: 1260, online: 188, plan: 'business', color: '#7FB2FF',
       stats: { tickets: 6, actions: 12, orders: 54, volume: 19340 }, week: [720, 860, 910, 780, 1040, 1210, 990] },
     { id: 'pixel', name: 'Pixel Community', members: 534, online: 71, plan: 'free', color: '#FF8A65',
-      stats: { tickets: 2, actions: 9, orders: 0, volume: 0 }, week: [410, 380, 520, 470, 600, 640, 590] }
+      stats: { tickets: 2, actions: 9, orders: 0, volume: 0 }, week: [410, 380, 520, 470, 600, 640, 590] },
+    { id: 'test', name: 'Serwer testowy', members: 12, online: 3, plan: 'free', color: '#9D7BFF', nobot: true,
+      stats: { tickets: 0, actions: 0, orders: 0, volume: 0 }, week: [0, 0, 0, 0, 0, 0, 0] }
+  ],
+  licenses: [
+    { key: 'CHALY-7Q2K-M4PX-9TRA', plan: 'premium', period: 'm', servers: ['hub'], days: 23, sample: true },
+    { key: 'CHALY-B8NV-2KQD-W7ZE', plan: 'business', period: 'y', servers: ['nova'], days: 211, sample: true }
   ],
   roles: ['@Właściciel', '@Administrator', '@Moderator', '@Obsługa', '@Exchanger', '@Klient', '@Zweryfikowany', '@Booster', '@VIP'],
   channels: ['#ogólny', '#ogłoszenia', '#logi-kar', '#logi-serwera', '#powitania', '#opinie', '#exchange', '#sklep', '#weryfikacja', '#sugestie', '#konkursy'],
@@ -262,4 +280,43 @@ window.TICKET_CATS = [
   { id: 'partner', name: 'Partnerstwo', icon: 'heart' },
   { id: 'appeal', name: 'Odwołanie od kary', icon: 'hand' },
   { id: 'other', name: 'Inne', icon: 'circle-help' }
+];
+
+/* ---------- Dokumentacja: poradniki (moduły opisują się same z MODULES i SETTINGS) ---------- */
+window.GUIDES = [
+  { id: 'start', icon: 'rocket', name: 'Pierwsze kroki', intro: 'Od dodania bota do pierwszego ticketa w kilka minut.', body: [
+    ['Dodaj bota', 'Kliknij „Dodaj bota”, wybierz serwer i zostaw zaznaczone uprawnienia. Bez nich część modułów nie zadziała.'],
+    ['Zaloguj się do panelu', 'Zaloguj się przez Discorda. W zakładce Panel zobaczysz serwery, na których masz uprawnienie Zarządzanie serwerem.'],
+    ['Włącz moduły', 'W sekcji Moduły zostaw tylko to, czego używasz. Wyłączony moduł ukrywa swoje komendy na serwerze.'],
+    ['Ustaw kanały i role', 'Każdy moduł ma własną sekcję. Kanały i role wybierasz z listy, bez kopiowania ID.'],
+    ['Zapisz zmiany', 'Na dole ekranu pojawi się pasek „Masz niezapisane zmiany”. Zapisz albo zresetuj. Skrót: Ctrl+S.'],
+    ['Wyślij panele', 'Na serwerze użyj /panel (tickety), /exchange panel albo /weryfikacja panel. Własne wiadomości zrobisz w Kreatorze.']] },
+  { id: 'perms', icon: 'shield-check', name: 'Uprawnienia bota', intro: 'Co bot musi mieć i po co.', table: [
+    ['Zarządzanie kanałami', 'Tworzy kanały ticketów, kanały głosowe na żądanie i liczniki.'],
+    ['Zarządzanie rolami', 'Nadaje role za weryfikację, poziomy, zakupy i panele ról.'],
+    ['Zarządzanie wiadomościami', 'Usuwa spam, czyści kanały i przypina panele.'],
+    ['Wyrzucanie i banowanie', 'Kary z modułu Moderacja i reakcje anti-raid.'],
+    ['Wyciszanie członków', 'Wyciszenia (timeout) z AutoMod i Moderacji.'],
+    ['Wysyłanie wiadomości i plików', 'Odpowiedzi, transkrypty HTML i karty graficzne.'],
+    ['Czytanie historii', 'Transkrypty ticketów i logi usuniętych wiadomości.']],
+    note: 'Rola ChalyBota musi być na liście ról wyżej niż role, które ma nadawać.' },
+  { id: 'panel', icon: 'layout-dashboard', name: 'Panel w przeglądarce', intro: 'Jak działa zapisywanie, dziennik zmian i przenoszenie ustawień.', body: [
+    ['Wybór serwera', 'W sekcji Moje serwery widać wszystkie serwery, którymi zarządzasz. Serwer bez bota ma przycisk „Dodaj bota”.'],
+    ['Zapisywanie', 'Zmiany są lokalne, dopóki nie klikniesz Zapisz. Kropka przy module w menu oznacza niezapisane zmiany.'],
+    ['Dziennik zmian', 'Każdy zapis trafia do dziennika: kto, kiedy i które moduły zmienił.'],
+    ['Eksport i import', 'W sekcji Ogólne skopiujesz wszystkie ustawienia jako JSON i wkleisz je na innym serwerze.'],
+    ['Domyślne ustawienia', 'Przycisk „Domyślne” w nagłówku modułu przywraca jego ustawienia fabryczne.']] },
+  { id: 'licenses', icon: 'key-round', name: 'Licencje i płatności', intro: 'Zakup, aktywacja, przedłużenie i przeniesienie licencji.', body: [
+    ['Zakup', 'W zakładce Licencje kliknij „Kup”. Wybierasz plan, okres, serwer i metodę płatności. Klucz pojawi się od razu po opłaceniu.'],
+    ['Aktywacja', 'Klucz kupiony w koszyku aktywuje się sam. Klucz od obsługi wpisz w Licencje → Aktywuj klucz albo użyj /licencja aktywuj.'],
+    ['Przedłużenie', 'W Konto → Licencje kliknij „Przedłuż”. Nowy okres doliczy się do obecnej daty ważności.'],
+    ['Przeniesienie', 'Licencję na serwer przeniesiesz raz na 30 dni. Business obejmuje do 5 serwerów naraz.'],
+    ['Zakup przez ticket', 'Jeśli wolisz inną metodę płatności, wybierz „Przez ticket”. Obsługa poda dane w tickecie.']] },
+  { id: 'builder', icon: 'layout-template', name: 'Kreator wiadomości', intro: 'Bloki, limity Discorda i formatowanie tekstu.', body: [
+    ['Bloki', 'Tekst, separator, rząd przycisków, menu wyboru, obraz i sekcja z przyciskiem. Kolejność zmienisz strzałkami albo przeciągając za uchwyt.'],
+    ['Limity', 'Wiadomość może mieć najwyżej 40 komponentów, 5 przycisków w rzędzie i 25 opcji w menu. Licznik jest na górze kreatora.'],
+    ['Szablony', 'Gotowe szablony: panel ticketów, weryfikacja, role, kantor, regulamin, ogłoszenie i konkurs. Własne zapiszesz przyciskiem „Zapisz szablon”.'],
+    ['Cofanie', 'Ctrl+Z cofa zmianę, Ctrl+Shift+Z ją przywraca.'],
+    ['JSON', 'Kopiuj JSON daje gotowy obiekt wiadomości (Components V2). Import przyjmuje ten sam format.']],
+    md: [['**pogrubienie**', 'pogrubienie'], ['*kursywa*', 'kursywa'], ['__podkreślenie__', 'podkreślenie'], ['~~przekreślenie~~', 'przekreślenie'], ['`kod`', 'kod'], ['# Nagłówek', 'duży nagłówek'], ['## Nagłówek', 'średni nagłówek'], ['-# tekst', 'mały szary tekst'], ['- punkt', 'lista'], ['> cytat', 'cytat'], ['[tekst](https://…)', 'link']] }
 ];

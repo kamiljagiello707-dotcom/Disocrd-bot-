@@ -1,0 +1,25 @@
+// 🎮 TanieGierki︲ustawienia serwera: role, kategorie, kanały, panele, przyklejone wiadomości, liczniki i rekordy
+const { Schema, model } = require('mongoose');
+
+const schema = new Schema(
+  {
+    guildId: { type: String, required: true, unique: true, match: /^\d{17,20}$/ },
+    roles: { type: Map, of: String, default: {} },
+    categories: { type: Map, of: String, default: {} },
+    channels: { type: Map, of: String, default: {} },
+    panels: { type: Map, of: new Schema({ channelId: String, messageId: String }, { _id: false }), default: {} },
+    sticky: { type: Map, of: String, default: {} }, // kanał → id przyklejonej wiadomości (wraca na dół)
+    // rekordy dzienne (LC i kasa) + ostatni wysłany raport
+    records: {
+      lc: { count: { type: Number, default: 0 }, day: { type: String, default: '' } },
+      kasa: { amount: { type: Number, default: 0 }, day: { type: String, default: '' } },
+    },
+    dailySent: { type: String, default: '' }, // YYYY-MM-DD ostatniego raportu
+    legitCount: { type: Number, default: 0, min: 0 }, // ile ✅ pod „Czy jesteśmy legit”
+    lastSteamRefresh: { type: Date, default: null },
+    recruitmentClosed: { type: [String], default: [] }, // zamknięte stanowiska
+    shopClosed: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+module.exports = model('Guild', schema);

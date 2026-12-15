@@ -1,0 +1,231 @@
+// 🎮 TanieGierki︲LEGIT CHECKI: kanał z wzorem (panel zawsze na dole), sprawdzanie +rep, ✅ pod dobrym LC,
+// zły wzór = podpowiedź, która sama znika. Po +rep klienta jego zrealizowany ticket zamyka się sam.
+// AUTO LC: klient nie wystawił +rep w X h po realizacji → bot wystawia LC sam i zamyka ticket.
+// DZIENNE LC: panel „Dzisiaj” na żywo + codzienny raport za poprzedni dzień + „NOWY REKORD!”.
+const config = require('../config.js');
+const ui = require('../style/ui.js');
+const ids = require('../ids.js');
+const registry = require('../panels/registry.js');
+const sticky = require('../services/sticky.js');
+const liczniki = require('../services/liczniki.js');
+const { LegitCheck, Counter, Guild, Ticket } = require('../db/models');
+const { log, kto } = require('../logs.js');
+
+const { e } = ui;
+const L = config.lc;
+
+// +rep @sprzedawca 1x Red Dead Redemption 2 [54.99 PLN] [BLIK]   (nawiasy i „PLN/zł” są opcjonalne)
+const WZOR = /^\+rep\s+<@!?(\d{17,20})>\s+(\d{1,3})\s*x\s+(.+?)\s+\[?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:pln|zł|zl)?\s*\]?\s+\[?\s*([^\]\n]{2,40}?)\s*\]?\s*$/i;
+const parsuj = (txt) => {
+  const m = WZOR.exec(String(txt || '').trim());
+  if (!m) return null;
+  return { sellerId: m[1], qty: Number(m[2]), product: m[3].replace(/^\[|\]$/g, '').trim(), amountGr: ui.grosze(m[4]), method: m[5].trim() };
+};
+// gotowy wzór dla klienta po realizacji
+const wzorDla = (sprzedawca, t) => `+rep @${sprzedawca} ${t.qty || 1}x ${t.product || 'Gra'} [${(Number(t.priceGr || 0) / 100).toFixed(2)} PLN] [${require('./tickets.js').metoda(t.method)?.name || t.method || 'BLIK'}]`;
+
+// ───────────── PANEL NA KANALE LC ─────────────
+async function panelLc(guild) {
+  const ile = await LegitCheck.countDocuments({ guildId: guild.id });
+  return ui.panel({
+    title: L.title || config.texts.lc.title,
+    blocks: [
+      [
+        ui.quote(`**Kupiłeś** u nas grę? **Wystaw** nam __Legit Checka__ - to buduje **zaufanie** do sklepu!`, e('legit')),
+        '',
+        ui.row('Wzór', ui.code(L.pattern)),
+        ui.row('Przykład', ui.code(L.example)),
+        ui.row('Wszystkich LC', ui.code(ile)),
+        '',
+        ui.cta('**Pisz** dokładnie __według wzoru__ - inaczej bot usunie wiadomość!'),
+      ].join('\n'),
+    ],
+    banner: 'lc',
+    footer: 'Legit Check',
+  });
+}
+registry.register('lcInfo', panelLc);
+
+// ───────────── DZIENNE LC – panel na żywo ─────────────
+async function statyDnia(guildId, day) {
+  const [r] = await LegitCheck.aggregate([{ $match: { guildId, day } }, { $group: { _id: null, n: { $sum: 1 }, kasa: { $sum: '$amountGr' }, auto: { $sum: { $cond: ['$auto', 1, 0] } } } }]);
+  const top = await LegitCheck.aggregate([{ $match: { guildId, day, sellerId: { $ne: null } } }, { $group: { _id: '$sellerId', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 1 }]);
+  return { n: r?.n || 0, kasa: r?.kasa || 0, auto: r?.auto || 0, top: top[0] || null };
+}
+async function panelDzienne(guild) {
+  const dzis = await statyDnia(guild.id, ui.dzien());
+  const g = await Guild.findOne({ guildId: guild.id }, { records: 1 }).lean();
+  const rek = g?.records?.lc;
+  return ui.panel({
+    title: 'Dzienne LC',
+    blocks: [
+      [
+        ui.quote(`**Zobacz**, ile __Legit Checków__ wpadło **dzisiaj**! Raport za każdy dzień leci tu __o północy__.`, e('calendar')),
+        '',
+        ui.li(`**Dzisiaj:** ${ui.code(ui.dzienPL())}`),
+        ui.li(`**Legit Checki:** ${ui.code(dzis.n)}`),
+        ui.li(`**Najlepszy Sprzedawca:** ${dzis.top ? `<@${dzis.top._id}> ${ui.code(`${dzis.top.n} LC`)}` : ui.code('Jeszcze nikt')}`),
+        ui.li(`**Rekord:** ${rek?.count ? `${ui.code(`${rek.count} LC`)} ${ui.code(rek.day.split('-').reverse().join('.'))}` : ui.code('Brak')}`),
+      ].join('\n'),
+    ],
+    banner: 'dzienne',
+    footer: 'Dzienne LC',
+  });
+}
+registry.register('daily', panelDzienne);
+
+// po każdym LC: liczniki, panele, rekord
+async function poLc(guild) {
+  await liczniki.odswiez(guild, 'lc');
+  await liczniki.odswiez(guild, 'daily');
+  registry.refreshSoon(guild, 'daily');
+  const dzien = ui.dzien();
+  const { n } = await statyDnia(guild.id, dzien);
+  const g = await Guild.findOne({ guildId: guild.id }, { records: 1 }).lean();
+  const rek = g?.records?.lc || { count: 0, day: '' };
+  if (n <= rek.count) return;
+  await Guild.updateOne({ guildId: guild.id }, { $set: { 'records.lc': { count: n, day: dzien } } });
+  // ogłoszenie raz dziennie – przy pierwszym pobiciu rekordu (dalej rekord rośnie po cichu)
+  if (rek.day === dzien || rek.count < 3) return;
+  const id = ids.channelId(guild.id, 'daily');
+  const ch = id && (await guild.channels.fetch(id).catch(() => null));
+  if (ch) await ch.send(ui.info([ui.quote(`**NOWY REKORD!** Dzisiaj wpadło już ${ui.code(`${n} LC`)} - poprzedni rekord to ${ui.code(`${rek.count} LC`)}. **Jesteście najlepsi**!`, e('rocket'))], { footer: 'Dzienne LC' })).catch(() => {});
+  if (ch) sticky.poWiadomosci(ch, 'daily');
+}
+
+// zapis LC (ręczny albo auto)
+async function zapisz(guild, dane) {
+  const number = await Counter.nastepny(`${guild.id}:lc`);
+  const lc = await LegitCheck.create({ guildId: guild.id, number, day: ui.dzien(), ...dane });
+  await poLc(guild);
+  return lc;
+}
+
+// zamknij zrealizowany ticket klienta po LC
+async function zamknijTicketPoLc(guild, userId, numer) {
+  const t = await Ticket.findOne({ guildId: guild.id, userId, status: 'open', realizedAt: { $ne: null }, lcDone: false }).sort({ realizedAt: 1 });
+  if (!t) return null;
+  t.lcDone = true;
+  await t.save();
+  const tickets = require('./tickets.js');
+  await tickets.zaplanujZamkniecie(guild, t, { reason: `Legit Check #${numer} wystawiony`, delaySec: 15 });
+  return t;
+}
+
+// ───────────── WIADOMOŚCI NA KANALE LC ─────────────
+async function messageCreate(msg) {
+  if (!msg.guild || msg.author.bot) return;
+  if (msg.channelId !== ids.channelId(msg.guild.id, 'lc')) return;
+  sticky.poWiadomosci(msg.channel, 'lcInfo');
+  if (ids.isAdmin(msg.member) && !/^\+rep/i.test(msg.content)) return; // administracja może pisać normalnie
+  const d = parsuj(msg.content);
+  const sprzedawca = d && (await msg.guild.members.fetch(d.sellerId).catch(() => null));
+  const blad = !d ? 'wzor' : d.sellerId === msg.author.id ? 'siebie' : !sprzedawca || !ids.isStaff(sprzedawca) ? 'sprzedawca' : !d.amountGr ? 'kwota' : null;
+  if (blad) {
+    const powod = { wzor: config.texts.lc.bad, siebie: 'Nie możesz wystawić **LC samemu sobie**!', sprzedawca: 'Oznacz **sprzedawcę**, u którego __kupiłeś__ (osobę z zespołu)!', kwota: 'Podaj **kwotę** zakupu, np. __[54.99 PLN]__!' }[blad];
+    const odp = await msg.reply(ui.info([ui.quote(powod, e('no')), '', ui.row('Wzór', ui.code(L.pattern)), ui.row('Przykład', ui.code(L.example)), ui.cta(`Ta wiadomość zniknie ${ui.ts(ui.now() + L.errorDeleteSec)}.`)], { color: ui.KOLORY.err, footer: 'Legit Check', mentions: { repliedUser: true } })).catch(() => null);
+    setTimeout(() => {
+      msg.delete().catch(() => {});
+      odp?.delete().catch(() => {});
+    }, L.errorDeleteSec * 1000).unref?.();
+    return;
+  }
+  const lc = await zapisz(msg.guild, { userId: msg.author.id, sellerId: d.sellerId, qty: d.qty, product: d.product, amountGr: d.amountGr, method: d.method, messageId: msg.id });
+  await msg.react(config.legit.yes).catch(() => {});
+  const t = await zamknijTicketPoLc(msg.guild, msg.author.id, lc.number);
+  await log(msg.guild, 'lc', `Legit Check #${lc.number}`, [ui.row('Klient', kto(msg.author)), ui.row('Sprzedawca', `<@${d.sellerId}>`), ui.row('Zakup', ui.code(`${d.qty}x ${d.product}`)), ui.row('Kwota', ui.code(ui.zl(d.amountGr))), ui.row('Metoda', ui.code(d.method)), ui.row('Wiadomość', msg.url), t ? ui.row('Ticket', ui.code(`${t.code} - zamyka się`)) : null], { user: msg.author });
+}
+
+// usunięty LC → znika z bazy (liczniki wracają)
+async function messageDelete(msg) {
+  if (!msg.guild || msg.channelId !== ids.channelId(msg.guild.id, 'lc')) return;
+  const lc = await LegitCheck.findOneAndDelete({ guildId: msg.guild.id, messageId: msg.id, auto: false });
+  if (!lc) return;
+  await liczniki.odswiez(msg.guild, 'lc');
+  await liczniki.odswiez(msg.guild, 'daily');
+  registry.refreshSoon(msg.guild, 'daily');
+  await log(msg.guild, 'lc', `Usunięty LC #${lc.number}`, [ui.row('Klient', `<@${lc.userId}>`), ui.row('Zakup', ui.code(`${lc.qty}x ${lc.product}`)), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)))]);
+}
+
+// ───────────── AUTO LC ─────────────
+async function autoLc(guild, t) {
+  const r = await Ticket.updateOne({ _id: t._id, lcDone: false }, { lcDone: true });
+  if (!r.modifiedCount) return null;
+  const lc = await zapisz(guild, { userId: t.userId, sellerId: t.realizedBy, qty: t.qty || 1, product: t.product || 'Gra', amountGr: t.priceGr, method: require('./tickets.js').metoda(t.method)?.name || t.method, auto: true, ticketCode: t.code });
+  const id = ids.channelId(guild.id, 'lc');
+  const ch = id && (await guild.channels.fetch(id).catch(() => null));
+  if (ch) {
+    const user = await guild.client.users.fetch(t.userId).catch(() => null);
+    const msg = await ch
+      .send(
+        ui.panel({
+          title: `Auto Legit Check #${lc.number}`,
+          small: true,
+          blocks: [
+            {
+              text: [
+                ui.quote(`**Klient nie wystawił** LC w ciągu ${ui.code(`${config.tickets.autoLcH} h`)} - wystawiamy go __automatycznie__!`, e('bot')),
+                '',
+                ui.row('Klient', `<@${t.userId}>`),
+                ui.row('Sprzedawca', t.realizedBy ? `<@${t.realizedBy}>` : ui.code('—')),
+                ui.row('Zakup', ui.code(`${lc.qty}x ${lc.product}`)),
+                ui.row('Kwota', ui.code(ui.zl(lc.amountGr))),
+                ui.row('Metoda', ui.code(lc.method || '—')),
+              ].join('\n'),
+              thumbnail: user?.displayAvatarURL({ size: 256 }),
+            },
+          ],
+          footer: 'Auto LC',
+        }),
+      )
+      .catch(() => null);
+    if (msg) await LegitCheck.updateOne({ _id: lc._id }, { messageId: msg.id });
+    sticky.poWiadomosci(ch, 'lcInfo');
+  }
+  await log(guild, 'lc', `Auto LC #${lc.number}`, [ui.row('Klient', `<@${t.userId}>`), ui.row('Zakup', ui.code(`${lc.qty}x ${lc.product}`)), ui.row('Kwota', ui.code(ui.zl(lc.amountGr))), ui.row('Ticket', ui.code(t.code))]);
+  await require('./tickets.js').zaplanujZamkniecie(guild, t, { reason: `Auto LC #${lc.number}`, delaySec: 30 });
+  return lc;
+}
+
+// ───────────── RAPORT DZIENNY (po północy, za wczoraj) ─────────────
+const godzinaPL = () => {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: config.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  return Number(p.find((x) => x.type === 'hour').value) * 60 + Number(p.find((x) => x.type === 'minute').value);
+};
+async function tick(guild) {
+  const dzis = ui.dzien();
+  const g = await Guild.findOne({ guildId: guild.id }, { dailySent: 1, records: 1 }).lean();
+  if (!g || g.dailySent === dzis || godzinaPL() < config.daily.hour * 60 + config.daily.minute) return;
+  // dzień raportu (wczoraj w strefie sklepu)
+  const wczoraj = ui.dzien(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  await Guild.updateOne({ guildId: guild.id }, { dailySent: dzis });
+  if (!g.dailySent) return; // pierwszy start – bez raportu za dzień, którego bot nie widział
+  const s = await statyDnia(guild.id, wczoraj);
+  const topLista = await LegitCheck.aggregate([{ $match: { guildId: guild.id, day: wczoraj, sellerId: { $ne: null } } }, { $group: { _id: '$sellerId', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 3 }]);
+  const id = ids.channelId(guild.id, 'daily');
+  const ch = id && (await guild.channels.fetch(id).catch(() => null));
+  if (ch) {
+    const rek = g.records?.lc;
+    await ch.send(
+      ui.panel({
+        title: `Dzienne LC ${wczoraj.split('-').reverse().slice(0, 2).join('.')}`,
+        blocks: [
+          [
+            ui.quote(`**Podsumowanie dnia** ${ui.code(wczoraj.split('-').reverse().join('.'))} - __dzięki__ za każdy zakup!`, e('calendar')),
+            '',
+            ui.li(`**Legit Checki:** ${ui.code(s.n)}${s.auto ? ` ${ui.code(`w tym ${s.auto} auto`)}` : ''}`),
+            ui.li(`**Najlepsi Sprzedawcy:** ${topLista.length ? topLista.map((x, i) => `${['🥇', '🥈', '🥉'][i]} <@${x._id}> ${ui.code(x.n)}`).join(' ') : ui.code('Brak')}`),
+            ui.li(`**Rekord:** ${rek?.count ? `${ui.code(`${rek.count} LC`)} ${ui.code(rek.day.split('-').reverse().join('.'))}` : ui.code('Brak')}`),
+          ].join('\n'),
+        ],
+        footer: 'Dzienne LC',
+      }),
+    );
+    sticky.poWiadomosci(ch, 'daily');
+  }
+  await log(guild, 'lc', 'Raport Dzienny', [ui.row('Dzień', ui.code(wczoraj)), ui.row('LC', ui.code(s.n)), ui.row('Obrót z LC', ui.code(ui.zl(s.kasa)))]);
+  await liczniki.odswiez(guild, 'daily');
+  registry.refreshSoon(guild, 'daily');
+}
+
+module.exports = { name: 'lc', tick, events: { messageCreate, messageDelete }, parsuj, wzorDla, autoLc, zapisz, statyDnia };

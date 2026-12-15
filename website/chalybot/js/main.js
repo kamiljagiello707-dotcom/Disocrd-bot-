@@ -134,7 +134,7 @@ function boot() {
   let raf = 0, lx = 0, ly = 0;
   addEventListener('pointermove', e => {
     const s = UI.glow && e.target.closest && e.target.closest('.spot');
-    if (s) { const r = s.getBoundingClientRect(); s.style.setProperty('--mx', (e.clientX - r.left) + 'px'); s.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
+    if (s) { const r = s.getBoundingClientRect(), z = s.currentCSSZoom || 1; s.style.setProperty('--mx', (e.clientX - r.left) / z + 'px'); s.style.setProperty('--my', (e.clientY - r.top) / z + 'px'); }
     if (reduce || cur !== 'start') return;
     lx = e.clientX; ly = e.clientY;
     if (raf) return;

@@ -67,4 +67,17 @@ Strona nigdy nie pyta o dane karty ani kod BLIK: płatność odbywa się na stro
 
 Kod bota w `src/` obsługuje na razie tylko tickety. Pozostałe moduły z panelu trzeba dopisać po stronie bota.
 
+## Film promocyjny
+`promo/chalybot-promo.mp4`: 1920×1080, 30 kl./s, około 87 s, bez dźwięku. Pokazuje stronę startową, logowanie, panel (Ogólne i Exchange), kreator, zakup licencji i zmianę motywu. Kadr na miniaturkę: `promo/poster.jpg`.
+
+Film nagrywa skrypt z prawdziwej strony, więc po zmianach na stronie można go nagrać od nowa (potrzebny Playwright z Chromium i ffmpeg):
+
+```
+cd website/chalybot
+python3 -m http.server 8765
+node promo/record.js        # w drugim terminalu
+```
+
+Napisy, plansze i scenariusz są w `promo/record.js`.
+
 Ikony: [Lucide](https://lucide.dev) (licencja ISC), tylko potrzebne, w `js/icons.js`.

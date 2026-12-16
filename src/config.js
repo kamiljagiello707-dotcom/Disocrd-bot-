@@ -1,5 +1,5 @@
 // ╭──────────────────────────────────────────────╮
-// │          FutureShop ˈ konfiguracja            │
+// │          FutureShop ︲ konfiguracja            │
 // ╰──────────────────────────────────────────────╯
 // Uzupełnij ID poniżej (PPM na kanał/rolę → Kopiuj ID, wymaga trybu dewelopera).
 
@@ -7,9 +7,40 @@ module.exports = {
   shopName: 'FutureShop',
   // Nazwa w nagłówkach (stylizowana jak na wzorze)
   brand: 'FUTURƐSHOP™',
+  // Nazwa w stopkach (stylizowana czcionka)
+  brandStyled: 'FuturεShop',
   brandEmoji: '⚡',
   // Znak oddzielający emotkę od tekstu
-  sep: 'ˈ',
+  sep: '︲',
+
+  // Ikony w treści i na przyciskach. Podmień na własne emoji serwera w formacie <:nazwa:ID>
+  icons: {
+    logo: '⚡',
+    arrows: '⏩',
+    cart: '🛒',
+    box: '📦',
+    counter: '🔢',
+    wallet: '💰',
+    card: '💳',
+    person: '👤',
+    clock: '🕐',
+    key: '🔑',
+    info: 'ℹ️',
+    pencil: '✏️',
+    check: '✔️',
+    cross: '✖️',
+  },
+
+  // System wysyłania zamówień na PV (/zamowienie)
+  orders: {
+    // Kanał logów zamówień. Puste = kanał logów ticketów (logChannelId)
+    logChannelId: '',
+    // Baner pod zamówieniem: link albo plik. Brak = główny baner
+    banner: { url: '', file: 'assets/banner-zamowienie.png' },
+    paymentHint: 'BLIK / PSC / PayPal / Krypto',
+    // Maksymalny rozmiar pliku z zamówieniem (MB)
+    maxFileMb: 10,
+  },
   // Kolor paska po lewej (czerwony)
   color: 0xff1f3d,
   colorSuccess: 0x22c55e,
@@ -25,7 +56,7 @@ module.exports = {
   // Role obsługi, które widzą wszystkie tickety (pierwsza jest pokazywana jako „Obsługa”)
   staffRoleIds: ['ID_ROLI_SPRZEDAWCY'],
 
-  // Prefiks nazw kanałów ticketów, np. „||🛒ˈzamówienie•nick”
+  // Prefiks nazw kanałów ticketów, np. „||🛒︲zamówienie•nick”
   channelPrefix: '||',
   maxTicketsPerUser: 1,
 

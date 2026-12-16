@@ -26,12 +26,12 @@ Pomijaj punkty, które nie mają zastosowania, ale nigdy nie dubluj separatorów
 
 Przykład (panel klienta):
 ```
-# `🐻 ˈ BEARSHOP™ × PANEL KLIENTA`
+# `🐻 ︲ BEARSHOP™ × PANEL KLIENTA`
 ──────────────
-> <:portfel:> ˈ **Chcesz** sprawdzić, ile **wydałeś** u nas, lub zobaczyć **topkę klientów**?
-> <:strzalki:> ˈ **Wybierz** opcję z menu **poniżej**!
+> <:portfel:> ︲ **Chcesz** sprawdzić, ile **wydałeś** u nas, lub zobaczyć **topkę klientów**?
+> <:strzalki:> ︲ **Wybierz** opcję z menu **poniżej**!
 ──────────────
-[ 🐻 ˈ Wybierz opcję z panelu klienta! ]
+[ 🐻 ︲ Wybierz opcję z panelu klienta! ]
 ──────────────
 [ baner „Panel klienta” ]
 ──────────────
@@ -39,19 +39,19 @@ Przykład (panel klienta):
 ```
 
 ## Nagłówek
-- **Panel stały i logi** — duży: `` # `🐻 ˈ BEARSHOP™ × NAZWA SEKCJI` `` (nagłówek `#` z kodem w linii).
-- **Odpowiedź prywatna** (statystyki, historia, topka, produkty) — mały: blok kodu ```` ```🐻 ˈ BEARSHOP™ × NAZWA``` ````.
-- Format: `emoji marki ˈ MARKA™ × NAZWA`, WIELKIE LITERY, zwykła czcionka (bez ε/ι w nagłówku).
+- **Panel stały i logi** — duży: `` # `🐻 ︲ BEARSHOP™ × NAZWA SEKCJI` `` (nagłówek `#` z kodem w linii).
+- **Odpowiedź prywatna** (statystyki, historia, topka, produkty) — mały: blok kodu ```` ```🐻 ︲ BEARSHOP™ × NAZWA``` ````.
+- Format: `emoji marki ︲ MARKA™ × NAZWA`, WIELKIE LITERY, zwykła czcionka (bez ε/ι w nagłówku).
 - Bez wcięcia spacjami na początku — we wzorze wcięcie powoduje łamanie nagłówka na telefonie.
 
 ## Linie treści
-- Format linii: `> <:ikona:> ˈ **Etykieta:** \`wartość\``
-- `ˈ` (U+02C8) **zawsze** oddziela ikonę od tekstu: w treści, przyciskach, opcjach menu i placeholderach.
+- Format linii: `> <:ikona:> ︲ **Etykieta:** \`wartość\``
+- `︲` (U+FE32) **zawsze** oddziela ikonę od tekstu: w treści, przyciskach, opcjach menu i placeholderach.
 - `×` (U+00D7) oddziela markę od nazwy sekcji (nagłówek, stopka).
 - Linie grupuj w cytatach `>`; nowa grupa = pusta linia albo separator.
-- Lista punktowana w cytacie: `> - <:ikona:> ˈ …`
-- **Sekcja z miniaturką** (statystyki, logi, opinie): tytuł poza cytatem (`<:osoba:> ˈ **Statystyki realizatora:** @user`), szczegóły w cytacie pod nim, avatar użytkownika jako Thumbnail po prawej.
-- Panel kończy się wezwaniem do akcji: `> <:strzalki:> ˈ **Wybierz** opcję z menu **poniżej**!`
+- Lista punktowana w cytacie: `> - <:ikona:> ︲ …`
+- **Sekcja z miniaturką** (statystyki, logi, opinie): tytuł poza cytatem (`<:osoba:> ︲ **Statystyki realizatora:** @user`), szczegóły w cytacie pod nim, avatar użytkownika jako Thumbnail po prawej.
+- Panel kończy się wezwaniem do akcji: `> <:strzalki:> ︲ **Wybierz** opcję z menu **poniżej**!`
 
 ## Formatowanie
 - **Pogrubienie** — słowa kluczowe. __Podkreślenie__ — akcent. Łączenie `**__x__**` oszczędnie.
@@ -64,11 +64,11 @@ Przykład (panel klienta):
 - Oceny: `⭐☆☆☆☆` w kodzie.
 
 ## Interakcje
-- **Przyciski**: zawsze `ButtonStyle.Secondary` (szare), custom emoji, etykieta `ˈ Kliknij, aby …!`.
-- **Licznik na przycisku**: wyłączony przycisk aktualizowany na żywo, np. `ˈ W konkursie wzięło udział 5 osób!`.
-- **Menu wyboru**: placeholder `🐻 ˈ Wybierz …!`; każda opcja = custom emoji + etykieta `ˈ Nazwa` + krótki opis z `!`. W całym bocie jedna konwencja wielkości liter w etykietach — zdaniem („Moje statystyki”, „Poproś o wypłatę”).
+- **Przyciski**: zawsze `ButtonStyle.Secondary` (szare), custom emoji, etykieta `︲ Kliknij, aby …!`.
+- **Licznik na przycisku**: wyłączony przycisk aktualizowany na żywo, np. `︲ W konkursie wzięło udział 5 osób!`.
+- **Menu wyboru**: placeholder `🐻 ︲ Wybierz …!`; każda opcja = custom emoji + etykieta `︲ Nazwa` + krótki opis z `!`. W całym bocie jedna konwencja wielkości liter w etykietach — zdaniem („Moje statystyki”, „Poproś o wypłatę”).
 - **Odpowiedzi prywatne**: wszystko, co dotyczy jednej osoby, idzie jako ephemeral (`Ephemeral | IsComponentsV2`), mały nagłówek, zwykle bez banera. Panel stały zostaje jedną wiadomością.
-- **Błąd**: nagłówek z nazwą błędu (np. `BRAK DANYCH`), linia `<:x:> ˈ` co jest nie tak, linia `<:strzalki:> ˈ` co zrobić, przycisk, który od razu to naprawia (np. „Dodaj dane do wypłaty”), baner.
+- **Błąd**: nagłówek z nazwą błędu (np. `BRAK DANYCH`), linia `<:x:> ︲` co jest nie tak, linia `<:strzalki:> ︲` co zrobić, przycisk, który od razu to naprawia (np. „Dodaj dane do wypłaty”), baner.
 - **Ping** (np. konkurs): TextDisplay ze spoilerem `||@everyone||` nad kontenerem — pinguje, nie psuje wyglądu.
 
 ## Branding
@@ -90,7 +90,7 @@ Przykład (panel klienta):
 > Jesteś ciekaw ile wydałeś u nas swojej kaski? Albo interesuje cię topka naszych wspaniałych klientów?
 
 Dobrze:
-> <:portfel:> ˈ **Chcesz** sprawdzić, ile **wydałeś** u nas, lub zobaczyć **topkę klientów**?
+> <:portfel:> ︲ **Chcesz** sprawdzić, ile **wydałeś** u nas, lub zobaczyć **topkę klientów**?
 
 ## Katalog paneli ze wzoru
 | Panel | Zawartość |
@@ -117,10 +117,12 @@ Dobrze:
 - Niespójna wielkość liter w opcjach menu.
 
 ## Nowy bot pod inną tematykę
-- **Zostaje**: szkielet, `ˈ`, `×`, cytaty z ikonami, kod dla wartości, szare przyciski, stopka `©`, odpowiedzi prywatne, liczniki, ton.
+- **Zostaje**: szkielet, `︲`, `×`, cytaty z ikonami, kod dla wartości, szare przyciski, stopka `©`, odpowiedzi prywatne, liczniki, ton.
 - **Zmienia się**: nazwa marki, emoji marki, kolor, zestaw ikon, banery, nazwy sekcji, treść i funkcje pod temat (np. exchange: kursy i kalkulator wymiany zamiast cennika).
 
 ## Repo
-- `src/index.js` — bot ticketów; `shopContainer()` to helper budujący szkielet kontenera. `src/config.js` — konfiguracja. `src/transcript.js` — transkrypty HTML.
-- Dane w `data/*.json` (w `.gitignore`).
-- Obecny bot ma jeszcze markę FutureShop, czerwony kolor i mały nagłówek w bloku kodu — przy kolejnej pracy dostosuj go do tego wzoru.
+- `src/ui.js` — **helpery wyglądu wg tego wzoru**: `panel()` (szkielet kontenera), `header()`, `line()`, `quote()`, `code()`, `block()`, `money()`, `error()`, `resolveBanner()`. Nowe funkcje i boty buduj na nich.
+- `src/orders.js` — wysyłanie zamówień na PV (`/zamowienie wyslij|ponow`, opcja w menu ticketu). Moduł eksportuje `commands` i `handle(interaction, ctx)` — tak podpinaj kolejne funkcje do `index.js`.
+- `src/index.js` — bot ticketów; `shopContainer()` to jego starszy helper. `src/config.js` — konfiguracja (marka, `sep`, `icons`, `orders`). `src/transcript.js` — transkrypty HTML.
+- Dane w `data/*.json` i `data/order-files/` (w `.gitignore`).
+- Tickety mają jeszcze stary wygląd (mały nagłówek w bloku kodu, `FUTURƐSHOP™`) — przy kolejnej pracy przenieś je na `ui.panel()`.

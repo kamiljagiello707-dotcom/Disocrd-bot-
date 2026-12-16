@@ -30,6 +30,7 @@ const {
 } = require('discord.js');
 const config = require('./config');
 const { renderHtml } = require('./transcript');
+const orders = require('./orders');
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMembers],
@@ -154,6 +155,7 @@ function ticketActions(t) {
         { label: 'Przypomnij klientowi', value: 'remind', emoji: '🔔', description: 'Ping + wiadomość prywatna' },
         { label: 'Dodaj osobę', value: 'add', emoji: '➕', description: 'Dodaj kogoś do ticketu' },
         { label: 'Usuń osobę', value: 'remove', emoji: '➖', description: 'Usuń kogoś z ticketu' },
+        { label: 'Wyślij zamówienie na PV', value: 'order', emoji: '📦', description: 'Formularz zamówienia dla klienta' },
         { label: 'Transkrypt', value: 'transcript', emoji: '📄', description: 'Pobierz zapis rozmowy' },
         { label: 'Zamknij ticket', value: 'close', emoji: '🔒', description: 'Zamknięcie z potwierdzeniem' },
         { label: 'Zamknij z powodem', value: 'close_reason', emoji: '📝', description: 'Podaj powód zamknięcia' },
@@ -373,7 +375,7 @@ const commands = [
     .addSubcommand((s) => s.setName('usun').setDescription('➖ Usuń osobę z ticketu').addUserOption((o) => o.setName('osoba').setDescription('Kogo usunąć').setRequired(true)))
     .addSubcommand((s) => s.setName('nazwa').setDescription('✏️ Zmień nazwę ticketu').addStringOption((o) => o.setName('nazwa').setDescription('Nowa nazwa').setRequired(true)))
     .addSubcommand((s) => s.setName('zamknij').setDescription('🔒 Zamknij ticket').addStringOption((o) => o.setName('powod').setDescription('Powód zamknięcia'))),
-].map((c) => c.toJSON());
+].map((c) => c.toJSON()).concat(orders.commands);
 
 client.once('ready', async () => {
   console.log(`${config.brandEmoji} ${config.shopName} ${S} Zalogowano jako ${client.user.tag}`);
@@ -423,6 +425,9 @@ function reasonModal() {
 // ───────────── interakcje ─────────────
 client.on('interactionCreate', async (interaction) => {
   try {
+    // zamówienia na PV
+    if (await orders.handle(interaction, { isStaff, getTicket })) return;
+
     // /panel
     if (interaction.isChatInputCommand() && interaction.commandName === 'panel') {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -510,6 +515,8 @@ client.on('interactionCreate', async (interaction) => {
         return interaction.reply(closeConfirm());
       }
       if (!staff) return interaction.reply(notice('Tylko obsługa może użyć tej akcji!'));
+
+      if (action === 'order') return orders.openFromTicket(interaction, { isStaff, getTicket }, t);
 
       if (action === 'claim') {
         if (t.claimedBy) return interaction.reply(notice(`Ticket jest już przejęty przez <@${t.claimedBy}>`));

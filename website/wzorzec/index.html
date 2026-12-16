@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wzorzec stylu – szkło, serif, ciemny motyw</title>
+<meta name="theme-color" content="#111112">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* Wzorzec: ciemny, prawie szary interfejs. Szkło tylko na elementach nad treścią
+   (header, etykiety na zdjęciach, strzałki, modal). Karty są pełne, z ramką 1px.
+   Podpis stylu: gruby Geist + dokończenie kursywą Instrument Serif w kolorze muted. */
+:root{
+  --bg:#111112; --card:#18181b; --card-hover:#1d1d21;
+  --line:#252528; --line-strong:#333338;
+  --fg:#ececee; --muted:#8f8f94; --dim:#5f5f66;
+  --brand:#3b82f6; --brand-bright:#60a5fa; --gl:#10b981; --lcd:#0b0b0d; --xy:#ffda1a;
+  --sans:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --serif:"Instrument Serif",ui-serif,Georgia,serif;
+  --mono:"Geist Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.2,.9,.25,1);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;border:0 solid}
+html{scrollbar-width:thin;scrollbar-color:var(--line-strong) var(--bg);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit;background:none}
+button{cursor:pointer}
+ul{list-style:none}
+svg{display:block}
+::selection{background:var(--brand);color:#fff}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+[id]{scroll-margin-top:8rem}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.fancy{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:80rem;margin:0 auto;padding:0 1rem}
+@media (min-width:40rem){.wrap{padding:0 1.5rem}}
+@media (min-width:64rem){.wrap{padding:0 2rem}}
+
+.skip{position:fixed;left:1rem;top:1rem;z-index:100;background:#fff;color:#000;font-weight:600;padding:.6rem 1.2rem;border-radius:.75rem;transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+/* ---------- Header: pływająca szklana pigułka ---------- */
+.hdr{position:fixed;inset:0 0 auto;z-index:50;display:flex;justify-content:center;padding:.75rem .75rem 0;pointer-events:none}
+@media (min-width:40rem){.hdr{padding-top:1rem}}
+.hdr-pill{pointer-events:auto;width:100%;max-width:76rem;border:1px solid var(--line);border-radius:28px;background:rgb(24 24 27/.8);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);transition:max-width .5s var(--ease),background-color .5s var(--ease),box-shadow .5s var(--ease)}
+.hdr.is-scrolled .hdr-pill{max-width:62rem;background:rgb(24 24 27/.72);box-shadow:0 24px 48px -12px rgb(0 0 0/.55)}
+.hdr-row{display:flex;align-items:center;gap:.75rem;height:3.5rem;padding:0 .5rem 0 1rem}
+.logo{display:inline-flex;align-items:center;gap:.5rem;font-size:1.1875rem;line-height:1;letter-spacing:-.02em}
+.logo .fancy{font-size:1.12em}
+.logo b{font-weight:600}
+.logo-mark{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#ececee,#8f8f94);display:grid;place-items:center;color:#111112;font-weight:700;font-size:12px}
+.nav{margin:0 auto;display:none}
+@media (min-width:64rem){.nav{display:block}}
+.nav ul{display:flex;gap:2px;font-size:.875rem;font-weight:500}
+.nav a{display:block;padding:.5rem .875rem;border-radius:999px;color:var(--muted);transition:color .3s,background-color .3s}
+.nav a:hover{background:rgb(255 255 255/.06);color:var(--fg)}
+.hdr-icons{display:flex;align-items:center;gap:.25rem;margin-left:auto}
+@media (min-width:64rem){.hdr-icons{margin-left:0}}
+.icon-btn{width:2.5rem;height:2.5rem;display:grid;place-items:center;border-radius:999px;color:var(--muted);transition:color .2s,background-color .2s}
+.icon-btn:hover{color:var(--fg);background:rgb(255 255 255/.06)}
+.cart{display:inline-flex;align-items:center;gap:.6rem;height:2.5rem;padding:0 .3rem 0 .9rem;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:.875rem;font-weight:600;margin-left:.25rem;transition:border-color .2s}
+.cart:hover{border-color:var(--line-strong)}
+.cart-n{min-width:1.9rem;height:1.9rem;padding:0 .45rem;display:grid;place-items:center;border-radius:999px;background:var(--card);font-family:var(--mono);font-size:.75rem;color:var(--muted);transition:background-color .3s,color .3s}
+.cart-n.has{background:var(--fg);color:var(--bg)}
+.cart-label{display:none}
+@media (min-width:40rem){.cart-label{display:inline}}
+
+/* ---------- Hero ---------- */
+.hero{display:grid;gap:3.5rem 3rem;align-items:center;padding-top:8rem;padding-bottom:3.5rem}
+@media (min-width:40rem){.hero{padding-top:10rem;padding-bottom:4rem}}
+@media (min-width:64rem){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+h1{font-size:clamp(2.75rem,6vw,4.25rem);font-weight:600;line-height:1.02;letter-spacing:-.035em}
+@media (min-width:64rem){h1{font-size:clamp(2.75rem,4.9vw,4.25rem)}}
+.word-mask{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}
+.word{display:inline-block}
+h1 .fancy{display:block;font-size:1.1em;line-height:1;color:var(--muted)}
+.lead{margin-top:1.25rem;max-width:30rem;font-size:1.0625rem;line-height:1.625;color:var(--muted);text-wrap:pretty}
+
+.search{position:relative;display:flex;align-items:center;gap:.6rem;margin-top:2.25rem;max-width:34rem;padding-bottom:.625rem}
+.search>svg{color:var(--dim);flex-shrink:0}
+.search-field{position:relative;flex:1;min-width:0;height:3rem}
+.search input{width:100%;height:100%;padding-left:.25rem;font-size:1.3125rem;letter-spacing:-.01em;outline:none}
+.ph{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;gap:.35em;padding-left:.25rem;white-space:nowrap;overflow:hidden;font-size:1.3125rem;letter-spacing:-.01em;color:var(--dim)}
+.ph .fancy{font-size:1.12em;color:var(--muted)}
+.caret{width:1px;height:1.1em;margin-left:-.2em;background:rgb(236 236 238/.7)}
+.search input:not(:placeholder-shown)+.ph,.search input:focus+.ph .typed{display:none}
+.round{width:2.75rem;height:2.75rem;flex-shrink:0;display:grid;place-items:center;border-radius:999px;color:var(--muted);box-shadow:0 0 0 1px var(--line);transition:color .2s,box-shadow .2s}
+.round:hover{color:var(--fg);box-shadow:0 0 0 1px var(--line-strong)}
+.go{width:2.75rem;height:2.75rem;flex-shrink:0;display:grid;place-items:center;border-radius:999px;background:var(--fg);color:var(--bg);transition:background-color .15s,transform .15s}
+.go:hover{background:#fff}
+.go:active{transform:scale(.94)}
+.go span{display:block;overflow:hidden;width:18px;height:18px}
+.search .base,.search .bar{position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line-strong)}
+.search .bar{background:var(--fg);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.search:focus-within .bar{transform:scaleX(1)}
+
+.trust{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem;margin-top:1.75rem;font-size:.875rem;color:var(--muted)}
+.trust li{display:flex;align-items:center;gap:.625rem}
+.dot{position:relative;width:.5rem;height:.5rem;display:grid;place-items:center}
+.dot i{position:absolute;inset:0;border-radius:999px;background:var(--gl)}
+.dot i:first-child{background:rgb(16 185 129/.6)}
+.trust strong{color:var(--fg);font-weight:500}
+.avatars{display:flex}
+.avatars span{width:1.75rem;height:1.75rem;border-radius:999px;border:2px solid var(--bg);margin-left:-.5rem;display:grid;place-items:center;background:var(--card)}
+.avatars span:first-child{margin-left:0}
+.odo{display:inline-flex;font-family:var(--mono);font-weight:600;color:var(--fg);height:1.25em;overflow:hidden;line-height:1.25em}
+.odo-col{display:flex;flex-direction:column;transition:transform 1.6s var(--ease)}
+.odo-col span{height:1.25em}
+
+/* Karuzela promo: karty w stosie */
+.promo{position:relative;aspect-ratio:1.35/1;width:100%}
+@media (min-width:40rem){.promo{aspect-ratio:2/1}}
+.slide{position:absolute;inset:0;container-type:inline-size;overflow:hidden;border-radius:1rem;border:1px solid rgb(255 255 255/.1);box-shadow:0 24px 60px -24px rgb(0 0 0/.85);transition:transform .7s var(--ease),opacity .5s var(--ease),filter .5s;color:#fff}
+.slide[data-pos="0"]{z-index:3;transform:none}
+.slide[data-pos="1"]{z-index:2;transform:translateY(7%) scale(.94) rotate(-1.2deg);filter:brightness(.8)}
+.slide[data-pos="2"]{z-index:1;transform:translateY(12%) scale(.88) rotate(1.4deg);filter:brightness(.6)}
+.slide-a{background:radial-gradient(70% 90% at 85% 30%,#5865f2 0%,transparent 60%),linear-gradient(135deg,#1c1d45,#33368f 60%,#4752c4)}
+.slide-b{background:radial-gradient(60% 80% at 80% 70%,#fff3a0 0%,transparent 55%),linear-gradient(135deg,#ffe455,#ffda1a 55%,#f5c400);color:#1c1800}
+.slide-c{background:radial-gradient(60% 80% at 80% 30%,#60a5fa 0%,transparent 60%),linear-gradient(135deg,#1e3a8a,#1d4ed8 55%,#3b82f6)}
+.slide-body{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;height:100%;width:58%;padding:1.25rem 1.5rem}
+.chip{display:inline-flex;width:fit-content;align-items:center;gap:.375rem;border-radius:999px;padding:.25rem .625rem;font-size:11px;font-weight:500;background:rgb(255 255 255/.15)}
+.slide-b .chip{background:rgb(0 0 0/.08)}
+.slide-title{margin-top:.75rem;font-size:clamp(1.05rem,5.2cqw,1.65rem);font-weight:600;line-height:1.12;letter-spacing:-.02em}
+.slide-title .fancy{font-size:1.1em}
+.pill-btn{margin-top:1rem;display:inline-flex;width:fit-content;align-items:center;gap:.375rem;height:2.5rem;padding:0 1rem;border-radius:999px;background:#fff;color:#111112;font-size:.875rem;font-weight:600}
+.slide-b .pill-btn{background:#1c1800;color:#ffe455}
+.slide-art{position:absolute;right:2%;top:14%;height:72%;width:auto;aspect-ratio:1;filter:drop-shadow(0 20px 24px rgb(0 0 0/.45))}
+.promo-ctrl{display:flex;align-items:center;justify-content:center;gap:.75rem;margin-top:2.5rem}
+.arrow{width:2rem;height:2rem;display:grid;place-items:center;border-radius:999px;color:var(--muted);box-shadow:0 0 0 1px var(--line);transition:color .2s,box-shadow .2s}
+.arrow:hover{color:var(--fg);box-shadow:0 0 0 1px var(--line-strong)}
+.dots{display:flex;gap:6px}
+.dots button{width:6px;height:6px;border-radius:999px;background:var(--line-strong);transition:width .4s var(--ease),background-color .3s}
+.dots button[aria-current="true"]{width:20px;background:var(--fg)}
+
+/* Kategorie: wycięte grafiki bez ramek */
+.cats{display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none;margin:0 -1rem;padding:0 1rem 1rem}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:0 0 auto;width:6.5rem;display:flex;flex-direction:column;align-items:center;gap:.5rem;font-size:.8125rem;color:var(--muted);transition:color .2s}
+.cat:hover{color:var(--fg)}
+.cat svg{width:4.5rem;height:4.5rem;filter:drop-shadow(0 0 .6px rgb(255 255 255/.32)) drop-shadow(0 12px 12px rgb(0 0 0/.5));transition:transform .45s var(--ease)}
+.cat:hover svg{transform:translateY(-6px) rotate(-2.5deg) scale(1.06)}
+
+/* ---------- Sekcje ---------- */
+.sec{padding:2rem 0}
+@media (min-width:40rem){.sec{padding:2.5rem 0}}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.5rem 1.5rem}
+h2{font-size:1.25rem;font-weight:600;letter-spacing:-.02em}
+.sec-sub{margin-top:.375rem;font-size:.875rem;color:var(--muted);max-width:36rem}
+.see-all{display:inline-flex;align-items:center;gap:.375rem;font-size:.875rem;font-weight:500;color:rgb(236 236 238/.7);transition:color .2s}
+.see-all:hover{color:var(--fg)}
+.see-all svg{transition:transform .3s var(--ease)}
+.see-all:hover svg{transform:translateX(3px)}
+
+/* Lista pozioma ze snapem */
+.rail-wrap{position:relative;margin-top:1.25rem}
+.rail{display:flex;gap:.75rem;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -1rem;padding:0 1rem .5rem;scroll-padding:0 1rem}
+.rail::-webkit-scrollbar{display:none}
+@media (min-width:40rem){.rail{margin:0 -1.5rem;padding:0 1.5rem .5rem;scroll-padding:0 1.5rem}}
+@media (min-width:64rem){.rail{margin:0 -2rem;padding:0 2rem .5rem;scroll-padding:0 2rem}}
+.rail>li{flex:0 0 auto;width:176px;scroll-snap-align:start}
+@media (min-width:40rem){.rail>li{width:200px}}
+@media (min-width:48rem){.rail>li{width:218px}}
+.rail-next{position:absolute;right:-1rem;top:34%;translate:0 -50%;z-index:10;width:2.25rem;height:2.25rem;display:none;place-items:center;border-radius:999px;border:1px solid rgb(255 255 255/.3);background:rgb(17 17 18/.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;transition:background-color .2s}
+.rail-next:hover{background:#111112}
+@media (min-width:48rem){.rail-next{display:grid}}
+
+/* Karta produktu */
+.prod{position:relative;display:flex;flex-direction:column;height:100%}
+.prod-img{position:relative;aspect-ratio:1;border-radius:14px}
+.lift{position:absolute;inset:0;display:grid;place-items:center;transition:transform .45s var(--ease)}
+.lift svg{width:74%;height:74%;filter:drop-shadow(0 0 .6px rgb(255 255 255/.32)) drop-shadow(0 12px 12px rgb(0 0 0/.5));transition:filter .45s var(--ease)}
+@media (hover:hover){.prod:hover .lift svg{filter:drop-shadow(0 0 .6px rgb(255 255 255/.4)) drop-shadow(0 30px 22px rgb(0 0 0/.65))}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.prod:hover .lift{transform:translateY(-10px) rotate(-2.5deg) scale(1.12)}}
+.badge-new{position:absolute;left:.5rem;top:.5rem;z-index:5;border-radius:999px;background:var(--gl);color:#fff;padding:.25rem .5rem;font-size:10.5px;font-weight:600;line-height:1}
+.glass-chip{position:absolute;z-index:5;display:inline-flex;align-items:center;gap:.25rem;border-radius:999px;background:rgb(0 0 0/.5);box-shadow:0 0 0 1px rgb(255 255 255/.1);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font-size:11px;font-weight:500;line-height:1}
+.glass-chip.qc{left:.5rem;bottom:.5rem;padding:.25rem .5rem}
+.glass-chip.acts{right:.5rem;top:.5rem;flex-direction:column;gap:0;overflow:hidden}
+.acts button{width:2rem;height:2rem;display:grid;place-items:center;transition:background-color .2s}
+.acts button:hover{background:rgb(255 255 255/.15)}
+.acts button[aria-pressed="true"]{color:#fda5d5}
+.acts button.add[aria-pressed="true"]{color:var(--gl)}
+.acts hr{width:.875rem;height:1px;background:rgb(255 255 255/.15)}
+.prod-meta{display:flex;flex:1;flex-direction:column;padding:.625rem .125rem 0}
+.prod h3{font-size:14px;font-weight:500;line-height:1.3;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
+.prod:hover h3{color:#fff}
+.prod h3 a::after{content:"";position:absolute;inset:0;border-radius:14px}
+.prod-foot{margin-top:auto;display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;padding-top:.375rem}
+.price{font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.prod-cat{font-size:12px;color:var(--muted)}
+
+/* ---------- Bento: karta w karcie ---------- */
+.bento{display:grid;gap:.75rem;margin-top:1.25rem}
+@media (min-width:48rem){.bento{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:64rem){.bento{grid-template-columns:repeat(4,1fr)}.bento .wide{grid-column:span 2}}
+.tool{position:relative;display:flex;flex-direction:column;border-radius:.75rem;border:1px solid var(--line);background:var(--card);padding:.75rem;transition:border-color .2s,background-color .2s}
+.tool:hover{border-color:var(--line-strong);background:var(--card-hover)}
+.tool-preview{height:8rem;border-radius:.5rem;border:1px solid var(--line);background:var(--bg);overflow:hidden;position:relative;padding:1rem}
+.tool-info{display:grid;grid-template-columns:auto 1fr auto;gap:.125rem .75rem;padding:1rem .5rem .5rem}
+.tool-info>svg{color:var(--muted);margin-top:.15rem}
+.tool-info h3{font-size:1rem;font-weight:600;letter-spacing:-.01em}
+.tool-info p{grid-column:2;font-size:.875rem;color:var(--muted);line-height:1.45}
+.tool-info .ne{color:var(--dim);transition:color .2s,transform .3s var(--ease)}
+.tool:hover .ne{color:var(--fg);transform:translate(2px,-2px)}
+.tool a::after{content:"";position:absolute;inset:0;border-radius:.75rem}
+.mini-field{font-family:var(--mono);font-size:12px;color:var(--muted);border-bottom:1px solid var(--line-strong);padding-bottom:.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-out{margin-top:.75rem;display:flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:12px;color:var(--gl)}
+.track{display:flex;align-items:center;justify-content:space-between;margin-top:1.5rem;position:relative}
+.track::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:2px;background:var(--line-strong)}
+.track::after{content:"";position:absolute;left:12px;width:50%;top:50%;height:2px;background:var(--gl)}
+.track span{position:relative;z-index:1;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;font-size:9px;font-weight:600;background:var(--bg);box-shadow:0 0 0 1px var(--line-strong);color:var(--dim)}
+.track span.on{box-shadow:0 0 0 1px var(--gl);color:var(--gl)}
+.est{font-family:var(--mono);font-size:1.5rem;font-weight:500}
+.est-sub{font-size:11px;color:var(--muted);margin-top:.25rem}
+.segbar{display:flex;gap:4px;margin-top:1rem}
+.segbar i{flex:1;height:4px;border-radius:2px;background:var(--line-strong)}
+.segbar i.on{background:var(--fg)}
+.steps{display:flex;justify-content:center;align-items:center;gap:.4rem;height:100%}
+.steps span{width:2.1rem;height:2.1rem;border-radius:999px;display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:1.1rem;color:var(--dim);box-shadow:0 0 0 1px var(--line-strong)}
+.steps span.on{color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+
+/* ---------- Waga z wyświetlaczem LCD ---------- */
+.calc{display:grid;gap:.75rem;margin-top:1.5rem;align-items:start}
+@media (min-width:64rem){.calc{grid-template-columns:1fr 1fr}.scale-card{position:sticky;top:9rem}}
+.panel{border-radius:.75rem;border:1px solid var(--line);background:var(--card)}
+.scale-card{padding:1.75rem 1.25rem 1.25rem}
+@media (min-width:40rem){.scale-card{padding:1.75rem 1.75rem 1.5rem}}
+.pan-area{position:relative;margin:0 7%;height:10rem;display:flex;align-items:flex-end;justify-content:center;gap:.25rem;padding-bottom:.5rem}
+.pan-area .empty{text-align:center;padding-bottom:.75rem}
+.pan-area .empty p{font-size:1.5rem;color:var(--muted)}
+.pan-area .empty a{font-size:.875rem;font-weight:500}
+.pan-area .empty a:hover{text-decoration:underline;text-underline-offset:4px}
+.pan-item{width:4.25rem;height:4.25rem;filter:drop-shadow(0 0 .6px rgb(255 255 255/.32)) drop-shadow(0 8px 8px rgb(0 0 0/.5))}
+@media (prefers-reduced-motion:no-preference){.pan-item{animation:drop .5s var(--ease) both}}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+.pan{position:relative;z-index:1;height:1rem;border-radius:.375rem;border:1px solid var(--line-strong);background:linear-gradient(180deg,#4a4a52,#2b2b31);box-shadow:inset 0 1px 0 rgb(255 255 255/.15)}
+.neck{width:30%;height:.75rem;margin:0 auto;background:#232327}
+.lcd-box{border-radius:.75rem;border:1px solid var(--line);background:var(--bg);padding:.75rem}
+.lcd{display:flex;align-items:center;gap:1rem;border-radius:.5rem;border:1px solid #000;background:var(--lcd);padding:.75rem 1rem;box-shadow:inset 0 2px 10px rgb(0 0 0/.8)}
+.lcd-digits{display:flex;gap:6px;margin:0 auto}
+.lcd-digits svg{width:30px;height:52px}
+.seg{fill:rgb(255 255 255/.05);transition:fill .25s}
+.seg.on{fill:var(--brand-bright)}
+.lcd-digits svg{overflow:visible;filter:drop-shadow(0 0 4px rgb(96 165 250/.55))}
+.lcd-dp{fill:rgb(255 255 255/.05)}
+.lcd-dp.on{fill:var(--brand-bright)}
+.lcd-unit{display:flex;flex-direction:column;align-items:center;gap:.25rem;font-family:var(--mono);font-size:12px;font-weight:600}
+.lcd-unit span{color:rgb(255 255 255/.15);transition:color .25s}
+.lcd-unit span.on{color:var(--brand-bright)}
+.lcd-foot{display:flex;align-items:center;justify-content:space-between;margin-top:.625rem;padding:0 .25rem;font-size:12px;color:var(--muted)}
+.lcd-foot .st{display:inline-flex;align-items:center;gap:.5rem}
+.lcd-foot .st i{width:6px;height:6px;border-radius:999px;background:var(--dim);transition:background-color .3s}
+.lcd-foot .st.live i{background:var(--gl)}
+.lcd-foot .fancy{font-size:1rem;color:var(--dim)}
+.progress{margin-top:1.25rem}
+.progress-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .75rem;font-size:12px;color:var(--muted)}
+.progress-bar{margin-top:.5rem;height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.progress-bar i{display:block;height:100%;width:0;border-radius:999px;background:var(--fg);transition:width .6s var(--ease)}
+.bag{padding:1.5rem}
+.bag-empty{text-align:center;padding:3rem 1rem}
+.bag-empty h3{font-weight:600}
+.bag-empty p{margin:.5rem auto 0;max-width:22rem;font-size:.9375rem;color:var(--muted)}
+.bag-empty .btn{margin-top:1.25rem}
+.bag-list li{display:flex;align-items:center;gap:.75rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.bag-list .thumb{width:2.5rem;height:2.5rem;flex-shrink:0}
+.bag-list .nm{flex:1;min-width:0;font-size:.875rem;font-weight:500}
+.bag-list .nm small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.bag-list .rm{width:1.75rem;height:1.75rem;display:grid;place-items:center;border-radius:999px;color:var(--dim)}
+.bag-list .rm:hover{color:var(--fg);background:rgb(255 255 255/.06)}
+.sum{display:grid;grid-template-columns:1fr auto;gap:.4rem;margin-top:1rem;font-size:.875rem;color:var(--muted)}
+.sum .mono{color:var(--fg);text-align:right}
+.sum .total{font-size:1rem;font-weight:600;color:var(--fg);padding-top:.5rem;border-top:1px solid var(--line);margin-top:.25rem}
+.note{margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line);font-size:12px;line-height:1.6;color:var(--dim)}
+
+/* ---------- Przyciski ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:2.75rem;padding:0 1.25rem;border-radius:.75rem;font-size:.875rem;font-weight:500;transition:background-color .2s,border-color .2s}
+.btn-main{background:var(--fg);color:var(--bg)}
+.btn-main:hover{background:#fff}
+.btn-sub{border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.btn-sub:hover{border-color:var(--line-strong);background:var(--card-hover)}
+.code-btn{display:inline-flex;align-items:center;gap:.75rem;height:2.75rem;padding:0 .375rem 0 1rem;border-radius:.75rem;border:1px dashed var(--line-strong);background:var(--card);font-size:.875rem;transition:border-color .2s,background-color .2s}
+.code-btn:hover{border-color:var(--fg);background:var(--card-hover)}
+.code-btn .k{color:var(--muted)}
+.code-btn .c{font-family:var(--mono);font-weight:600;letter-spacing:.025em}
+.code-btn .cp{display:inline-flex;align-items:center;gap:.375rem;height:2rem;padding:0 .75rem;border-radius:.5rem;background:var(--bg);font-size:12px;font-weight:500}
+
+/* ---------- Modal ---------- */
+dialog.modal{position:fixed;inset:0;margin:auto;max-height:100dvh;padding:2.5rem 1rem;border:0;background:none;color:inherit;overflow-y:auto;scrollbar-width:none;width:100%;max-width:30rem}
+dialog.modal::backdrop{background:#04060bb8;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal-card{border-radius:1.5rem;border:1px solid var(--line);background:var(--card);padding:1.75rem;box-shadow:0 40px 100px -30px rgb(0 0 0/.9)}
+.modal-card h2{font-size:2rem;line-height:1.05;letter-spacing:-.035em}
+.modal-card h2 .fancy{color:var(--muted);font-size:1.1em}
+.modal-card ol{margin-top:1.25rem;display:grid;gap:.75rem;counter-reset:s}
+.modal-card li{display:flex;gap:.875rem;align-items:baseline;color:var(--muted);font-size:.9375rem}
+.modal-card li::before{counter-increment:s;content:counter(s);font-family:var(--serif);font-style:italic;font-size:1.25rem;color:var(--fg);width:1.25rem}
+.modal-x{position:absolute;right:1.75rem;top:3.5rem}
+@media (prefers-reduced-motion:no-preference){
+  dialog.modal[open]{animation:modal-in .32s var(--ease) both}
+  dialog.modal[open]::backdrop{animation:fade-in .32s both}
+  dialog.modal[open][data-closing]{animation:modal-out .2s ease-in both}
+  dialog.modal[open][data-closing]::backdrop{animation:fade-out .2s ease-in both}
+}
+@keyframes modal-in{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes modal-out{to{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes fade-in{from{opacity:0}}
+@keyframes fade-out{to{opacity:0}}
+
+/* ---------- Stopka ---------- */
+footer{position:relative;margin-top:6rem;overflow:hidden;border-top:1px solid var(--line);background:#0d0d0e}
+.line-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,rgb(255 255 255/.04) 1px,transparent 1px),linear-gradient(rgb(255 255 255/.04) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:linear-gradient(to top,#000 10%,transparent 70%);mask-image:linear-gradient(to top,#000 10%,transparent 70%)}
+.cta{position:relative;display:flex;flex-direction:column;gap:2rem;padding:3.5rem 0;border-bottom:1px solid var(--line)}
+@media (min-width:64rem){.cta{flex-direction:row;align-items:flex-end;justify-content:space-between}}
+.cta h2{font-size:clamp(2rem,4.2vw,3rem);line-height:1.05;letter-spacing:-.035em}
+.cta h2 .fancy{font-size:1.1em;color:var(--muted)}
+.cta p{margin-top:.75rem;max-width:34rem;color:var(--muted)}
+.cta-actions{display:flex;flex-direction:column;gap:.75rem}
+@media (min-width:64rem){.cta-actions{align-items:flex-end}}
+.cta-actions .row{display:flex;flex-wrap:wrap;gap:.625rem}
+.links{position:relative;display:grid;grid-template-columns:repeat(2,1fr);gap:2.5rem 1.5rem;padding:3rem 0}
+@media (min-width:64rem){.links{grid-template-columns:1.3fr repeat(3,1fr)}}
+.links .about{grid-column:span 2}
+@media (min-width:64rem){.links .about{grid-column:auto}}
+.about p{margin-top:1rem;max-width:17rem;font-size:.875rem;line-height:1.6;color:var(--muted)}
+.about .tag{margin-top:1.25rem;display:inline-flex;align-items:center;gap:.5rem;border-radius:.5rem;border:1px solid var(--line);background:var(--card);padding:.375rem .75rem;font-size:12px;color:var(--muted)}
+.about .tag i{width:6px;height:6px;border-radius:999px;background:var(--gl)}
+.links h4{font-size:.875rem;font-weight:600}
+.links ul{margin-top:1rem;display:grid;gap:.625rem;font-size:.875rem}
+.links ul a{color:var(--muted);transition:color .2s}
+.links ul a:hover{color:var(--fg)}
+.legal-row{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding:1.5rem 0;border-top:1px solid var(--line);font-size:.875rem;color:var(--muted)}
+.legal-row .btn{height:2.25rem;padding:0 .875rem}
+.wordmark{position:relative;margin-top:-1rem;overflow:hidden;user-select:none}
+@media (min-width:40rem){.wordmark{margin-top:-3.5rem}}
+.wordmark p{transform:translateY(22%);white-space:nowrap;text-align:center;font-size:clamp(4.5rem,20vw,17.5rem);line-height:.85;letter-spacing:-.06em}
+.wordmark span{background:linear-gradient(180deg,rgb(255 255 255/.2),rgb(255 255 255/.02) 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wordmark .fancy{font-size:1.1em;padding-right:.04em}
+.wordmark b{font-weight:600}
+.fine{position:relative;border-top:1px solid rgb(37 37 40/.5);background:#0d0d0e}
+.fine p{padding:1.5rem 0;font-size:10px;line-height:1.6;color:var(--dim);opacity:.6}
+
+/* ---------- Animacje wejścia ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .rise{animation:rise .75s var(--ease) var(--d,0s) both}
+  .write{animation:write .95s cubic-bezier(.65,0,.35,1) var(--d,0s) both}
+  .fade{animation:fade .6s var(--ease) var(--d,0s) both}
+  .caret{animation:caret 1.05s step-end infinite}
+  .dot i:first-child{animation:ping 2.2s cubic-bezier(0,0,.2,1) infinite}
+  .go:hover .arr{animation:zip .5s cubic-bezier(.5,0,.2,1)}
+  .float{animation:float 6s ease-in-out infinite}
+}
+@keyframes rise{from{transform:translateY(110%)}}
+@keyframes write{from{clip-path:inset(-20% 100% -30% -10%)}to{clip-path:inset(-20% -10% -30% -10%)}}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}}
+@keyframes caret{50%{opacity:0}}
+@keyframes ping{75%,to{transform:scale(2.4);opacity:0}}
+@keyframes zip{45%{opacity:0;transform:translateX(170%)}46%{opacity:0;transform:translateX(-170%)}to{opacity:1;transform:none}}
+@keyframes float{50%{translate:0 -8px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#najnowsze">Przejdź do produktów</a>
+
+<!-- Grafiki produktów: proste wycięte kształty (w prawdziwej stronie: zdjęcia .webp bez tła) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fafafa"/><stop offset="1" stop-color="#d6d6da"/></linearGradient>
+    <linearGradient id="g-black" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset="1" stop-color="#16161a"/></linearGradient>
+    <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd3ee"/><stop offset="1" stop-color="#8fa9c9"/></linearGradient>
+    <linearGradient id="g-brown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b5b3c"/><stop offset="1" stop-color="#6b3a22"/></linearGradient>
+    <linearGradient id="g-sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7c46a"/><stop offset="1" stop-color="#b98f34"/></linearGradient>
+    <linearGradient id="g-navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3d78"/><stop offset="1" stop-color="#18224a"/></linearGradient>
+  </defs>
+  <symbol id="i-shoe" viewBox="0 0 100 100"><path d="M6 70c1-14 9-21 19-22l15-2c10-12 19-10 24-6l7 12c13 2 22 7 24 15v8H6z"/><path d="M6 72h88v6c0 2-2 4-4 4H10c-2 0-4-2-4-4z" fill="#f4f4f6" opacity=".9"/></symbol>
+  <symbol id="i-tee" viewBox="0 0 100 100"><path d="M35 14 20 21 7 38l13 8 6-6v49h48V40l6 6 13-8-13-17-15-7c-4 7-11 9-15 9s-11-2-15-9z"/></symbol>
+  <symbol id="i-hoodie" viewBox="0 0 100 100"><path d="M36 17c3-10 25-10 28 0l16 6 13 38-11 4-8-20v46H26V45l-8 20-11-4 13-38z"/><path d="M38 70h24v10H38z" fill="#000" opacity=".15"/><path d="M40 18c4 9 16 9 20 0" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="2"/></symbol>
+  <symbol id="i-pants" viewBox="0 0 100 100"><path d="M30 10h40l7 82H59l-9-54-9 54H23z"/><path d="M30 10h40v6H30z" fill="#000" opacity=".2"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 100 100"><path d="M18 62c0-22 14-34 32-34s32 12 32 34z"/><path d="M12 62c22-5 50-4 84 4-14 9-42 10-84 0z" opacity=".85"/><circle cx="50" cy="28" r="3" fill="#000" opacity=".25"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 100 100"><path d="M36 38v-6a14 14 0 0 1 28 0v6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M20 38h60l6 50H14z"/></symbol>
+  <symbol id="i-jacket" viewBox="0 0 100 100"><path d="M34 14h32l15 9 12 40-11 4-8-18v45H26V49l-8 18-11-4 12-40z"/><path d="M50 16v75" stroke="#000" stroke-opacity=".35" stroke-width="2"/><path d="M26 34h48M26 52h48M26 70h48" stroke="#000" stroke-opacity=".2" stroke-width="2"/></symbol>
+</svg>
+
+<header class="hdr" id="hdr">
+  <div class="hdr-pill">
+    <div class="hdr-row">
+      <a href="#" class="logo" aria-label="Lunashop, na górę strony"><span class="logo-mark" aria-hidden="true">L</span><span><span class="fancy">luna</span><b>shop</b></span></a>
+      <nav class="nav" aria-label="Menu"><ul>
+        <li><a href="#najnowsze">Przeglądaj</a></li>
+        <li><a href="#narzedzia">Narzędzia</a></li>
+        <li><a href="#paczka">Kalkulator</a></li>
+        <li><a href="#kontakt">Kontakt</a></li>
+      </ul></nav>
+      <div class="hdr-icons">
+        <a href="#szukaj" class="icon-btn" title="Szukaj"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">Szukaj</span></a>
+        <button class="icon-btn" type="button" title="Jak to działa" data-open="howto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sr-only">Jak to działa</span></button>
+        <a href="#paczka" class="cart"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="cart-label">Paczka</span><span class="cart-n" id="cartN">0</span></a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">
+          <span style="display:block"><span class="word-mask"><span class="word rise" style="--d:60ms">Sprawdzone</span></span> <span class="word-mask"><span class="word rise" style="--d:150ms">produkty.</span></span></span>
+          <span class="fancy write" style="--d:300ms">Bez zgadywania.</span>
+        </h1>
+        <p class="lead fade" style="--d:560ms">Wzorzec stylu: ciemny interfejs, szkło tylko tam, gdzie pod spodem jest treść, i nagłówki kończone kursywą.</p>
+        <form class="search fade" style="--d:660ms" role="search" id="szukaj" onsubmit="return false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <label for="q" class="sr-only">Szukaj produktów albo wklej link</label>
+          <div class="search-field">
+            <input id="q" autocomplete="off" spellcheck="false" placeholder=" ">
+            <span class="ph" aria-hidden="true"><span>Szukaj</span><span class="fancy typed" id="typed"></span><span class="caret typed"></span></span>
+          </div>
+          <button type="button" class="round" title="Szukaj po zdjęciu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr-only">Szukaj po zdjęciu</span></button>
+          <button type="submit" class="go" title="Szukaj"><span><svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="sr-only">Szukaj</span></button>
+          <span class="base" aria-hidden="true"></span><span class="bar" aria-hidden="true"></span>
+        </form>
+        <ul class="trust fade" style="--d:1000ms">
+          <li><span class="dot" aria-hidden="true"><i></i><i></i></span><strong>Zaufało nam 12 000+ osób</strong></li>
+          <li><span class="avatars" aria-hidden="true"><span><svg width="18" height="18" fill="url(#g-white)"><use href="#i-shoe"/></svg></span><span><svg width="16" height="16" fill="url(#g-white)"><use href="#i-tee"/></svg></span><span><svg width="16" height="16" fill="url(#g-sky)"><use href="#i-hoodie"/></svg></span></span><span><span class="odo" id="odo" aria-hidden="true"></span> produktów</span></li>
+        </ul>
+      </div>
+
+      <div class="fade" style="--d:240ms">
+        <div class="promo" aria-roledescription="carousel" aria-label="Polecane" id="promo">
+          <div class="slide slide-a" role="group" aria-roledescription="slide" aria-label="1 z 3" data-pos="0">
+            <div class="slide-body"><span class="chip">Nowość</span><p class="slide-title">Szklane panele <span class="fancy">bez przesady.</span></p><a class="pill-btn" href="#narzedzia">Zobacz <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div>
+            <svg class="slide-art float" viewBox="0 0 100 100" fill="url(#g-white)"><use href="#i-hoodie"/></svg>
+          </div>
+          <div class="slide slide-b" role="group" aria-roledescription="slide" aria-label="2 z 3" data-pos="1" aria-hidden="true">
+            <div class="slide-body"><span class="chip">Kod rabatowy</span><p class="slide-title">10 kg <span class="fancy">taniej</span> z kodem</p><a class="pill-btn" href="#paczka" tabindex="-1">Policz paczkę</a></div>
+            <svg class="slide-art float" viewBox="0 0 100 100" fill="url(#g-black)"><use href="#i-shoe"/></svg>
+          </div>
+          <div class="slide slide-c" role="group" aria-roledescription="slide" aria-label="3 z 3" data-pos="2" aria-hidden="true">
+            <div class="slide-body"><span class="chip">Społeczność</span><p class="slide-title">Dołącz do <span class="fancy">nas.</span></p><a class="pill-btn" href="#kontakt" tabindex="-1">Discord</a></div>
+            <svg class="slide-art float" viewBox="0 0 100 100" fill="url(#g-sand)"><use href="#i-cap"/></svg>
+          </div>
+        </div>
+        <div class="promo-ctrl">
+          <button class="arrow" type="button" data-dir="-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 6-6 6 6 6"/></svg><span class="sr-only">Poprzedni</span></button>
+          <div class="dots" id="dots"></div>
+          <button class="arrow" type="button" data-dir="1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg><span class="sr-only">Następny</span></button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="cats fade" style="--d:800ms" aria-label="Kategorie">
+      <a class="cat" href="#najnowsze"><svg viewBox="0 0 100 100" fill="url(#g-white)"><use href="#i-shoe"/></svg>Buty</a>
+      <a class="cat" href="#najnowsze"><svg viewBox="0 0 100 100" fill="url(#g-white)"><use href="#i-tee"/></svg>Koszulki</a>
+      <a class="cat" href="#najnowsze"><svg viewBox="0 0 100 100" fill="url(#g-sky)"><use href="#i-hoodie"/></svg>Bluzy</a>
+      <a class="cat" href="#najnowsze"><svg viewBox="0 0 100 100" fill="url(#g-black)"><use href="#i-jacket"/></svg>Kurtki</a>
+      <a class="cat" href="#najnowsze"><svg viewBox="0 0 100 100" fill="url(#g-navy)"><use href="#i-pants"/></svg>Spodnie</a>
+      <a class="cat" href="#najnowsze"><svg viewBox="0 0 100 100" fill="url(#g-sand)"><use href="#i-cap"/></svg>Czapki</a>
+      <a class="cat" href="#najnowsze"><svg viewBox="0 0 100 100" fill="url(#g-brown)" color="#6b3a22"><use href="#i-bag"/></svg>Torby</a>
+    </nav>
+
+    <section class="sec" id="najnowsze" aria-labelledby="najnowsze-t">
+      <div class="sec-head"><h2 id="najnowsze-t">Najnowsze produkty</h2><a class="see-all" href="#najnowsze">Zobacz wszystkie <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="rail-wrap">
+        <ul class="rail" id="rail" aria-label="Najnowsze produkty"></ul>
+        <button class="rail-next" type="button" id="railNext"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg><span class="sr-only">Następne</span></button>
+      </div>
+    </section>
+
+    <section class="sec" id="narzedzia" aria-labelledby="narzedzia-t">
+      <div class="sec-head"><h2 id="narzedzia-t">Narzędzia</h2><a class="see-all" href="#narzedzia">Zobacz wszystkie <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="bento">
+        <article class="tool wide">
+          <div class="tool-preview"><div class="mini-field">sklep.example.com/item.html?id=7691694587</div><div class="mini-out"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg>agent.example.com/product/7691694587</div></div>
+          <div class="tool-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><h3><a href="#narzedzia">Konwerter linków</a></h3><svg class="ne" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></svg><p>Wklej link ze sklepu, dostaniesz link do swojego pośrednika.</p></div>
+        </article>
+        <article class="tool wide">
+          <div class="tool-preview"><div class="track"><span class="on">CN</span><span class="on">EU</span><span>PL</span></div><p class="est-sub" style="margin-top:1rem">Paczka w drodze · ostatnia aktualizacja 2 h temu</p></div>
+          <div class="tool-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><h3><a href="#narzedzia">Śledzenie paczek</a></h3><svg class="ne" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></svg><p>Od magazynu aż pod drzwi.</p></div>
+        </article>
+        <article class="tool wide">
+          <div class="tool-preview"><p class="est mono">≈ 80 zł</p><p class="est-sub">1,2 kg, wysyłka standard</p><div class="segbar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="tool-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2"/></svg><h3><a href="#paczka">Kalkulator wysyłki</a></h3><svg class="ne" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></svg><p>Ile zapłacisz za wysyłkę.</p></div>
+        </article>
+        <article class="tool wide">
+          <div class="tool-preview"><div class="steps"><span class="on">1</span><span class="on">2</span><span>3</span><span>4</span><span>5</span><span>6</span></div></div>
+          <div class="tool-info"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg><h3><a href="#" data-open="howto">Poradnik</a></h3><svg class="ne" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M9 7h8v8"/></svg><p>Pierwsze zamówienie krok po kroku.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="sec" id="paczka" aria-labelledby="paczka-t">
+      <div class="sec-head"><div><h2 id="paczka-t">Kalkulator paczki</h2><p class="sec-sub">Klikaj plus przy produktach, a policzymy wagę, wysyłkę i całą kwotę.</p></div></div>
+      <div class="calc">
+        <div class="panel scale-card">
+          <div class="pan-area" id="panArea"><div class="empty" id="panEmpty"><p class="fancy">Pusto na wadze.</p><a href="#najnowsze">Dodaj pierwszy produkt</a></div></div>
+          <div class="pan" aria-hidden="true"></div>
+          <div class="neck" aria-hidden="true"></div>
+          <div class="lcd-box">
+            <div class="lcd">
+              <div class="lcd-digits" id="lcd" role="img" aria-label="Waga 0 g"></div>
+              <div class="lcd-unit" aria-hidden="true"><span id="uKg">kg</span><span id="uG" class="on">g</span></div>
+            </div>
+            <div class="lcd-foot"><span class="st" id="lcdSt"><i></i><span id="lcdStT">Gotowa do ważenia</span></span><span class="fancy">luna</span></div>
+          </div>
+          <div class="progress">
+            <div class="progress-top"><span>Do pełnych 10 kg z kodem</span><span class="mono" id="progT">0,0 kg / 10,0 kg</span></div>
+            <div class="progress-bar"><i id="progB"></i></div>
+          </div>
+        </div>
+        <div class="panel bag" id="bag"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer id="kontakt">
+  <div class="line-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="cta">
+      <div><h2>Dołącz do <span class="fancy">społeczności.</span></h2><p>Nowe produkty, porównania i pomoc przy zamówieniach. Odpowiadamy średnio w kilka minut.</p></div>
+      <div class="cta-actions">
+        <div class="row"><a class="btn btn-main" href="#kontakt">Dołącz do Discorda <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></a><button class="btn btn-sub" type="button" data-open="howto">Jak zamawiać</button></div>
+        <button class="code-btn" type="button" id="codeBtn"><span class="k">Kod rabatowy</span><span class="c">LUNA</span><span class="cp"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg><span id="codeT">Kopiuj</span></span></button>
+      </div>
+    </div>
+    <div class="links">
+      <div class="about"><span class="logo"><span class="logo-mark" aria-hidden="true">L</span><span><span class="fancy">luna</span><b>shop</b></span></span><p>Wzorzec stylu stron: szkło, kursywa i ciemny motyw.</p><span class="tag"><i></i>Zaufało nam 12 000+ osób</span></div>
+      <nav aria-label="Przeglądaj"><h4>Przeglądaj</h4><ul><li><a href="#najnowsze">Produkty</a></li><li><a href="#najnowsze">Najnowsze</a></li><li><a href="#najnowsze">Najpopularniejsze</a></li></ul></nav>
+      <nav aria-label="Narzędzia"><h4>Narzędzia</h4><ul><li><a href="#narzedzia">Konwerter linków</a></li><li><a href="#narzedzia">Śledzenie paczek</a></li><li><a href="#paczka">Kalkulator wysyłki</a></li></ul></nav>
+      <nav aria-label="Pomoc"><h4>Pomoc</h4><ul><li><a href="#" data-open="howto">Jak zamawiać</a></li><li><a href="#kontakt">Kontakt</a></li></ul></nav>
+    </div>
+    <div class="legal-row"><span>© 2026 lunashop</span><a class="btn btn-sub" href="#"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Do góry</a></div>
+  </div>
+  <div class="wordmark" aria-hidden="true"><p class="wrap"><span><span class="fancy">luna</span><b>shop</b></span></p></div>
+  <div class="fine"><div class="wrap"><p>Strona demonstracyjna. Produkty, ceny i liczby są przykładowe.</p></div></div>
+</footer>
+
+<dialog class="modal" id="howto" aria-labelledby="howto-t">
+  <div class="modal-card">
+    <h2 id="howto-t">Jak <span class="fancy">zamawiać.</span></h2>
+    <ol><li>Wybierz produkt i sprawdź zdjęcia.</li><li>Dodaj go do paczki plusem.</li><li>Skopiuj link do pośrednika.</li><li>Zapłać i poczekaj na ważenie.</li></ol>
+    <div style="display:flex;gap:.625rem;margin-top:1.5rem"><button class="btn btn-main" type="button" data-close>Rozumiem</button><button class="btn btn-sub" type="button" data-close>Zamknij</button></div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r = document) => r.querySelector(s);
+
+  /* Header zwęża się po przewinięciu */
+  const hdr = $('#hdr');
+  const onScroll = () => hdr.classList.toggle('is-scrolled', scrollY > 24);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  /* Placeholder, który sam się pisze */
+  const words = ['bluza z kapturem', 'kurtka zimowa', 'albo wklej link'];
+  const typed = $('#typed'); let wi = 0, ci = 0, del = false;
+  (function type() {
+    const w = words[wi];
+    if (reduce) { typed.textContent = w; return; }
+    ci += del ? -1 : 1; typed.textContent = w.slice(0, ci);
+    let t = del ? 35 : 75;
+    if (!del && ci === w.length) { del = true; t = 1800; }
+    else if (del && ci === 0) { del = false; wi = (wi + 1) % words.length; t = 350; }
+    setTimeout(type, t);
+  })();
+
+  /* Licznik jak licznik kilometrów */
+  const odo = $('#odo'); const target = '4826';
+  odo.innerHTML = [...target].map(() => '<span class="odo-col">' + Array.from({ length: 20 }, (_, i) => '<span>' + (i % 10) + '</span>').join('') + '</span>').join('');
+  setTimeout(() => [...odo.children].forEach((c, i) => { c.style.transform = 'translateY(-' + (10 + +target[i]) * 1.25 + 'em)'; c.style.transitionDelay = i * 90 + 'ms'; }), 900);
+
+  /* Karuzela promo w stosie */
+  const slides = [...document.querySelectorAll('.slide')]; const dots = $('#dots'); let cur = 0;
+  slides.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Slajd ' + (i + 1)); b.onclick = () => go(i); dots.append(b); });
+  function go(n) {
+    cur = (n + slides.length) % slides.length;
+    slides.forEach((s, i) => { const p = (i - cur + slides.length) % slides.length; s.dataset.pos = p; s.setAttribute('aria-hidden', p ? 'true' : 'false'); s.querySelectorAll('a').forEach(a => a.tabIndex = p ? -1 : 0); });
+    [...dots.children].forEach((d, i) => d.setAttribute('aria-current', i === cur));
+  }
+  document.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { go(cur + +b.dataset.dir); restart(); });
+  let timer; const restart = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => go(cur + 1), 6000); };
+  go(0); restart();
+
+  /* Produkty */
+  const P = [
+    { n: 'Bluza oversize', c: 'Bluzy', p: 189, w: 800, i: 'i-hoodie', g: 'g-brown', qc: 284, nw: 1 },
+    { n: 'Buty skórzane białe', c: 'Buty', p: 249, w: 1300, i: 'i-shoe', g: 'g-white', qc: 600 },
+    { n: 'Koszulka basic', c: 'Koszulki', p: 59, w: 250, i: 'i-tee', g: 'g-white', qc: 36, nw: 1 },
+    { n: 'Kurtka puchowa', c: 'Kurtki', p: 329, w: 1200, i: 'i-jacket', g: 'g-black', qc: 372 },
+    { n: 'Spodnie dresowe', c: 'Spodnie', p: 119, w: 600, i: 'i-pants', g: 'g-navy', qc: 80 },
+    { n: 'Czapka z daszkiem', c: 'Czapki', p: 49, w: 150, i: 'i-cap', g: 'g-sand', qc: 20 },
+    { n: 'Bluza błękitna', c: 'Bluzy', p: 159, w: 750, i: 'i-hoodie', g: 'g-sky', qc: 104 },
+    { n: 'Torba na ramię', c: 'Torby', p: 99, w: 500, i: 'i-bag', g: 'g-brown', qc: 12 },
+  ];
+  const zl = v => v.toLocaleString('pl-PL') + ' zł';
+  const art = (x, cls = '') => '<svg class="' + cls + '" viewBox="0 0 100 100" fill="url(#' + x.g + ')" color="#6b3a22" aria-hidden="true"><use href="#' + x.i + '"/></svg>';
+  const bag = new Set();
+  $('#rail').innerHTML = P.map((x, k) => `
+    <li><article class="prod">
+      <div class="prod-img">
+        <span class="lift">${art(x)}</span>
+        ${x.nw ? '<span class="badge-new">Nowy</span>' : ''}
+        <div class="glass-chip acts">
+          <button type="button" aria-pressed="false" title="Dodaj do ulubionych" data-fav><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="sr-only">Dodaj ${x.n} do ulubionych</span></button>
+          <hr>
+          <button type="button" class="add" aria-pressed="false" title="Dodaj do paczki" data-add="${k}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sr-only">Dodaj ${x.n} do paczki</span></button>
+        </div>
+        <span class="glass-chip qc"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3"/></svg><span aria-hidden="true">${x.qc}</span><span class="sr-only">${x.qc} zdjęć</span></span>
+      </div>
+      <div class="prod-meta"><h3><a href="#najnowsze">${x.n}</a></h3><div class="prod-foot"><span class="price">${zl(x.p)}</span><span class="prod-cat">${x.c}</span></div></div>
+    </article></li>`).join('');
+  const rail = $('#rail');
+  $('#railNext').onclick = () => rail.scrollBy({ left: rail.clientWidth * .8, behavior: reduce ? 'auto' : 'smooth' });
+  rail.addEventListener('click', e => {
+    const f = e.target.closest('[data-fav]'); if (f) { f.setAttribute('aria-pressed', f.getAttribute('aria-pressed') !== 'true'); return; }
+    const a = e.target.closest('[data-add]'); if (a) toggle(+a.dataset.add);
+  });
+
+  /* Wyświetlacz 7-segmentowy */
+  const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+  const SHAPES = { a: 'M5 2h20l-4 4H9z', b: 'M26 3v20l-4-3V7z', c: 'M26 29v20l-4-4V32z', d: 'M5 50h20l-4-4H9z', e: 'M4 29v20l4-4V32z', f: 'M4 3v20l4-3V7z', g: 'M6 26l3-3h12l3 3-3 3H9z' };
+  const lcd = $('#lcd'); const N = 5;
+  lcd.innerHTML = Array.from({ length: N }, () => '<svg viewBox="0 0 30 52">' + Object.entries(SHAPES).map(([k, d]) => '<path class="seg" data-s="' + k + '" d="' + d + '"/>').join('') + '<circle class="lcd-dp" cx="28.5" cy="49.5" r="1.6"/></svg>').join('');
+  function showWeight(g) {
+    const kg = g >= 1000; const txt = kg ? (g / 1000).toFixed(2) : String(g);
+    const digits = txt.replace('.', ''); const dot = txt.indexOf('.');
+    const pad = N - digits.length; const svgs = lcd.children;
+    for (let i = 0; i < N; i++) {
+      const ch = i < pad ? null : digits[i - pad];
+      svgs[i].querySelectorAll('.seg').forEach(s => s.classList.toggle('on', ch !== null && SEG[ch].includes(s.dataset.s)));
+      svgs[i].querySelector('.lcd-dp').classList.toggle('on', kg && i === pad + dot - 1);
+    }
+    $('#uKg').classList.toggle('on', kg); $('#uG').classList.toggle('on', !kg);
+    lcd.setAttribute('aria-label', 'Waga ' + (kg ? txt.replace('.', ',') + ' kg' : g + ' g'));
+  }
+
+  /* Paczka */
+  const bagEl = $('#bag');
+  function toggle(k) {
+    bag.has(k) ? bag.delete(k) : bag.add(k);
+    document.querySelectorAll('[data-add="' + k + '"]').forEach(b => b.setAttribute('aria-pressed', bag.has(k)));
+    render();
+  }
+  function render() {
+    const items = [...bag].map(k => P[k]);
+    const w = items.reduce((s, x) => s + x.w, 0), price = items.reduce((s, x) => s + x.p, 0);
+    const ship = w ? Math.ceil(w / 500) * 18 + items.length * 7 : 0;
+    showWeight(w);
+    const n = $('#cartN'); n.textContent = items.length; n.classList.toggle('has', items.length > 0);
+    $('#lcdSt').classList.toggle('live', w > 0); $('#lcdStT').textContent = w ? 'Ważenie zakończone' : 'Gotowa do ważenia';
+    $('#progT').textContent = (w / 1000).toFixed(1).replace('.', ',') + ' kg / 10,0 kg';
+    $('#progB').style.width = Math.min(100, w / 100) + '%';
+    const pan = $('#panArea');
+    pan.querySelectorAll('.pan-item').forEach(e => e.remove());
+    $('#panEmpty').hidden = items.length > 0;
+    items.slice(-4).forEach(x => pan.insertAdjacentHTML('beforeend', art(x, 'pan-item')));
+    bagEl.innerHTML = items.length ? `
+      <ul class="bag-list">${items.map(x => `<li>${art(x, 'thumb')}<span class="nm">${x.n}<small>${x.c} · ${(x.w / 1000).toFixed(2).replace('.', ',')} kg</small></span><span class="price">${zl(x.p)}</span><button class="rm" type="button" data-rm="${P.indexOf(x)}" title="Usuń"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="sr-only">Usuń ${x.n}</span></button></li>`).join('')}</ul>
+      <div class="sum"><span>Produkty</span><span class="mono">${zl(price)}</span><span>Wysyłka (szac.)</span><span class="mono">${zl(ship)}</span><span class="total">Razem</span><span class="total mono">${zl(price + ship)}</span></div>
+      <p class="note">To szacunek. Wagę liczymy po kategorii, a wysyłkę za każde rozpoczęte 500 g.</p>`
+      : `<div class="bag-empty"><h3>Paczka jest pusta.</h3><p>Kliknij plus przy produkcie, a tu zobaczysz cenę, wagę i koszt wysyłki.</p><a class="btn btn-main" href="#najnowsze">Wybierz produkty <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>`;
+  }
+  bagEl.addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) toggle(+r.dataset.rm); });
+  render();
+
+  /* Modal z animacją zamknięcia */
+  const dlg = $('#howto');
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); dlg.showModal(); }));
+  const close = () => { if (reduce) return dlg.close(); dlg.dataset.closing = ''; setTimeout(() => { dlg.close(); delete dlg.dataset.closing; }, 200); };
+  dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = close);
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+
+  /* Kopiowanie kodu */
+  $('#codeBtn').onclick = async () => { try { await navigator.clipboard.writeText('LUNA'); } catch {} const t = $('#codeT'); t.textContent = 'Skopiowano'; setTimeout(() => t.textContent = 'Kopiuj', 1600); };
+})();
+</script>
+</body>
+</html>

@@ -109,7 +109,7 @@ async function karta(guild, t) {
       'sep',
       typ.platnosc ? `${blokPlatnosci(t)}\n${obsluga}` : obsluga,
       'sep',
-      ui.cta(typ.cta),
+      ui.cta((typ.platnosc && C.ctaEtap?.[t.etap]) || typ.cta),
     ],
     rows: ui.stack(
       ui.button('tk:zamknij', 'Zamknij Ticketa', 'zamknij'),
@@ -307,7 +307,7 @@ async function zamknij(guild, ticket, { kto = null, powod = 'Brak' } = {}) {
       ],
       rows: [[1, 2, 3, 4, 5].map((n) => ui.button(`oc:ocena:${t._id}:${n}`, String(n), 'gwiazda'))],
       files: plik ? [plik] : [],
-      footer: guild.name.slice(0, 40),
+      footer: 'Tickety',
     });
     await user.send(pv).catch(() => {});
   }
@@ -412,7 +412,7 @@ async function zrealizuj(guild, t, kto) {
             ui.row('Wzór LC', ui.code(`+rep @${nazwa(kto)} ${produkt} ${ui.zl(t.cena)}`), 'rep'),
             ...(lc ? [ui.cta(`**Wklej** go na <#${lc}>!`)] : []),
           ],
-          footer: guild.name.slice(0, 40),
+          footer: 'Zamówienia',
         }),
       )
       .catch(() => {});
@@ -680,7 +680,7 @@ async function tick(guild) {
             small: true,
             blocks: [ui.quote('**Czekamy** na __Twoją odpowiedź__!', 'klepsydra'), ui.row('Ticket', `<#${t.channelId}>`), ui.row('Auto Zamknięcie', kiedy, 'zegar')],
             rows: [ui.button(null, 'Przejdź Do Ticketa', 'link', 'Secondary', { url: `https://discord.com/channels/${guild.id}/${t.channelId}` })],
-            footer: guild.name.slice(0, 40),
+            footer: 'Tickety',
           }),
         )
         .catch(() => {});

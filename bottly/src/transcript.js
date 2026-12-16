@@ -47,7 +47,7 @@ function markdown(ctx) {
       return `\u0000${kody.length - 1}\u0000`;
     });
     h = h
-      .replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, a, n, id) => `<img class="emoji" alt=":${n}:" src="https://cdn.discordapp.com/emojis/${id}.${a ? 'gif' : 'png'}?size=48">`)
+      .replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, a, n, id) => `<img class="emoji" alt="" onerror="this.remove()" src="https://cdn.discordapp.com/emojis/${id}.${a ? 'gif' : 'png'}?size=48">`)
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
       .replace(/__(.+?)__/g, '<u>$1</u>')
       .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
@@ -100,7 +100,7 @@ function rysuj(items, md) {
       if (it.k === 'img') return it.url && !it.url.startsWith('attachment://') ? `<img class="media" src="${esc(it.url)}" alt="">` : '';
       if (it.k === 'select') return `<div class="select"><span>${esc(it.label)}</span><span>⌄</span></div>`;
       if (it.k === 'button')
-        return `<span class="btn s${it.style}">${it.emoji ? `<img class="emoji" src="https://cdn.discordapp.com/emojis/${it.emoji}.png?size=32" alt="">` : ''}${esc(it.label)}</span>`;
+        return `<span class="btn s${it.style}">${it.emoji ? `<img class="emoji" onerror="this.remove()" src="https://cdn.discordapp.com/emojis/${it.emoji}.png?size=32" alt="">` : ''}${esc(it.label)}</span>`;
       if (it.k === 'section') return `<div class="section"><div>${rysuj(it.items, md)}</div>${it.thumb ? `<img class="thumb" src="${esc(it.thumb)}" alt="">` : ''}</div>`;
       if (it.k === 'container') return `<div class="container" style="--ac:${it.color != null ? hex(it.color) : 'var(--line)'}">${rysuj(it.items, md)}</div>`;
       return '';

@@ -70,9 +70,16 @@ function rozbierz(tresci) {
         continue;
       }
       if (/^(<@[!&]?\d+>\s*\|?\s*)+$/.test(linia.trim()) || /^\|\s*<@/.test(linia.trim())) continue; // linia pingów nad ramką
-      const zd = czysc(linia)
+      // „np.” to nie koniec zdania; wykrzyknik 1–2 słów („Gotowe!”, „Hola hola!”) to część zdania (jak w CLAUDE.md)
+      const kawalki = czysc(linia.replace(/\bnp\./g, 'np'))
         .split(/(?<=[.!?…])\s+/)
         .filter((z) => slowa(z).length);
+      const zd = [];
+      for (const k of kawalki) {
+        if (zd.length && slowa(zd[zd.length - 1]).length <= 2 && /!$/.test(zd[zd.length - 1])) zd[zd.length - 1] += ` ${k}`;
+        else if (zd.length && slowa(k).length <= 1) zd[zd.length - 1] += ` ${k}`;
+        else zd.push(k);
+      }
       for (const z of zd) wynik.zdania.push({ tekst: z, slowa: slowa(z).length, szary });
       wynik.znakiZdan += czysc(linia).length;
     }

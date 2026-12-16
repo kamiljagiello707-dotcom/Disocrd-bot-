@@ -18,7 +18,7 @@ function pv(guild, t, tresc, ikona) {
     emoji: '🔔',
     blocks: [ui.quote(tresc, ikona), ui.row('Ticket', `<#${t.channelId}> ${ui.code(nr(t.num))}`, 'ticket')],
     rows: [ui.button(null, 'Przejdź Do Ticketa', 'link', 'Secondary', { url: `https://discord.com/channels/${guild.id}/${t.channelId}` })],
-    footer: guild.name.slice(0, 40),
+    footer: 'Powiadomienia',
   });
 }
 

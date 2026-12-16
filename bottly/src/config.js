@@ -69,6 +69,12 @@ module.exports = {
     przypomnijPoH: 24, // klient milczy X h po odpowiedzi obsługi → przypomnienie
     zamknijPoH: 72, // klient milczy X h → auto zamknięcie
     odpisujemyW: '15 min', // pokazywane, dopóki bot nie policzy realnego czasu
+    // szare zdanie na karcie ticketu zmienia się z etapem zamówienia
+    ctaEtap: {
+      do_zaplaty: '**Zapłać** i daj __znać__ tutaj!',
+      oplacone: '**Kodzimy** Twojego bota - __daj nam chwilę__!',
+      zrealizowane: 'Po **+rep** ticket __zamknie się sam__!',
+    },
     // Pytania: max 5 na formularz, pytanie max 6 słów, placeholder = przykład
     typy: [
       {
@@ -98,7 +104,7 @@ module.exports = {
         emoji: '🛒',
         kanal: 'zakup',
         platnosc: true,
-        cta: '**Zapłać** wg danych __powyżej__ - **bot** wjedzie od razu!',
+        cta: '**Zapłać** i daj __znać__ - **bot** wjedzie od razu!',
         pytania: [
           { id: 'produkt', label: 'Który bot?', typ: 'produkt' },
           { id: 'serwer', label: 'Na jaki serwer?', placeholder: 'np. discord.gg/twojserwer', max: 100, wymagane: false },

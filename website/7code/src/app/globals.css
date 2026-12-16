@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+/* 7code: czarno-biały wariant stylu z website/DESIGN.md.
+   Szkło tylko nad treścią (header, chipy, modale), karty pełne z ramką 1px,
+   nagłówki z dokończeniem kursywą Instrument Serif. */
+
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-bg: #070707;
+  --color-card: #0e0e0e;
+  --color-card-hover: #141414;
+  --color-raise: #181818;
+  --color-line: #1e1e1e;
+  --color-line-strong: #2c2c2c;
+  --color-fg: #f2f2f2;
+  --color-muted: #8c8c8c;
+  --color-dim: #5c5c5c;
+  --color-ink: #070707;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-fade-up: fade-up 0.7s var(--ease-out-soft) both;
+  --animate-rise: rise 0.8s var(--ease-out-soft) both;
+  --animate-write: write 1s cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-marquee: marquee 60s linear infinite;
+  --animate-blink: blink 1.05s step-end infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+  --animate-spin-slow: spin 14s linear infinite;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) var(--color-bg);
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-fg);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+  [id] {
+    scroll-margin-top: 7rem;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+}
+
+@utility fancy {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+@utility glass {
+  background: rgb(14 14 14 / 0.72);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+@utility line-grid {
+  background-image:
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+@utility dot-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility text-balance {
+  text-wrap: balance;
+}
+
+/* Ziarno na całej stronie: daje „papierowy” czarno-biały charakter */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- animacje ---------- */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes write {
+  from {
+    clip-path: inset(-20% 100% -30% -10%);
+  }
+  to {
+    clip-path: inset(-20% -10% -30% -10%);
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+  }
+}
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+    filter: blur(3px);
+  }
+}
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+    filter: blur(3px);
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    filter: blur(6px);
+    transition:
+      opacity 0.9s var(--ease-out-soft),
+      transform 0.9s var(--ease-out-soft),
+      filter 0.9s var(--ease-out-soft);
+    transition-delay: var(--d, 0ms);
+  }
+  .reveal[data-shown] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Akordeon FAQ z płynną wysokością (Chrome/Edge/Safari 18+, reszta po prostu bez animacji) */
+:root {
+  interpolate-size: allow-keywords;
+}
+details.acc::details-content {
+  block-size: 0;
+  overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  details.acc::details-content {
+    transition:
+      block-size 0.45s var(--ease-out-soft),
+      content-visibility 0.45s allow-discrete;
+  }
+}
+details.acc[open]::details-content {
+  block-size: auto;
+}
+details.acc summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ---------- przejścia między stronami (React <ViewTransition>) ---------- */
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(.page-exit) {
+    animation: vt-out 0.18s ease-in both;
+  }
+  ::view-transition-new(.page-enter) {
+    animation: vt-in 0.5s var(--ease-out-soft) 0.12s both;
+  }
+  @keyframes vt-out {
+    to {
+      opacity: 0;
+      transform: translateY(-6px);
+      filter: blur(4px);
+    }
+  }
+  @keyframes vt-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(6px);
+    }
+  }
+  ::view-transition-new(.card-in) {
+    animation: vt-card-in 0.45s var(--ease-out-soft) 0.08s both;
+  }
+  ::view-transition-old(.card-out) {
+    animation: vt-card-out 0.2s ease-in both;
+  }
+  @keyframes vt-card-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+      filter: blur(6px);
+    }
+  }
+  @keyframes vt-card-out {
+    to {
+      opacity: 0;
+      transform: scale(0.96);
+      filter: blur(6px);
+    }
+  }
+  ::view-transition-group(.morph) {
+    animation-duration: 0.55s;
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  ::view-transition-image-pair(.morph) {
+    animation-name: vt-blur;
+  }
+  @keyframes vt-blur {
+    40% {
+      filter: blur(4px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

@@ -6,7 +6,7 @@
 
 ---
 
-## 0. TRZY ZASADY NAD WSZYSTKIMI
+## 0. CZTERY ZASADY NAD WSZYSTKIMI
 
 1. **Najważniejsze info, zero waty.** Klient w **3 sekundy** ma wiedzieć:
    - o co chodzi;
@@ -16,6 +16,8 @@
    Wszystko inne skreślasz albo chowasz „po kliknięciu”.
 2. **Wygląd BearShop™ wszędzie** – w panelach, odpowiedziach, PV, ticketach, logach i w **każdej nowej funkcji**, którą dla mnie wymyślisz.
 3. **Dużo działa, mało gada.** Funkcja jest rozbudowana do końca w środku (baza, automaty, błędy, logi, restart), a na zewnątrz ma krótkie zdania i czysty wygląd.
+4. **Każdy panel = ZACZEPKA NA GÓRZE + „WYBIERZ…” NA DOLE** (wzór: Panel Klienta BearShop™, sekcja 5.0).
+   Tak robisz w każdym bocie i w każdym panelu każdej funkcji. Zaczepka jest zawsze o TEJ funkcji.
 
 ---
 
@@ -125,10 +127,50 @@ module.exports = {
 
 ## 5. DESIGN – NAJPIERW NAJWAŻNIEJSZE INFO
 
+### 5.0 WZÓR KAŻDEGO PANELU – ZACZEPKA NA GÓRZE, „WYBIERZ…” NA DOLE (BearShop™ → Panel Klienta)
+Tak wygląda KAŻDY panel w KAŻDYM bocie. Pod daną funkcję zmieniasz tylko trzy rzeczy:
+- ikonę;
+- zaczepkę;
+- zdanie „Wybierz…”.
+~~~
+# ```🐻 ˈ BEARSHOP™  ×  PɑNƐL  KLιƐNTɑ```
+─────────
+> <:bs_portfel:ID> ˈ **Jesteś ciekaw** ile wydałeś **u nas** swojej __kaski__? Albo **__interesuje Cię__** topka **naszych** __wspaniałych__ klientów?
+
+> -# <:bs_strzalki:ID> ˈ **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!
+─────────
+[ 🐻 ˈ Wybierz opcję którą jesteś zainteresowany... ▼ ]
+─────────
+[BANER: Panel Klienta]
+─────────
+-# <:bs_logo:ID> © 2026 BεarShop™ × Panel Klienta
+~~~
+**Zasady wzoru:**
+1. **Góra = zaczepka o TEJ funkcji.**
+   - 1 cytat;
+   - ikona funkcji (custom, w kolorze marki) + `ˈ`;
+   - 1–2 pytania do klienta.
+
+   Pytanie mówi, co klient z tego ma („ile wydałeś kaski”, „topka klientów”), a nie jak to działa.
+2. **Pusta linia.** Zaczepka i „Wybierz…” to DWA osobne cytaty.
+3. **Dół = „Wybierz…”, czyli 1 szare zdanie:**
+   - ikona strzałek `»` + `ˈ`;
+   - na początku czasownik (Wybierz / Kliknij / Złóż / Sprawdź);
+   - na końcu „poniżej!”.
+4. **Placeholder menu = to samo zdanie co na dole:** `🐻 ˈ Wybierz opcję którą jesteś zainteresowany...`.
+   Przy przycisku zamiast menu: `ˈ Kliknij, aby …!`.
+5. **Nic więcej w treści:** bez wierszy danych, bez listy opcji, bez opisu działania. Reszta jest w menu i „po kliknięciu”.
+   - **Wyjątek:** panel, którego treścią SĄ dane – płatności (prowizje), Legit Checks (wzór), Dzienne LC i panele zespołu (liczby).
+   - Wtedy dane idą jako **środkowy cytat** MIĘDZY zaczepką a „Wybierz…”.
+6. **Nagłówek:**
+   - na górze emotka marki + `ˈ` (w BearShop przesunięta w prawo);
+   - potem `MARKA™  ×  TYTUŁ`;
+   - w tytule podmieniasz litery `A→ɑ`, `E→Ɛ`, `I→ι` (`PɑNƐL KLιƐNTɑ`), a marka zostaje zwykła.
+
 ### 5.1 Trzy pytania przed KAŻDYM panelem
 1. **Co klient ma zrobić?** → to jest interakcja: **1 menu albo 1 przycisk**.
-2. **Co musi wiedzieć, ZANIM kliknie?** → **max 3 wiersze danych** w pigułkach (liczby, które sprzedają albo uspokajają).
-3. **Co go zaczepi?** → **1 krótkie pytanie**.
+2. **Co go zaczepi?** → **zaczepka na górze**: 1–2 pytania o to, co klient zyska.
+3. **Co musi wiedzieć, ZANIM kliknie?** → zwykle **NIC**, bo to jest „po kliknięciu”. Dane na panelu tylko w wyjątkach z 5.0.
 
 Cała reszta idzie dalej:
 - szczegóły → do widoku **po kliknięciu** (odpowiedź prywatna);
@@ -136,18 +178,19 @@ Cała reszta idzie dalej:
 - instrukcja dla administracji → do **README**.
 
 ### 5.2 Co jest „najważniejszym info” (ściąga)
-| Panel | Wiersze na panelu (max 3) | Dopiero po kliknięciu |
+| Panel | Środkowy cytat z danymi | Dopiero po kliknięciu |
 |---|---|---|
-| Cennik | Produktów W Ofercie • Ceny Już Od • Realizacja | karty produktów, wyszukiwarka |
-| Tickety | brak (albo Odpisujemy Zwykle W) | formularz |
-| Panel Klienta | brak | Wydałeś U Nas • Zamówienia • Ranga • Historia • Topka |
+| Panel Klienta | — | Wydałeś U Nas • Zamówienia • Ranga • Historia • Topka |
+| Tickety | — | formularz |
+| Cennik | — | karty produktów, ceny, wyszukiwarka |
+| Zaproszenia | — | moje, topka, nagrody, kto mnie zaprosił |
+| Rekrutacja | — (stanowiska w menu / formularzu) | formularz |
+| Middleman | — | prowizje, kalkulator, zamówienie |
+| Black Lista / Zgłoś Oszusta | — | sprawdzanie / formularz |
+| Metody Płatności | lista metod z prowizją | kalkulator |
 | Legit Checks | Wzór • Przykład | — |
 | Dzienne LC | Dzisiaj • Top Sprzedawca • Rekord | — |
-| Metody Płatności | lista metod z prowizją (to JEST treść panelu) | kalkulator |
-| Zaproszenia | Nagrody: `5` . `15` . `30` | moje, topka, kto mnie zaprosił |
-| Rekrutacja | Szukamy: `Sprzedawca` . `Pomocnik` | formularz |
-| Middleman | Prowizja Od | kalkulator, zamówienie |
-| Panel Sprzedawcy | Twoja Prowizja • Nick Z Limitem | staty, historia, rozliczenie |
+| Panel Sprzedawcy | Limit • Do Oddania | staty, historia, rozliczenie |
 | Panel Admina | Dzisiaj • Otwarte Tickety • Do Oddania | wszystko w menu |
 
 ### 5.3 Hierarchia na ekranie
@@ -161,10 +204,11 @@ Oko czyta w kolejności: **pigułki (liczby) → pogrubienia → reszta zdania �
 ~~~
 ┃ [1] NAGŁÓWEK    # ```🐻 ˈ BEARSHOP™  ×  PANEL  KLIENTA```
 ┃ ─────────
-┃ [2] TREŚĆ       > <:bs_portfel:ID> ˈ **Chcesz zobaczyć**, ile __kaski__ u nas **wydałeś**?
-┃                 > -# » ˈ **Wybierz** opcję __**poniżej**__!
+┃ [2] ZACZEPKA    > <:bs_portfel:ID> ˈ **Jesteś ciekaw** ile wydałeś **u nas** swojej __kaski__? Albo …?
+┃                 (pusta linia)
+┃     WYBIERZ     > -# <:bs_strzalki:ID> ˈ **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!
 ┃ ─────────
-┃ [3] INTERAKCJA  [ 🐻 ˈ Wybierz, co chcesz zobaczyć... ▼ ]
+┃ [3] INTERAKCJA  [ 🐻 ˈ Wybierz opcję którą jesteś zainteresowany... ▼ ]
 ┃ ─────────
 ┃ [4] BANER       (szeroki obrazek sekcji)
 ┃ ─────────
@@ -174,7 +218,7 @@ Oko czyta w kolejności: **pigułki (liczby) → pogrubienia → reszta zdania �
 
 ### 5.5 Nagłówek
 - **Panele stałe i tickety:** `# ```<emoji> ˈ MARKA™  ×  TYTUŁ````, czyli duży napis w ramce.
-  - Marka i tytuł piszesz WIELKIMI literami.
+  - Marka i tytuł piszesz WIELKIMI literami. W tytule podmieniasz `A→ɑ`, `E→Ɛ`, `I→ι` (`PɑNƐL KLιƐNTɑ`).
   - Słowa w tytule rozdzielasz **dwiema spacjami**, a wokół `×` też dajesz po dwie.
   - Polskie litery zostają (`PŁATNOŚCI`).
   - W ramce tylko zwykłe emoji, bo custom `<:x:id>` w bloku kodu się nie pokaże.
@@ -188,7 +232,7 @@ Oko czyta w kolejności: **pigułki (liczby) → pogrubienia → reszta zdania �
   - `»` to strzałka (custom emotka arrow albo znak `»`);
   - etykiety w Title Case, 1–3 słowa: „Wydałeś U Nas”, „Czas Realizacji”.
 - **Listy w tickecie i kartach:** `> - » ˈ **Etykieta:** \`wartość\``. Nagłówek sekcji karty: `### <:ikona:ID> ˈ Informacje O Zamówieniu:`.
-- **Wezwanie do akcji** zawsze na końcu, osobno, SZARE: `> -# » ˈ **Kliknij** przycisk __**poniżej**__!`.
+- **„Wybierz…” (wezwanie)** zawsze na dole, jako osobny cytat po pustej linii, SZARE: `> -# <strzałki> ˈ **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!`.
 - **Pigułki** `` `…` `` dajesz na KAŻDĄ wartość dynamiczną:
   - kwoty `` `24.99 PLN` `` (zawsze 2 miejsca po przecinku + waluta);
   - liczby, nicki w polach, ID;
@@ -198,7 +242,7 @@ Oko czyta w kolejności: **pigułki (liczby) → pogrubienia → reszta zdania �
   Wzmianki `@osoba`, `#kanał` i czas `<t:UNIX:R>` piszesz bez pigułki.
 
 ### 5.7 Interakcje
-- **Placeholder menu:** `<emoji marki> ˈ Wybierz, co chcesz zobaczyć...`.
+- **Placeholder menu** = zdanie „Wybierz…” z dołu panelu: `<emoji marki> ˈ Wybierz opcję którą jesteś zainteresowany...`.
 - **Opcje menu:**
   - format `ˈ Moje Statystyki` (Title Case, 1–3 słowa);
   - **każda opcja z inną ikoną**;
@@ -264,13 +308,14 @@ Wiadomości V2 wysyłasz zawsze z `MessageFlags.IsComponentsV2` (+ `Ephemeral`),
 ## 6. TEKST – KRÓTKO I Z KLIMATEM
 
 ### 6.1 Formuła panelu
-**1 zaczepka (1–2 krótkie zdania) + max 3 wiersze danych + 1 szare wezwanie.** Koniec.
+**Góra: zaczepka (1–2 pytania o tę funkcję) → pusta linia → dół: szare „Wybierz…” (1 zdanie) → menu / przycisk.** Koniec.
+Wiersze danych tylko w wyjątkach z 5.0 (jako środkowy cytat).
 
 ### 6.2 Twarde limity (sprawdzane w testach – sekcja 14)
 | Miejsce | Limit |
 |---|---|
 | Zdanie | **max 12 słów** |
-| Panel publiczny | max 3 zdania razem z wezwaniem • max 3 wiersze danych • treść bez wierszy ≤ 220 znaków |
+| Panel publiczny | 2 cytaty: zaczepka (1–2 zdania) + „Wybierz…” (1 zdanie) • treść ≤ 220 znaków • wiersze tylko w wyjątkach z 5.0 |
 | Odpowiedź prywatna (dane) | mały nagłówek + wiersze • max 1 zdanie |
 | Potwierdzenie / błąd | **1 zdanie**, max 10 słów |
 | Opis opcji menu | 2–5 słów |
@@ -322,23 +367,24 @@ Wiadomości V2 wysyłasz zawsze z `MessageFlags.IsComponentsV2` (+ `Ephemeral`),
 | PV: „Witaj! Informujemy, że Twoje zamówienie zostało zrealizowane. W razie pytań…” | ` ```🐻 ˈ BEARSHOP™ × ZAMÓWIENIE``` ` + „**Gotowe!** Twoja __gra__ czeka.” + wiersze Gra / Kwota / Zrealizował + wzór LC |
 | Log: „Użytkownik X zamknął ticket Y z powodem Z o godzinie…” | ` ```🐻 ˈ BEARSHOP™ × TICKET ZAMKNIĘTY``` ` + wiersze Kto / Ticket / Powód / Kiedy |
 
-### 6.7 Bank tekstów (dopasuj do tematyki, nie kopiuj 1:1 między sklepami)
-| Panel | Zaczepka | Szare wezwanie |
+### 6.7 Bank tekstów: góra + dół (dopasuj do tematyki, nie kopiuj 1:1 między sklepami)
+Dolne zdanie = placeholder menu albo tekst przycisku.
+| Panel | GÓRA – zaczepka | DÓŁ – „Wybierz…” |
 |---|---|---|
-| Panel Klienta | **Chcesz zobaczyć**, ile __kaski__ u nas **wydałeś**? | **Wybierz** opcję __**poniżej**__! |
-| Tickety | **Chcesz kupić** albo **potrzebujesz** __pomocy__? | **Wybierz** kategorię __**poniżej**__! |
-| Cennik | **Szukasz taniej gierki**? U nas **__znajdziesz wszystko__**! | **Wybierz** kategorię __**poniżej**__! |
-| Płatności | **Płać tak**, jak Ci __wygodnie__! | Ile wyjdzie? **Kliknij** __**poniżej**__! |
-| Weryfikacja | **Hej!** **Zweryfikuj się** i odblokuj __cały serwer__! | **Kliknij** przycisk __**poniżej**__! |
-| Legit Checks | **Kupiłeś** u nas? **Wystaw** __Legit Checka__! | Po **+rep** ticket __zamknie się sam__! |
-| Czy Legit | **Jesteśmy __LEGIT__**? Zostaw `✅` __pod__ wiadomością! | `❌` __bez dowodu__ = **przerwa na 7 dni**! |
-| Zaproszenia | **Zapraszaj** znajomych i **zgarniaj** __rangi__! | **Sprawdź** swoje __**poniżej**__! |
-| Rekrutacja | **Chcesz dołączyć** do __naszej ekipy__? | **Złóż podanie** __**poniżej**__! |
-| Middleman | **Handlujesz** z __obcym__? **Zabezpieczymy** to! | **Zamów** Middlemana __**poniżej**__! |
-| Black Lista | **Sprawdź** osobę, __zanim__ **zapłacisz**! | **Kliknij** __**poniżej**__! |
-| Zgłoś Oszusta | **Ktoś Cię oszukał**? **Zgłoś** go! | **Kliknij** __**poniżej**__! |
-| Panel Sprzedawcy | Twój __limit__, **sprzedaż** i rozliczenia. | **Wybierz** opcję __**poniżej**__! |
-| Panel Admina | **Cały sklep** __w jednym miejscu__. | **Wybierz** opcję __**poniżej**__. |
+| Panel Klienta | **Jesteś ciekaw** ile wydałeś **u nas** swojej __kaski__? Albo **__interesuje Cię__** topka klientów? | **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej! |
+| Tickety | **Chcesz coś kupić** albo **potrzebujesz** __pomocy__ od administracji? | **Wybierz** kategorię **__ticketa__**, poniżej! |
+| Cennik | **Szukasz** taniej __gierki__? Albo **ciekawi Cię**, co mamy **__w ofercie__**? | **Wybierz** kategorię **którą __jesteś zainteresowany__**, poniżej! |
+| Metody Płatności | **Zastanawiasz się**, jak __zapłacić__? Albo **ile wyjdzie** z prowizją? | **Kliknij** przycisk, **aby __obliczyć__** kwotę, poniżej! |
+| Weryfikacja | **Chcesz** zobaczyć __cały serwer__? **Zweryfikuj się** w sekundę! | **Kliknij** przycisk, **aby się __zweryfikować__**, poniżej! |
+| Legit Checks | **Kupiłeś** u nas i **wszystko śmiga**? Daj znać __innym__! | **Wpisz** +rep **według __wzoru__** powyżej! |
+| Czy Legit | **Uważasz**, że jesteśmy __LEGIT__? Albo **masz** __zastrzeżenia__? | **Zostaw** reakcję `✅` lub `❌` **pod __wiadomością__**! |
+| Zaproszenia | **Ciekawi Cię**, ile osób __zaprosiłeś__? Albo **kto** prowadzi w __topce__? | **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej! |
+| Rekrutacja | **Chcesz** dołączyć do __naszej ekipy__? Albo **zarabiać** na __sprzedaży__? | **Kliknij** przycisk, **aby __złożyć podanie__**, poniżej! |
+| Middleman | **Handlujesz** z __kimś obcym__? Albo **boisz się**, że Cię __oszuka__? | **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej! |
+| Black Lista | **Chcesz sprawdzić**, czy ktoś __nie oszukuje__? Zrób to **przed __płatnością__**! | **Kliknij** przycisk, **aby __sprawdzić__** osobę, poniżej! |
+| Zgłoś Oszusta | **Ktoś Cię** __oszukał__? Albo **widziałeś** __podejrzaną__ akcję? | **Kliknij** przycisk, **aby __zgłosić__** oszusta, poniżej! |
+| Panel Sprzedawcy | **Ciekawi Cię**, ile masz __limitu__? Albo **ile już** __sprzedałeś__? | **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej! |
+| Panel Admina | **Chcesz ogarnąć** sprzedawców, __rozliczenia__ albo **cennik**? | **Wybierz** sekcję **którą __chcesz otworzyć__**, poniżej! |
 
 **Odpowiedzi** (1 zdanie):
 - „**Gotowe!** Ticket czeka __tutaj__ #kanał”;
@@ -465,7 +511,7 @@ i krótko jak standard. Nie wymyślasz nowego wyglądu – składasz funkcję z 
 ~~~
 🧩 Funkcja: Punkty Lojalnościowe
 Klient: zbiera punkty za zakupy, wymienia na kod rabatowy
-Panel: #⭐ヽpunkтy – 1 zaczepka, 2 wiersze (Za 1 PLN, Rabat), menu 3 opcje
+Panel: #⭐ヽpunkтy – zaczepka na górze, „Wybierz…” na dole, menu 3 opcje
 Po kliknięciu: Moje Punkty • Wymień Na Rabat • Topka
 Zespół: Panel Admina → Punkty (dodaj / zabierz)
 Automaty: punkty same po „Zrealizowano”, kod wygasa po 30 dniach, topka odświeża się sama
@@ -473,7 +519,7 @@ Baza: Points (guildId, userId, saldo), PointsLog, DiscountCode
 ~~~
 
 ### 10.2 Komplet elementów (każda funkcja ma WSZYSTKIE, które mają sens)
-1. **Panel publiczny:** formuła z 6.1, 1 menu albo 1 przycisk, baner, stopka. Gdy klient nic nie klika, panelu nie robisz.
+1. **Panel publiczny:** wzór z 5.0 (zaczepka na górze, „Wybierz…” na dole), 1 menu albo 1 przycisk, baner, stopka. Gdy klient nic nie klika, panelu nie robisz.
 2. **Widoki po kliknięciu:** mały nagłówek + wiersze danych. Listy idą po 5–10 pozycji ze stronami.
 3. **Modale:**
    - max 5 pól;
@@ -502,12 +548,11 @@ Baza: Points (guildId, userId, saldo), PointsLog, DiscountCode
 ~~~
 # ```🐻 ˈ BEARSHOP™  ×  PUNKTY```
 ─────────
-> <:bs_gwiazda:ID> ˈ **Kupujesz** u nas? **Zbieraj** __punkty__ na **rabaty**!
-> » ˈ **Za 1 PLN:** `1 pkt`
-> » ˈ **Rabat 10 PLN:** `500 pkt`
-> -# » ˈ **Sprawdź** swoje punkty __**poniżej**__!
+> <:bs_gwiazda:ID> ˈ **Ciekawi Cię**, ile masz __punktów__? Albo **ile brakuje** Ci do **__rabatu__**?
+
+> -# <:bs_strzalki:ID> ˈ **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!
 ─────────
-[ 🐻 ˈ Wybierz, co chcesz zrobić... ▼ ]
+[ 🐻 ˈ Wybierz opcję którą jesteś zainteresowany... ▼ ]
    <:bs_portfel:ID> ˈ Moje Punkty       – Ile masz i ile brakuje
    <:bs_prezent:ID> ˈ Wymień Na Rabat   – Kod na kolejny zakup
    <:bs_puchar:ID>  ˈ Topka             – Kto ma najwięcej
@@ -523,6 +568,7 @@ Baza: Points (guildId, userId, saldo), PointsLog, DiscountCode
 > » ˈ **Masz:** `340 pkt`
 > » ˈ **Do Rabatu:** `160 pkt`
 > » ˈ **Ostatnio:** `+55 pkt` <t:1797000000:R>
+> » ˈ **Za 1 PLN:** `1 pkt` • **Rabat 10 PLN:** `500 pkt`
 -# <:bs_logo:ID> © 2026 BεarShop™ × Punkty
 ~~~
 
@@ -627,9 +673,10 @@ Bot sam:
 5. **Kontrola tekstu (automatycznie, limity z 6.2):**
    - żadne zdanie > 12 słów (dzielisz po `.!?`, liczysz słowa bez pigułek i wzmianek);
    - **panel publiczny:**
-     - ≤ 3 zdania;
-     - ≤ 3 wiersze danych;
-     - treść bez wierszy ≤ 220 znaków;
+     - dokładnie 2 cytaty tekstu: zaczepka na górze + „Wybierz…” na dole (środkowy z danymi tylko w wyjątkach z 5.0);
+     - „Wybierz…” jest szare (`-#`) i kończy się „poniżej!”;
+     - placeholder menu = zdanie „Wybierz…”;
+     - treść ≤ 220 znaków;
    - **odpowiedź prywatna i błąd:** ≤ 1 zdanie poza wierszami;
    - **menu i przyciski:**
      - opis opcji ≤ 5 słów;

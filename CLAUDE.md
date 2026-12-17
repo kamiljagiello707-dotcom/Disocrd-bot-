@@ -530,3 +530,24 @@ z ludźmi, a nie z formularzem.
 
 > ⚠️ Plik urwał się w tym miejscu przy wklejaniu (w połowie zdania „Produkt niedostępny…”).
 > Brakuje dalszej części, m.in. sekcji 5–11 (lista modułów ★, format podsumowania). Do uzupełnienia.
+
+---
+
+## 17. UKŁAD KAŻDEGO PANELU – ZACZEPKA NA GÓRZE, „WYBIERZ…” NA DOLE (wzór: BearShop™ → Panel Klienta)
+W KAŻDYM bocie i w KAŻDYM panelu każdej funkcji treść ma tylko dwa cytaty:
+```
+> <ikona funkcji> ˈ **Jesteś ciekaw** ile wydałeś **u nas** swojej __kaski__? Albo **__interesuje Cię__** topka **naszych** __wspaniałych__ klientów?
+
+> -# <strzałki> ˈ **Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!
+```
+- **GÓRA – zaczepka o TEJ funkcji:**
+  - 1–2 pytania o to, co klient z tego ma (a nie jak to działa);
+  - na początku custom ikona funkcji + `ˈ`.
+- **Pusta linia.** Zaczepka i „Wybierz…” to dwa osobne cytaty.
+- **DÓŁ – „Wybierz…” / „Kliknij…”:**
+  - 1 szare zdanie (`-#`) z ikoną strzałek;
+  - na końcu „poniżej!”.
+- **Placeholder menu = to samo zdanie co na dole:** `🐻 ˈ Wybierz opcję którą jesteś zainteresowany...`.
+- **Bez wierszy danych, listy opcji i opisu działania.** Wyjątek: panele, których treścią są dane (płatności, wzór LC, dzienne LC, panele zespołu). Wtedy dane idą środkowym cytatem między górą a dołem.
+- Kolejność: nagłówek `# ```🐻 ˈ MARKA™  ×  TYTUŁ```` → zaczepka → „Wybierz…” → menu/przycisk → baner → stopka.
+- Pełny prompt ze stylem BearShop™: `PROMPT-BOTY-BEARSHOP.md` (sekcja 5.0).

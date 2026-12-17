@@ -1,0 +1,117 @@
+<title>FernFlower GUI</title>
+<meta name="claude:search" content="Makieta szklanego menu cheata FernFlower dla gry Rivals: watermark, lista klawiszy i okno z zakładkami Combat, Players, Render oraz profil klienta. Przełączniki, suwaki, listy i podgląd ESP działają tylko jako atrapy wyglądu. Ciemne, półprzezroczyste panele w zieleni paproci nad ilustracją areny.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+<!-- ===== scena gry w tle (ilustracja, bez grafik z gry) ===== -->
+<svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#061a20"/><stop offset=".55" stop-color="#143d3f"/><stop offset="1" stop-color="#2f6f63"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="1130" cy="455" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f3f7d2" stop-opacity=".85"/><stop offset=".12" stop-color="#d9f0c0" stop-opacity=".35"/><stop offset="1" stop-color="#9fd8b4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b4643"/><stop offset="1" stop-color="#071618"/>
+    </linearGradient>
+    <linearGradient id="fogg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe8d2" stop-opacity="0"/><stop offset=".5" stop-color="#bfe8d2" stop-opacity=".22"/><stop offset="1" stop-color="#bfe8d2" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="vig" cx="50%" cy="50%" r="75%">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/>
+    </radialGradient>
+    <linearGradient id="gunm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4a4d"/><stop offset="1" stop-color="#151d20"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <g id="world">
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <rect width="1600" height="900" fill="url(#sun)"/>
+    <!-- daleko -->
+    <path d="M0 500 C120 430 220 450 330 410 C430 375 520 430 640 400 C760 370 860 430 980 395 C1100 360 1210 420 1330 390 C1440 365 1520 400 1600 380 V560 H0Z" fill="#2c625b" opacity=".75"/>
+    <path d="M0 520 C160 470 260 500 400 470 C560 440 660 495 820 470 C990 445 1120 490 1280 460 C1420 440 1520 470 1600 455 V560 H0Z" fill="#1f4b48"/>
+    <!-- budynki areny -->
+    <g>
+      <path d="M90 300 h230 v260 h-230z" fill="#163a3a"/><path d="M320 300 l46 -26 v262 l-46 24z" fill="#0f2b2c"/><path d="M90 300 l46 -26 h230 l-46 26z" fill="#2a5a57"/>
+      <path d="M118 330 h40 v26 h-40zM178 330 h40 v26 h-40zM238 330 h40 v26 h-40zM118 380 h40 v26 h-40zM238 380 h40 v26 h-40z" fill="#9fe8c4" opacity=".22"/>
+      <path d="M1290 250 h210 v310 h-210z" fill="#153737"/><path d="M1290 250 l-40 -22 v310 l40 22z" fill="#0d2627"/><path d="M1250 228 h210 l40 22 h-210z" fill="#285754"/>
+      <path d="M1320 280 h36 v24 h-36zM1376 280 h36 v24 h-36zM1432 280 h36 v24 h-36zM1376 330 h36 v24 h-36zM1432 380 h36 v24 h-36z" fill="#9fe8c4" opacity=".2"/>
+      <path d="M720 330 h44 v200 h-44z" fill="#1a4241"/><path d="M700 318 h84 v18 h-84z" fill="#2c5d59"/>
+    </g>
+    <!-- podłoga z siatką -->
+    <path d="M0 540 H1600 V900 H0Z" fill="url(#floor)"/>
+    <g stroke="#7fd8b5" stroke-opacity=".09" stroke-width="2">
+      <path d="M800 540 L-400 900M800 540 L0 900M800 540 L400 900M800 540 L800 900M800 540 L1200 900M800 540 L1600 900M800 540 L2000 900M800 540 L-1200 900M800 540 L2800 900"/>
+      <path d="M0 562 H1600M0 592 H1600M0 632 H1600M0 686 H1600M0 760 H1600M0 860 H1600"/>
+    </g>
+    <!-- osłony -->
+    <g>
+      <path d="M300 640 h150 v90 h-150z" fill="#24504c"/><path d="M300 640 l30 -18 h150 l-30 18z" fill="#3d7a70"/><path d="M450 640 l30 -18 v90 l-30 18z" fill="#173836"/>
+      <path d="M318 655 h114 M318 690 h114" stroke="#0f2726" stroke-width="3"/>
+      <path d="M930 590 h170 v70 h-170z" fill="#21494a"/><path d="M930 590 l24 -14 h170 l-24 14z" fill="#3a7470"/><path d="M1100 590 l24 -14 v70 l-24 14z" fill="#14302f"/>
+      <path d="M1180 700 h120 v80 h-120z" fill="#265450"/><path d="M1180 700 l26 -16 h120 l-26 16z" fill="#418277"/>
+    </g>
+    <g id="enemies"></g>
+    <rect id="fog" x="0" y="420" width="1600" height="260" fill="url(#fogg)"/>
+    <g id="chams"></g>
+  </g>
+  <g id="esp"></g>
+  <!-- broń w pierwszej osobie -->
+  <g id="gun">
+    <path d="M1180 900 L1290 690 L1420 660 L1600 700 L1600 900Z" fill="url(#gunm)"/>
+    <path d="M1290 690 L1420 660 L1440 676 L1310 708Z" fill="#5d7275"/>
+    <path d="M1236 806 L1300 700 L1318 706 L1256 812Z" fill="var(--ac)" opacity=".85"/>
+    <path d="M1250 690 l120 -30 l10 14 l-122 30z" fill="#202a2d"/>
+    <path d="M1420 760 l70 -18 l40 120 l-60 20z" fill="#1b2427"/>
+    <path d="M1460 900 L1490 800 L1600 790 L1600 900Z" fill="#d9a77e"/><path d="M1490 800 L1600 790 L1600 812 L1495 822Z" fill="#efc39b"/>
+  </g>
+  <rect id="amb" width="1600" height="900" fill="#ff8fb1" opacity="0" style="mix-blend-mode:soft-light"/>
+  <rect width="1600" height="900" fill="url(#vig)" pointer-events="none"/>
+</svg>
+<div id="fovring" hidden></div>
+<svg id="xh" width="60" height="60" viewBox="-30 -30 60 60" aria-hidden="true"></svg>
+
+<div id="app">
+  <!-- ===== watermark ===== -->
+  <div id="wm" class="win glass drag" data-win="wm">
+    <span class="logo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21C12 13 14 8 19 4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><g fill="#fff"><ellipse cx="9.2" cy="17" rx="3.2" ry="1.3" transform="rotate(-25 9.2 17)"/><ellipse cx="15.6" cy="15.4" rx="3" ry="1.2" transform="rotate(35 15.6 15.4)"/><ellipse cx="10.4" cy="12.6" rx="2.8" ry="1.1" transform="rotate(-35 10.4 12.6)"/><ellipse cx="16.8" cy="10.6" rx="2.5" ry="1" transform="rotate(30 16.8 10.6)"/><ellipse cx="13.2" cy="8.6" rx="2.2" ry=".9" transform="rotate(-40 13.2 8.6)"/><ellipse cx="18.6" cy="6.4" rx="1.8" ry=".8" transform="rotate(20 18.6 6.4)"/></g></svg></span>
+    <span class="brand">FernFlower</span>
+    <span id="wmi"></span>
+  </div>
+
+  <!-- ===== keybinds ===== -->
+  <div id="kb" class="win glass" data-win="kb">
+    <div class="wh drag"><span id="kbic"></span>Keybinds<span class="n" id="kbn">0</span></div>
+    <div id="kbl"></div>
+  </div>
+
+  <!-- ===== menu ===== -->
+  <div id="menu" class="win glass" data-win="menu" role="dialog" aria-label="FernFlower">
+    <aside class="side">
+      <div class="top drag">
+        <span class="logo" id="mlogo"></span>
+        <div><b>FernFlower</b><small>v2.4 · Rivals</small></div>
+      </div>
+      <nav class="nav" id="nav"><span id="pill"></span></nav>
+      <button class="me" id="meBtn" type="button"></button>
+    </aside>
+    <section class="main">
+      <header class="bar drag">
+        <div><h2 id="ttl">Combat</h2><p id="sub"></p></div>
+        <label class="srch"><span id="sic"></span><input id="q" type="search" placeholder="Szukaj funkcji" autocomplete="off"></label>
+        <button class="wbtn" id="close" type="button" aria-label="Zamknij menu"></button>
+      </header>
+      <div class="body" id="body"></div>
+    </section>
+  </div>
+</div>
+
+<div id="hint" class="glass"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="icons.js"></script>
+<script src="app.js"></script>

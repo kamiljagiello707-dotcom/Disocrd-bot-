@@ -1,5 +1,6 @@
-<title>FernFlower GUI</title>
-<meta name="claude:search" content="Makieta szklanego menu cheata FernFlower dla gry Rivals: watermark, lista klawiszy, zakładki Combat, Players i Render, profil gracza, nadawanie licencji (7 dni, miesiące, Lifetime), edytor motywu i konfigi. Wszystkie funkcje to atrapy wyglądu zapisywane w przeglądarce. Ciemne, półprzezroczyste panele z kolorem akcentu do wyboru nad ilustracją areny.">
+<meta charset="utf-8">
+<title>FernFlower Client</title>
+<meta name="claude:search" content="FernFlower is a glass-style cheat client menu mock-up for the game Rivals with a login screen and accounts, a watermark, keybinds, Combat, Players and Render tabs, player profiles, license management (7 days to Lifetime) and a theme editor. Its Music tab really plays a demo track or your own audio files and can show what is playing on Spotify, with a 3D now-playing card and 3D synced lyrics. Cheat features are toggles with no effect.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -90,34 +91,44 @@
     <div id="kbl"></div>
   </div>
 
+  <!-- ===== Spotify 3D ===== -->
+  <div id="np3d" class="win ov" data-win="np3d" hidden></div>
+  <!-- ===== Lyrics 3D ===== -->
+  <div id="ly3d" class="win ov" data-win="ly3d" hidden></div>
+
   <!-- ===== menu ===== -->
   <div id="menu" class="win glass" data-win="menu" role="dialog" aria-label="FernFlower">
     <aside class="side">
-      <div class="top drag"><span class="logo" id="mlogo"></span><div class="tx"><b>FernFlower</b><small>v2.5 · Rivals</small></div></div>
+      <div class="top drag"><span class="logo" id="mlogo"></span><div class="tx"><b>FernFlower</b><small>v3.0 · Rivals</small></div></div>
       <nav class="nav" id="nav"></nav>
       <div class="sfoot">
         <button class="mini-btn" id="collapse" type="button"></button>
+        <button class="mini-btn" id="logout" type="button"></button>
         <button class="me" id="meBtn" type="button"></button>
       </div>
     </aside>
     <section class="main">
       <header class="bar drag">
         <div><div class="crumb" id="crumb"></div><h2 id="ttl">Combat</h2></div>
-        <label class="srch"><span id="sic"></span><input id="q" type="search" placeholder="Szukaj funkcji" autocomplete="off" aria-label="Szukaj funkcji"><span class="key" id="qk">/</span></label>
-        <button class="wbtn" id="thBtn" type="button" data-tip="Motyw" aria-label="Motyw"></button>
-        <button class="wbtn" id="close" type="button" aria-label="Zamknij menu"></button>
+        <label class="srch"><span id="sic"></span><input id="q" type="search" placeholder="Search features" autocomplete="off" aria-label="Search features"><span class="key">/</span></label>
+        <button class="wbtn" id="thBtn" type="button" data-tip="Theme" aria-label="Theme"></button>
+        <button class="wbtn" id="close" type="button" aria-label="Close menu"></button>
       </header>
       <div class="body" id="body"></div>
       <footer class="status" id="status"></footer>
       <div id="shade"></div>
-      <aside id="drawer" aria-label="Profil gracza"></aside>
+      <aside id="drawer" aria-label="Player profile"></aside>
     </section>
   </div>
 </div>
 
+<!-- ===== login ===== -->
+<div id="login" hidden></div>
+
 <div id="hint" class="glass"></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="pop" class="pop" role="listbox"></div>
+<input type="file" id="files" accept="audio/*,.lrc,.mp3,.m4a,.ogg,.wav,.flac" multiple hidden>
 
 <script src="icons.js"></script>
 <script src="app.js"></script>

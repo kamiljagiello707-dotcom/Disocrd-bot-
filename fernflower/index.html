@@ -1,5 +1,5 @@
 <title>FernFlower GUI</title>
-<meta name="claude:search" content="Makieta szklanego menu cheata FernFlower dla gry Rivals: watermark, lista klawiszy i okno z zakładkami Combat, Players, Render oraz profil klienta. Przełączniki, suwaki, listy i podgląd ESP działają tylko jako atrapy wyglądu. Ciemne, półprzezroczyste panele w zieleni paproci nad ilustracją areny.">
+<meta name="claude:search" content="Makieta szklanego menu cheata FernFlower dla gry Rivals: watermark, lista klawiszy, zakładki Combat, Players i Render, profil gracza, nadawanie licencji (7 dni, miesiące, Lifetime), edytor motywu i konfigi. Wszystkie funkcje to atrapy wyglądu zapisywane w przeglądarce. Ciemne, półprzezroczyste panele z kolorem akcentu do wyboru nad ilustracją areny.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -27,8 +27,9 @@
       <stop offset="0" stop-color="#3a4a4d"/><stop offset="1" stop-color="#151d20"/>
     </linearGradient>
     <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="huef" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix id="fhue" type="hueRotate" values="0"/><feColorMatrix id="fsat" type="saturate" values="1"/></filter>
   </defs>
-  <g id="world">
+  <g id="world" filter="url(#huef)">
     <rect width="1600" height="900" fill="url(#sky)"/>
     <rect width="1600" height="900" fill="url(#sun)"/>
     <!-- daleko -->
@@ -57,8 +58,8 @@
     </g>
     <g id="enemies"></g>
     <rect id="fog" x="0" y="420" width="1600" height="260" fill="url(#fogg)"/>
-    <g id="chams"></g>
   </g>
+  <g id="chams"></g>
   <g id="esp"></g>
   <!-- broń w pierwszej osobie -->
   <g id="gun">
@@ -78,9 +79,9 @@
 <div id="app">
   <!-- ===== watermark ===== -->
   <div id="wm" class="win glass drag" data-win="wm">
-    <span class="logo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21C12 13 14 8 19 4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><g fill="#fff"><ellipse cx="9.2" cy="17" rx="3.2" ry="1.3" transform="rotate(-25 9.2 17)"/><ellipse cx="15.6" cy="15.4" rx="3" ry="1.2" transform="rotate(35 15.6 15.4)"/><ellipse cx="10.4" cy="12.6" rx="2.8" ry="1.1" transform="rotate(-35 10.4 12.6)"/><ellipse cx="16.8" cy="10.6" rx="2.5" ry="1" transform="rotate(30 16.8 10.6)"/><ellipse cx="13.2" cy="8.6" rx="2.2" ry=".9" transform="rotate(-40 13.2 8.6)"/><ellipse cx="18.6" cy="6.4" rx="1.8" ry=".8" transform="rotate(20 18.6 6.4)"/></g></svg></span>
+    <span class="logo" id="wlogo"></span>
     <span class="brand">FernFlower</span>
-    <span id="wmi"></span>
+    <span id="wmi" style="display:contents"></span>
   </div>
 
   <!-- ===== keybinds ===== -->
@@ -92,26 +93,31 @@
   <!-- ===== menu ===== -->
   <div id="menu" class="win glass" data-win="menu" role="dialog" aria-label="FernFlower">
     <aside class="side">
-      <div class="top drag">
-        <span class="logo" id="mlogo"></span>
-        <div><b>FernFlower</b><small>v2.4 · Rivals</small></div>
+      <div class="top drag"><span class="logo" id="mlogo"></span><div class="tx"><b>FernFlower</b><small>v2.5 · Rivals</small></div></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="sfoot">
+        <button class="mini-btn" id="collapse" type="button"></button>
+        <button class="me" id="meBtn" type="button"></button>
       </div>
-      <nav class="nav" id="nav"><span id="pill"></span></nav>
-      <button class="me" id="meBtn" type="button"></button>
     </aside>
     <section class="main">
       <header class="bar drag">
-        <div><h2 id="ttl">Combat</h2><p id="sub"></p></div>
-        <label class="srch"><span id="sic"></span><input id="q" type="search" placeholder="Szukaj funkcji" autocomplete="off"></label>
+        <div><div class="crumb" id="crumb"></div><h2 id="ttl">Combat</h2></div>
+        <label class="srch"><span id="sic"></span><input id="q" type="search" placeholder="Szukaj funkcji" autocomplete="off" aria-label="Szukaj funkcji"><span class="key" id="qk">/</span></label>
+        <button class="wbtn" id="thBtn" type="button" data-tip="Motyw" aria-label="Motyw"></button>
         <button class="wbtn" id="close" type="button" aria-label="Zamknij menu"></button>
       </header>
       <div class="body" id="body"></div>
+      <footer class="status" id="status"></footer>
+      <div id="shade"></div>
+      <aside id="drawer" aria-label="Profil gracza"></aside>
     </section>
   </div>
 </div>
 
 <div id="hint" class="glass"></div>
 <div id="toasts" aria-live="polite"></div>
+<div id="pop" class="pop" role="listbox"></div>
 
 <script src="icons.js"></script>
 <script src="app.js"></script>

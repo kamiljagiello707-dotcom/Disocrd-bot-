@@ -1,17 +1,14 @@
 // ╭──────────────────────────────────────────────╮
-// │        CleanShop ˈ weryfikacja ˈ config        │
+// │        CleanShop · weryfikacja · config        │
 // ╰──────────────────────────────────────────────╯
 // Uzupełnij ID poniżej (PPM na rolę/kanał → Kopiuj ID, wymaga trybu dewelopera).
 
 module.exports = {
   shopName: 'CleanShop',
-  brandEmoji: '🫧',
-  // Znak oddzielający emotkę od tekstu
-  sep: 'ˈ',
-  // Kolor paska po lewej (aqua)
-  color: 0x22d3ee,
-  colorSuccess: 0x2dd4bf,
-  colorError: 0xf43f5e,
+  // Kolor paska po lewej (miętowy)
+  color: 0x5eead4,
+  colorSuccess: 0x34d399,
+  colorError: 0xfb7185,
 
   // Rola nadawana po weryfikacji (wymagane)
   verifiedRoleId: 'ID_ROLI_ZWERYFIKOWANY',
@@ -19,21 +16,32 @@ module.exports = {
   unverifiedRoleId: '',
   // Kanał z logami weryfikacji ('' = wyłączone)
   logChannelId: '',
+  // Kanał, do którego prowadzi przycisk po weryfikacji, np. #sklep ('' = bez przycisku)
+  startChannelId: '',
   // Minimalny wiek konta w dniach (0 = wyłączone), chroni przed multikontami
   minAccountAgeDays: 0,
 
-  // Baner pod wiadomością. Link (https://...) albo '' żeby użyć pliku assets/banner.png
+  // true = po kliknięciu trzeba znaleźć wskazany przedmiot (ochrona przed botami)
+  // false = weryfikacja jednym kliknięciem
+  captcha: true,
+
+  // Co odblokowuje weryfikacja (lista w panelu)
+  perks: ['🛒 Sklep i oferty', '💬 Czat społeczności', '🎉 Konkursy i dropy'],
+
+  // Grafiki: link (https://...) albo '' żeby użyć pliku z assets/
   bannerUrl: '',
   bannerFile: 'assets/banner.png',
+  logoUrl: '',
+  logoFile: 'assets/logo.png',
 
-  // Emotki w panelu. Możesz wkleić własne emotki serwera, np. '<:fala:123456789012345678>'
+  // Emotki. Możesz wkleić własne emotki serwera, np. '<:mydlo:123456789012345678>'
   emojis: {
-    hello: '👋',
-    psst: '🤫',
-    button: '✅',
+    brand: '🫧',
+    verify: '🫧',
+    why: '❔',
+    steps: '🧭',
+    perks: '🎁',
+    ok: '✅',
+    no: '❌',
   },
-
-  // Przycisk: 'Secondary' (szary), 'Primary' (niebieski), 'Success' (zielony)
-  buttonStyle: 'Secondary',
-  buttonLabel: 'Kliknij, aby zweryfikować się na naszym serwerze!',
 };

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- Źródło banera CleanShop × Weryfikacja (1200×360). Otwórz w przeglądarce, zmień tekst/kolory i zrób zrzut, albo podmień assets/banner.png na własny. -->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Poppins:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 360px; overflow: hidden; background: #03101a; }
+  .banner {
+    position: relative; width: 1200px; height: 360px; overflow: hidden; border-radius: 0;
+    background:
+      radial-gradient(520px 360px at 265px 185px, rgba(34, 211, 238, .38), transparent 70%),
+      radial-gradient(600px 300px at 1050px 40px, rgba(45, 212, 191, .18), transparent 70%),
+      radial-gradient(500px 260px at 800px 420px, rgba(14, 165, 233, .22), transparent 70%),
+      linear-gradient(115deg, #03111b 0%, #052433 48%, #031520 100%);
+    font-family: 'Poppins', sans-serif;
+  }
+  /* delikatna siatka kropek */
+  .dots {
+    position: absolute; inset: 0; opacity: .22;
+    background-image: radial-gradient(rgba(165, 243, 252, .55) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 35%, #000 70%, transparent 100%);
+  }
+  /* smugi światła jak na szkle */
+  .shine { position: absolute; top: -120px; width: 70px; height: 620px; transform: rotate(28deg);
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,.07), transparent); }
+  .shine.s1 { left: 560px; } .shine.s2 { left: 650px; width: 26px; } .shine.s3 { left: 1100px; width: 40px; }
+
+  /* bańki */
+  .b { position: absolute; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.18) 9%, rgba(103,232,249,.05) 55%, rgba(103,232,249,.38) 100%);
+    border: 1.5px solid rgba(186, 246, 255, .55);
+    box-shadow: 0 0 18px rgba(34, 211, 238, .35), inset -6px -8px 16px rgba(34, 211, 238, .25);
+  }
+
+  /* odznaka */
+  .badge { position: absolute; left: 140px; top: 52px; width: 256px; height: 256px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #a5f3fc 0%, #22d3ee 38%, #0891b2 75%, #075985 100%);
+    box-shadow: 0 0 0 10px rgba(34, 211, 238, .12), 0 0 0 22px rgba(34, 211, 238, .06), 0 0 80px rgba(34, 211, 238, .55), inset 0 -18px 40px rgba(3, 40, 60, .55);
+  }
+  .badge::before { content: ''; position: absolute; left: 34px; top: 22px; width: 150px; height: 80px; border-radius: 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); transform: rotate(-18deg); }
+  .badge svg { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); filter: drop-shadow(0 10px 14px rgba(2, 40, 60, .45)); }
+
+  .spark { position: absolute; }
+
+  /* tekst */
+  .txt { position: absolute; left: 500px; right: 60px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+  .brand { font-weight: 600; font-size: 34px; letter-spacing: 11px; color: #a5f3fc; text-shadow: 0 0 18px rgba(34,211,238,.6); display: flex; align-items: center; gap: 14px; }
+  .brand .x { font-size: 30px; color: #fff; letter-spacing: 0; }
+  .title { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 104px; line-height: 1; margin-top: 6px; letter-spacing: 1px;
+    background: linear-gradient(180deg, #ffffff 0%, #ffffff 45%, #a5f3fc 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 22px rgba(34, 211, 238, .55)) drop-shadow(0 5px 0 #0e7490);
+  }
+  .tags { margin-top: 20px; display: flex; gap: 14px; }
+  .tag { font-size: 25px; font-weight: 600; color: #e0fbff; padding: 8px 22px; border-radius: 999px;
+    background: rgba(34, 211, 238, .12); border: 1.5px solid rgba(103, 232, 249, .45); box-shadow: 0 0 16px rgba(34, 211, 238, .2); }
+
+  .line { position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+    background: linear-gradient(90deg, transparent, #22d3ee 30%, #a5f3fc 50%, #2dd4bf 70%, transparent); box-shadow: 0 0 24px #22d3ee; }
+</style>
+</head>
+<body>
+<div class="banner">
+  <div class="dots"></div>
+  <div class="shine s1"></div><div class="shine s2"></div><div class="shine s3"></div>
+
+  <!-- bańki -->
+  <div class="b" style="left:62px;top:40px;width:54px;height:54px"></div>
+  <div class="b" style="left:96px;top:250px;width:30px;height:30px"></div>
+  <div class="b" style="left:400px;top:30px;width:40px;height:40px"></div>
+  <div class="b" style="left:418px;top:262px;width:62px;height:62px"></div>
+  <div class="b" style="left:30px;top:150px;width:20px;height:20px"></div>
+  <div class="b" style="left:372px;top:198px;width:18px;height:18px"></div>
+  <div class="b" style="left:1120px;top:272px;width:46px;height:46px"></div>
+  <div class="b" style="left:1150px;top:40px;width:22px;height:22px"></div>
+  <div class="b" style="left:975px;top:300px;width:16px;height:16px"></div>
+
+  <!-- odznaka z tarczą -->
+  <div class="badge">
+    <svg width="150" height="170" viewBox="0 0 150 170">
+      <defs>
+        <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8f8ff"/>
+        </linearGradient>
+        <linearGradient id="ck" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#0e7490"/>
+        </linearGradient>
+      </defs>
+      <path d="M75 6 L136 28 C136 92 116 136 75 162 C34 136 14 92 14 28 Z" fill="url(#sh)"/>
+      <path d="M75 20 L123 37 C122 89 106 124 75 146 C44 124 28 89 27 37 Z" fill="none" stroke="#67e8f9" stroke-width="3" opacity=".7"/>
+      <path d="M46 84 L67 105 L108 62" fill="none" stroke="url(#ck)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- iskierki -->
+  <svg class="spark" style="left:368px;top:66px" width="38" height="38" viewBox="0 0 24 24"><path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z" fill="#ffffff"/></svg>
+  <svg class="spark" style="left:122px;top:66px" width="24" height="24" viewBox="0 0 24 24"><path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z" fill="#a5f3fc"/></svg>
+  <svg class="spark" style="left:150px;top:278px" width="30" height="30" viewBox="0 0 24 24"><path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z" fill="#ffffff"/></svg>
+  <svg class="spark" style="left:1060px;top:62px" width="26" height="26" viewBox="0 0 24 24"><path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z" fill="#a5f3fc"/></svg>
+
+  <div class="txt">
+    <div class="brand">CLEANSHOP™ <span class="x">✖</span></div>
+    <div class="title">Weryfikacja</div>
+    <div class="tags"><span class="tag">✦ szybko</span><span class="tag">✦ bezpiecznie</span><span class="tag">✦ czysto</span></div>
+  </div>
+  <div class="line"></div>
+</div>
+</body>
+</html>

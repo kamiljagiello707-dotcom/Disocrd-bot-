@@ -21,3 +21,6 @@ Bot ticketów do Discorda (discord.js v14) w nowym układzie wiadomości Discord
 6. `npm start`, a potem na wybranym kanale wpisz `/panel`.
 
 > Rola bota musi być **wyżej** niż role obsługi na liście ról.
+
+## ✦ Weryfikacja CleanShop
+Osobny bot weryfikacji (panel z przyciskiem, który nadaje rolę) jest w folderze [`cleanshop/`](cleanshop/README.md).

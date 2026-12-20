@@ -11,12 +11,14 @@ const channelMention = (guildId, klucz, zapas) => (channelId(guildId, klucz) ? `
 const roleMention = (guildId, klucz) => (roleId(guildId, klucz) ? `<@&${roleId(guildId, klucz)}>` : '');
 const maRole = (member, klucze) => klucze.map((k) => roleId(member?.guild?.id, k)).filter(Boolean).some((r) => member?.roles?.cache?.has(r));
 
-// administracja = uprawnienie Administrator albo rola „Administracja”
-const isAdmin = (member) => Boolean(member && (member.permissions?.has?.('Administrator') || maRole(member, ['admin'])));
-// zespół = administracja, sprzedawca albo pomocnik (obsługa ticketów)
-const isStaff = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['seller', 'support'])));
-const isSeller = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['seller'])));
+// właściciel = właściciel serwera albo rola „Właściciel”
+const isOwner = (member) => Boolean(member && (member.guild?.ownerId === member.id || maRole(member, ['owner'])));
+// administracja = właściciel, uprawnienie Administrator albo rola „Administracja”
+const isAdmin = (member) => Boolean(member && (isOwner(member) || member.permissions?.has?.('Administrator') || maRole(member, ['admin'])));
+// zespół = administracja, moderator, sprzedawcy albo pomocnik (obsługa ticketów)
+const isStaff = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['mod', 'seniorSeller', 'seller', 'support'])));
+const isSeller = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['seller', 'seniorSeller'])));
 const isMM = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['mm'])));
 const isRealizator = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['realizator'])));
 
-module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, roleMention, maRole, isAdmin, isStaff, isSeller, isMM, isRealizator };
+module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, roleMention, maRole, isOwner, isAdmin, isStaff, isSeller, isMM, isRealizator };

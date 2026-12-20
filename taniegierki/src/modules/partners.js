@@ -69,6 +69,7 @@ async function panelStawki(guild) {
         ui.li(`**Liczy Się:** ${ui.code('tylko wstawione przez Panel Realizatora')}`),
       ].join('\n'),
       `${ui.sekcja(e('scroll'), 'Nasza Reklama:')}\n\`\`\`${reklama.replace(/`/g, 'ˋ')}\`\`\``,
+      ui.cta(`**Wstawiaj** partnerstwa przez ${ids.channelMention(guild.id, 'realizatorPanel', '#panel-realizatora')} - kasa __liczy się sama__!`),
     ],
     banner: 'stawka',
     footer: 'Stawka',

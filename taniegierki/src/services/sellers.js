@@ -3,10 +3,11 @@
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
-const { Seller, Sale } = require('../db/models');
+const { Seller, Sale, Settlement } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
 const S = config.sellers;
+const { e } = ui;
 const wymuszone = new Map(); // `${guildId}:${userId}` → nick, który ma mieć sprzedawca
 
 const czysty = (nick) => String(nick || '').replace(/\s*\[[^\]]*\]\s*$/, '').trim() || 'Sprzedawca';
@@ -79,28 +80,79 @@ async function blokadaLimitu(guild, member) {
   if (!s) return null;
   const { shopGr } = await saldo(guild.id, member.id);
   if (shopGr < s.limitGr) return null;
-  return `Masz **pełny limit**! Do oddania: ${ui.code(ui.zl(shopGr))} z ${ui.code(ui.zl(s.limitGr))}. **Rozlicz się** w __panelu sprzedawcy__, a potem lecimy dalej!`;
+  return `Masz **pełny limit**! Do oddania: ${ui.code(ui.zl(shopGr))} z ${ui.code(ui.zl(s.limitGr))}. **Zapłać prowizję** na __#rozliczenia__, a potem lecimy dalej!`;
 }
 
-// zrealizowany zakup → sprzedaż do rozliczenia (tylko jeśli realizuje sprzedawca)
+// prowizja sklepu = X% tego, ile zarobił sprzedawca (wpisuje to przy „Wystaw Legitcheck”)
+const prowizja = (profitGr) => Math.round((Number(profitGr || 0) * S.commission) / 100);
+
+// zrealizowany zakup → sprzedaż do rozliczenia + log „ROZLICZENIE ZAMÓWIENIA” (realizuje sprzedawca albo administracja)
 async function zapiszSprzedaz(guild, userId, t) {
   const s = await Seller.findOne({ guildId: guild.id, userId, active: true }).lean();
-  if (!s) return null;
-  const shopGr = Math.round((t.priceGr * (100 - S.sellerCut)) / 100);
-  const sale = await Sale.create({ guildId: guild.id, sellerId: userId, ticketCode: t.code, product: `${t.qty}x ${t.product}`, clientId: t.userId, amountGr: t.priceGr, shopGr }).catch((e) => {
+  const member = await guild.members.fetch(userId).catch(() => null);
+  if (!s && !ids.isStaff(member)) return null;
+  const profitGr = Math.min(Number(t.profitGr || 0), Number(t.priceGr || 0));
+  const shopGr = prowizja(profitGr);
+  const sale = await Sale.create({ guildId: guild.id, sellerId: userId, ticketCode: t.code, product: `${t.qty || 1}x ${t.product}`, clientId: t.userId, amountGr: t.priceGr, profitGr, shopGr, qty: t.qty || 1, method: t.method || '' }).catch((e) => {
     if (e.code === 11000) return null; // ten ticket już jest w sprzedażach
     throw e;
   });
   if (!sale) return null;
   const { shopGr: suma } = await saldo(guild.id, userId);
-  const member = await guild.members.fetch(userId).catch(() => null);
-  await wymus(member, s);
-  await log(guild, 'finanse', 'Nowa Sprzedaż', [ui.row('Sprzedawca', `<@${userId}>`), ui.row('Zamówienie', ui.code(sale.product)), ui.row('Kwota', ui.code(ui.zl(sale.amountGr))), ui.row('Do Oddania', ui.code(ui.zl(shopGr))), ui.row('Saldo', ui.code(`${ui.zl(suma)} / ${ui.zl(s.limitGr)}`))]);
-  if (suma >= s.limitGr && member)
+  if (s) await wymus(member, s);
+  const metoda = config.payments.find((p) => p.id === t.method)?.name || t.method || '—';
+  await log(
+    guild,
+    'zarobki',
+    'Rozliczenie Zamówienia',
+    [
+      ui.row('Sprzedawca', `<@${userId}>`, e('person')),
+      ui.row('Kwota Zarobiona', ui.code(ui.zl(profitGr)), e('money')),
+      ui.row('Produkt', ui.code(t.product), e('game')),
+      ui.row('Ilość', ui.code(`${t.qty || 1}x`), e('package')),
+      ui.row('Wartość Zamówienia', `${ui.code(ui.zl(t.priceGr))} ${ui.code(metoda)}`, e('cart')),
+      ui.row(`Rozliczenie (${S.commission}%)`, ui.code(ui.zl(shopGr)), e('ltc')),
+      s ? ui.row('Saldo Do Zapłaty', ui.code(`${ui.zl(suma)} / ${ui.zl(s.limitGr)}`), e('dolar')) : null,
+      ui.row('Ticket', ui.code(t.code), e('ticket')),
+    ],
+    { user: member?.user },
+  );
+  require('../panels/registry.js').refreshSoon(guild, 'settlements', 3000);
+  if (s && suma >= s.limitGr && member)
     await member
-      .send(ui.panel({ title: 'Limit Osiągnięty', small: true, blocks: [ui.quote(`**Twój limit** na ${ui.marka()} jest __pełny__: ${ui.code(`${ui.zl(suma)} / ${ui.zl(s.limitGr)}`)}.`, ui.e('warn')), ui.cta('**Rozlicz się** w __panelu sprzedawcy__ - do tego czasu nie przejmiesz nowego zakupu.')], footer: 'Panel Sprzedawcy' }))
+      .send(ui.panel({ title: 'Limit Osiągnięty', small: true, blocks: [ui.quote(`**Twój limit** na ${ui.marka()} jest __pełny__: ${ui.code(`${ui.zl(suma)} / ${ui.zl(s.limitGr)}`)}.`, e('warn')), ui.cta(`**Zapłać** prowizję na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')} - do tego czasu nie przejmiesz nowego zakupu.`)], footer: 'Rozliczenia' }))
       .catch(() => {});
   return sale;
+}
+
+// rozliczenie: wszystkie nierozliczone sprzedaże sprzedawcy → jedno rozliczenie (ręcznie przez administrację albo LTC z TXID)
+async function rozlicz(guild, sellerId, { byId, method = 'Ręcznie', txid = null, saleIds = null, extra = [] } = {}) {
+  const filtr = { guildId: guild.id, sellerId, settled: false, ...(saleIds ? { _id: { $in: saleIds } } : {}) };
+  const sprzedaze = await Sale.find(filtr).lean();
+  if (!sprzedaze.length) return null;
+  const amountGr = sprzedaze.reduce((a, x) => a + x.amountGr, 0);
+  const shopGr = sprzedaze.reduce((a, x) => a + x.shopGr, 0);
+  const st = await Settlement.create({ guildId: guild.id, sellerId, amountGr, shopGr, count: sprzedaze.length, byId: byId || sellerId, method, txid });
+  await Sale.updateMany({ _id: { $in: sprzedaze.map((x) => x._id) }, settled: false }, { settled: true, settlementId: String(st._id) });
+  const member = await guild.members.fetch(sellerId).catch(() => null);
+  const s = await Seller.findOne({ guildId: guild.id, userId: sellerId }).lean();
+  if (member && s?.active) await wymus(member, s);
+  const blok = [
+    ui.row('Sprzedawca', `<@${sellerId}>`, e('person')),
+    ui.row('Zapłacono', ui.code(ui.zl(shopGr)), e('money')),
+    ui.row('Zamówienia', `${ui.code(sprzedaze.length)} ${ui.code(ui.zl(amountGr))}`, e('cart')),
+    ui.row('Metoda', ui.code(method), method === 'LTC' ? e('ltc') : e('dolar')),
+    txid ? ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…${txid.slice(-6)}`)}](${config.ltc.explorer}${txid})`, e('link')) : null,
+    ...extra,
+    byId && byId !== sellerId ? ui.row('Rozliczył', `<@${byId}>`, e('shield')) : null,
+  ];
+  await log(guild, 'zarobki', 'Prowizja Zapłacona', blok, { user: member?.user });
+  if (member) await member.send(ui.panel({ title: 'Rozliczono', small: true, blocks: [ui.quote(`**Dzięki!** Prowizja zapłacona - Twój limit na ${ui.marka()} jest znowu __pusty__. **Lecimy dalej**!`, e('ok')), blok.filter(Boolean).join('\n')], footer: 'Rozliczenia' })).catch(() => {});
+  const registry = require('../panels/registry.js');
+  registry.refreshSoon(guild, 'settlements', 1000);
+  registry.refreshSoon(guild, 'admin');
+  registry.refreshSoon(guild, 'owner');
+  return st;
 }
 
 // ktoś zmienił nick sprzedawcy (albo sprzedawca sam) → wraca jak było
@@ -118,7 +170,6 @@ async function guildMemberUpdate(stary, nowy) {
     .catch(() => {});
   return log(nowy.guild, 'ogolne', 'Próba Zmiany Nicku', [ui.row('Sprzedawca', kto(nowy.user)), ui.row('Próbował', ui.code(nowy.nickname || '(brak)')), ui.row('Przywrócono', ui.code(nick))], { user: nowy.user });
 }
-const { e } = ui;
 
 // start: wszyscy sprzedawcy dostają swój nick (i trafiają do pilnowania)
 async function onReady(client) {
@@ -133,4 +184,4 @@ async function onReady(client) {
   if (n) console.log(`✅ Poprawiono nicki sprzedawców: ${n}`);
 }
 
-module.exports = { saldo, nickDla, oczekiwany, wymus, dodaj, usun, blokadaLimitu, zapiszSprzedaz, guildMemberUpdate, onReady, czysty };
+module.exports = { saldo, nickDla, oczekiwany, wymus, dodaj, usun, blokadaLimitu, zapiszSprzedaz, rozlicz, prowizja, guildMemberUpdate, onReady, czysty };

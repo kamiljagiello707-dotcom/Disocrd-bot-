@@ -15,6 +15,10 @@ const schema = new Schema(
     claimedBy: { type: String, default: null },
     members: [String], // dodane osoby
     summaryId: { type: String, default: null },
+    notifyMsgId: { type: String, default: null }, // „POWIADOMIENIE” pod podsumowaniem
+    notifyDisabled: { type: Boolean, default: false }, // przycisk „Powiadomiono…” czeka na koniec cooldownu
+    profitGr: grosze(), // zarobek sprzedawcy (z „Wystaw Legitcheck”)
+    promoPct: { type: Number, default: 0 }, // rabat z promocji przy otwarciu
     // zakup
     product: { type: String, default: '' },
     qty: { type: Number, default: 1, min: 1 },

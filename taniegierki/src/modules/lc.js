@@ -14,13 +14,22 @@ const { log, kto } = require('../logs.js');
 const { e } = ui;
 const L = config.lc;
 
-// +rep @sprzedawca 1x Red Dead Redemption 2 [54.99 PLN] [BLIK]   (nawiasy i „PLN/zł” są opcjonalne)
-const WZOR = /^\+rep\s+<@!?(\d{17,20})>\s+(\d{1,3})\s*x\s+(.+?)\s+\[?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:pln|zł|zl)?\s*\]?\s+\[?\s*([^\]\n]{2,40}?)\s*\]?\s*$/i;
+// +rep @sprzedawca 1x Euro Truck Simulator 2 [19.99 PLN] [BLIK]   (sprzedawca jako wzmianka albo „@nazwa”, nawiasy i „PLN/zł” opcjonalne)
+const WZOR = /^\+rep\s+(?:<@!?(\d{17,20})>|@([a-z0-9_.]{2,32}))\s+(\d{1,3})\s*x\s+(.+?)\s+\[?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:pln|zł|zl)?\s*\]?\s+\[?\s*([^\]\n]{2,40}?)\s*\]?\s*$/i;
 const parsuj = (txt) => {
   const m = WZOR.exec(String(txt || '').trim());
   if (!m) return null;
-  return { sellerId: m[1], qty: Number(m[2]), product: m[3].replace(/^\[|\]$/g, '').trim(), amountGr: ui.grosze(m[4]), method: m[5].trim() };
+  return { sellerId: m[1] || null, sellerName: m[2] ? m[2].toLowerCase() : null, qty: Number(m[3]), product: m[4].replace(/^\[|\]$/g, '').trim(), amountGr: ui.grosze(m[5]), method: m[6].trim() };
 };
+// „@nazwa” → członek serwera (najpierw pamięć, potem wyszukanie po nazwie)
+async function znajdzSprzedawce(guild, d) {
+  if (d.sellerId) return guild.members.fetch(d.sellerId).catch(() => null);
+  const pasuje = (m) => m.user.username.toLowerCase() === d.sellerName;
+  const zPamieci = guild.members.cache.find(pasuje);
+  if (zPamieci) return zPamieci;
+  const lista = await guild.members.fetch({ query: d.sellerName, limit: 10 }).catch(() => null);
+  return lista?.find(pasuje) || null;
+}
 // gotowy wzór dla klienta po realizacji
 const wzorDla = (sprzedawca, t) => `+rep @${sprzedawca} ${t.qty || 1}x ${t.product || 'Gra'} [${(Number(t.priceGr || 0) / 100).toFixed(2)} PLN] [${require('./tickets.js').metoda(t.method)?.name || t.method || 'BLIK'}]`;
 
@@ -30,15 +39,11 @@ async function panelLc(guild) {
   return ui.panel({
     title: L.title || config.texts.lc.title,
     blocks: [
-      [
-        ui.quote(`**Kupiłeś** u nas grę? **Wystaw** nam __Legit Checka__ - to buduje **zaufanie** do sklepu!`, e('legit')),
-        '',
-        ui.row('Wzór', ui.code(L.pattern)),
-        ui.row('Przykład', ui.code(L.example)),
-        ui.row('Wszystkich LC', ui.code(ile)),
-        '',
-        ui.cta('**Pisz** dokładnie __według wzoru__ - inaczej bot usunie wiadomość!'),
-      ].join('\n'),
+      ui.quote(`**Odpaliłeś** już gierkę od nas? **Daj znać** innym, że __jesteśmy legit__ - wystaw nam **Legit Checka**!`, e('legit')),
+      'sep',
+      [ui.sekcja(e('pencil'), 'Wzór:'), `\`\`\`${L.pattern}\`\`\``, ui.sekcja(e('info'), 'Przykład:'), `\`\`\`${L.example}\`\`\``].join('\n'),
+      'sep',
+      [ui.row('Wszystkich Legit Checków', ui.code(ile)), '', ui.cta('**Pisz** dokładnie __**według wzoru**__ - inaczej bot usunie wiadomość!')].join('\n'),
     ],
     banner: 'lc',
     footer: 'Legit Check',
@@ -66,6 +71,8 @@ async function panelDzienne(guild) {
         ui.li(`**Legit Checki:** ${ui.code(dzis.n)}`),
         ui.li(`**Najlepszy Sprzedawca:** ${dzis.top ? `<@${dzis.top._id}> ${ui.code(`${dzis.top.n} LC`)}` : ui.code('Jeszcze nikt')}`),
         ui.li(`**Rekord:** ${rek?.count ? `${ui.code(`${rek.count} LC`)} ${ui.code(rek.day.split('-').reverse().join('.'))}` : ui.code('Brak')}`),
+        '',
+        ui.cta(`**Kupiłeś** gierkę? **Wystaw** Legit Checka na ${ids.channelMention(guild.id, 'lc', '#legit-checks')} - __pobijmy rekord__!`),
       ].join('\n'),
     ],
     banner: 'dzienne',
@@ -119,10 +126,11 @@ async function messageCreate(msg) {
   sticky.poWiadomosci(msg.channel, 'lcInfo');
   if (ids.isAdmin(msg.member) && !/^\+rep/i.test(msg.content)) return; // administracja może pisać normalnie
   const d = parsuj(msg.content);
-  const sprzedawca = d && (await msg.guild.members.fetch(d.sellerId).catch(() => null));
-  const blad = !d ? 'wzor' : d.sellerId === msg.author.id ? 'siebie' : !sprzedawca || !ids.isStaff(sprzedawca) ? 'sprzedawca' : !d.amountGr ? 'kwota' : null;
+  const sprzedawca = d && (await znajdzSprzedawce(msg.guild, d));
+  if (d && sprzedawca) d.sellerId = sprzedawca.id;
+  const blad = !d ? 'wzor' : sprzedawca && sprzedawca.id === msg.author.id ? 'siebie' : !sprzedawca || !ids.isStaff(sprzedawca) ? 'sprzedawca' : !d.amountGr ? 'kwota' : null;
   if (blad) {
-    const powod = { wzor: config.texts.lc.bad, siebie: 'Nie możesz wystawić **LC samemu sobie**!', sprzedawca: 'Oznacz **sprzedawcę**, u którego __kupiłeś__ (osobę z zespołu)!', kwota: 'Podaj **kwotę** zakupu, np. __[54.99 PLN]__!' }[blad];
+    const powod = { wzor: config.texts.lc.bad, siebie: 'Nie możesz wystawić **LC samemu sobie**!', sprzedawca: 'Oznacz **sprzedawcę**, u którego __kupiłeś__ (osobę z zespołu)!', kwota: 'Podaj **kwotę** zakupu, np. __[19.99 PLN]__!' }[blad];
     const odp = await msg.reply(ui.info([ui.quote(powod, e('no')), '', ui.row('Wzór', ui.code(L.pattern)), ui.row('Przykład', ui.code(L.example)), ui.cta(`Ta wiadomość zniknie ${ui.ts(ui.now() + L.errorDeleteSec)}.`)], { color: ui.KOLORY.err, footer: 'Legit Check', mentions: { repliedUser: true } })).catch(() => null);
     setTimeout(() => {
       msg.delete().catch(() => {});

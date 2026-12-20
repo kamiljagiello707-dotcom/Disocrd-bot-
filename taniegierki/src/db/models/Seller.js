@@ -24,8 +24,11 @@ const sale = new Schema(
     ticketCode: { type: String, required: true },
     product: { type: String, default: '' },
     clientId: id(false),
-    amountGr: grosze(1),
-    shopGr: grosze(), // ile oddać sklepowi
+    amountGr: grosze(1), // wartość zamówienia
+    profitGr: grosze(), // ile zarobił sprzedawca („Ile zarobiłeś” przy LC)
+    shopGr: grosze(), // prowizja sklepu (X% zarobku) – do zapłaty
+    qty: { type: Number, default: 1, min: 1 },
+    method: { type: String, default: '' },
     settled: { type: Boolean, default: false },
     settlementId: { type: String, default: null },
   },
@@ -42,6 +45,8 @@ const settlement = new Schema(
     shopGr: grosze(), // oddane sklepowi
     count: { type: Number, default: 0 },
     byId: id(),
+    method: { type: String, default: 'Ręcznie' }, // Ręcznie / LTC
+    txid: { type: String, default: null },
   },
   { timestamps: true },
 );

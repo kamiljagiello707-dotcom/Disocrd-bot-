@@ -5,10 +5,11 @@ const ui = require('../style/ui.js');
 const registry = require('../panels/registry.js');
 
 const TYPY = [
-  ['Weryfikacja', 'verify'], ['Nasze Gry', 'products'], ['Metody Płatności', 'payments'], ['Stwórz Ticket', 'tickets'], ['Legit Check', 'lcInfo'],
-  ['Dzienne LC', 'daily'], ['Czy Jesteśmy Legit', 'legit'], ['Zaproszenia', 'invites'], ['Rekrutacja', 'recruitment'], ['Middleman', 'middleman'],
-  ['Black Lista', 'blacklist'], ['Zgłoś Oszusta', 'scam'], ['Partnerstwa', 'partnersInfo'], ['Stawka', 'rate'], ['Panel Realizatora', 'realizator'],
-  ['Panel Sprzedawcy', 'seller'], ['Panel Admina', 'admin'],
+  ['Weryfikacja', 'verify'], ['Regulamin', 'rules'], ['Wybierz Pinga', 'pings'], ['Nasze Gierki', 'products'], ['Metody Płatności', 'payments'],
+  ['Stwórz Ticket', 'tickets'], ['Legit Check', 'lcInfo'], ['Dzienne LC', 'daily'], ['Czy Jesteśmy Legit', 'legit'], ['Wystaw Opinię', 'reviews'],
+  ['Zaproszenia', 'invites'], ['Rekrutacja', 'recruitment'], ['Middleman', 'middleman'], ['Black Lista', 'blacklist'], ['Zgłoś Oszusta', 'scam'],
+  ['Partnerstwa', 'partnersInfo'], ['Stawka', 'rate'], ['Panel Realizatora', 'realizator'], ['Panel Sprzedawcy', 'seller'],
+  ['Rozliczenia Sprzedawców', 'settlements'], ['Panel Admina', 'admin'], ['Panel Ownera', 'owner'],
 ].map(([name, value]) => ({ name, value }));
 
 module.exports = {

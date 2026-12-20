@@ -1,5 +1,5 @@
 // 🎮 TanieGierki︲CAŁA konfiguracja i wszystkie teksty bota
-// Zmieniasz tylko ten plik (i .env). Dane (tickety, LC, sprzedawcy, rozliczenia, ostrzeżenia…) siedzą w MongoDB – nie w plikach.
+// Zmieniasz tylko ten plik (i .env). Dane (tickety, LC, sprzedawcy, rozliczenia, opinie, promocje…) siedzą w MongoDB – nie w plikach.
 // ID kanałów i ról możesz zostawić puste – /setup sam je utworzy i zapisze w bazie (kolekcja guilds).
 // W tekstach działają wstawki w klamrach, np. {user}, {kwota} – bot podmienia je sam.
 
@@ -12,6 +12,7 @@ module.exports = {
   brandSpaced: 'Taniε Giεrki', // marka w kategoriach i rangach („🎮 ヽ Taniε Giεrki™ • Zamówiεnia!”)
   brandHeader: 'TANIE GIERKI', // marka w nagłówku w ramce
   brandEmoji: '🎮', // emotka w nagłówku (w ramce z kodem działają tylko zwykłe emoji) i w kategoriach
+  headerIndent: 14, // spacje przed emotką w dużym nagłówku – na telefonie emotka ląduje sama w 1. linii po prawej (jak w BearShop)
   color: 0x1a9fff, // kolor paska przy wiadomościach (niebieski jak w launcherze)
   year: 2026, // rok w stopce (null = bieżący)
   sep: 'ˈ', // separator „emotka ˈ tekst” – po KAŻDEJ emotce
@@ -32,7 +33,7 @@ module.exports = {
   ids: { channels: {}, categories: {}, roles: {} },
 
   // ───────────── EMOTKI ─────────────
-  // Zwykłe emoji to tylko zapas – bot przy starcie wgrywa niebieskie emotki z folderu emotki/ jako emotki aplikacji
+  // Zwykłe emoji to tylko zapas – bot przy starcie wgrywa NIEBIESKIE emotki z folderu emotki/ jako emotki aplikacji
   // i podmienia nimi te poniżej. Chcesz swoje? Wpisz tu "<:nazwa:id>" – bot jej nie ruszy.
   emojis: {
     logo: '🎮', arrow: '»', ok: '✅', no: '❌', info: 'ℹ️', user: '👤', users: '👥', cart: '🛒', money: '💵', dolar: '💲', time: '⏰', calendar: '📅',
@@ -41,6 +42,7 @@ module.exports = {
     invite: '📨', leave: '🚪', legit: '✅', like: '👍', dislike: '👎', heart: '💙', chat: '💬', idea: '💡', question: '❓', puzzle: '🧩', diamond: '💎',
     game: '🕹️', box: '🧰', support: '🎧', bot: '🤖', discord: '💬', server: '🖥️', card: '💳', blik: '📱', paypal: '🅿️', ltc: '🪙', crypto: '🪙',
     psc: '🎟️', party: '🎉', thanks: '💝', folder: '📁', handshake: '🤝', map: '🗺️', anchor: '⚓', pickaxe: '⛏️', bulb: '💡', key: '🔑',
+    review: '📝', next: '➡️', person: '👤', gpay: '🅖',
   },
   appEmojis: {
     enabled: true, // false = bot nie wgrywa emotek i zostaje przy zwykłych emoji
@@ -54,6 +56,7 @@ module.exports = {
       question: 'pytajnik', puzzle: 'puzzle', diamond: 'diament', game: 'pos_komputer', box: 'skrzynia', support: 'pos_support', bot: 'pos_bot',
       discord: 'pos_discord', server: 'serwer', card: 'e32', blik: 'e30', paypal: 'e31', ltc: 'e19', crypto: 'e24', psc: 'e21', party: 'konfetti',
       thanks: 'dziekujemy', folder: 'e29', handshake: 'e8', map: 'mapa', anchor: 'kotwica', pickaxe: 'kilof', bulb: 'e22', key: 'klodka',
+      review: 'opinie', next: 'strzalka', person: 'e12', gpay: 'e33',
     },
   },
 
@@ -66,42 +69,66 @@ module.exports = {
     blacklista: 'assets/banery/blacklista.png', oszusci: 'assets/banery/oszusci.png', middleman: 'assets/banery/middleman.png',
     ticket: 'assets/banery/ticket.png', admin: 'assets/banery/admin.png', sprzedawcy: 'assets/banery/sprzedawcy.png',
     rozliczenia: 'assets/banery/rozliczenia.png', ostrzezenia: 'assets/banery/ostrzezenia.png',
+    // nowe
+    tkZakup: 'assets/banery/tk-zakup.png', tkPomoc: 'assets/banery/tk-pomoc.png', tkReklamacja: 'assets/banery/tk-reklamacja.png',
+    tkPartner: 'assets/banery/tk-wspolpraca.png', tkInne: 'assets/banery/tk-inne.png', transcript: 'assets/banery/transcript.png',
+    opinie: 'assets/banery/opinie.png', promocje: 'assets/banery/promocje.png', restock: 'assets/banery/restock.png', pingi: 'assets/banery/pingi.png',
+    awanse: 'assets/banery/awanse.png', regulamin: 'assets/banery/regulamin.png', owner: 'assets/banery/owner.png', zespol: 'assets/banery/zespol.png',
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
-  status: ['🎮 {nazwa} × najtańsze gry', '✅ {lc} Legit Checków', '🛒 {dzis} zamówień dzisiaj', '👥 {czlonkowie} członków'],
+  status: ['🎮 {nazwa} × tanie gierki', '✅ {lc} Legit Checków', '🛒 {dzis} LC dzisiaj', '👥 {czlonkowie} graczy'],
   statusEvery: 60,
 
   // ───────────── ROLE (tworzy /setup) ─────────────
   roles: [
+    { key: 'owner', name: 'Właściciel', color: 0xffc312, hoist: true },
     { key: 'admin', name: 'Administracja', color: 0xff4757, hoist: true },
+    { key: 'mod', name: 'Moderator', color: 0xff7f50, hoist: true },
+    { key: 'seniorSeller', name: 'Starszy Sprzedawca', color: 0x0a7cd6, hoist: true },
     { key: 'seller', name: 'Sprzedawca', color: 0x1a9fff, hoist: true },
     { key: 'support', name: 'Pomocnik', color: 0x66c0f4, hoist: true },
     { key: 'mm', name: 'Middleman', color: 0x2ed573, hoist: true },
-    { key: 'realizator', name: 'Realizator', color: 0xffc312, hoist: true },
+    { key: 'realizator', name: 'Realizator', color: 0xa3e1ff, hoist: true },
     { key: 'client', name: 'Klient', color: 0x7fd3ff, hoist: true },
     { key: 'member', name: 'Zweryfikowany', color: 0x99aab5 },
     { key: 'blacklisted', name: 'Black Lista', color: 0x2f3136 },
     { key: 'inv5', name: 'Zapraszający 5+', color: 0xa29bfe },
     { key: 'inv15', name: 'Zapraszający 15+', color: 0x6c5ce7 },
     { key: 'inv30', name: 'Zapraszający 30+', color: 0x4834d4 },
+    // pingi (wybiera je sobie każdy na kanale „wybierz pinga”)
+    { key: 'pingPromo', name: 'Ping • Promocje', color: 0x5b6eae },
+    { key: 'pingRestock', name: 'Ping • Restock', color: 0x5b6eae },
+    { key: 'pingNew', name: 'Ping • Nowε Giεrki', color: 0x5b6eae },
+    { key: 'pingGiveaway', name: 'Ping • Konkursy', color: 0x5b6eae },
+    { key: 'pingNews', name: 'Ping • Ogłoszenia', color: 0x5b6eae },
+    { key: 'pingPartner', name: 'Ping • Partnerstwa', color: 0x5b6eae },
   ],
 
   // ───────────── KATEGORIE I KANAŁY (tworzy /setup) ─────────────
   // typ: start = widzą wszyscy (bez pisania) • public = widzą zweryfikowani (bez pisania) • write = zweryfikowani piszą
-  //      lc = zweryfikowani piszą (legit checki) • staff = obsługa • admin = administracja • realizator = realizatorzy + administracja
+  //      lc = zweryfikowani piszą (legit checki) • react = tylko reakcje • staff = zespół czyta • staffWrite = zespół pisze
+  //      realizator = realizatorzy + administracja • admin = administracja • owner = tylko właściciel
   categories: [
     { key: 'catStart', name: 'Start', type: 'start', channels: [
       { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'start' },
       { key: 'welcome', emoji: '👋', name: 'powitalnia', type: 'start' },
     ] },
+    { key: 'catInfo', name: 'Informacje', type: 'public', channels: [
+      { key: 'rules', emoji: '📜', name: 'regulamin', type: 'public' },
+      { key: 'pings', emoji: '🔔', name: 'wybierz pinga', type: 'public' },
+      { key: 'promos', emoji: '🏷️', name: 'promocje', type: 'public' },
+      { key: 'restock', emoji: '📦', name: 'restock', type: 'public' },
+      { key: 'promotions', emoji: '🚀', name: 'awanse', type: 'public' },
+    ] },
     { key: 'catShop', name: 'Sklep', type: 'public', channels: [
-      { key: 'products', emoji: '🛒', name: 'nasze gry', type: 'public' },
+      { key: 'products', emoji: '🎮', name: 'nasze gierki', type: 'public' },
       { key: 'payments', emoji: '💳', name: 'metody płatności', type: 'public' },
       { key: 'tickets', emoji: '🎫', name: 'stwórz ticketa', type: 'public' },
       { key: 'lc', emoji: '✅', name: 'legit checks', type: 'lc', counter: 'lc' },
       { key: 'daily', emoji: '📅', name: 'dzienne lc', type: 'public', counter: 'daily' },
-      { key: 'legit', emoji: '🤝', name: 'zaznacz reakcje', type: 'react', counter: 'legit' },
+      { key: 'legit', emoji: '🤝', name: 'czy legit', type: 'react', counter: 'legit' },
+      { key: 'reviews', emoji: '⭐', name: 'opinie', type: 'public', counter: 'reviews' },
     ] },
     { key: 'catCommunity', name: 'Społeczność', type: 'public', channels: [
       { key: 'chat', emoji: '💭', name: 'czat', type: 'write' },
@@ -119,17 +146,23 @@ module.exports = {
     ] },
     { key: 'catStaff', name: 'Zespół', type: 'staff', channels: [
       { key: 'sellerPanel', emoji: '💰', name: 'panel sprzedawcy', type: 'staff' },
+      { key: 'settlements', emoji: '🧾', name: 'rozliczenia', type: 'staff' },
       { key: 'staffChat', emoji: '💬', name: 'chat zespołu', type: 'staffWrite' },
     ] },
     { key: 'catAdmin', name: 'Administracja', type: 'admin', channels: [
       { key: 'adminPanel', emoji: '⚙️', name: 'panel admina', type: 'admin' },
+      { key: 'ownerPanel', emoji: '👑', name: 'panel ownera', type: 'owner' },
       { key: 'logGeneral', emoji: '🚨', name: 'logi ogólne', type: 'admin' },
+      { key: 'logMembers', emoji: '👋', name: 'logi wejść', type: 'admin' },
       { key: 'logMessages', emoji: '💬', name: 'logi wiadomości', type: 'admin' },
+      { key: 'logServer', emoji: '🛠️', name: 'logi serwera', type: 'admin' },
       { key: 'logTickets', emoji: '🎫', name: 'logi ticketów', type: 'admin' },
       { key: 'logLc', emoji: '✅', name: 'logi lc', type: 'admin' },
       { key: 'logPunish', emoji: '⚠️', name: 'logi kar', type: 'admin' },
       { key: 'logInvites', emoji: '📨', name: 'logi zaproszeń', type: 'admin' },
       { key: 'logMoney', emoji: '💰', name: 'logi finansów', type: 'admin' },
+      { key: 'logSellers', emoji: '💸', name: 'logi zarobki sellerów', type: 'admin' },
+      { key: 'logTeam', emoji: '🚀', name: 'logi teamu', type: 'admin' },
     ] },
   ],
   // kategorie na tickety (każdy typ ma swoją) – tworzy /setup
@@ -140,57 +173,107 @@ module.exports = {
   ],
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
-    verify: 'verify', products: 'products', payments: 'payments', tickets: 'tickets', lcInfo: 'lc', daily: 'daily', legit: 'legit',
-    invites: 'invites', recruitment: 'recruitment', middleman: 'middleman', blacklist: 'blacklist', scam: 'scam', partnersInfo: 'partners',
-    rate: 'rate', realizator: 'realizatorPanel', seller: 'sellerPanel', admin: 'adminPanel',
+    verify: 'verify', rules: 'rules', pings: 'pings', products: 'products', payments: 'payments', tickets: 'tickets', lcInfo: 'lc', daily: 'daily',
+    legit: 'legit', reviews: 'reviews', invites: 'invites', recruitment: 'recruitment', middleman: 'middleman', blacklist: 'blacklist', scam: 'scam',
+    partnersInfo: 'partners', rate: 'rate', realizator: 'realizatorPanel', seller: 'sellerPanel', settlements: 'settlements', admin: 'adminPanel',
+    owner: 'ownerPanel',
+  },
+
+  // ───────────── ZESPÓŁ, AWANSE, RANGI ─────────────
+  team: {
+    // drabinka awansów (od najniższej) – „Awansuj” daje kolejną rangę, „Zdegraduj” poprzednią
+    ladder: ['support', 'seller', 'seniorSeller', 'mod', 'admin'],
+    extra: ['mm', 'realizator'], // rangi zespołu poza drabinką (zdejmowane przy „Wyrzuć z teamu”)
+    // rangi, które administracja może nadać / zabrać ręcznie (Panel Admina → Zespół → Nadaj / Zabierz Rangę)
+    assignable: ['support', 'seller', 'seniorSeller', 'mod', 'mm', 'realizator', 'client', 'member', 'inv5', 'inv15', 'inv30'],
+    ownerOnly: ['admin', 'owner'], // te rangi nadaje / zabiera tylko właściciel
+    sellerRanks: ['seller', 'seniorSeller'], // rangi sprzedawców – awans na nie zakłada limit w nicku
+    defaultLimit: 30, // limit (zł) przy awansie na sprzedawcę, gdy admin nie wpisze innego
+    announcePromotion: true, // awans → karta na kanale „awanse”
+    announceDemotion: false, // degradacja → tylko log + PV
+    announceKick: false, // wyrzucenie z teamu → tylko log + PV
   },
 
   // ───────────── TICKETY ─────────────
   tickets: {
     maxOpen: 2, // ile ticketów naraz może mieć jedna osoba
-    noReplyMin: 10, // po ilu min bez odpowiedzi zespołu pokazać „Nikt jeszcze Ci nie odpisał?” + Powiadom Zespół
-    notifyCooldownMin: 15, // jak często można klikać „Powiadom Zespół”
+    notifyAfterMin: 5, // po ilu min od otwarcia działa „Powiadom Sprzedawców”
+    notifyCooldownMin: 30, // jak często można klikać „Powiadom”
     clientRemindH: [12, 24], // przypomnienia, gdy klient milczy (kanał + PV)
     autoCloseH: 36, // samo zamknięcie po tylu h ciszy klienta (po przypomnieniach)
     autoLcH: 12, // po „Zrealizowano” – po tylu h bez +rep bot sam wystawia Auto LC
     closeDelaySec: 5,
     types: [
-      { id: 'zakup', label: 'Zakup Gry', emoji: 'cart', chEmoji: '🛒', category: 'tkZakup', description: 'Kup grę, klucz albo doładowanie!', purchase: true,
+      { id: 'zakup', label: 'Zakup Gierki', emoji: 'cart', chEmoji: '🛒', category: 'tkZakup', banner: 'tkZakup', footer: 'Zamówienie', purchase: true, notify: 'Sprzedawców',
+        modalTitle: 'Zamówienie',
         questions: [
-          { id: 'produkt', label: 'Jaką grę chcesz kupić?', placeholder: 'np. Red Dead Redemption 2 – Konto Steam' },
+          { id: 'produkt', label: 'Gierka', placeholder: 'np. Euro Truck Simulator 2 – Konto Steam' },
           { id: 'ilosc', label: 'Ilość', placeholder: '1', value: '1', max: 3 },
-          { id: 'metoda', label: 'Jakiej Metody Płatności Użyjesz?', type: 'metoda' },
-          { id: 'konto', label: 'Na jakie konto? (opcjonalnie)', placeholder: 'np. nowe konto / mój Steam: nick (przy kluczach)', required: false },
+          { id: 'metoda', label: 'Metoda Płatności', type: 'metoda' },
+          { id: 'konto', label: 'Twoje Konto Steam (opcjonalnie)', placeholder: 'Tylko przy kluczach i DLC – nick albo link do profilu', required: false },
         ] },
-      { id: 'pomoc', label: 'Potrzebuję Pomocy', emoji: 'question', chEmoji: '❓', category: 'tkPomoc', description: 'Masz pytanie? Pomożemy!',
-        questions: [{ id: 'tresc', label: 'Treść Pomocy', style: 'paragraph', placeholder: 'Opisz, w czym możemy Ci pomóc...' }] },
-      { id: 'reklamacja', label: 'Reklamacja', emoji: 'warn', chEmoji: '⚠️', category: 'tkReklamacja', description: 'Coś nie działa? Naprawimy to!',
+      { id: 'pomoc', label: 'Potrzebuję Pomocy', emoji: 'question', chEmoji: '❓', category: 'tkPomoc', banner: 'tkPomoc', footer: 'Pomoc', notify: 'Support',
+        modalTitle: 'Pomoc',
         questions: [
-          { id: 'zamowienie', label: 'Co kupiłeś i kiedy?', placeholder: 'np. GTA V – konto, 12.12.2026' },
-          { id: 'problem', label: 'Co dokładnie nie działa?', style: 'paragraph', placeholder: 'Opisz problem jak najdokładniej...' },
-          { id: 'dowod', label: 'Dowód (link do screena)', placeholder: 'https://...', required: false },
+          { id: 'tresc', label: 'Opisz Problem', style: 'paragraph', placeholder: 'np. Nie umiem odpalić ETS2 na koncie, które kupiłem...' },
+          { id: 'kod', label: 'ID Ticketa Zamówienia (opcjonalnie)', placeholder: 'np. Kq7TzR2mWx', required: false, max: 20 },
         ] },
-      { id: 'partner', label: 'Współpraca', emoji: 'handshake', chEmoji: '🤝', category: 'tkPartner', description: 'Masz propozycję współpracy?',
+      { id: 'reklamacja', label: 'Reklamacja', emoji: 'hammer', chEmoji: '🔧', category: 'tkReklamacja', banner: 'tkReklamacja', footer: 'Reklamacja', notify: 'Support',
+        modalTitle: 'Reklamacja',
         questions: [
-          { id: 'kto', label: 'Kim jesteś / co reprezentujesz?', placeholder: 'np. serwer Discord, youtuber, sklep...' },
-          { id: 'propozycja', label: 'Twoja propozycja', style: 'paragraph', placeholder: 'Opisz, co proponujesz...' },
+          { id: 'zamowienie', label: 'Co Kupiłeś I Kiedy?', placeholder: 'np. GTA V – konto Steam, 12.12.2026' },
+          { id: 'problem', label: 'Co Nie Działa?', style: 'paragraph', placeholder: 'np. Steam Guard prosi o kod, a nie mam maila...' },
+          { id: 'dowod', label: 'Link Do Screena (opcjonalnie)', placeholder: 'https://...', required: false },
         ] },
-      { id: 'inne', label: 'Coś Innego', emoji: 'chat', chEmoji: '💬', category: 'tkPomoc', description: 'Inna sprawa? Pisz śmiało!',
-        questions: [{ id: 'tresc', label: 'O co chodzi?', style: 'paragraph', placeholder: 'Napisz, z czym przychodzisz...' }] },
+      { id: 'partner', label: 'Współpraca', emoji: 'handshake', chEmoji: '🤝', category: 'tkPartner', banner: 'tkPartner', footer: 'Współpraca', notify: 'Realizatorów',
+        modalTitle: 'Współpraca',
+        questions: [
+          { id: 'link', label: 'Link Do Serwera', placeholder: 'https://discord.gg/...' },
+          { id: 'osoby', label: 'Ilość Osób', placeholder: 'np. 1200', max: 10 },
+          { id: 'propozycja', label: 'Co Proponujesz?', style: 'paragraph', placeholder: 'np. Partnerstwo, reklama, wspólny konkurs...' },
+        ] },
+      { id: 'inne', label: 'Coś Innego', emoji: 'package', chEmoji: '📦', category: 'tkPomoc', banner: 'tkInne', footer: 'Inna Sprawa', notify: 'Support',
+        modalTitle: 'Inna Sprawa',
+        questions: [{ id: 'tresc', label: 'Opisz Sprawę', style: 'paragraph', placeholder: 'Napisz, z czym przychodzisz...' }] },
     ],
   },
 
   // ───────────── LEGIT CHECK ─────────────
   lc: {
-    // wzór: +rep @sprzedawca [Ilość]x [Produkt] [Kwota PLN] [Metoda Płatności]
-    pattern: '+rep @sprzedawca [Ilość]x [Produkt] [Kwota PLN] [Metoda Płatności]',
-    example: '+rep @tanie.gierki 1x Red Dead Redemption 2 [54.99 PLN] [BLIK]',
+    // wzór: +rep @sprzedawca [Ilość]x [Produkt] [Kwota PLN] [Metoda Płatności]  (sprzedawca: wzmianka albo nazwa użytkownika)
+    pattern: '+rep @sprzedawca [Ilość]x [Gierka] [Kwota PLN] [Metoda Płatności]',
+    example: '+rep @tanie.gierki 1x Euro Truck Simulator 2 [19.99 PLN] [BLIK]',
     errorDeleteSec: 12, // po ilu s znika wiadomość o złym wzorze
+    closeAfterSec: 15, // po +rep ticket zamyka się po tylu s
   },
   // ───────────── DZIENNE LC ─────────────
   daily: { hour: 0, minute: 5 }, // o której wysłać podsumowanie poprzedniego dnia
   // ───────────── CZY JESTEŚMY LEGIT ─────────────
   legit: { yes: '✅', no: '❌', proofHours: 24, timeoutDays: 7 },
+
+  // ───────────── OPINIE ─────────────
+  reviews: {
+    clientsOnly: true, // opinię wystawi tylko osoba z rangą Klient (albo z zrealizowanym zamówieniem)
+    cooldownH: 24, // jedna opinia na tyle godzin
+    reaction: '💙', // reakcja bota pod każdą opinią
+  },
+
+  // ───────────── PINGI (kanał „wybierz pinga”) ─────────────
+  pings: [
+    { role: 'pingPromo', label: 'Promocje', emoji: 'gift', description: 'Gierki taniej na chwilę' },
+    { role: 'pingRestock', label: 'Restock', emoji: 'package', description: 'Gierki znowu na stanie' },
+    { role: 'pingNew', label: 'Nowe Gierki', emoji: 'game', description: 'Świeżynki w cenniku' },
+    { role: 'pingGiveaway', label: 'Konkursy', emoji: 'party', description: 'Darmowe gierki do wygrania' },
+    { role: 'pingNews', label: 'Ogłoszenia', emoji: 'bell', description: 'Ważne info o sklepie' },
+    { role: 'pingPartner', label: 'Partnerstwa', emoji: 'handshake', description: 'Nowe serwery partnerskie' },
+  ],
+
+  // ───────────── PROMOCJE ─────────────
+  promos: {
+    maxPercent: 90,
+    maxActive: 10,
+    roundTo99: true, // cena po rabacie kończy się na ,99
+  },
 
   // ───────────── METODY PŁATNOŚCI ─────────────
   payments: [
@@ -207,7 +290,7 @@ module.exports = {
 
   // ───────────── CENNIK ─────────────
   shop: {
-    perPage: 5, // ile gier na jednej stronie
+    perPage: 15, // ile gierek na jednej stronie listy „OFERTA”
     steamCountry: 'pl', // ceny ze Steama w złotówkach
     autoRefreshH: 24, // co ile h bot sam odświeża ceny ze Steama (0 = tylko ręcznie)
   },
@@ -229,8 +312,20 @@ module.exports = {
   // ───────────── SPRZEDAWCY I ROZLICZENIA ─────────────
   sellers: {
     nickFormat: '{nick} [{limit}]', // nick sprzedawcy na serwerze – {limit} = limit w zł bez groszy
-    sellerCut: 20, // ile % z zamówienia zostaje u sprzedawcy (reszta = do oddania sklepowi)
-    blockOverLimit: true, // sprzedawca z pełnym limitem nie przejmie ticketu zakupu, dopóki się nie rozliczy
+    commission: 20, // ile % z ZAROBKU sprzedawcy („Ile zarobiłeś” przy LC) idzie do sklepu – jak w BearShop
+    blockOverLimit: true, // sprzedawca z pełnym limitem (niezapłacona prowizja) nie przejmie ticketu zakupu, dopóki nie zapłaci
+  },
+  // ───────────── LTC (rozliczenia sprzedawców) ─────────────
+  // Adres możesz też ustawić z Discorda: Panel Ownera → Ustawienia LTC (zapis w bazie ma pierwszeństwo).
+  ltc: {
+    address: env.LTC_ADDRESS || '',
+    minConfirmations: 1, // ile potwierdzeń sieci, zanim bot uzna przelew
+    paymentValidMin: 30, // ile minut ważna jest kwota w LTC (kurs się zmienia)
+    tolerancePct: 1, // ile % mniej może przyjść (opłaty, zaokrąglenia)
+    recheckMin: 2, // co ile minut bot sam sprawdza niepotwierdzone przelewy
+    maxWaitH: 24, // po tylu h bez potwierdzenia bot przestaje sprawdzać
+    blockcypherToken: env.BLOCKCYPHER_TOKEN || '', // opcjonalny token (większe limity API)
+    explorer: 'https://litecoinspace.org/tx/',
   },
   // ───────────── OSTRZEŻENIA ─────────────
   warns: {
@@ -243,6 +338,8 @@ module.exports = {
   },
   // ───────────── BLACK LISTA ─────────────
   blacklist: { onJoin: 'ban' }, // ban | kick | role | nic – co zrobić, gdy osoba z black listy wejdzie na serwer
+  // ───────────── LOGI SERWEROWE ─────────────
+  serverLogs: { messages: true, members: true, roles: true, channels: true, bans: true, voice: true, nicks: true },
   // ───────────── MIDDLEMAN ─────────────
   middleman: {
     fees: [{ upTo: 50, fee: 2 }, { upTo: 200, fee: 5 }, { upTo: 500, fee: 10 }, { upTo: null, percent: 3 }],
@@ -259,7 +356,7 @@ module.exports = {
     ],
     questions: [
       { id: 'wiek', label: 'Ile masz lat?', placeholder: 'np. 17', max: 3 },
-      { id: 'doswiadczenie', label: 'Twoje doświadczenie', style: 'paragraph', placeholder: 'Gdzie już pracowałeś? Co robiłeś?' },
+      { id: 'doswiadczenie', label: 'Twoje doświadczenie', style: 'paragraph', placeholder: 'Gdzie już sprzedawałeś? Co ogarniasz?' },
       { id: 'czas', label: 'Ile czasu dziennie możesz poświęcić?', placeholder: 'np. 3-4h dziennie' },
       { id: 'dlaczego', label: 'Dlaczego akurat Ty?', style: 'paragraph', placeholder: 'Przekonaj nas!' },
     ],
@@ -270,15 +367,25 @@ module.exports = {
     minPayout: 5, // minimalna wypłata (zł)
     repeatDays: 14, // z tym samym serwerem partnerstwo można zrobić znowu po tylu dniach
     payoutMethods: ['BLIK', 'PayPal', 'LTC', 'Przelew'],
-    ad: '🎮 **Tanie Gierki™** – najtańsze gry na Steam w Polsce!\n🔥 Konta i klucze Steam nawet do **-80%** taniej niż w sklepie\n✅ Setki legit checków • szybka realizacja • middleman\n🎁 Konkursy i nagrody za zaproszenia\n👉 {link}',
+    ad: '🎮 **Tanie Gierki™** – najtańsze gierki na Steam w Polsce!\n🚚 ETS2, GTA V, Minecraft i setki innych nawet do **-80%** taniej\n✅ Setki legit checków • szybka realizacja • middleman\n🎁 Konkursy i nagrody za zaproszenia\n👉 {link}',
   },
 
+  // ───────────── REGULAMIN ─────────────
+  rules: [
+    { title: 'Zakupy', lines: ['Kupując gierkę, akceptujesz ten regulamin.', 'Płacisz dopiero, gdy sprzedawca poda kwotę na tickecie.', 'Konto lub klucz dostajesz na tickecie albo na PV.'] },
+    { title: 'Konta Steam', lines: ['Nie zmieniaj maila ani hasła przez pierwsze 48 h.', 'Grasz offline lub online - jak napisano przy gierce.', 'Udostępnianie konta dalej = koniec gwarancji.'] },
+    { title: 'Reklamacje', lines: ['Problem zgłaszasz w 24 h od zakupu przez ticket Reklamacja.', 'Bez screena reklamacja może potrwać dłużej.', 'Zwrot albo wymiana - decyduje administracja.'] },
+    { title: 'Zachowanie', lines: ['Szanuj innych - zero wyzwisk i spamu.', 'Handel poza sklepem tylko przez middlemana.', 'Oszustwo = Black Lista na zawsze.'] },
+  ],
+
   // ───────────── TEKSTY ─────────────
+  // Każdy panel: zaczepka na górze (body) + szare „Wybierz…” na dole (cta) – jak w BearShop.
   texts: {
     errors: {
       generic: 'Ups, **coś się wysypało**! Spróbuj __za chwilę__, a jak dalej nie działa - pisz na ticket.',
       noDb: 'Baza danych **chwilowo nie odpowiada**! Spróbuj __za minutę__.',
       noAdmin: 'Hola hola! To **tylko dla __administracji__**.',
+      noOwner: 'Hola hola! To **tylko dla __właściciela__**.',
       noStaff: 'Hola hola! To **tylko dla __zespołu__** sklepu.',
       cooldown: 'Wolniej, wolniej! Możesz znowu {kiedy}.',
       blacklisted: 'Jesteś na **__Black Liście__** sklepu - ta opcja jest dla Ciebie **zablokowana**.',
@@ -286,15 +393,28 @@ module.exports = {
     },
     verify: {
       title: 'Weryfikacja',
-      body: '**Hej!** Naciśnij przycisk __poniżej__, żeby się **zweryfikować**! Dzięki temu **uzyskasz** pełny dostęp **__do wszystkich__** kanałów serwera!',
-      psst: '**pssst!** Nie __sprzedamy__ Cię jako membersa / **__nie dodamy__** Cię nigdzie!',
+      body: '**Hejka!** Kliknij przycisk __poniżej__, żeby się **zweryfikować** i odblokować **__wszystkie kanały__** z gierkami!',
+      psst: '**pssst!** Nie __sprzedamy__ Cię jako membera i **__nigdzie__** Cię nie dodamy!',
       button: 'Kliknij, aby zweryfikować się na naszym serwerze!',
+    },
+    rules: {
+      title: 'Regulamin',
+      body: '**Zanim kupisz** gierkę, **rzuć okiem** na __nasze zasady__ - to tylko **minutka**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i przeczytaj **całość**!',
+      read: 'Kliknij, aby zapoznać się z regulaminem',
+      report: 'Kliknij, aby zgłosić problem',
+    },
+    pings: {
+      title: 'Wybierz Pinga',
+      body: '**Nie chcesz przegapić** promki na __ETS2__ albo **restocku** gierek? **Wybierz**, o czym mamy Cię __pingować__!',
+      cta: '**Wybierz** pingi z menu __**poniżej**__ - drugi klik **je zdejmuje**!',
+      placeholder: 'Wybierz Pingi, Które Chcesz Dostawać...',
     },
     tickets: {
       title: 'Stwórz Ticket',
-      body: '**Chcesz kupić grę** bądź **potrzebujesz pomocy** od __administracji__? Bądź __Twoja gra przestała działać__ i chcesz ją **wymienić**? Lub **coś innego**?',
-      cta: '**Skorzystaj** z menu __poniżej__ i wybierz odpowiednią kategorię, a my **zajmiemy się resztą**!',
-      placeholder: 'Wybierz Interesującą Cię Kategorię...',
+      body: '**Chcesz kupić gierkę** albo **potrzebujesz pomocy** od __administracji__? A może __Twoja gra przestała działać__? Albo **masz inną sprawę**?',
+      cta: '**Wybierz** kategorię z menu __**poniżej**__, a my **ogarniemy resztę**!',
+      placeholder: 'Wybierz Kategorię Ticketa...',
     },
     lc: {
       title: 'Legit Check',
@@ -308,11 +428,21 @@ module.exports = {
       warn: '**Wystawienie** reakcji {no} __bez dowodu__ skutkuje **natychmiastową przerwą na {dni} dni!**',
     },
     products: {
-      title: 'Nasze Gry',
-      body: '**Szukasz taniej gry** na Steama? Może wolisz __klucz na swoje konto__? **A może doładowanie** portfela? U nas **__znajdziesz wszystko, czego potrzebujesz__**!',
-      cta: '**Wybierz** kategorię gier __poniżej__ albo **wyszukaj** grę po nazwie!',
-      placeholder: 'Wybierz Kategorię Gier...',
+      title: 'Nasze Gierki',
+      body: '**Szukasz taniego** __ETS2__, **GTA V** albo **Minecrafta**? A może **klucza** na __swoje konto Steam__?',
+      cta: '**Wybierz** kategorię z menu __**poniżej**__ i zgarnij gierkę **taniej**!',
+      placeholder: 'Wybierz Kategorię Gierek...',
     },
-    payments: { title: 'Metody Płatności', body: '**Płać tak, jak Ci wygodnie!** Obowiązują u nas __następujące__ **prowizje:**' },
+    payments: {
+      title: 'Metody Płatności',
+      body: '**Płać tak, jak Ci wygodnie!** Przy kilku metodach __doliczamy__ **prowizję**:',
+      cta: '**Nie wiesz**, ile wyjdzie z prowizją? **Kliknij** __**poniżej**__ i policz!',
+    },
+    reviews: {
+      title: 'Wystaw Opinię',
+      lines: ['**Kupiłeś** u nas gierkę? **Napisz**, jak __poszło__!', '**Każda opinia** pomaga __innym graczom__ wybrać **TaniεGiεrki™**!'],
+      cta: '**Kliknij** przycisk __**poniżej**__ i wystaw **opinię**!',
+      button: 'Kliknij, aby wystawić opinię!',
+    },
   },
 };

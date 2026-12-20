@@ -25,7 +25,7 @@ async function guildMemberAdd(member) {
         blocks: [
           {
             text: [
-              ui.quote(`**Hej** <@${member.id}>! Witamy na ${ui.marka()} - **najtańsze gry** na Steama __w jednym miejscu__!`, e('party')),
+              ui.quote(`**Hej** <@${member.id}>! Witamy na ${ui.marka()} - **najtańsze gierki** na Steama - __ETS2__, GTA i **masa innych**!`, e('party')),
               '',
               ui.row('Jesteś Naszym', ui.code(`${member.guild.memberCount}. członkiem`)),
               ui.row('Zaprosił Cię', z?.inviterId ? `<@${z.inviterId}>` : ui.code(z?.code ? 'Link serwera' : 'Nieznane')),
@@ -33,7 +33,8 @@ async function guildMemberAdd(member) {
             ].join('\n'),
             thumbnail: member.user.displayAvatarURL({ size: 256 }),
           },
-          ui.cta(`**Zweryfikuj się** na ${weryfikacja} i __łap tanie gierki__!`),
+          'sep',
+          { text: ui.cta(`**Zweryfikuj się** na ${weryfikacja} i **sprawdź** nasz __regulamin__!`), button: ui.button('rg:czytaj', 'Sprawdź Regulamin', e('scroll')) },
         ],
         banner: 'powitalnia',
         footer: 'Powitalnia',
@@ -52,7 +53,7 @@ async function guildMemberAdd(member) {
               ui.quote(`**Siema!** Dzięki, że wbiłeś na ${ui.marka()}! Tak zaczniesz w __3 krokach__:`, e('party')),
               '',
               ui.li(`**Zweryfikuj się** na ${weryfikacja}`),
-              ui.li(`**Wybierz grę** w ${ids.channelMention(member.guild.id, 'products', 'cenniku')}`),
+              ui.li(`**Wybierz gierkę** na ${ids.channelMention(member.guild.id, 'products', '#nasze-gierki')}`),
               ui.li(`**Otwórz ticket** na ${ids.channelMention(member.guild.id, 'tickets', 'ticketach')} - resztę __ogarniemy my__!`),
             ].join('\n'),
           ],

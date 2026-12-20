@@ -9,7 +9,7 @@ const registry = require('../panels/registry.js');
 const sellers = require('../services/sellers.js');
 const steam = require('../services/steam.js');
 const gry = require('../data/gry.js');
-const { Seller, Sale, Settlement, Ticket, LegitCheck, Guild, Product, Payout, Blacklist, Warn } = require('../db/models');
+const { Seller, Sale, Ticket, LegitCheck, Guild, Product, Payout, Blacklist, Warn } = require('../db/models');
 const { log } = require('../logs.js');
 
 const { e } = ui;
@@ -33,15 +33,18 @@ async function liczby(guildId) {
 }
 
 const OPCJE = [
-  { label: 'Sprzedawcy', value: 'sprz', emoji: 'users', description: 'Dodaj z limitem, zmień limit lub nick, usuń' },
-  { label: 'Rozliczenia', value: 'rozl', emoji: 'dolar', description: 'Kto ile musi oddać - rozlicz jednym kliknięciem' },
-  { label: 'Ostrzeżenia', value: 'warn', emoji: 'warn', description: 'Daj ostrzeżenie albo sprawdź osobę' },
-  { label: 'Black Lista', value: 'bl', emoji: 'ban', description: 'Dodaj albo zdejmij osobę z black listy' },
-  { label: 'Cennik', value: 'cennik', emoji: 'game', description: 'Ceny ze Steama, edycja i nowe gry' },
-  { label: 'Rekrutacja', value: 'rek', emoji: 'pencil', description: 'Otwórz albo zamknij stanowiska' },
-  { label: 'Wypłaty Realizatorów', value: 'wyp', emoji: 'money', description: 'Prośby o wypłatę za partnerstwa' },
-  { label: 'Otwórz / Zamknij Sklep', value: 'sklep', emoji: 'lock', description: 'Wstrzymaj albo wznów zamówienia' },
-  { label: 'Statystyki Sklepu', value: 'staty', emoji: 'chart', description: 'Obrót, LC, tickety i najlepsi sprzedawcy' },
+  { label: 'Sprzedawcy', value: 'sprz', emoji: 'users' },
+  { label: 'Zespół', value: 'team', emoji: 'crown' },
+  { label: 'Rozliczenia', value: 'rozl', emoji: 'ltc' },
+  { label: 'Promocje', value: 'promo', emoji: 'gift' },
+  { label: 'Restock', value: 'restock', emoji: 'package' },
+  { label: 'Cennik', value: 'cennik', emoji: 'game' },
+  { label: 'Ostrzeżenia', value: 'warn', emoji: 'warn' },
+  { label: 'Black Lista', value: 'bl', emoji: 'ban' },
+  { label: 'Rekrutacja', value: 'rek', emoji: 'pencil' },
+  { label: 'Wypłaty Realizatorów', value: 'wyp', emoji: 'money' },
+  { label: 'Otwórz / Zamknij Sklep', value: 'sklep', emoji: 'lock' },
+  { label: 'Statystyki Sklepu', value: 'staty', emoji: 'chart' },
 ];
 
 async function panelAdmina(guild) {
@@ -49,17 +52,17 @@ async function panelAdmina(guild) {
   return ui.panel({
     title: 'Panel Admina',
     blocks: [
+      ui.quote(`**Sprzedawcy**, __zespół__, promki i **rozliczenia** - wszystko do ogarniania ${ui.marka()} w __jednym miejscu__!`, e('settings')),
+      'sep',
       [
-        ui.quote(`**Wszystko** do zarządzania ${ui.marka()} w __jednym miejscu__!`, e('settings')),
-        '',
-        ui.row('Dzisiaj', `${ui.code(`${l.zamowien} zamówień`)} ${ui.code(ui.zl(l.obrot))} ${ui.code(`${l.lc} LC`)}`),
+        ui.row('Dzisiaj', `${ui.code(`${l.zamowien} zam.`)} ${ui.code(ui.zl(l.obrot))} ${ui.code(`${l.lc} LC`)}`),
         ui.row('Otwarte Tickety', ui.code(l.tickety)),
-        ui.row('Sprzedawcy', `${ui.code(`${l.sprzedawcy} aktywnych`)} ${ui.code(`do oddania ${ui.zl(l.doOddania)}`)}`),
+        ui.row('Sprzedawcy', `${ui.code(`${l.sprzedawcy} aktywnych`)} ${ui.code(`prowizja do zapłaty ${ui.zl(l.doOddania)}`)}`),
         ui.row('Wypłaty Do Zrobienia', ui.code(l.wyplaty)),
         ui.row('Sklep', ui.code(l.sklep)),
-        '',
-        ui.cta(`**Wybierz** opcję __**poniżej**__. Liczby odświeżają się same ${ui.ts(ui.now())}.`),
       ].join('\n'),
+      'sep',
+      ui.cta(`**Wybierz** opcję którą __jesteś zainteresowany__, **poniżej**! Liczby odświeżają się same ${ui.ts(ui.now())}.`),
     ],
     rows: [ui.select('ad:opt', 'Co chcesz zrobić?', OPCJE.map((o) => ({ ...o, emoji: e(o.emoji) })))],
     banner: 'admin',
@@ -92,32 +95,21 @@ async function widokSprzedawcow(guild) {
 
 async function widokRozliczen(guild) {
   const lista = await Sale.aggregate([{ $match: { guildId: guild.id, settled: false } }, { $group: { _id: '$sellerId', shop: { $sum: '$shopGr' }, obrot: { $sum: '$amountGr' }, n: { $sum: 1 } } }, { $sort: { shop: -1 } }]);
-  const linie = lista.map((r) => ui.li(`<@${r._id}> — ${ui.code(`do oddania ${ui.zl(r.shop)}`)} ${ui.code(`${r.n} zam. • ${ui.zl(r.obrot)}`)}`));
+  const linie = lista.map((r) => ui.li(`<@${r._id}> ${ui.code(`Do Zapłaty: ${ui.zl(r.shop)}`)} ${ui.code(`${r.n} zam.`)}`));
   return ui.panel({
     title: 'Rozliczenia',
-    blocks: [[ui.quote(`**Kto ile** musi oddać sklepowi? Wybierz osobę __poniżej__ po **odebraniu kasy** - saldo się wyzeruje.`, e('dolar')), '', ...(linie.length ? linie : [ui.quote('**Czysto!** Nikt nic __nie wisi__.', e('ok'))])].join('\n')],
-    rows: lista.length ? [ui.select('ad:rozliczSel', 'Wybierz sprzedawcę do rozliczenia...', lista.slice(0, 25).map((r) => ({ label: `${ui.zl(r.shop)} • ${r.n} zamówień`, value: r._id, emoji: e('dolar'), description: `ID ${r._id}` })))] : [],
+    blocks: [
+      ui.quote(`**Sprzedawcy** płacą prowizję __sami__ w LTC na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')}. Zapłacił **gotówką** albo BLIK-iem? Rozlicz go __ręcznie__ poniżej!`, e('ltc')),
+      'sep',
+      linie.length ? linie.join('\n') : ui.quote('**Czysto!** Nikt nic __nie wisi__.', e('ok')),
+    ],
+    rows: lista.length ? [ui.select('ad:rozliczSel', 'Rozlicz sprzedawcę ręcznie...', lista.slice(0, 25).map((r) => ({ label: `${ui.zl(r.shop)} • ${r.n} zamówień`, value: r._id, emoji: e('dolar'), description: `ID ${r._id}` })))] : [],
     ephemeral: true,
     footer: 'Panel Admina',
   });
 }
 
-async function rozlicz(guild, sellerId, byId) {
-  const sprzedaze = await Sale.find({ guildId: guild.id, sellerId, settled: false }).lean();
-  if (!sprzedaze.length) return null;
-  const amountGr = sprzedaze.reduce((a, x) => a + x.amountGr, 0);
-  const shopGr = sprzedaze.reduce((a, x) => a + x.shopGr, 0);
-  const st = await Settlement.create({ guildId: guild.id, sellerId, amountGr, shopGr, count: sprzedaze.length, byId });
-  await Sale.updateMany({ _id: { $in: sprzedaze.map((x) => x._id) }, settled: false }, { settled: true, settlementId: String(st._id) });
-  const member = await guild.members.fetch(sellerId).catch(() => null);
-  const s = await Seller.findOne({ guildId: guild.id, userId: sellerId }).lean();
-  if (member && s) await sellers.wymus(member, s);
-  const blok = [ui.row('Sprzedawca', `<@${sellerId}>`), ui.row('Oddane Sklepowi', ui.code(ui.zl(shopGr))), ui.row('Obrót', ui.code(ui.zl(amountGr))), ui.row('Zamówienia', ui.code(sprzedaze.length)), ui.row('Rozliczył', `<@${byId}>`)];
-  await log(guild, 'finanse', 'Rozliczenie', blok, { user: member?.user });
-  if (member) await member.send(ui.panel({ title: 'Rozliczenie', small: true, blocks: [ui.quote(`**Rozliczono!** Twój limit na ${ui.marka()} jest znowu __pusty__ - **lecimy dalej**!`, e('ok')), blok.join('\n')], footer: 'Panel Sprzedawcy' })).catch(() => {});
-  registry.refreshSoon(guild, 'admin');
-  return st;
-}
+const rozlicz = (guild, sellerId, byId) => sellers.rozlicz(guild, sellerId, { byId, method: 'Ręcznie' });
 
 async function widokStatystyk(guild) {
   const [obrot] = await Ticket.aggregate([{ $match: { guildId: guild.id, realizedAt: { $ne: null } } }, { $group: { _id: null, kasa: { $sum: '$priceGr' }, n: { $sum: 1 } } }]);
@@ -171,6 +163,9 @@ async function handle(i) {
     const v = i.values[0];
     if (v === 'sprz') await i.reply(await widokSprzedawcow(i.guild));
     if (v === 'rozl') await i.reply(await widokRozliczen(i.guild));
+    if (v === 'team') await i.reply(await require('./team.js').widok(i.guild));
+    if (v === 'promo') await i.reply(await require('./promos.js').widok(i.guild));
+    if (v === 'restock') await i.reply(await require('./restock.js').widok(i.guild));
     if (v === 'warn')
       await i.reply(ui.panel({ title: 'Ostrzeżenia', blocks: [ui.quote(`**Daj** ostrzeżenie albo **sprawdź**, ile ktoś ma. Progi kar: ${config.warns.punish.map((p) => ui.code(`${p.at} = ${p.action === 'timeout' ? `przerwa ${p.minutes >= 60 ? `${p.minutes / 60} h` : `${p.minutes} min`}` : p.action}`)).join(' ')}`, e('warn'))], rows: [ui.buttons(ui.button('ow:dodaj', 'Daj Ostrzeżenie', e('warn')), ui.button('ow:lista', 'Sprawdź Osobę', e('search')))], ephemeral: true, footer: 'Panel Admina' }));
     if (v === 'bl')
@@ -302,7 +297,7 @@ async function handle(i) {
   if (akcja === 'gEdit')
     return i.showModal(
       ui.modal('ad:gEditM', 'Edytuj Grę', [
-        { id: 'nazwa', label: 'Nazwa gry (dokładna lub część)', placeholder: 'np. Red Dead Redemption 2', max: 90 },
+        { id: 'nazwa', label: 'Nazwa gry (dokładna lub część)', placeholder: 'np. Euro Truck Simulator 2', max: 90 },
         { id: 'cena', label: 'Nowa cena zł (puste = auto ze Steama)', placeholder: 'np. 49.99', required: false, max: 10 },
         { id: 'ilosc', label: 'Ilość (puste = bez limitu)', placeholder: 'np. 5', required: false, max: 5 },
         { id: 'widoczna', label: 'Widoczna w cenniku? (tak / nie)', value: 'tak', max: 3 },
@@ -328,10 +323,11 @@ async function handle(i) {
   if (akcja === 'gAdd')
     return i.showModal(
       ui.modal('ad:gAddM', 'Dodaj Grę', [
-        { id: 'nazwa', label: 'Nazwa gry', placeholder: 'np. Cyberpunk 2077', max: 90 },
+        { id: 'nazwa', label: 'Nazwa gry', placeholder: 'np. Euro Truck Simulator 2', max: 90 },
         { id: 'kat', label: 'Kategoria', type: 'select', options: gry.categories.map((c) => ({ label: c.name, value: c.id, emoji: e(c.emoji) })) },
         { id: 'appid', label: 'Steam AppID (opcjonalnie)', placeholder: 'z linku store.steampowered.com/app/XXXX', required: false, max: 10 },
         { id: 'cena', label: 'Cena zł (puste = auto ze Steama)', placeholder: 'np. 29.99', required: false, max: 10 },
+        { id: 'oglos', label: 'Ogłosić Nową Gierkę?', type: 'select', options: [{ label: 'Tak, Z Pingiem Nowe Gierki', value: 'tak', emoji: e('bell'), default: true }, { label: 'Nie', value: 'nie', emoji: e('no') }] },
       ]),
     );
   if (akcja === 'gAddM') {
@@ -352,6 +348,7 @@ async function handle(i) {
     const p = await Product.findOneAndUpdate({ guildId: i.guildId, key }, { $set: { cat, name: nazwa, type: kat.type, appId, steamGr, priceGr, auto: Boolean(appId) && !ui.wartosc(i, 'cena'), active: true } }, { upsert: true, new: true, runValidators: true });
     registry.refreshSoon(i.guild, 'products', 1000);
     await log(i.guild, 'ogolne', 'Nowa Gra', [ui.row('Gra', ui.code(p.name)), ui.row('Kategoria', ui.code(kat.name)), ui.row('Cena', ui.code(ui.zl(p.priceGr))), steamGr ? ui.row('Steam', ui.code(ui.zl(steamGr))) : null, ui.row('Kto', `<@${i.user.id}>`)]);
+    if (ui.wartosc(i, 'oglos') !== 'nie') await require('./restock.js').ogloszenie(i.guild, p.toObject(), { nowa: true });
     return i.editReply(ui.forEdit(ODP(`**Dodano** ${ui.code(p.name)} za ${ui.code(ui.zl(p.priceGr))}${steamGr ? ` (Steam: ${ui.zl(steamGr)})` : ''}.`)));
   }
 

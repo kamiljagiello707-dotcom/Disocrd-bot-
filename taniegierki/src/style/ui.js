@@ -84,7 +84,8 @@ function headerText(title, small = false) {
   const t = String(title ?? '').toUpperCase();
   const marka = `${config.brandHeader}${SYM.tm}`;
   if (small) return `\`\`\`${config.brandEmoji} ${SYM.sep} ${marka} ${SYM.times} ${t}\`\`\``;
-  return `# \`\`\`${config.brandEmoji} ${SYM.sep} ${marka}  ${SYM.times}  ${t.split(/\s+/).join('  ')}\`\`\``;
+  // wcięcie przed emotką: na telefonie emotka ląduje sama w 1. linii po prawej, reszta niżej (jak w BearShop)
+  return `# \`\`\`${' '.repeat(config.headerIndent ?? 14)}${config.brandEmoji} ${SYM.sep} ${marka}  ${SYM.times}  ${t.split(/\s+/).join('  ')}\`\`\``;
 }
 const header = (title, small) => new TextDisplayBuilder().setContent(headerText(title, small));
 
@@ -157,7 +158,7 @@ const buttons = (...lista) => new ActionRowBuilder().addComponents(...lista.filt
 const stack = (...lista) => lista.filter(Boolean).map((b) => new ActionRowBuilder().addComponents(b));
 
 // ───────────── PANEL ─────────────
-// blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { row } (przyciski w środku), 'sep' (linia)
+// blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku), 'sep' (linia)
 // top: tekst NAD ramką (np. ping „@Pomocnik | @klient”) • small: mały nagłówek (odpowiedzi prywatne)
 function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, extra = [] }) {
   const out = [];
@@ -169,6 +170,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     if (b === 'sep') c.addSeparatorComponents(divider());
     else if (typeof b === 'object' && b.row) c.addActionRowComponents(b.row);
     else if (typeof b === 'object' && b.thumbnail) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(b.text)).setThumbnailAccessory(new ThumbnailBuilder().setURL(b.thumbnail)));
+    else if (typeof b === 'object' && b.button) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(text(b.text)).setButtonAccessory(b.button));
     else c.addTextDisplayComponents(text(typeof b === 'object' ? b.text : b));
   }
   for (const x of extra) c.addFileComponents(x);
@@ -197,19 +199,9 @@ function notice(tresc, typ = 'info', tytul) {
   const t = tytul || { ok: 'Gotowe', err: 'Ups', info: 'Informacja' }[typ] || 'Informacja';
   return panel({ title: t, blocks: [quote(tresc, ikona)], ephemeral: true, color: typ === 'info' ? config.color : KOLORY[typ] });
 }
-// wiadomość na kanale bez nagłówka (np. „X przejął ticket”, „Nikt jeszcze Ci nie odpisał?”)
-function info(linie, { color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top } = {}) {
-  const out = [];
-  if (top) out.push(new TextDisplayBuilder().setContent(top));
-  const c = new ContainerBuilder().setAccentColor(color).addTextDisplayComponents(text([].concat(linie).join('\n')));
-  const w = rows.flat().filter(Boolean);
-  if (w.length) {
-    c.addSeparatorComponents(divider());
-    for (const r of w.slice(0, 5)) c.addActionRowComponents(r);
-  }
-  c.addSeparatorComponents(divider()).addTextDisplayComponents(footer(stopka));
-  out.push(c);
-  return { components: out, flags: V2, allowedMentions: mentions || { parse: [] } };
+// mały komunikat na kanale („TICKET  PRZEJĘTY”, „POWIADOMIENIE”…) – jak w BearShop: duży nagłówek, treść, przyciski, stopka, bez banera
+function info(linie, { title, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null } = {}) {
+  return panel({ title: title || stopka, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner, small: false });
 }
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
 

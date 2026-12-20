@@ -13,16 +13,20 @@ const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.Us
 const BEZ_PISANIA = [P.SendMessages, P.AddReactions, P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
 
 // kto widzi kategorie ticketów (oprócz autora ticketu, którego bot dodaje sam)
+// (pierwsze po 'admin' to rola pingowana przy otwarciu – patrz tickets.js → rolePing)
 const TICKET_ROLE = {
-  tkZakup: ['admin', 'seller', 'support'],
-  tkPomoc: ['admin', 'seller', 'support'],
-  tkReklamacja: ['admin', 'seller', 'support'],
+  tkZakup: ['admin', 'seller', 'seniorSeller', 'mod', 'support'],
+  tkPomoc: ['admin', 'support', 'mod', 'seller', 'seniorSeller'],
+  tkReklamacja: ['admin', 'support', 'mod', 'seller', 'seniorSeller'],
   tkPartner: ['admin', 'realizator'],
   tkMm: ['admin', 'mm'],
-  tkOszust: ['admin', 'support'],
+  tkOszust: ['admin', 'mod', 'support'],
   tkRekrutacja: ['admin'],
-  tkDowod: ['admin', 'support'],
+  tkDowod: ['admin', 'mod', 'support'],
 };
+// kogo pingować przy otwarciu ticketu (rola działu)
+const TICKET_PING = { tkZakup: ['seller', 'seniorSeller'], tkPomoc: ['support'], tkReklamacja: ['support'], tkPartner: ['realizator'], tkMm: ['mm'], tkOszust: ['support', 'mod'], tkRekrutacja: ['admin'], tkDowod: ['mod', 'support'] };
+const ZESPOL = ['seller', 'seniorSeller', 'support', 'mod'];
 
 async function rola(guild, def, roles, wynik) {
   const nazwa = roleName(def.name);
@@ -58,17 +62,19 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
     case 'react': // „Czy jesteśmy legit” – tylko reakcje
       return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(['member'], [...WIDZI, P.AddReactions], [P.SendMessages, P.CreatePublicThreads, P.CreatePrivateThreads]), ...zablokowany, ...admin, bot];
     case 'staff':
-      return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(['seller', 'support'], WIDZI, BEZ_PISANIA), ...admin, bot];
+      return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(ZESPOL, WIDZI, BEZ_PISANIA), ...admin, bot];
     case 'staffWrite':
-      return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(['seller', 'support', 'mm'], [...WIDZI, ...PISZE]), ...admin, bot];
+      return [{ id: everyone, deny: [P.ViewChannel] }, ...dla([...ZESPOL, 'mm'], [...WIDZI, ...PISZE]), ...admin, bot];
     case 'realizator':
       return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(['realizator'], WIDZI, BEZ_PISANIA), ...admin, bot];
     case 'realizatorWrite':
       return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(['realizator'], [...WIDZI, ...PISZE]), ...admin, bot];
     case 'admin':
-      return [{ id: everyone, deny: [P.ViewChannel] }, ...admin, bot];
+      return [{ id: everyone, deny: [P.ViewChannel] }, ...admin, ...dla(['owner'], [...WIDZI, ...PISZE]), bot];
+    case 'owner': // panel ownera – tylko właściciel (właściciel serwera widzi wszystko i tak)
+      return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(['admin'], [], [P.ViewChannel]), ...dla(['owner'], [...WIDZI, ...PISZE]), bot];
     case 'ticket': // kategoria ticketów – widzą wybrane role (+ autor, dodawany przy tworzeniu)
-      return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(extra, [...WIDZI, ...PISZE]), ...admin, bot];
+      return [{ id: everyone, deny: [P.ViewChannel] }, ...dla(extra.filter((k) => k !== 'admin'), [...WIDZI, ...PISZE]), ...admin, ...dla(['owner'], [...WIDZI, ...PISZE]), bot];
     default:
       return [{ id: everyone, allow: WIDZI, deny: BEZ_PISANIA }, ...admin, bot];
   }
@@ -126,4 +132,4 @@ async function setup(guild, { panele = true } = {}) {
   return wynik;
 }
 
-module.exports = { setup, uprawnienia, TICKET_ROLE };
+module.exports = { setup, uprawnienia, TICKET_ROLE, TICKET_PING };

@@ -15,11 +15,12 @@ const definicje = () => config.categories.flatMap((k) => k.channels).filter((c) 
 
 // aktualna wartość licznika z bazy
 async function wartosc(guildId, licznik) {
-  const { LegitCheck, Guild, Partnership } = require('../db/models');
+  const { LegitCheck, Guild, Partnership, Review } = require('../db/models');
   if (licznik === 'lc') return LegitCheck.countDocuments({ guildId });
   if (licznik === 'daily') return LegitCheck.countDocuments({ guildId, day: ui.dzien() });
   if (licznik === 'legit') return (await Guild.findOne({ guildId }, { legitCount: 1 }).lean())?.legitCount || 0;
   if (licznik === 'partners') return Partnership.countDocuments({ guildId });
+  if (licznik === 'reviews') return Review.countDocuments({ guildId });
   return 0;
 }
 async function nazwa(guildId, def) {

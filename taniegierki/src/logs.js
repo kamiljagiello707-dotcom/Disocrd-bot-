@@ -3,10 +3,18 @@
 const ui = require('./style/ui.js');
 const ids = require('./ids.js');
 
-const KANAL = { ogolne: 'logGeneral', wiadomosci: 'logMessages', tickety: 'logTickets', lc: 'logLc', kary: 'logPunish', zaproszenia: 'logInvites', finanse: 'logMoney' };
+const KANAL = {
+  ogolne: 'logGeneral', wiadomosci: 'logMessages', tickety: 'logTickets', lc: 'logLc', kary: 'logPunish', zaproszenia: 'logInvites', finanse: 'logMoney',
+  wejscia: 'logMembers', serwer: 'logServer', zarobki: 'logSellers', team: 'logTeam',
+};
+const STOPKA = {
+  ogolne: 'Logi Ogólne', wiadomosci: 'Logi Wiadomości', tickety: 'Logi Ticketów', lc: 'Logi LC', kary: 'Logi Kar', zaproszenia: 'Logi Zaproszeń',
+  finanse: 'Logi Finansów', wejscia: 'Logi Wejść', serwer: 'Logi Serwera', zarobki: 'Zarobki Sellerów', team: 'Logi Teamu',
+};
 
-// log(guild, 'tickety', 'Ticket Zamknięty', [linie], { user, files, color, rows })
-async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows } = {}) {
+// log(guild, 'tickety', 'Ticket Zamknięty', [linie], { user, files, color, rows, footer })
+// wygląd jak BearShop: mały nagłówek, same wiersze (zero zdań), awatar po prawej, czas w stopce
+async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows, footer } = {}) {
   try {
     const klucz = KANAL[rodzaj] || KANAL.ogolne;
     const id = guild && (ids.channelId(guild.id, klucz) || ids.channelId(guild.id, KANAL.ogolne));
@@ -18,9 +26,9 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows 
     const p = ui.panel({
       title: tytul,
       small: true,
-      blocks: [avatar ? { text: tresc, thumbnail: avatar } : tresc, `-# ${ui.e('time')} ${ui.sep()} ${ui.ts(ui.now(), 'f')}`],
+      blocks: [avatar ? { text: tresc, thumbnail: avatar } : tresc],
       rows: rows || [],
-      footer: 'Logi',
+      footer: `${footer || STOPKA[rodzaj] || 'Logi'} • ${ui.ts(ui.now(), 'f')}`,
       color,
     });
     p.files = [...(p.files || []), ...files];

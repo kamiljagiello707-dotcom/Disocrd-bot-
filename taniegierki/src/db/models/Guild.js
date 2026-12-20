@@ -19,6 +19,7 @@ const schema = new Schema(
     lastSteamRefresh: { type: Date, default: null },
     recruitmentClosed: { type: [String], default: [] }, // zamknięte stanowiska
     shopClosed: { type: Boolean, default: false },
+    ltcAddress: { type: String, default: '' }, // adres LTC do rozliczeń (ustawiany z Panelu Ownera)
   },
   { timestamps: true },
 );

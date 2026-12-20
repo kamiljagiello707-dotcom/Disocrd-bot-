@@ -46,6 +46,8 @@ const client = new Client({
     GatewayIntentBits.MessageContent, // legit checki i cisza w ticketach (uprzywilejowany – „Message Content Intent”)
     GatewayIntentBits.GuildMessageReactions, // „Czy jesteśmy legit”
     GatewayIntentBits.GuildInvites, // kto kogo zaprosił
+    GatewayIntentBits.GuildModeration, // logi banów
+    GatewayIntentBits.GuildVoiceStates, // logi kanałów głosowych
     GatewayIntentBits.DirectMessages,
   ],
   partials: [Partials.Message, Partials.Reaction, Partials.User, Partials.Channel, Partials.GuildMember],
@@ -92,7 +94,10 @@ async function onInteraction(interaction) {
 client.on(Events.InteractionCreate, (i) => onInteraction(i).catch(() => {}));
 
 // ───────────── zdarzenia → moduły ─────────────
-const ZDARZENIA = ['messageCreate', 'messageDelete', 'messageUpdate', 'guildMemberAdd', 'guildMemberRemove', 'guildMemberUpdate', 'messageReactionAdd', 'messageReactionRemove', 'inviteCreate', 'inviteDelete', 'channelDelete'];
+const ZDARZENIA = [
+  'messageCreate', 'messageDelete', 'messageUpdate', 'guildMemberAdd', 'guildMemberRemove', 'guildMemberUpdate', 'messageReactionAdd', 'messageReactionRemove',
+  'inviteCreate', 'inviteDelete', 'channelCreate', 'channelDelete', 'channelUpdate', 'roleCreate', 'roleDelete', 'guildBanAdd', 'guildBanRemove', 'voiceStateUpdate',
+];
 async function zdarzenie(nazwa, ...args) {
   if (!db.gotowa()) return;
   for (const m of moduly) {

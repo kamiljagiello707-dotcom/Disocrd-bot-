@@ -1,0 +1,15 @@
+{
+  "fluxdlc.menu.singleplayer": "Singleplayer",
+  "fluxdlc.menu.multiplayer": "Multiplayer",
+  "fluxdlc.menu.realms": "Realms",
+  "fluxdlc.menu.options": "Settings",
+  "fluxdlc.menu.quit": "Quit Game",
+  "fluxdlc.menu.language": "Language",
+  "fluxdlc.menu.accessibility": "Accessibility",
+  "fluxdlc.menu.edition": "CHRISTMAS EDITION",
+  "fluxdlc.menu.countdown": "Christmas Eve in",
+  "fluxdlc.menu.merry": "Merry Christmas!",
+  "fluxdlc.menu.welcome": "Welcome back",
+  "fluxdlc.menu.version": "FluxDlc %s  •  Minecraft %s",
+  "fluxdlc.menu.copyright": "Copyright Mojang AB. Do not distribute!"
+}

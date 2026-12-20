@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.fluxdlc.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GlyphAtlasTextureMixin",
+    "MinecraftClientMixin",
+    "ScreenMixin",
+    "SplashOverlayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "fluxdlc:icons.ttf",
+      "size": 10.0,
+      "oversample": 4.0,
+      "shift": [
+        1.0,
+        2.8
+      ]
+    }
+  ]
+}

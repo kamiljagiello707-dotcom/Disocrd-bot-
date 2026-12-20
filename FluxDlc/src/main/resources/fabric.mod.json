@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "fluxdlc",
+  "version": "${version}",
+  "name": "FluxDlc",
+  "description": "FluxDlc client — Christmas Edition visuals: animated black & white main menu, smooth fonts, custom loading screen.",
+  "authors": ["FluxDlc"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/fluxdlc/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.fluxdlc.client.FluxDlc"]
+  },
+  "mixins": ["fluxdlc.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

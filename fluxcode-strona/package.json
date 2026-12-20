@@ -1,0 +1,19 @@
+{
+  "name": "fluxcode-strona",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Strona FluxCode – boty Discord i strony WWW: cennik, konfigurator zamówień, status i panel admina",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && for f in src/*.js public/assets/js/*.js; do node --check \"$f\" || exit 1; done && echo OK"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mongoose": "^8.8.0"
+  }
+}

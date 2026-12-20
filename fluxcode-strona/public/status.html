@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Status zamówienia – FluxCode</title>
+  <meta name="description" content="Wpisz kod zamówienia FLX-XXXX-XXXX i sprawdź, na jakim etapie jest Twój bot albo strona.">
+  <meta name="theme-color" content="#050505">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/status.js"></script>
+</head>
+<body data-strona="status">
+  <div data-nav></div>
+
+  <main class="podstrona">
+    <div class="wrap">
+      <div class="podstrona__gora">
+        <span class="etykieta odslon">Status zamówienia</span>
+        <h1 data-slowa>Gdzie jest <span class="cien">mój projekt?</span></h1>
+        <p class="podtytul odslon">Wpisz kod, który dostałeś po złożeniu zamówienia. Status zmieniamy na bieżąco – od przyjęcia aż po wdrożenie.</p>
+      </div>
+
+      <form class="szukaj-zam odslon" id="szukaj" novalidate>
+        <label class="sr" for="kod">Kod zamówienia</label>
+        <input id="kod" name="kod" placeholder="FLX-XXXX-XXXX" maxlength="13" autocomplete="off" spellcheck="false" autocapitalize="characters">
+        <button class="btn btn--bialy btn--duzy" type="submit"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#search"></use></svg>Sprawdź</button>
+      </form>
+      <div class="ostatnie" id="ostatnie" hidden></div>
+
+      <div class="wynik" id="wynik" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <div data-stopka></div>
+</body>
+</html>

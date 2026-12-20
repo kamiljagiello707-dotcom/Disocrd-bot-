@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zamów projekt – FluxCode</title>
+  <meta name="description" content="Skonfiguruj bota Discord albo stronę WWW krok po kroku, zobacz cenę na żywo i wyślij zamówienie do FluxCode.">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/zamow.js"></script>
+</head>
+<body data-strona="zamow">
+  <div data-nav></div>
+
+  <main class="podstrona">
+    <div class="wrap">
+      <div class="podstrona__gora" id="gora">
+        <span class="etykieta odslon">Konfigurator zamówienia</span>
+        <h1 data-slowa>Złóż zamówienie <span class="cien">w 2 minuty.</span></h1>
+        <p class="podtytul odslon">Wybierz, co budujemy, dorzuć dodatki i opisz pomysł. Cena liczy się na żywo, a po wysłaniu dostajesz kod do śledzenia zamówienia.</p>
+      </div>
+
+      <div class="konf" id="konf">
+        <div>
+          <div class="konf__postep" id="postep" aria-label="Postęp zamówienia"></div>
+          <form id="formularz" novalidate autocomplete="on">
+            <input class="miod" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <div class="kroki" id="kroki"></div>
+            <div class="konf__nawigacja">
+              <button type="button" class="btn btn--ghost" id="wstecz"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#arrow-left"></use></svg>Wstecz</button>
+              <button type="submit" class="btn btn--bialy" id="dalej">Dalej<svg class="ico ico--strzalka" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></button>
+            </div>
+          </form>
+        </div>
+        <aside class="karta podsum" id="podsum" aria-live="polite"></aside>
+      </div>
+
+      <div id="sukces" hidden></div>
+    </div>
+  </main>
+
+  <div data-stopka></div>
+</body>
+</html>

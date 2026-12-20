@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FluxCode – boty Discord i strony internetowe</title>
+  <meta name="description" content="FluxCode koduje boty Discord (Shop, Exchange, Community, Custom) i nowoczesne strony z animacjami 3D. Boty od 20 zł, zamówienie online w 2 minuty.">
+  <meta name="theme-color" content="#050505">
+  <meta property="og:title" content="FluxCode – boty Discord i strony internetowe">
+  <meta property="og:description" content="Boty Discord od 20 zł i strony z animacjami 3D. Zamów online w 2 minuty.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/home.js"></script>
+</head>
+<body data-strona="start">
+  <div class="loader" aria-hidden="true">
+    <div class="loader__srodek">
+      <svg class="loader__logo" viewBox="0 0 64 64"><path d="M22 8h32l-2.5 10h-22L20 56H10z"/><path d="M30.25 27H46l-2.25 9H28z"/><path d="M31 48h12l-2 8H29z"/></svg>
+      <div class="loader__pasek"><i></i></div>
+      <span class="loader__proc">000%</span>
+    </div>
+  </div>
+
+  <div data-nav></div>
+
+  <main>
+    <!-- ───────── HERO ───────── -->
+    <section class="hero" id="start">
+      <div class="hero__3d" id="scena3d" aria-hidden="true"></div>
+      <div class="hero__winieta"></div>
+      <div class="wrap">
+        <div class="hero__tresc">
+          <span class="znaczek odslon"><b>FLUX</b>Panele Components V2 w każdym bocie</span>
+          <h1 data-slowa>Boty Discord i&nbsp;strony, które <span class="cien">robią robotę.</span></h1>
+          <p class="hero__opis odslon" style="--d:.35s">Kodujemy boty dla sklepów, wymian i społeczności oraz strony z animacjami 3D. Ty masz pomysł – my piszemy kod, wdrażamy i pilnujemy, żeby śmigało.</p>
+          <div class="hero__cta odslon" style="--d:.5s">
+            <a class="btn btn--bialy btn--duzy" href="zamow.html" data-magnes>Zamów projekt<svg class="ico ico--strzalka" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></a>
+            <a class="btn btn--ghost btn--duzy" href="#cennik">Zobacz cennik</a>
+          </div>
+          <div class="hero__fakty odslon" style="--d:.65s">
+            <div><strong>20 zł</strong><span>boty już od</span></div>
+            <div><strong>24h</strong><span>tryb ekspres</span></div>
+            <div><strong>30 dni</strong><span>wsparcia po wdrożeniu</span></div>
+          </div>
+        </div>
+      </div>
+      <a class="hero__scroll" href="#uslugi" aria-label="Przewiń do usług"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#mouse"></use></svg>SCROLL</a>
+    </section>
+
+    <!-- ───────── PASEK TECHNOLOGII ───────── -->
+    <div class="pasek" aria-label="Technologie">
+      <div class="pasek__tor" id="pasek"></div>
+    </div>
+
+    <!-- ───────── USŁUGI ───────── -->
+    <section class="sekcja" id="uslugi">
+      <div class="wrap">
+        <div class="naglowek-sekcji">
+          <div>
+            <span class="etykieta odslon">01 — Co robimy</span>
+            <h2 class="tytul" data-slowa>Wszystko, czego potrzebuje <em>Twój serwer.</em></h2>
+          </div>
+          <p class="podtytul odslon">Od prostego bota do weryfikacji, przez pełny sklep z legit checkami, aż po stronę z panelem zamówień. Kliknij kategorię – przeniesiemy Cię do cennika.</p>
+        </div>
+        <div class="uslugi" id="uslugi-lista"></div>
+      </div>
+    </section>
+
+    <!-- ───────── CENNIK ───────── -->
+    <section class="sekcja" id="cennik">
+      <div class="wrap">
+        <div class="naglowek-sekcji">
+          <div>
+            <span class="etykieta odslon">02 — Cennik</span>
+            <h2 class="tytul" data-slowa>Proste ceny. <em>Zero ukrytych kosztów.</em></h2>
+          </div>
+          <p class="podtytul odslon">Płacisz raz za projekt. Hosting to jedyna rzecz w abonamencie – i to tylko jeśli chcesz, żebyśmy pilnowali go za Ciebie.</p>
+        </div>
+        <div class="cennik__gora odslon">
+          <div class="zakladki" role="tablist" aria-label="Kategorie cennika" id="cennik-zakladki"></div>
+          <label class="przelacznik" id="ekspres-przel"><input type="checkbox" id="ekspres"><i></i>Ekspres 24–48h <span class="mono">+15 zł</span></label>
+        </div>
+        <div id="cennik-tresc" role="tabpanel"></div>
+        <details class="porownanie odslon" id="porownanie">
+          <summary>Porównaj pakiety<svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#chevron"></use></svg></summary>
+          <div class="tabela-wrap" id="porownanie-tabela"></div>
+        </details>
+        <div class="cennik__stopka odslon">
+          <span><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#card"></use></svg>BLIK · PayPal · PSC · Przelew · LTC</span>
+          <span><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#shield"></use></svg>Płacisz po ustaleniu szczegółów</span>
+          <span><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#refresh"></use></svg>Poprawki w cenie</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── DEMO ───────── -->
+    <section class="sekcja" id="demo">
+      <div class="wrap">
+        <div class="naglowek-sekcji">
+          <div>
+            <span class="etykieta odslon">03 — Interaktywne demo</span>
+            <h2 class="tytul" data-slowa>Kliknij i sprawdź, <em>jak to działa.</em></h2>
+          </div>
+          <p class="podtytul odslon">To nie screenshot. Wybierz kanał, rozwiń menu, otwórz ticket – dokładnie tak zachowują się nasze boty na Twoim serwerze.</p>
+        </div>
+        <div class="zakladki demo__zakladki odslon" role="tablist" id="demo-zakladki">
+          <button type="button" role="tab" data-demo="dc" class="aktywna" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#bot"></use></svg><span>Bot na Discordzie</span></button>
+          <button type="button" role="tab" data-demo="www" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#dashboard"></use></svg><span>Panel WWW</span></button>
+          <i class="zakladki__tlo"></i>
+        </div>
+        <div class="okno odslon">
+          <div class="okno__pasek"><i></i><i></i><i></i><span id="okno-tytul">discord.com/channels/fluxcode</span></div>
+          <div id="demo-dc" class="dc-wrap"></div>
+          <div id="demo-www" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── PROCES ───────── -->
+    <section class="sekcja" id="proces">
+      <div class="wrap">
+        <div class="naglowek-sekcji">
+          <div>
+            <span class="etykieta odslon">04 — Proces</span>
+            <h2 class="tytul" data-slowa>Od pomysłu do <em>wdrożenia.</em></h2>
+          </div>
+          <p class="podtytul odslon">Sześć kroków, zero chaosu. Status każdego zamówienia sprawdzisz na stronie po kodzie.</p>
+        </div>
+        <div class="proces" id="proces-lista">
+          <div class="proces__linia"><i></i></div>
+          <div class="krok odslon"><div class="krok__nr"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#send"></use></svg></div><div><span class="etykieta">Krok 01</span><h3>Zamówienie</h3><p>Wybierasz pakiet i dodatki w konfiguratorze, opisujesz pomysł. Dostajesz kod zamówienia.</p></div><span class="krok__czas">2 min</span></div>
+          <div class="krok odslon"><div class="krok__nr"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#chat"></use></svg></div><div><span class="etykieta">Krok 02</span><h3>Ustalenia</h3><p>Odzywamy się na Discordzie, dopinamy szczegóły, kolory, teksty i termin.</p></div><span class="krok__czas">do 24h</span></div>
+          <div class="krok odslon"><div class="krok__nr"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#card"></use></svg></div><div><span class="etykieta">Krok 03</span><h3>Płatność</h3><p>Płacisz wygodnie – BLIK, PayPal, PSC, przelew albo LTC. Wskakujesz do kolejki.</p></div><span class="krok__czas">od ręki</span></div>
+          <div class="krok odslon"><div class="krok__nr"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#code"></use></svg></div><div><span class="etykieta">Krok 04</span><h3>Kodowanie</h3><p>Piszemy Twój projekt od zera – czysty kod, panele V2, baza danych i automaty.</p></div><span class="krok__czas">1–5 dni</span></div>
+          <div class="krok odslon"><div class="krok__nr"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#search"></use></svg></div><div><span class="etykieta">Krok 05</span><h3>Testy</h3><p>Klikamy każdy przycisk, sprawdzamy restart, limity Discorda i każdą ścieżkę błędu.</p></div><span class="krok__czas">1 dzień</span></div>
+          <div class="krok odslon"><div class="krok__nr"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#rocket"></use></svg></div><div><span class="etykieta">Krok 06</span><h3>Wdrożenie i wsparcie</h3><p>Odpalamy na Twoim serwerze, tłumaczymy co i jak. Coś nie gra? Poprawiamy.</p></div><span class="krok__czas">zawsze</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── DLACZEGO MY ───────── -->
+    <section class="sekcja" id="dlaczego">
+      <div class="wrap">
+        <div class="naglowek-sekcji">
+          <div>
+            <span class="etykieta odslon">05 — Dlaczego FluxCode</span>
+            <h2 class="tytul" data-slowa>Kod, który <em>się nie sypie.</em></h2>
+          </div>
+        </div>
+        <div class="bento">
+          <article class="karta tilt b-4 odslon">
+            <div class="terminal" aria-hidden="true"><b>$</b> npm start
+✔ Połączono z MongoDB
+✔ Panele odświeżone (12)
+✔ Timery wznowione po restarcie
+<b>FluxBot</b> jest online <span class="k"></span></div>
+            <h3>Działa po restarcie</h3>
+            <p>Przyciski, menu, przypomnienia i timery żyją w bazie danych – restart serwera niczego nie psuje.</p>
+          </article>
+          <article class="karta tilt b-2 biala-karta odslon" style="--d:.1s">
+            <div class="bento__duza">V2<span>.</span></div>
+            <h3>Components V2</h3>
+            <p>Nowoczesne panele Discorda – kontenery, sekcje, miniatury i banery.</p>
+          </article>
+          <article class="karta tilt b-2 odslon">
+            <div class="usluga__ikona"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#shield"></use></svg></div>
+            <h3>Bezpieczeństwo</h3>
+            <p>Uprawnienia sprawdzane przy każdej akcji, tokeny tylko w .env, zero wycieków.</p>
+          </article>
+          <article class="karta tilt b-2 odslon" style="--d:.1s">
+            <div class="usluga__ikona"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#bolt"></use></svg></div>
+            <h3>Pełna automatyka</h3>
+            <p>Liczniki, rangi, przypomnienia, auto-zamykanie ticketów – bot robi to sam.</p>
+          </article>
+          <article class="karta tilt b-2 odslon" style="--d:.2s">
+            <div class="usluga__ikona"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#palette"></use></svg></div>
+            <h3>Wygląd premium</h3>
+            <p>Jeden kolor marki, własne ikonki, banery i dopracowany każdy tekst.</p>
+          </article>
+          <article class="karta tilt b-3 odslon">
+            <div class="chipy"><span>discord.js v14</span><span>Node.js</span><span>MongoDB</span><span>Three.js</span><span>REST API</span><span>Webhooki</span></div>
+            <h3>Nowoczesny stack</h3>
+            <p>Sprawdzone, aktualne technologie – bez przestarzałych bibliotek i prowizorki.</p>
+          </article>
+          <article class="karta tilt b-3 odslon" style="--d:.1s">
+            <div class="chipy"><span>Panel admina</span><span>Logi</span><span>Transkrypty HTML</span><span>Statystyki</span></div>
+            <h3>Kontrola nad wszystkim</h3>
+            <p>Logi każdej akcji, panele dla zespołu i statystyki na żywo – wiesz, co się dzieje.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── FAQ ───────── -->
+    <section class="sekcja" id="faq">
+      <div class="wrap faq">
+        <div>
+          <span class="etykieta odslon">06 — FAQ</span>
+          <h2 class="tytul" data-slowa>Masz pytania? <em>Mamy odpowiedzi.</em></h2>
+          <p class="podtytul odslon">Nie ma tu Twojego pytania? Wbijaj na Discorda – odpisujemy zwykle w kilka minut.</p>
+        </div>
+        <div class="faq__lista" id="faq-lista">
+          <div class="pyt odslon"><button type="button" aria-expanded="false">Ile trwa zrobienie bota?<i class="pyt__znak"></i></button><div class="pyt__odp"><div><p>Gotowe pakiety (Community, Shop, Exchange) robimy zwykle w 1–3 dni. Z dodatkiem Ekspres wskakujesz na początek kolejki i dostajesz bota w 24–48h. Projekty Custom wyceniamy razem z terminem.</p></div></div></div>
+          <div class="pyt odslon"><button type="button" aria-expanded="false">Kiedy płacę?<i class="pyt__znak"></i></button><div class="pyt__odp"><div><p>Najpierw ustalamy szczegóły na Discordzie, dopiero potem płacisz. Przyjmujemy BLIK, PayPal, PaySafeCard, przelew i Litecoin.</p></div></div></div>
+          <div class="pyt odslon"><button type="button" aria-expanded="false">Gdzie będzie działał mój bot?<i class="pyt__znak"></i></button><div class="pyt__odp"><div><p>Możesz go odpalić na swoim hostingu (dostajesz instrukcję krok po kroku) albo wziąć dodatek Hosting 24/7 – wtedy my pilnujemy, żeby był online non stop.</p></div></div></div>
+          <div class="pyt odslon"><button type="button" aria-expanded="false">Czy mogę coś zmienić po oddaniu?<i class="pyt__znak"></i></button><div class="pyt__odp"><div><p>Jasne. Drobne poprawki po wdrożeniu są w cenie, a z dodatkiem Wsparcie 30 dni ogarniamy wszystko, co wyjdzie w praniu przez cały miesiąc.</p></div></div></div>
+          <div class="pyt odslon"><button type="button" aria-expanded="false">Czy kod jest mój?<i class="pyt__znak"></i></button><div class="pyt__odp"><div><p>Tak – dostajesz pełne pliki bota lub strony. Możesz go rozwijać sam albo wracać do nas po nowe moduły.</p></div></div></div>
+          <div class="pyt odslon"><button type="button" aria-expanded="false">Jak sprawdzę, co się dzieje z zamówieniem?<i class="pyt__znak"></i></button><div class="pyt__odp"><div><p>Po złożeniu zamówienia dostajesz kod w stylu FLX-XXXX-XXXX. Wpisujesz go na stronie Status i widzisz, na jakim etapie jest Twój projekt.</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── CTA ───────── -->
+    <section class="cta odslon">
+      <svg class="cta__logo" viewBox="0 0 64 64" aria-hidden="true"><use href="assets/img/icons.svg#logo"></use></svg>
+      <span class="etykieta">Gotowy?</span>
+      <h2 data-slowa>Zakodujmy coś razem.</h2>
+      <p>Wybierz pakiet, opisz pomysł i wyślij zamówienie. Resztę ogarniemy na Discordzie.</p>
+      <div class="cta__akcje">
+        <a class="btn btn--bialy btn--duzy" href="zamow.html" data-magnes>Zamów teraz<svg class="ico ico--strzalka" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></a>
+        <a class="btn btn--ghost btn--duzy" id="cta-discord" href="#" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#chat"></use></svg>Napisz na Discordzie</a>
+      </div>
+    </section>
+  </main>
+
+  <div data-stopka></div>
+</body>
+</html>

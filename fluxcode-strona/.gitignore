@@ -1,3 +1,6 @@
 node_modules/
 .env
 *.log
+
+# ceny i oferta MUSZĄ być w repo (root .gitignore wycina foldery data/)
+!public/assets/data/

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Portfolio – FluxCode</title>
+  <meta name="description" content="Zobacz boty Discord, strony, grafiki i setupy serwerów, które zakodowaliśmy w FluxCode. Filtruj po kategorii i zamów coś podobnego.">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/portfolio.js"></script>
+</head>
+<body data-strona="portfolio">
+  <div data-nav></div>
+
+  <main class="podstrona">
+    <div class="wrap">
+      <div class="podstrona__gora">
+        <span class="etykieta odslon">Portfolio</span>
+        <h1 data-slowa>Projekty, które <span class="cien">już śmigają.</span></h1>
+        <p class="podtytul odslon">Boty, strony, grafiki i setupy serwerów prosto z naszej kuźni. Kliknij projekt, żeby zobaczyć szczegóły – albo zamów coś podobnego.</p>
+      </div>
+
+      <div class="pf-staty odslon" id="pf-staty" hidden></div>
+
+      <div class="filtry odslon" role="tablist" aria-label="Kategorie projektów" id="pf-filtry" hidden></div>
+
+      <div class="pf-siatka" id="pf-siatka" aria-live="polite">
+        <div class="pf-szkielet"></div><div class="pf-szkielet"></div><div class="pf-szkielet"></div>
+      </div>
+
+      <section class="pf-cta karta odslon">
+        <div>
+          <span class="etykieta">Twój projekt tutaj?</span>
+          <h2>Zbuduj bota sam albo <em>zamów u nas.</em></h2>
+        </div>
+        <div class="pf-cta__akcje">
+          <a class="btn btn--bialy btn--duzy" href="kreator.html" data-magnes><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#wand"></use></svg>Otwórz kreator</a>
+          <a class="btn btn--ghost btn--duzy" href="zamow.html">Zamów projekt<svg class="ico ico--strzalka" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="pf-modal" id="pf-modal" aria-hidden="true">
+    <div class="pf-modal__okno" role="dialog" aria-modal="true" aria-labelledby="pf-modal-tytul"></div>
+  </div>
+
+  <div data-stopka></div>
+</body>
+</html>

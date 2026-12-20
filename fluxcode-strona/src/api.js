@@ -2,11 +2,12 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { config } from './config.js';
-import { Zamowienie, KodRabatowy, bazaGotowa } from './db.js';
+import mongoose from 'mongoose';
+import { Zamowienie, KodRabatowy, Plik, Projekt, bazaGotowa } from './db.js';
 import { json, czytajJson, limit, ip, BladHttp } from './http.js';
 import { sprawdzHaslo, ustawSesje, usunSesje, zalogowany } from './auth.js';
 import { powiadomONowym } from './discord.js';
-import { wylicz } from '../public/assets/js/cena.js';
+import { wylicz, pakietKreatora, pakietWystarczy } from '../public/assets/js/cena.js';
 
 // ───────── oferta (przeładowuje się sama po edycji pliku) ─────────
 let oferta = null;
@@ -73,6 +74,94 @@ function sprawdzZamowienie(d, of) {
   return { kategoria, pakiet, dodatki, wynik, projekt, kontakt: { discord, email }, platnosc: platnosc.nazwa, kod };
 }
 
+// ───────── obrazki (base64 z przeglądarki → sprawdzony Buffer) ─────────
+const SYGNATURY = [
+  ['image/png', (b) => b.length > 8 && b[0] === 0x89 && b.toString('ascii', 1, 4) === 'PNG'],
+  ['image/jpeg', (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+  ['image/gif', (b) => b.length > 6 && b.toString('ascii', 0, 4) === 'GIF8'],
+  ['image/webp', (b) => b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP'],
+];
+function obrazek(b64, maxBajtow, nazwa) {
+  if (typeof b64 !== 'string' || !b64) throw new BladHttp(400, `${nazwa}: brak obrazka.`);
+  const czysty = b64.replace(/^data:[^,]*,/, '');
+  if (!/^[A-Za-z0-9+/=\s]+$/.test(czysty) || czysty.length > maxBajtow * 1.4 + 16) throw new BladHttp(400, `${nazwa}: plik jest za duży albo uszkodzony.`);
+  const dane = Buffer.from(czysty, 'base64');
+  if (dane.length > maxBajtow) throw new BladHttp(400, `${nazwa}: max ${Math.round(maxBajtow / 1024)} KB.`);
+  const typ = SYGNATURY.find(([, test]) => test(dane))?.[0];
+  if (!typ) throw new BladHttp(400, `${nazwa}: wgraj PNG, JPG, GIF albo WebP.`);
+  return { typ, dane, rozmiar: dane.length };
+}
+
+// ───────── kreator bota ─────────
+const SEPARATORY = ['︲', 'ˈ', '•', '|', '»'];
+const NAGLOWKI = ['kod', 'pogrubiony', 'zwykly'];
+const NAZWA_EMOTKI = /^[a-z0-9_]{2,32}$/;
+const lista = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+// emotka: zwykła (unicode, krótka) albo własna z kreatora – „custom:nazwa”
+function emotka(v, wlasne, zapas) {
+  const t = typeof v === 'string' ? v.trim() : '';
+  if (t.startsWith('custom:')) return wlasne.has(t.slice(7)) ? t : zapas;
+  if (t && t.length <= 16 && /^[\p{Extended_Pictographic}\p{Emoji_Component}\p{So}\p{Sm}\u200d\ufe0f\u20e3]+$/u.test(t)) return t;
+  return zapas;
+}
+
+function sprawdzKreator(k, of) {
+  if (!k || typeof k !== 'object' || Array.isArray(k)) throw new BladHttp(400, 'Coś się nie zgadza w projekcie z kreatora.');
+  const def = of.kreator;
+  const moduly = [...new Set(lista(k.moduly, 40).filter((id) => def.moduly.some((m) => m.id === id)))];
+  if (!moduly.length) throw new BladHttp(400, 'Kreator: wybierz co najmniej jeden moduł.');
+
+  // własne emotki (obrazki sprawdzamy bajt po bajcie)
+  const emotki = [];
+  for (const e of lista(k.emotki, 12)) {
+    const nazwa = String(e?.nazwa || '').toLowerCase();
+    if (!NAZWA_EMOTKI.test(nazwa)) throw new BladHttp(400, `Emotka „${nazwa.slice(0, 32)}”: nazwa to 2–32 znaki (a-z, 0-9, _).`);
+    if (emotki.some((x) => x.nazwa === nazwa)) throw new BladHttp(400, `Dwie emotki mają nazwę „${nazwa}” – zmień jedną.`);
+    emotki.push({ nazwa, ...obrazek(e.dane, 160 * 1024, `Emotka „${nazwa}”`) });
+  }
+  const wlasne = new Set(emotki.map((e) => e.nazwa));
+  const avatar = k.avatar ? obrazek(k.avatar, 320 * 1024, 'Avatar bota') : null;
+
+  const panele = [];
+  for (const id of moduly) {
+    const m = def.moduly.find((x) => x.id === id);
+    if (!m.panel) continue;
+    const p = lista(k.panele, 40).find((x) => x?.modul === id) || {};
+    panele.push({
+      modul: id,
+      emoji: emotka(p.emoji, wlasne, m.emoji),
+      tytul: tekst(p.tytul || m.panel.tytul, { min: 1, max: 40, nazwa: `Tytuł panelu „${m.nazwa}”` }).toUpperCase(),
+      gora: tekst(p.gora ?? m.panel.gora, { max: 400, nazwa: `Tekst panelu „${m.nazwa}”` }),
+      dol: tekst(p.dol ?? m.panel.dol, { max: 200, nazwa: `Wezwanie panelu „${m.nazwa}”` }),
+    });
+  }
+  const produkty = lista(k.produkty, 25).map((p, i) => {
+    const cena = Math.round(Number(p?.cena) * 100) / 100;
+    if (!Number.isFinite(cena) || cena < 0 || cena > 100000) throw new BladHttp(400, `Produkt ${i + 1}: cena od 0 do 100000.`);
+    return { nazwa: tekst(p?.nazwa, { min: 1, max: 60, nazwa: `Produkt ${i + 1}` }), cena, emoji: emotka(p?.emoji, wlasne, '🛒') };
+  });
+  const kategorieTicketow = lista(k.kategorieTicketow, 10).map((p, i) => ({ nazwa: tekst(p?.nazwa, { min: 1, max: 40, nazwa: `Kategoria ticketa ${i + 1}` }), emoji: emotka(p?.emoji, wlasne, '🎫') }));
+
+  return {
+    dane: {
+      nazwa: tekst(k.nazwa, { min: 2, max: 32, nazwa: 'Nazwa bota' }),
+      kolor: /^#[0-9a-f]{6}$/i.test(k.kolor || '') ? k.kolor.toLowerCase() : '#ffffff',
+      naglowek: NAGLOWKI.includes(k.naglowek) ? k.naglowek : 'kod',
+      separator: SEPARATORY.includes(k.separator) ? k.separator : '︲',
+      stopka: tekst(k.stopka, { max: 60, nazwa: 'Stopka' }),
+      banery: k.banery !== false,
+      moduly,
+      pakietMin: pakietKreatora(of, moduly),
+      panele,
+      produkty,
+      kategorieTicketow,
+      emotki: emotki.map((e) => ({ nazwa: e.nazwa, typ: e.typ, plik: '' })),
+      uwagi: tekst(k.uwagi, { max: 1000, nazwa: 'Uwagi do bota' }),
+    },
+    pliki: { emotki, avatar },
+  };
+}
+
 // widok zamówienia dla klienta – bez danych kontaktowych i notatek ekipy
 const publiczne = (z) => ({
   kod: z.kod,
@@ -87,8 +176,9 @@ const publiczne = (z) => ({
   historia: z.historia.map((h) => ({ status: h.status, data: h.data })),
   utworzono: z.createdAt,
   zaktualizowano: z.updatedAt,
+  kreator: z.kreator ? { nazwa: z.kreator.nazwa, moduly: z.kreator.moduly.length, emotki: z.kreator.emotki.length } : null,
 });
-const dlaAdmina = (z) => ({ ...publiczne(z), kontakt: z.kontakt, opis: z.projekt.opis, kolor: z.projekt.kolor, jezyk: z.projekt.jezyk, link: z.projekt.link, kodRabatowy: z.kodRabatowy, notatkaWewnetrzna: z.notatkaWewnetrzna, kategoriaId: z.kategoria, pakietId: z.pakiet, dodatkiId: z.dodatki.map((d) => d.id), historia: z.historia });
+const dlaAdmina = (z) => ({ ...publiczne(z), kontakt: z.kontakt, opis: z.projekt.opis, kolor: z.projekt.kolor, jezyk: z.projekt.jezyk, link: z.projekt.link, kodRabatowy: z.kodRabatowy, notatkaWewnetrzna: z.notatkaWewnetrzna, kategoriaId: z.kategoria, pakietId: z.pakiet, dodatkiId: z.dodatki.map((d) => d.id), historia: z.historia, kreatorPelny: z.kreator || null });
 
 function wymagajBazy() {
   if (!bazaGotowa()) throw new BladHttp(503, config.mongo ? 'Baza zamówień chwilowo nie odpowiada – spróbuj za minutę.' : 'Zamówienia online są chwilowo wyłączone.');
@@ -97,12 +187,18 @@ function wymagajBazy() {
 // ───────── trasy ─────────
 async function nowyZamowienie(req, res) {
   limit(`zam:${ip(req)}`, 5, 10 * 60_000);
-  const d = await czytajJson(req);
+  const d = await czytajJson(req, 3.5 * 1024 * 1024);
   // pułapka na boty: prawdziwy klient nie widzi tego pola
   if (d.website) return json(res, 201, { kod: nowyKod(), status: 'nowe' });
   wymagajBazy();
   const of = zaladujOferte();
   const z = sprawdzZamowienie(d, of);
+  // projekt z kreatora tylko dla botów – pakiet musi mieścić wszystkie moduły
+  const kreator = d.kreator && z.kategoria === of.kreator?.kategoria ? sprawdzKreator(d.kreator, of) : null;
+  if (kreator && !pakietWystarczy(of, z.pakiet, kreator.dane.moduly)) {
+    const min = of.kategorie.find((k) => k.id === z.kategoria).pakiety.find((p) => p.id === kreator.dane.pakietMin);
+    throw new BladHttp(400, `Twój bot z kreatora potrzebuje co najmniej pakietu ${min?.nazwa || kreator.dane.pakietMin}.`);
+  }
 
   let procent = 0;
   let kodRabatowy = '';
@@ -135,12 +231,25 @@ async function nowyZamowienie(req, res) {
         kodRabatowy,
         ceny: { cenaPakietu: w.cenaPakietu, suma: w.suma, rabat: w.rabat, rabatProcent: w.rabatProcent, doZaplaty: w.doZaplaty, miesiecznie: w.miesiecznie, doUstalenia: w.doUstalenia },
         historia: [{ status: 'nowe', kto: 'klient' }],
+        kreator: kreator?.dane,
       });
     } catch (e) {
       if (e.code !== 11000) throw e; // 11000 = taki kod już jest, losujemy jeszcze raz
     }
   }
   if (!zapisane) throw new BladHttp(500, 'Nie udało się nadać kodu zamówienia – spróbuj jeszcze raz.');
+  if (kreator && (kreator.pliki.emotki.length || kreator.pliki.avatar)) {
+    try {
+      const wlasciciel = zapisane.kod;
+      const em = await Plik.insertMany(kreator.pliki.emotki.map((e) => ({ typ: e.typ, dane: e.dane, rozmiar: e.rozmiar, nazwa: e.nazwa, wlasciciel })));
+      zapisane.kreator.emotki.forEach((e, i) => (e.plik = String(em[i]._id)));
+      if (kreator.pliki.avatar) zapisane.kreator.avatar = String((await Plik.create({ ...kreator.pliki.avatar, nazwa: 'avatar', wlasciciel }))._id);
+      await zapisane.save();
+    } catch (e) {
+      await Promise.all([Zamowienie.deleteOne({ _id: zapisane._id }), Plik.deleteMany({ wlasciciel: zapisane.kod })]);
+      throw e;
+    }
+  }
   powiadomONowym(zapisane).catch((e) => console.error('Webhook:', e.message));
   json(res, 201, { kod: zapisane.kod, status: zapisane.status, ceny: zapisane.ceny });
 }
@@ -272,6 +381,98 @@ async function kodyAdmin(req, res, metoda, kod) {
   throw new BladHttp(405, 'Nieobsługiwana metoda.');
 }
 
+// ───────── pliki (obrazki) ─────────
+async function wyslijPlik(req, res, id) {
+  limit(`plik:${ip(req)}`, 400, 60_000);
+  if (!mongoose.isValidObjectId(id)) throw new BladHttp(404, 'Nie ma takiego pliku.');
+  wymagajBazy();
+  const p = await Plik.findById(id);
+  // prywatne pliki (emotki z zamówień) widzi tylko zalogowana ekipa
+  if (!p || (!p.publiczny && !zalogowany(req))) throw new BladHttp(404, 'Nie ma takiego pliku.');
+  res.writeHead(200, {
+    'Content-Type': p.typ,
+    'Content-Length': p.dane.length,
+    'Cache-Control': p.publiczny ? 'public, max-age=31536000, immutable' : 'private, no-store',
+    'Content-Disposition': `inline; filename="${(p.nazwa || 'plik').replace(/[^a-z0-9_-]/gi, '')}"`,
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+  });
+  res.end(req.method === 'HEAD' ? undefined : p.dane);
+}
+
+// ───────── portfolio ─────────
+const projektPubliczny = (p) => ({ id: String(p._id), tytul: p.tytul, kategoria: p.kategoria, opis: p.opis, tagi: p.tagi, link: p.link, wynik: p.wynik, obrazek: p.obrazek, wyrozniony: p.wyrozniony });
+const projektAdmin = (p) => ({ ...projektPubliczny(p), widoczny: p.widoczny, kolejnosc: p.kolejnosc, utworzono: p.createdAt });
+
+async function portfolioPubliczne(req, res) {
+  limit(`pf:${ip(req)}`, 60, 60_000);
+  wymagajBazy();
+  const lista_ = await Projekt.find({ widoczny: true }).sort({ kolejnosc: 1, createdAt: -1 }).limit(200);
+  json(res, 200, { projekty: lista_.map(projektPubliczny) });
+}
+
+function sprawdzProjekt(d, of, czesciowo = false) {
+  const wynik = {};
+  const jest = (k) => !czesciowo || d[k] !== undefined;
+  if (jest('tytul')) wynik.tytul = tekst(d.tytul, { min: 2, max: 80, nazwa: 'Tytuł' });
+  if (jest('kategoria')) {
+    if (!of.kategorie.some((k) => k.id === d.kategoria)) throw new BladHttp(400, 'Wybierz kategorię projektu.');
+    wynik.kategoria = d.kategoria;
+  }
+  if (jest('opis')) wynik.opis = tekst(d.opis, { max: 2000, nazwa: 'Opis' });
+  if (jest('wynik')) wynik.wynik = tekst(d.wynik, { max: 60, nazwa: 'Wynik' });
+  if (jest('link')) wynik.link = linkOk(d.link);
+  if (jest('tagi')) wynik.tagi = [...new Set(lista(d.tagi, 8).map((t) => tekst(t, { min: 1, max: 24, nazwa: 'Tag' })))];
+  if (d.wyrozniony !== undefined) wynik.wyrozniony = !!d.wyrozniony;
+  if (d.widoczny !== undefined) wynik.widoczny = !!d.widoczny;
+  return wynik;
+}
+
+async function portfolioAdmin(req, res, metoda, id) {
+  const of = zaladujOferte();
+  if (metoda === 'GET' && !id) {
+    const wszystkie = await Projekt.find().sort({ kolejnosc: 1, createdAt: -1 }).limit(500);
+    return json(res, 200, { projekty: wszystkie.map(projektAdmin) });
+  }
+  if (metoda === 'POST' && id === 'kolejnosc') {
+    const d = await czytajJson(req);
+    const ids = lista(d.ids, 500).filter((x) => mongoose.isValidObjectId(x));
+    await Projekt.bulkWrite(ids.map((x, i) => ({ updateOne: { filter: { _id: x }, update: { kolejnosc: i } } })));
+    return json(res, 200, { ok: true });
+  }
+  if (metoda === 'POST' && !id) {
+    const d = await czytajJson(req, 2.4 * 1024 * 1024);
+    const dane = sprawdzProjekt(d, of);
+    const ob = d.obrazek ? obrazek(d.obrazek, 1.5 * 1024 * 1024, 'Okładka') : null;
+    const pierwszy = await Projekt.findOne().sort({ kolejnosc: 1 });
+    const p = await Projekt.create({ ...dane, kolejnosc: (pierwszy?.kolejnosc ?? 1) - 1 });
+    if (ob) {
+      const plik = await Plik.create({ ...ob, nazwa: 'okladka', publiczny: true, wlasciciel: `portfolio:${p._id}` });
+      p.obrazek = String(plik._id);
+      await p.save();
+    }
+    return json(res, 201, { projekt: projektAdmin(p) });
+  }
+  if (!mongoose.isValidObjectId(id)) throw new BladHttp(404, 'Nie ma takiego projektu.');
+  const p = await Projekt.findById(id);
+  if (!p) throw new BladHttp(404, 'Nie ma takiego projektu.');
+  if (metoda === 'PATCH') {
+    const d = await czytajJson(req, 2.4 * 1024 * 1024);
+    Object.assign(p, sprawdzProjekt(d, of, true));
+    if (d.obrazek || d.usunObrazek) {
+      const ob = d.obrazek ? obrazek(d.obrazek, 1.5 * 1024 * 1024, 'Okładka') : null;
+      await Plik.deleteMany({ wlasciciel: `portfolio:${p._id}` });
+      p.obrazek = ob ? String((await Plik.create({ ...ob, nazwa: 'okladka', publiczny: true, wlasciciel: `portfolio:${p._id}` }))._id) : '';
+    }
+    await p.save();
+    return json(res, 200, { projekt: projektAdmin(p) });
+  }
+  if (metoda === 'DELETE') {
+    await Promise.all([Projekt.deleteOne({ _id: p._id }), Plik.deleteMany({ wlasciciel: `portfolio:${p._id}` })]);
+    return json(res, 200, { ok: true });
+  }
+  throw new BladHttp(405, 'Nieobsługiwana metoda.');
+}
+
 // ───────── router ─────────
 export async function api(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -292,6 +493,8 @@ export async function api(req, res) {
     if (sciezka === 'zamowienia' && m === 'POST') return await nowyZamowienie(req, res);
     if (czesci[0] === 'zamowienia' && czesci.length === 2 && m === 'GET') return await statusZamowienia(req, res, czesci[1]);
     if (czesci[0] === 'kod' && czesci.length === 2 && m === 'GET') return await sprawdzKod(req, res, czesci[1]);
+    if (sciezka === 'portfolio' && m === 'GET') return await portfolioPubliczne(req, res);
+    if (czesci[0] === 'pliki' && czesci.length === 2 && (m === 'GET' || m === 'HEAD')) return await wyslijPlik(req, res, czesci[1]);
 
     if (czesci[0] === 'admin') {
       if (czesci[1] === 'login' && m === 'POST') {
@@ -315,10 +518,12 @@ export async function api(req, res) {
       if (czesci[1] === 'zamowienia' && czesci.length === 3 && m === 'DELETE') {
         const r = await Zamowienie.deleteOne({ kod: czesci[2].toUpperCase() });
         if (!r.deletedCount) throw new BladHttp(404, 'Nie ma takiego zamówienia.');
+        await Plik.deleteMany({ wlasciciel: czesci[2].toUpperCase() });
         return json(res, 200, { ok: true });
       }
       if (czesci[1] === 'statystyki' && m === 'GET') return await statystyki(req, res);
       if (czesci[1] === 'kody' && czesci.length <= 3) return await kodyAdmin(req, res, m, czesci[2]?.toUpperCase());
+      if (czesci[1] === 'portfolio' && czesci.length <= 3) return await portfolioAdmin(req, res, m, czesci[2]);
     }
     throw new BladHttp(404, 'Nie ma takiego adresu API.');
   } catch (e) {

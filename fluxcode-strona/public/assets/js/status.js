@@ -95,6 +95,7 @@ function rysuj(z) {
       <div class="status-karta__dane">
         <div><span>Projekt</span><strong>${esc(z.projekt)}</strong></div>
         <div><span>Pakiet</span><strong>${esc(z.kategoria)} · ${esc(z.pakiet)}</strong></div>
+        ${z.kreator ? `<div><span>Kreator</span><strong>${esc(z.kreator.nazwa)} <small>· ${z.kreator.moduly} modułów · ${z.kreator.emotki} emotek</small></strong></div>` : ''}
         <div><span>Do zapłaty</span><strong>${cena}${c.miesiecznie ? ` <small>+ ${c.miesiecznie} zł/mies.</small>` : ''}</strong></div>
         <div><span>Złożone</span><strong>${data(z.utworzono)}</strong></div>
       </div>

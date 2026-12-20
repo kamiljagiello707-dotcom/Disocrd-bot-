@@ -40,3 +40,22 @@ export function wylicz(oferta, wybor, rabatProcent = 0, cenaUstalona = null) {
     doUstalenia,
   };
 }
+
+// ───────── kreator bota: najmniejszy pakiet, który ma wszystkie wybrane moduły ─────────
+export function pakietKreatora(oferta, moduly = []) {
+  const k = oferta.kreator;
+  if (!k) return null;
+  let max = 0;
+  for (const id of moduly) {
+    const m = k.moduly.find((x) => x.id === id);
+    if (m) max = Math.max(max, k.kolejnosc.indexOf(m.od));
+  }
+  return k.kolejnosc[max];
+}
+
+// czy wybrany pakiet mieści moduły z kreatora (Custom mieści wszystko)
+export function pakietWystarczy(oferta, pakiet, moduly = []) {
+  const k = oferta.kreator;
+  if (!k) return true;
+  return k.kolejnosc.indexOf(pakiet) >= k.kolejnosc.indexOf(pakietKreatora(oferta, moduly));
+}

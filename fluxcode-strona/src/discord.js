@@ -23,6 +23,10 @@ function tresc(z) {
     c.miesiecznie ? `> **Miesięcznie**︲${pig(zl(c.miesiecznie))}` : '',
     `> **Płatność**︲${pig(z.platnosc)}`,
   ].filter(Boolean);
+  if (z.kreator) {
+    const k = z.kreator;
+    wiersze.push(`> **Kreator**︲${pig(`${k.nazwa} · ${k.moduly.length} modułów · ${k.emotki.length} emotek`)}`, `> **Moduły**︲${pig(k.moduly.join(', '), 300)}`);
+  }
   const klient = [`> **Discord**︲${pig(z.kontakt.discord, 40)}`, z.kontakt.email ? `> **E-mail**︲${pig(z.kontakt.email, 120)}` : '', `> **Projekt**︲${pig(z.projekt.nazwa, 60)}`, z.projekt.link ? `> **Link**︲${pig(z.projekt.link, 200)}` : ''].filter(Boolean);
   const opis = czysc(z.projekt.opis, 900)
     .split('\n')

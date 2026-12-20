@@ -1,16 +1,19 @@
-// FluxCode – panel admina: logowanie, zamówienia (status, notatki, cena custom), kody rabatowe, statystyki
-import { start, ikona, logo, esc, zl, $, $$, api, tost, kopiuj, licz } from './core.js';
+// FluxCode – panel admina: logowanie, zamówienia (status, notatki, cena custom, bot z kreatora), kody rabatowe, portfolio, statystyki
+import { start, ikona, logo, esc, zl, $, $$, api, tost, kopiuj, licz, plikUrl, okladka } from './core.js';
+import { okladkaPliku, base64 } from './obrazy.js';
+import { configBota } from './kreator-wspolne.js';
 
 const { dane } = await start();
 const app = $('#app');
 const szuflada = $('#szuflada');
+const szufladaPf = $('#szuflada-pf');
 const STATUSY = [...dane.statusy.map((s) => ({ id: s.id, nazwa: s.nazwa })), { id: 'anulowane', nazwa: 'Anulowane' }];
 const nazwaStatusu = (id) => STATUSY.find((s) => s.id === id)?.nazwa || id;
 const JEZYK = { pl: 'Polski', en: 'Angielski', plen: 'PL + EN' };
 const dataKrotka = (d) => new Date(d).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const cenaZam = (c) => (c.doUstalenia ? `Wycena${c.suma ? ` + ${zl(c.suma)}` : ''}` : zl(c.doZaplaty));
 
-const stan = { widok: 'zamowienia', filtr: '', szukaj: '', zamowienia: [], znane: null, otwarte: null };
+const stan = { widok: 'zamowienia', filtr: '', szukaj: '', zamowienia: [], znane: null, otwarte: null, projekty: [], projekt: null, okladkaNowa: null, usunOkladke: false };
 
 // ───────── start: zalogowany? ─────────
 async function sprawdz() {
@@ -65,6 +68,7 @@ async function wywolaj(...arg) {
   } catch (e) {
     if (e.status === 401) {
       zamknijSzuflade();
+      zamknijPf();
       logowanie('Sesja wygasła – zaloguj się jeszcze raz.');
     }
     throw e;
@@ -79,6 +83,7 @@ function panel() {
         <a class="marka" href="index.html">${logo()}<span><b>FLUX</b>CODE</span></a>
         <button type="button" class="pw__link" data-widok="zamowienia">${ikona('package')}Zamówienia <span class="licznik-nowe" id="licznik-nowe" hidden></span></button>
         <button type="button" class="pw__link" data-widok="kody">${ikona('tag')}Kody rabatowe</button>
+        <button type="button" class="pw__link" data-widok="portfolio">${ikona('grid')}Portfolio</button>
         <button type="button" class="pw__link" data-widok="statystyki">${ikona('chart')}Statystyki</button>
         <span class="odstep"></span>
         <a class="pw__link" href="index.html">${ikona('globe')}Strona</a>
@@ -106,6 +111,11 @@ function panel() {
             <button class="btn btn--bialy" type="submit">${ikona('plus')}Dodaj kod</button>
           </form>
           <div class="kody-lista" id="kody"></div>
+        </section>
+        <section class="admin-widok" data-panel="portfolio">
+          <div class="admin__gora"><h1>Portfolio</h1><button type="button" class="btn btn--bialy" id="pf-dodaj">${ikona('plus')}Dodaj projekt</button></div>
+          <p class="szare pf-admin__info">Kolejność z tej listy = kolejność na stronie. Wyróżnione projekty są większe i lecą na stronę główną.</p>
+          <div class="pf-admin" id="pf-lista"></div>
         </section>
         <section class="admin-widok" data-panel="statystyki">
           <div class="admin__gora"><h1>Statystyki</h1><button type="button" class="btn btn--ghost" data-odswiez>${ikona('refresh')}Odśwież</button></div>
@@ -143,6 +153,8 @@ function panel() {
   });
   $('#kod-nowy').addEventListener('submit', dodajKod);
   $('#kody').addEventListener('click', akcjaKodu);
+  $('#pf-dodaj').addEventListener('click', () => edytujProjekt(null));
+  $('#pf-lista').addEventListener('click', akcjaProjektu);
   pokaz('zamowienia');
 }
 
@@ -153,6 +165,7 @@ function pokaz(widok) {
   if (widok === 'zamowienia') zamowienia();
   if (widok === 'kody') kody();
   if (widok === 'statystyki') statystyki();
+  if (widok === 'portfolio') portfolio();
 }
 
 // ───────── zamówienia ─────────
@@ -246,6 +259,7 @@ function otworz(kod) {
       <div><span>Kolor / język</span><p><i class="probka" style="background:${/^#[0-9a-f]{6}$/i.test(z.kolor || '') ? z.kolor : 'transparent'}"></i>${esc(z.kolor || '—')} · ${esc(JEZYK[z.jezyk] || z.jezyk)}</p></div>
       <div><span>Opis</span><p>${esc(z.opis)}</p></div>
     </div>
+    ${sekcjaKreatora(z.kreatorPelny)}
     ${
       custom
         ? `<form class="pole" id="cena-form"><span>Cena pakietu Custom (zł)</span><div class="kod-rabat"><input name="cena" type="number" min="0" step="1" value="${z.ceny.cenaPakietu ?? ''}" placeholder="np. 120"><button class="btn btn--ghost" type="submit">${ikona('card')}Ustaw</button></div></form>`
@@ -302,6 +316,19 @@ szuflada.addEventListener('click', async (e) => {
   }
   const k = e.target.closest('[data-kopiuj]');
   if (k) return kopiuj(k.dataset.kopiuj);
+  const cfg = e.target.closest('[data-config]');
+  if (cfg) {
+    const z = stan.zamowienia.find((x) => x.kod === kod);
+    if (!z?.kreatorPelny) return;
+    const tekst = JSON.stringify(configBota(z.kreatorPelny), null, 2);
+    if (cfg.dataset.config === 'kopiuj') return kopiuj(tekst);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([tekst], { type: 'application/json' }));
+    a.download = `config-${z.kod}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return tost('Pobrano config.json', 'download');
+  }
   const u = e.target.closest('[data-usun]');
   if (u) {
     if (!u.classList.contains('potwierdz')) {
@@ -333,7 +360,281 @@ szuflada.addEventListener('submit', (e) => {
   const v = e.target.cena.value.trim();
   zmien(stan.otwarte, { cenaUstalona: v === '' ? null : Number(v) }, v === '' ? 'Cena wyczyszczona' : `Cena ustawiona: ${v} zł`);
 });
-document.addEventListener('keydown', (e) => e.key === 'Escape' && stan.otwarte && zamknijSzuflade());
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (szufladaPf.classList.contains('otwarte')) return zamknijPf();
+  if (stan.otwarte) zamknijSzuflade();
+});
+
+// ───────── bot z kreatora (w szczegółach zamówienia) ─────────
+const nazwaModulu = (id) => dane.kreator?.moduly.find((m) => m.id === id)?.nazwa || id;
+const NAGLOWEK = { kod: 'Ramka kodu', pogrubiony: 'Duży nagłówek', zwykly: 'Pogrubiona linia' };
+function emotkaKr(k, e) {
+  const m = /^custom:([a-z0-9_]+)$/.exec(e || '');
+  if (!m) return esc(e || '');
+  const em = k.emotki.find((x) => x.nazwa === m[1]);
+  return em ? `<img class="em-mini" src="${esc(plikUrl(em.plik))}" alt=":${esc(em.nazwa)}:">` : `:${esc(m[1])}:`;
+}
+function sekcjaKreatora(k) {
+  if (!k) return '';
+  const kolor = /^#[0-9a-f]{6}$/i.test(k.kolor || '') ? k.kolor : '#ffffff';
+  const pakiet = dane.kategorie.find((x) => x.id === dane.kreator?.kategoria)?.pakiety.find((p) => p.id === k.pakietMin)?.nazwa || k.pakietMin;
+  return `
+    <div class="pole kr-admin">
+      <span>Bot z kreatora <small>${k.moduly.length} modułów · ${k.emotki.length} emotek</small></span>
+      <div class="kr-admin__karta ramka-obrot" style="--akcent:${kolor}">
+        ${k.avatar ? `<img class="avatar-sredni" src="${esc(plikUrl(k.avatar))}" alt="">` : `<span class="avatar-sredni avatar-sredni--mono">${esc((k.nazwa || '?').slice(0, 2).toUpperCase())}</span>`}
+        <div><b>${esc(k.nazwa)}</b><small><i class="probka" style="background:${kolor}"></i>${esc(kolor)} · ${esc(NAGLOWEK[k.naglowek] || k.naglowek)} · separator <b class="mono">${esc(k.separator)}</b> · min. ${esc(pakiet)}${k.banery ? ' · banery' : ''}</small></div>
+      </div>
+      <div class="tagi">${k.moduly.map((id) => `<span>${esc(nazwaModulu(id))}</span>`).join('')}</div>
+      ${k.emotki.length ? `<div class="kr-admin__emotki">${k.emotki.map((e) => `<a href="${esc(plikUrl(e.plik))}" download="${esc(e.nazwa)}" title="Pobierz :${esc(e.nazwa)}:"><img src="${esc(plikUrl(e.plik))}" alt="" loading="lazy"><small>:${esc(e.nazwa)}:</small></a>`).join('')}</div>` : ''}
+      ${k.produkty.length ? `<div class="dane-lista">${k.produkty.map((p) => `<div><span>${emotkaKr(k, p.emoji)} ${esc(p.nazwa)}</span><p>${p.cena.toFixed(2)} PLN</p></div>`).join('')}</div>` : ''}
+      ${k.kategorieTicketow.length ? `<div class="tagi">${k.kategorieTicketow.map((t) => `<span>${emotkaKr(k, t.emoji)} ${esc(t.nazwa)}</span>`).join('')}</div>` : ''}
+      ${
+        k.panele.length
+          ? `<details class="kr-admin__panele"><summary>${ikona('type')}Teksty paneli (${k.panele.length})${ikona('chevron')}</summary>${k.panele
+              .map((p) => `<div><b>${emotkaKr(k, p.emoji)} ${esc(p.tytul || nazwaModulu(p.modul))}</b>${p.gora ? `<p>${esc(p.gora)}</p>` : ''}${p.dol ? `<p class="szare">${esc(p.dol)}</p>` : ''}</div>`)
+              .join('')}</details>`
+          : ''
+      }
+      ${k.stopka ? `<p class="szare">Stopka: <span class="mono">${esc(k.stopka)}</span></p>` : ''}
+      ${k.uwagi ? `<p class="kr-admin__uwagi">${esc(k.uwagi)}</p>` : ''}
+      <div class="kr-admin__akcje">
+        <button type="button" class="btn btn--ghost" data-config="pobierz">${ikona('download')}Pobierz config.json</button>
+        <button type="button" class="btn btn--ghost" data-config="kopiuj">${ikona('copy')}Kopiuj config</button>
+      </div>
+    </div>`;
+}
+
+// ───────── portfolio ─────────
+const nazwaKat = (id) => dane.kategorie.find((k) => k.id === id)?.nazwa || id;
+const miniatura = (p) => (p.obrazek ? `<img src="${esc(plikUrl(p.obrazek))}" alt="" loading="lazy">` : okladka(p));
+
+async function portfolio() {
+  const el = $('#pf-lista');
+  try {
+    const r = await wywolaj('admin/portfolio');
+    stan.projekty = r.projekty;
+    rysujPortfolio();
+  } catch (e) {
+    if (e.status !== 401) el.innerHTML = `<div class="pusty-stan">${ikona('alert')}<p>${esc(e.message)}</p></div>`;
+  }
+}
+
+function rysujPortfolio() {
+  const el = $('#pf-lista');
+  if (!stan.projekty.length) {
+    el.innerHTML = `<div class="pusty-stan">${ikona('grid')}<p>Portfolio jest puste. Dodaj pierwszy projekt – od razu pojawi się na stronie.</p></div>`;
+    return;
+  }
+  el.innerHTML = stan.projekty
+    .map(
+      (p, i) => `
+    <div class="pf-wiersz ${p.widoczny ? '' : 'ukryty'}" data-id="${esc(p.id)}">
+      <div class="pf-wiersz__min">${miniatura(p)}</div>
+      <div class="pf-wiersz__tytul"><b>${esc(p.tytul)}</b><small>${esc(nazwaKat(p.kategoria))}${p.wynik ? ` · ${esc(p.wynik)}` : ''}</small></div>
+      <div class="pf-wiersz__akcje">
+        <button type="button" class="ikona-btn" data-akcja="gora" aria-label="W górę" ${i === 0 ? 'disabled' : ''}>${ikona('arrow-up')}</button>
+        <button type="button" class="ikona-btn" data-akcja="dol" aria-label="W dół" ${i === stan.projekty.length - 1 ? 'disabled' : ''}>${ikona('arrow-down')}</button>
+        <button type="button" class="ikona-btn ${p.wyrozniony ? 'wlaczony' : ''}" data-akcja="wyroznij" aria-pressed="${p.wyrozniony}" aria-label="Wyróżnij" title="Wyróżniony">${ikona('star')}</button>
+        <button type="button" class="ikona-btn ${p.widoczny ? 'wlaczony' : ''}" data-akcja="widocznosc" aria-pressed="${p.widoczny}" aria-label="Widoczny na stronie" title="${p.widoczny ? 'Widoczny' : 'Ukryty'}">${ikona(p.widoczny ? 'eye' : 'eye-off')}</button>
+        <button type="button" class="btn btn--ghost" data-akcja="edytuj">${ikona('edit')}Edytuj</button>
+      </div>
+    </div>`,
+    )
+    .join('');
+}
+
+async function akcjaProjektu(e) {
+  const b = e.target.closest('[data-akcja]');
+  if (!b) return;
+  const id = b.closest('[data-id]').dataset.id;
+  const i = stan.projekty.findIndex((p) => p.id === id);
+  const p = stan.projekty[i];
+  if (!p) return;
+  const a = b.dataset.akcja;
+  if (a === 'edytuj') return edytujProjekt(p);
+  try {
+    if (a === 'gora' || a === 'dol') {
+      const j = a === 'gora' ? i - 1 : i + 1;
+      if (j < 0 || j >= stan.projekty.length) return;
+      [stan.projekty[i], stan.projekty[j]] = [stan.projekty[j], stan.projekty[i]];
+      rysujPortfolio();
+      $(`[data-id="${CSS.escape(id)}"]`, $('#pf-lista'))?.animate([{ background: 'rgba(255,255,255,.12)' }, { background: 'transparent' }], { duration: 700 });
+      await wywolaj('admin/portfolio/kolejnosc', { metoda: 'POST', dane: { ids: stan.projekty.map((x) => x.id) } });
+      return;
+    }
+    const zmiana = a === 'wyroznij' ? { wyrozniony: !p.wyrozniony } : { widoczny: !p.widoczny };
+    const r = await wywolaj(`admin/portfolio/${encodeURIComponent(id)}`, { metoda: 'PATCH', dane: zmiana });
+    stan.projekty[i] = r.projekt;
+    rysujPortfolio();
+    tost(a === 'wyroznij' ? (r.projekt.wyrozniony ? 'Projekt wyróżniony' : 'Wyróżnienie zdjęte') : r.projekt.widoczny ? 'Projekt widać na stronie' : 'Projekt ukryty', a === 'wyroznij' ? 'star' : 'eye');
+  } catch (err) {
+    if (err.status !== 401) {
+      tost(err.message, 'alert');
+      portfolio();
+    }
+  }
+}
+
+function edytujProjekt(p) {
+  stan.projekt = p;
+  stan.okladkaNowa = null;
+  stan.usunOkladke = false;
+  const panelEl = $('.szuflada__panel', szufladaPf);
+  panelEl.innerHTML = `
+    <div class="szuflada__gora"><h2>${p ? 'Edytuj projekt' : 'Nowy projekt'}</h2><button type="button" class="zamknij" data-zamknij aria-label="Zamknij">${ikona('x')}</button></div>
+    <form class="pf-form" id="pf-form" novalidate>
+      <div class="pole">
+        <span>Okładka <small>JPG/PNG/WebP – zmniejszymy ją sami</small></span>
+        <label class="upusc pf-okladka" id="pf-okladka">
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          <div class="pf-okladka__podglad">${p ? miniatura(p) : okladka({ tytul: 'Nowy projekt', kategoria: 'boty' })}</div>
+          <span>${ikona('upload')}Kliknij albo upuść obrazek</span>
+        </label>
+        <button type="button" class="link-btn" data-usun-okladke ${p?.obrazek ? '' : 'hidden'}>${ikona('trash')}Usuń okładkę (zostanie generowana)</button>
+      </div>
+      <label class="pole"><span>Tytuł</span><input name="tytul" maxlength="80" required value="${esc(p?.tytul || '')}" placeholder="np. NitroLand™ – bot sklepu"></label>
+      <div class="pole"><span>Kategoria</span><div class="chipy-wybor" id="pf-kat">${dane.kategorie.map((k, i) => `<button type="button" data-kat="${k.id}" class="${(p ? p.kategoria === k.id : i === 0) ? 'zaznaczony' : ''}">${esc(k.nazwa)}</button>`).join('')}</div></div>
+      <label class="pole"><span>Opis <small>max 2000 znaków</small></span><textarea name="opis" rows="5" maxlength="2000" placeholder="Co zrobiliśmy, jakie moduły, co było najtrudniejsze...">${esc(p?.opis || '')}</textarea></label>
+      <div class="pf-form__dwa">
+        <label class="pole"><span>Wynik <small>opcjonalnie</small></span><input name="wynik" maxlength="60" value="${esc(p?.wynik || '')}" placeholder="np. 1200+ ticketów"></label>
+        <label class="pole"><span>Link <small>opcjonalnie</small></span><input name="link" maxlength="300" value="${esc(p?.link || '')}" placeholder="https://..."></label>
+      </div>
+      <label class="pole"><span>Tagi <small>po przecinku, max 8</small></span><input name="tagi" maxlength="220" value="${esc((p?.tagi || []).join(', '))}" placeholder="Components V2, MongoDB, Tickety"></label>
+      <div class="pf-form__przel">
+        <label class="przelacznik"><input type="checkbox" name="wyrozniony" ${p?.wyrozniony ? 'checked' : ''}><i></i>Wyróżniony</label>
+        <label class="przelacznik"><input type="checkbox" name="widoczny" ${!p || p.widoczny ? 'checked' : ''}><i></i>Widoczny na stronie</label>
+      </div>
+      <div class="szuflada__akcje">
+        <button type="submit" class="btn btn--bialy">${ikona('check')}${p ? 'Zapisz zmiany' : 'Dodaj projekt'}</button>
+        ${p ? `<a class="btn btn--ghost" href="portfolio.html?projekt=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${ikona('eye')}Na stronie</a><button type="button" class="btn btn--ghost btn--usun" data-usun-pf>${ikona('trash')}Usuń</button>` : ''}
+      </div>
+    </form>`;
+  szufladaPf.classList.add('otwarte');
+  szufladaPf.setAttribute('aria-hidden', 'false');
+  document.documentElement.style.overflow = 'hidden';
+  const strefa = $('#pf-okladka', panelEl);
+  const wejscie = $('input[type=file]', strefa);
+  const wczytaj = async (plik) => {
+    if (!plik) return;
+    strefa.classList.add('laduje');
+    try {
+      stan.okladkaNowa = await okladkaPliku(plik);
+      stan.usunOkladke = false;
+      $('.pf-okladka__podglad', strefa).innerHTML = `<img src="${stan.okladkaNowa}" alt="">`;
+      $('[data-usun-okladke]', panelEl).hidden = false;
+    } catch (err) {
+      tost(err.message, 'alert');
+    } finally {
+      strefa.classList.remove('laduje');
+      wejscie.value = '';
+    }
+  };
+  wejscie.addEventListener('change', () => wczytaj(wejscie.files[0]));
+  strefa.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    strefa.classList.add('nad');
+  });
+  strefa.addEventListener('dragleave', () => strefa.classList.remove('nad'));
+  strefa.addEventListener('drop', (e) => {
+    e.preventDefault();
+    strefa.classList.remove('nad');
+    wczytaj(e.dataTransfer.files[0]);
+  });
+  setTimeout(() => $('[name=tytul]', panelEl)?.focus(), 80);
+}
+
+function zamknijPf() {
+  if (!szufladaPf.classList.contains('otwarte')) return;
+  szufladaPf.classList.remove('otwarte');
+  szufladaPf.setAttribute('aria-hidden', 'true');
+  document.documentElement.style.overflow = '';
+  stan.projekt = null;
+  stan.okladkaNowa = null;
+}
+
+szufladaPf.addEventListener('click', async (e) => {
+  if (e.target === szufladaPf || e.target.closest('[data-zamknij]')) return zamknijPf();
+  const panelEl = $('.szuflada__panel', szufladaPf);
+  const k = e.target.closest('#pf-kat [data-kat]');
+  if (k) {
+    $$('#pf-kat button', panelEl).forEach((x) => x.classList.toggle('zaznaczony', x === k));
+    if (!stan.okladkaNowa && (!stan.projekt?.obrazek || stan.usunOkladke)) $('.pf-okladka__podglad', panelEl).innerHTML = okladka({ tytul: $('[name=tytul]', panelEl).value || 'Nowy projekt', kategoria: k.dataset.kat });
+    return;
+  }
+  const uo = e.target.closest('[data-usun-okladke]');
+  if (uo) {
+    stan.okladkaNowa = null;
+    stan.usunOkladke = !!stan.projekt?.obrazek;
+    uo.hidden = true;
+    $('.pf-okladka__podglad', panelEl).innerHTML = okladka({ tytul: $('[name=tytul]', panelEl).value || 'Nowy projekt', kategoria: $('#pf-kat .zaznaczony', panelEl)?.dataset.kat });
+    return;
+  }
+  const u = e.target.closest('[data-usun-pf]');
+  if (u && stan.projekt) {
+    if (!u.classList.contains('potwierdz')) {
+      u.classList.add('potwierdz');
+      u.innerHTML = `${ikona('alert')}Na pewno?`;
+      setTimeout(() => {
+        if (u.isConnected) {
+          u.classList.remove('potwierdz');
+          u.innerHTML = `${ikona('trash')}Usuń`;
+        }
+      }, 4000);
+      return;
+    }
+    try {
+      await wywolaj(`admin/portfolio/${encodeURIComponent(stan.projekt.id)}`, { metoda: 'DELETE' });
+      stan.projekty = stan.projekty.filter((x) => x.id !== stan.projekt.id);
+      zamknijPf();
+      rysujPortfolio();
+      tost('Projekt usunięty', 'trash');
+    } catch (err) {
+      if (err.status !== 401) tost(err.message, 'alert');
+    }
+  }
+});
+
+szufladaPf.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'pf-form') return;
+  e.preventDefault();
+  const f = e.target;
+  const btn = $('button[type=submit]', f);
+  const tytul = f.tytul.value.trim();
+  if (tytul.length < 2) {
+    f.tytul.closest('.pole').classList.add('blad');
+    f.tytul.focus();
+    return tost('Tytuł musi mieć co najmniej 2 znaki.', 'alert');
+  }
+  f.tytul.closest('.pole').classList.remove('blad');
+  const daneP = {
+    tytul,
+    kategoria: $('#pf-kat .zaznaczony', f)?.dataset.kat,
+    opis: f.opis.value.trim(),
+    wynik: f.wynik.value.trim(),
+    link: f.link.value.trim(),
+    tagi: f.tagi.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8),
+    wyrozniony: f.wyrozniony.checked,
+    widoczny: f.widoczny.checked,
+  };
+  if (stan.okladkaNowa) daneP.obrazek = base64(stan.okladkaNowa);
+  else if (stan.usunOkladke) daneP.usunObrazek = true;
+  btn.classList.add('laduje');
+  try {
+    const p = stan.projekt;
+    const r = p ? await wywolaj(`admin/portfolio/${encodeURIComponent(p.id)}`, { metoda: 'PATCH', dane: daneP }) : await wywolaj('admin/portfolio', { metoda: 'POST', dane: daneP });
+    if (p) stan.projekty = stan.projekty.map((x) => (x.id === p.id ? r.projekt : x));
+    else stan.projekty.unshift(r.projekt);
+    zamknijPf();
+    rysujPortfolio();
+    tost(p ? 'Zapisano projekt' : 'Projekt dodany – już jest na stronie', 'check');
+  } catch (err) {
+    if (err.status !== 401) tost(err.message, 'alert');
+  } finally {
+    btn.classList.remove('laduje');
+  }
+});
 
 // ───────── kody rabatowe ─────────
 async function kody() {

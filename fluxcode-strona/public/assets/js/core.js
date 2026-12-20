@@ -125,11 +125,28 @@ export async function kopiuj(tekst) {
 const LINKI = [
   ['index.html#uslugi', 'Usługi'],
   ['index.html#cennik', 'Cennik'],
+  ['kreator.html', 'Kreator', 'kreator'],
+  ['portfolio.html', 'Portfolio', 'portfolio'],
   ['index.html#demo', 'Demo'],
-  ['index.html#proces', 'Proces'],
-  ['index.html#faq', 'FAQ'],
-  ['status.html', 'Status'],
+  ['status.html', 'Status', 'status'],
 ];
+
+// adres obrazka z bazy (okładki portfolio, emotki z kreatora)
+export const plikUrl = (id) => `api/pliki/${encodeURIComponent(id)}`;
+
+// ───────── okładka projektu bez zdjęcia: czarno-biała kompozycja z tytułu ─────────
+const KSZTALTY = {
+  boty: (h) => `<rect x="60" y="70" width="280" height="160" rx="14" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="60" y="70" width="5" height="160" fill="#fff"/><rect x="84" y="94" width="${120 + (h % 90)}" height="12" rx="6" fill="#fff"/><rect x="84" y="124" width="220" height="7" rx="3.5" fill="#fff" fill-opacity=".35"/><rect x="84" y="140" width="${150 + (h % 60)}" height="7" rx="3.5" fill="#fff" fill-opacity=".35"/><rect x="84" y="178" width="232" height="28" rx="7" fill="none" stroke="#fff" stroke-opacity=".4"/>`,
+  strony: (h) => `<rect x="50" y="60" width="300" height="180" rx="14" fill="none" stroke="#fff" stroke-opacity=".5"/><path d="M50 88h300" stroke="#fff" stroke-opacity=".4"/><circle cx="70" cy="74" r="4" fill="#fff"/><circle cx="84" cy="74" r="4" fill="#fff" fill-opacity=".5"/><rect x="74" y="112" width="${110 + (h % 70)}" height="16" rx="5" fill="#fff"/><rect x="74" y="140" width="140" height="7" rx="3.5" fill="#fff" fill-opacity=".35"/><rect x="74" y="168" width="64" height="22" rx="11" fill="#fff"/><circle cx="${262 + (h % 20)}" cy="166" r="42" fill="none" stroke="#fff" stroke-opacity=".55"/>`,
+  grafiki: (h) => `<circle cx="130" cy="150" r="62" fill="#fff"/><rect x="${206 + (h % 20)}" y="92" width="110" height="110" rx="26" fill="none" stroke="#fff" stroke-opacity=".6"/><path d="M226 ${180 - (h % 30)}l30-40 30 40z" fill="#fff" fill-opacity=".5"/>`,
+  serwer: (h) => `<rect x="70" y="70" width="64" height="64" rx="20" fill="#fff"/><rect x="70" y="150" width="64" height="64" rx="32" fill="none" stroke="#fff" stroke-opacity=".5"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="160" y="${78 + i * 28}" width="${90 + ((h >> i) % 80)}" height="10" rx="5" fill="#fff" fill-opacity="${i ? 0.35 : 0.9}"/>`).join('')}`,
+};
+export function okladka(p) {
+  const tytul = String(p.tytul || '');
+  const h = [...tytul].reduce((s, z) => (s * 31 + z.charCodeAt(0)) >>> 0, 7);
+  const ksztalt = (KSZTALTY[p.kategoria] || KSZTALTY.boty)(h);
+  return `<svg class="okladka" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="ok${h}" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0v22" fill="none" stroke="#fff" stroke-opacity=".06"/></pattern><radialGradient id="og${h}" cx="${20 + (h % 60)}%" cy="${(h >> 3) % 100}%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="400" height="300" fill="#0b0b0b"/><rect width="400" height="300" fill="url(#ok${h})"/><rect width="400" height="300" fill="url(#og${h})"/>${ksztalt}</svg>`;
+}
 
 function wstawNawigacje(dane) {
   const strona = document.body.dataset.strona;
@@ -139,7 +156,7 @@ function wstawNawigacje(dane) {
 <nav class="nav" aria-label="Główna nawigacja">
   <div class="wrap">
     <a class="marka" href="index.html" aria-label="FluxCode – strona główna">${logo()}<span><b>FLUX</b>CODE</span></a>
-    <div class="nav__linki">${LINKI.map(([h, t]) => `<a href="${h}" ${strona === 'status' && h === 'status.html' ? 'class="aktywny"' : ''}>${t}</a>`).join('')}</div>
+    <div class="nav__linki">${LINKI.map(([h, t, s]) => `<a href="${h}" ${s && strona === s ? 'class="aktywny"' : ''}>${t}</a>`).join('')}</div>
     <div class="nav__akcje">
       <a class="btn btn--ghost" href="${esc(dane.discord)}" target="_blank" rel="noopener">${ikona('chat')}Discord</a>
       <a class="btn btn--bialy" href="zamow.html" data-magnes>Zamów${ikona('arrow', 'ico--strzalka')}</a>
@@ -168,7 +185,7 @@ function wstawNawigacje(dane) {
         <p class="stopka__opis">Kodujemy boty Discord i strony internetowe, które wyglądają premium i robią robotę za Ciebie.</p>
       </div>
       <div><h5>Oferta</h5><ul>${kat}<li><a href="index.html#cennik" data-kat="dodatki">Dodatki</a></li></ul></div>
-      <div><h5>Na skróty</h5><ul><li><a href="zamow.html">Zamów projekt</a></li><li><a href="status.html">Status zamówienia</a></li><li><a href="index.html#demo">Demo bota</a></li><li><a href="index.html#faq">FAQ</a></li></ul></div>
+      <div><h5>Na skróty</h5><ul><li><a href="zamow.html">Zamów projekt</a></li><li><a href="kreator.html">Kreator bota</a></li><li><a href="portfolio.html">Portfolio</a></li><li><a href="status.html">Status zamówienia</a></li><li><a href="index.html#demo">Demo bota</a></li><li><a href="index.html#faq">FAQ</a></li></ul></div>
       <div><h5>FluxCode</h5><ul><li><a href="${esc(dane.discord)}" target="_blank" rel="noopener">Discord</a></li><li><a href="regulamin.html">Regulamin</a></li><li><a href="admin.html">Panel zespołu</a></li></ul></div>
     </div>
     <div class="stopka__wielki" aria-hidden="true">FLUXCODE</div>
@@ -317,6 +334,75 @@ function kursor() {
   petla();
 }
 
+// ───────── pasek postępu scrolla ─────────
+function pasekScrolla() {
+  const p = document.createElement('div');
+  p.className = 'postep-scrolla';
+  p.setAttribute('aria-hidden', 'true');
+  document.body.append(p);
+  let czeka = false;
+  const rysuj = () => {
+    czeka = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    p.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+  };
+  addEventListener('scroll', () => !czeka && (czeka = requestAnimationFrame(rysuj)), { passive: true });
+  rysuj();
+}
+
+// ───────── fala po kliknięciu przycisku ─────────
+function fale() {
+  if (!ruchOk) return;
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest?.('.btn, .zakladki button, .chip, .filtr');
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    const f = document.createElement('span');
+    const d = Math.max(r.width, r.height) * 2.2;
+    f.className = 'fala';
+    f.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.append(f);
+    f.addEventListener('animationend', () => f.remove());
+  });
+}
+
+// ───────── etykiety „odszyfrowują się” przy pojawieniu ─────────
+const ZNAKI = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*/<>';
+export function szyfr(el) {
+  if (!ruchOk || el.dataset.szyfr || el.children.length) return;
+  el.dataset.szyfr = '1';
+  const cel = el.textContent;
+  const start = performance.now();
+  const czas = 700;
+  const krok = (t) => {
+    const p = Math.min(1, (t - start) / czas);
+    const ile = Math.floor(cel.length * p);
+    el.textContent = cel.slice(0, ile) + [...cel.slice(ile)].map((z) => (z === ' ' || z === '—' ? z : ZNAKI[Math.floor(Math.random() * ZNAKI.length)])).join('');
+    if (p < 1) requestAnimationFrame(krok);
+    else el.textContent = cel;
+  };
+  requestAnimationFrame(krok);
+}
+
+// ───────── parallax: [data-parallax="0.1"] przesuwa się wolniej/szybciej niż scroll ─────────
+function parallax() {
+  if (!ruchOk) return;
+  const el = $$('[data-parallax]');
+  if (!el.length) return;
+  let czeka = false;
+  const rysuj = () => {
+    czeka = false;
+    for (const e of el) {
+      const r = e.parentElement.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > innerHeight + 200) continue;
+      const srodek = r.top + r.height / 2 - innerHeight / 2;
+      e.style.transform = `translate3d(0, ${(srodek * Number(e.dataset.parallax)).toFixed(1)}px, 0)`;
+    }
+  };
+  addEventListener('scroll', () => !czeka && (czeka = requestAnimationFrame(rysuj)), { passive: true });
+  rysuj();
+}
+
 // ───────── animacje przy scrollu ─────────
 export function podzielSlowa(root = document) {
   $$('[data-slowa]', root).forEach((el) => {
@@ -357,6 +443,7 @@ export function odslaniaj(root = document) {
         wpisy.forEach((w) => {
           if (w.isIntersecting) {
             w.target.classList.add('widoczny');
+            if (w.target.classList.contains('etykieta')) szyfr(w.target);
             w.target.dispatchEvent(new CustomEvent('widoczny'));
             obserwator.unobserve(w.target);
           }
@@ -366,7 +453,7 @@ export function odslaniaj(root = document) {
     );
   }
   podzielSlowa(root);
-  $$('.odslon, .slowa', root).forEach((el) => !el.classList.contains('widoczny') && obserwator.observe(el));
+  $$('.odslon, .slowa, .odslon-obraz', root).forEach((el) => !el.classList.contains('widoczny') && obserwator.observe(el));
 }
 
 // ───────── karty: reflektor + 3D tilt, przyciski magnetyczne ─────────
@@ -437,6 +524,9 @@ export async function start() {
   przejscia();
   kursor();
   karty();
+  pasekScrolla();
+  fale();
+  parallax();
   const gotowe = loader();
   gotowe.then(() => odslaniaj());
   return { dane, gotowe };

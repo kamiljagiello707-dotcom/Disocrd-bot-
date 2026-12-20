@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kreator bota – FluxCode</title>
+  <meta name="description" content="Złóż swojego bota Discord sam: moduły, kolor, teksty paneli, cennik i własne emotki. Podgląd na żywo i zamówienie jednym kliknięciem.">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/kreator.js"></script>
+</head>
+<body data-strona="kreator">
+  <div data-nav></div>
+
+  <main class="podstrona">
+    <div class="wrap">
+      <div class="podstrona__gora">
+        <span class="etykieta odslon">Kreator bota</span>
+        <h1 data-slowa>Złóż swojego bota. <span class="cien">Zobacz go na żywo.</span></h1>
+        <p class="podtytul odslon">Wybierz moduły, kolor, teksty paneli i emotki – podgląd po prawej zmienia się od razu. Pakiet i cena dobierają się same, a my kodujemy dokładnie to, co złożysz.</p>
+      </div>
+
+      <div class="kreator" id="kreator">
+        <section class="kreator__panel karta odslon" aria-label="Ustawienia bota">
+          <div class="kreator__kroki" id="kroki-kreatora" role="tablist" aria-label="Kroki kreatora"></div>
+          <div class="kreator__tresc" id="krok-kreatora" role="tabpanel" aria-live="polite"></div>
+          <div class="kreator__nawig">
+            <button type="button" class="btn btn--ghost" id="kr-wstecz"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#arrow-left"></use></svg>Wstecz</button>
+            <button type="button" class="btn btn--bialy" id="kr-dalej">Dalej<svg class="ico ico--strzalka" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></button>
+          </div>
+        </section>
+
+        <aside class="kreator__podglad odslon" id="podglad" aria-label="Podgląd bota na żywo">
+          <div class="okno">
+            <div class="okno__pasek"><i></i><i></i><i></i><span id="podglad-tytul">Podgląd na żywo</span><span class="na-zywo okno__live"><i></i>LIVE</span></div>
+            <div class="dc dc--kreator" id="podglad-dc"></div>
+          </div>
+          <div class="kreator__cena karta" id="kreator-cena"></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div class="kreator__mobilny" id="kreator-mobilny"></div>
+  <div data-stopka></div>
+</body>
+</html>

@@ -55,7 +55,7 @@ export function czytajJson(req, limit = 20 * 1024) {
     req.on('data', (c) => {
       rozmiar += c.length;
       if (rozmiar > limit) {
-        reject(new BladHttp(413, 'Za dużo tekstu – skróć opis.'));
+        reject(new BladHttp(413, 'Za dużo danych – skróć opis albo wgraj mniejsze obrazki.'));
         req.destroy();
         return;
       }

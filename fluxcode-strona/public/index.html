@@ -32,7 +32,7 @@
       <div class="hero__winieta"></div>
       <div class="wrap">
         <div class="hero__tresc">
-          <span class="znaczek odslon"><b>FLUX</b>Panele Components V2 w każdym bocie</span>
+          <a class="znaczek znaczek--link odslon" href="kreator.html"><b>NOWE</b>Kreator bota – zbuduj go sam<svg class="ico ico--strzalka" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></a>
           <h1 data-slowa>Boty Discord i&nbsp;strony, które <span class="cien">robią robotę.</span></h1>
           <p class="hero__opis odslon" style="--d:.35s">Kodujemy boty dla sklepów, wymian i społeczności oraz strony z animacjami 3D. Ty masz pomysł – my piszemy kod, wdrażamy i pilnujemy, żeby śmigało.</p>
           <div class="hero__cta odslon" style="--d:.5s">
@@ -59,7 +59,7 @@
       <div class="wrap">
         <div class="naglowek-sekcji">
           <div>
-            <span class="etykieta odslon">01 — Co robimy</span>
+            <span class="etykieta odslon" data-nr>Co robimy</span>
             <h2 class="tytul" data-slowa>Wszystko, czego potrzebuje <em>Twój serwer.</em></h2>
           </div>
           <p class="podtytul odslon">Od prostego bota do weryfikacji, przez pełny sklep z legit checkami, aż po stronę z panelem zamówień. Kliknij kategorię – przeniesiemy Cię do cennika.</p>
@@ -73,7 +73,7 @@
       <div class="wrap">
         <div class="naglowek-sekcji">
           <div>
-            <span class="etykieta odslon">02 — Cennik</span>
+            <span class="etykieta odslon" data-nr>Cennik</span>
             <h2 class="tytul" data-slowa>Proste ceny. <em>Zero ukrytych kosztów.</em></h2>
           </div>
           <p class="podtytul odslon">Płacisz raz za projekt. Hosting to jedyna rzecz w abonamencie – i to tylko jeśli chcesz, żebyśmy pilnowali go za Ciebie.</p>
@@ -95,12 +95,52 @@
       </div>
     </section>
 
+    <!-- ───────── KREATOR BOTA ───────── -->
+    <section class="sekcja" id="kreator">
+      <div class="wrap">
+        <div class="kt karta ramka-obrot">
+          <div class="kt__tekst">
+            <span class="etykieta odslon" data-nr>Kreator bota</span>
+            <h2 class="tytul" data-slowa>Zbuduj bota sam. <em>Zobacz go od razu.</em></h2>
+            <p class="podtytul odslon">Klikasz moduły, kolor, emotki i teksty paneli – a podgląd pokazuje dokładnie, jak bot będzie wyglądał na Discordzie. Pakiet i cenę dobieramy sami.</p>
+            <ul class="kt__lista">
+              <li class="odslon" style="--d:.05s"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#grid"></use></svg><span><b data-kt-licz="moduly">20</b> modułów do wyboru</span></li>
+              <li class="odslon" style="--d:.12s"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#smile"></use></svg><span>Własne emotki <b>PNG / GIF</b></span></li>
+              <li class="odslon" style="--d:.19s"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#type"></use></svg><span>Teksty paneli i <b>separator</b></span></li>
+              <li class="odslon" style="--d:.26s"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#bolt"></use></svg><span>Projekt leci <b>razem z zamówieniem</b></span></li>
+            </ul>
+            <div class="hero__cta odslon" style="--d:.3s">
+              <a class="btn btn--bialy btn--duzy" href="kreator.html" data-magnes><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#wand"></use></svg>Otwórz kreator</a>
+              <a class="btn btn--ghost btn--duzy" href="portfolio.html">Zobacz portfolio</a>
+            </div>
+          </div>
+          <div class="kt__scena" aria-hidden="true">
+            <div class="kt__okno" id="kt-okno" data-parallax="-0.05">
+              <div class="kt__pasek"><i></i><i></i><i></i><span id="kt-kanal"># cennik</span><span class="na-zywo okno__live"><i></i>LIVE</span></div>
+              <div class="kt__panel">
+                <div class="kt__naglowek" id="kt-naglowek">CENNIK</div>
+                <div class="kt__linia kt__linia--1"></div>
+                <div class="kt__linia kt__linia--2"></div>
+                <div class="kt__linia kt__linia--3"></div>
+                <div class="kt__menu"><span id="kt-emoji">🛒</span><i></i><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#chevron"></use></svg></div>
+                <div class="kt__baner"><b id="kt-nazwa">NitroLand™</b></div>
+                <div class="kt__stopka" id="kt-stopka">NitroLand™︲© 2026</div>
+              </div>
+              <div class="kt__chipy" id="kt-chipy"></div>
+            </div>
+            <div class="kt__kolory" id="kt-kolory"></div>
+            <span class="kt__kursor"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#cursor"></use></svg></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ───────── DEMO ───────── -->
     <section class="sekcja" id="demo">
       <div class="wrap">
         <div class="naglowek-sekcji">
           <div>
-            <span class="etykieta odslon">03 — Interaktywne demo</span>
+            <span class="etykieta odslon" data-nr>Interaktywne demo</span>
             <h2 class="tytul" data-slowa>Kliknij i sprawdź, <em>jak to działa.</em></h2>
           </div>
           <p class="podtytul odslon">To nie screenshot. Wybierz kanał, rozwiń menu, otwórz ticket – dokładnie tak zachowują się nasze boty na Twoim serwerze.</p>
@@ -118,12 +158,31 @@
       </div>
     </section>
 
+    <!-- ───────── PORTFOLIO ───────── -->
+    <section class="sekcja" id="realizacje" hidden>
+      <div class="wrap">
+        <div class="naglowek-sekcji">
+          <div>
+            <span class="etykieta odslon" data-nr>Portfolio</span>
+            <h2 class="tytul" data-slowa>Nasze <em>realizacje.</em></h2>
+          </div>
+          <div class="karuzela__nawigacja odslon">
+            <button type="button" class="ikona-btn ikona-btn--duzy" data-kar="-1" aria-label="Poprzednie projekty"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#arrow-left"></use></svg></button>
+            <button type="button" class="ikona-btn ikona-btn--duzy" data-kar="1" aria-label="Następne projekty"><svg class="ico" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></button>
+            <a class="btn btn--ghost" href="portfolio.html">Całe portfolio<svg class="ico ico--strzalka" aria-hidden="true"><use href="assets/img/icons.svg#arrow"></use></svg></a>
+          </div>
+        </div>
+        <div class="karuzela" id="karuzela" tabindex="0" aria-label="Wybrane projekty"></div>
+        <div class="karuzela__postep"><i id="karuzela-postep"></i></div>
+      </div>
+    </section>
+
     <!-- ───────── PROCES ───────── -->
     <section class="sekcja" id="proces">
       <div class="wrap">
         <div class="naglowek-sekcji">
           <div>
-            <span class="etykieta odslon">04 — Proces</span>
+            <span class="etykieta odslon" data-nr>Proces</span>
             <h2 class="tytul" data-slowa>Od pomysłu do <em>wdrożenia.</em></h2>
           </div>
           <p class="podtytul odslon">Sześć kroków, zero chaosu. Status każdego zamówienia sprawdzisz na stronie po kodzie.</p>
@@ -145,7 +204,7 @@
       <div class="wrap">
         <div class="naglowek-sekcji">
           <div>
-            <span class="etykieta odslon">05 — Dlaczego FluxCode</span>
+            <span class="etykieta odslon" data-nr>Dlaczego FluxCode</span>
             <h2 class="tytul" data-slowa>Kod, który <em>się nie sypie.</em></h2>
           </div>
         </div>
@@ -197,7 +256,7 @@
     <section class="sekcja" id="faq">
       <div class="wrap faq">
         <div>
-          <span class="etykieta odslon">06 — FAQ</span>
+          <span class="etykieta odslon" data-nr>FAQ</span>
           <h2 class="tytul" data-slowa>Masz pytania? <em>Mamy odpowiedzi.</em></h2>
           <p class="podtytul odslon">Nie ma tu Twojego pytania? Wbijaj na Discorda – odpisujemy zwykle w kilka minut.</p>
         </div>

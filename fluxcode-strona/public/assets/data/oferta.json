@@ -1,0 +1,742 @@
+{
+  "marka": "FluxCode",
+  "discord": "https://discord.gg/fluxcode",
+  "waluta": "zł",
+  "kategorie": [
+    {
+      "id": "boty",
+      "nazwa": "Boty Discord",
+      "krotko": "Boty",
+      "ikona": "bot",
+      "opis": "Boty na discord.js v14 z panelami Components V2 – tickety, cenniki, legit checki i wszystko, czego potrzebuje Twój serwer.",
+      "pakiety": [
+        {
+          "id": "community",
+          "nazwa": "Community",
+          "cena": 20,
+          "ikona": "users",
+          "opis": "Dla serwerów społecznościowych, które chcą porządku i klimatu.",
+          "cechy": [
+            "Weryfikacja z captchą",
+            "Powitalnia z banerem",
+            "Tickety pomocy + transkrypty",
+            "System zaproszeń",
+            "Logi serwera",
+            "Autorole i pingi",
+            "Konkursy",
+            "Panel regulaminu"
+          ]
+        },
+        {
+          "id": "shop",
+          "nazwa": "Shop",
+          "cena": 30,
+          "ikona": "cart",
+          "popularny": true,
+          "opis": "Kompletny bot sklepowy – klient sam kupuje, Ty tylko realizujesz.",
+          "cechy": [
+            "Wszystko z Community",
+            "Cennik z kategoriami",
+            "Tickety zakupu z formularzem",
+            "Legit check + Auto LC",
+            "Opinie z licznikiem",
+            "Panel klienta i topka",
+            "Kody zniżkowe i promocje",
+            "Dzienne statystyki"
+          ]
+        },
+        {
+          "id": "exchange",
+          "nazwa": "Exchange",
+          "cena": 50,
+          "ikona": "exchange",
+          "opis": "Dla wymian i skupów – kursy, prowizje i rozliczenia liczone same.",
+          "cechy": [
+            "Wszystko z Shop",
+            "Kalkulator kursów i prowizji",
+            "Tickety wymiany",
+            "Middleman",
+            "Rozliczenia sprzedawców",
+            "Panel ownera z zarobkami",
+            "Black lista i zgłoś oszusta",
+            "Limity sprzedawców w nicku"
+          ]
+        },
+        {
+          "id": "custom",
+          "nazwa": "Custom",
+          "cena": null,
+          "ikona": "sparkles",
+          "opis": "Masz własny pomysł? Zakodujemy go od zera, dokładnie pod Ciebie.",
+          "cechy": [
+            "Twój pomysł 1:1",
+            "Dowolne systemy i panele",
+            "Integracje z API",
+            "Panel webowy do bota",
+            "Baza MongoDB",
+            "Wycena po rozmowie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strony",
+      "nazwa": "Strony WWW",
+      "krotko": "Strony",
+      "ikona": "globe",
+      "opis": "Nowoczesne strony z animacjami 3D, płynnymi przejściami i panelami – szybkie na każdym telefonie.",
+      "pakiety": [
+        {
+          "id": "wizytowka",
+          "nazwa": "Wizytówka",
+          "cena": 40,
+          "ikona": "layers",
+          "opis": "Jedna mocna strona, która przyciąga ludzi na Twój serwer.",
+          "cechy": [
+            "1 strona z sekcjami",
+            "Animacje przy scrollu",
+            "Pełna responsywność",
+            "Przycisk Discorda",
+            "Podstawy SEO",
+            "Wdrożenie na hosting"
+          ]
+        },
+        {
+          "id": "serwer",
+          "nazwa": "Strona Serwera",
+          "cena": 60,
+          "ikona": "server",
+          "popularny": true,
+          "opis": "Strona dla serwera Discord lub MC – z cennikiem, kadrą i regulaminem.",
+          "cechy": [
+            "Do 5 podstron",
+            "Cennik i kadra",
+            "Regulamin i FAQ",
+            "Animacje 3D",
+            "Płynne przejścia",
+            "Formularz kontaktu"
+          ]
+        },
+        {
+          "id": "sklep",
+          "nazwa": "Sklep / Panel",
+          "cena": 90,
+          "ikona": "dashboard",
+          "opis": "Strona z zamówieniami, bazą danych i panelem administracji.",
+          "cechy": [
+            "System zamówień",
+            "Panel admina",
+            "Baza MongoDB",
+            "Powiadomienia na Discord",
+            "Kody rabatowe",
+            "Śledzenie statusu"
+          ]
+        },
+        {
+          "id": "custom-www",
+          "nazwa": "Custom",
+          "cena": null,
+          "ikona": "sparkles",
+          "opis": "Aplikacja webowa, dashboard do bota albo coś, czego jeszcze nie było.",
+          "cechy": [
+            "Projekt od zera",
+            "Dowolne funkcje",
+            "Integracje z API",
+            "Logowanie przez Discord",
+            "Wycena po rozmowie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grafiki",
+      "nazwa": "Grafiki",
+      "krotko": "Grafiki",
+      "ikona": "palette",
+      "opis": "Emotki, banery i logo w jednym stylu – Twój serwer od razu wygląda premium.",
+      "pakiety": [
+        {
+          "id": "emotki",
+          "nazwa": "Pack emotek",
+          "cena": 15,
+          "ikona": "smile",
+          "opis": "Komplet ikonek do paneli bota w kolorze Twojej marki.",
+          "cechy": [
+            "Do 20 emotek",
+            "Kolor Twojej marki",
+            "Kwadratowe tło lub przezroczyste",
+            "Wgrywamy do bota lub na serwer"
+          ]
+        },
+        {
+          "id": "banery",
+          "nazwa": "Banery",
+          "cena": 15,
+          "ikona": "image",
+          "opis": "Banery sekcji pod panele Components V2.",
+          "cechy": [
+            "Do 8 banerów sekcji",
+            "Rozmiar pod panele V2",
+            "Logo i nazwa sekcji",
+            "Pliki PNG"
+          ]
+        },
+        {
+          "id": "branding",
+          "nazwa": "Pełny branding",
+          "cena": 35,
+          "ikona": "brush",
+          "popularny": true,
+          "opis": "Logo, ikona serwera, emotki i banery – wszystko w jednym stylu.",
+          "cechy": [
+            "Logo + ikona serwera",
+            "Pack emotek",
+            "Komplet banerów",
+            "Kolory marki",
+            "Pliki źródłowe"
+          ]
+        },
+        {
+          "id": "custom-gfx",
+          "nazwa": "Custom",
+          "cena": null,
+          "ikona": "sparkles",
+          "opis": "Animowane emotki, grafiki pod social media albo coś zupełnie innego.",
+          "cechy": [
+            "Animowane emotki i banery",
+            "Grafiki pod social media",
+            "Dowolny styl",
+            "Wycena po rozmowie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "serwer",
+      "nazwa": "Setup serwera",
+      "krotko": "Serwer",
+      "ikona": "hash",
+      "opis": "Stawiamy serwer Discord od zera – kanały, role, uprawnienia i boty.",
+      "pakiety": [
+        {
+          "id": "setup-basic",
+          "nazwa": "Setup Basic",
+          "cena": 20,
+          "ikona": "hash",
+          "opis": "Porządny serwer z kanałami, rolami i uprawnieniami.",
+          "cechy": [
+            "Kanały i kategorie",
+            "Role z kolorami",
+            "Uprawnienia",
+            "Regulamin i powitalnia"
+          ]
+        },
+        {
+          "id": "setup-pro",
+          "nazwa": "Setup Pro",
+          "cena": 40,
+          "ikona": "crown",
+          "popularny": true,
+          "opis": "Serwer jak u największych shopów – stylizowane nazwy i automatyka.",
+          "cechy": [
+            "Wszystko z Basic",
+            "Stylizowane nazwy kanałów",
+            "Konfiguracja botów publicznych",
+            "Liczniki i autorole",
+            "Opisy kanałów i ogłoszenia"
+          ]
+        },
+        {
+          "id": "setup-custom",
+          "nazwa": "Custom",
+          "cena": null,
+          "ikona": "sparkles",
+          "opis": "Migracja, przebudowa albo serwer pod nietypowy projekt.",
+          "cechy": [
+            "Przebudowa istniejącego serwera",
+            "Migracja ról i kanałów",
+            "Dowolny układ",
+            "Wycena po rozmowie"
+          ]
+        }
+      ]
+    }
+  ],
+  "dodatki": [
+    {
+      "id": "hosting",
+      "nazwa": "Hosting 24/7",
+      "cena": 10,
+      "okres": "mies.",
+      "ikona": "server",
+      "opis": "Bot albo strona online non stop, my pilnujemy restartów.",
+      "dla": [
+        "boty",
+        "strony"
+      ]
+    },
+    {
+      "id": "panel",
+      "nazwa": "Panel webowy do bota",
+      "cena": 25,
+      "ikona": "dashboard",
+      "opis": "Ustawiasz bota z przeglądarki – bez komend.",
+      "dla": [
+        "boty"
+      ]
+    },
+    {
+      "id": "grafiki",
+      "nazwa": "Emotki i banery",
+      "cena": 10,
+      "ikona": "palette",
+      "opis": "Komplet ikonek i banerów w kolorze serwera.",
+      "dla": [
+        "boty"
+      ]
+    },
+    {
+      "id": "jezyki",
+      "nazwa": "Wersja PL + EN",
+      "cena": 10,
+      "ikona": "translate",
+      "opis": "Wszystkie teksty w dwóch językach.",
+      "dla": [
+        "boty",
+        "strony"
+      ]
+    },
+    {
+      "id": "domena",
+      "nazwa": "Domena + SSL",
+      "cena": 10,
+      "ikona": "lock",
+      "opis": "Podpinamy domenę i kłódkę HTTPS.",
+      "dla": [
+        "strony"
+      ]
+    },
+    {
+      "id": "ekspres",
+      "nazwa": "Ekspres 24–48h",
+      "cena": 15,
+      "ikona": "bolt",
+      "opis": "Wskakujesz na początek kolejki.",
+      "dla": [
+        "boty",
+        "strony",
+        "grafiki",
+        "serwer"
+      ]
+    },
+    {
+      "id": "wsparcie",
+      "nazwa": "Wsparcie 30 dni",
+      "cena": 10,
+      "ikona": "headset",
+      "opis": "Poprawki i pomoc przez miesiąc po wdrożeniu.",
+      "dla": [
+        "boty",
+        "strony",
+        "serwer"
+      ]
+    }
+  ],
+  "uslugi": [
+    {
+      "ikona": "bot",
+      "nazwa": "Boty Discord",
+      "opis": "Sklepy, wymiany, community – panele V2 i pełna automatyka.",
+      "kat": "boty"
+    },
+    {
+      "ikona": "wand",
+      "nazwa": "Kreator bota",
+      "opis": "Złóż bota sam – moduły, teksty i emotki z podglądem na żywo.",
+      "link": "kreator.html"
+    },
+    {
+      "ikona": "globe",
+      "nazwa": "Strony WWW",
+      "opis": "Strony z 3D i płynnymi przejściami, szybkie na telefonie.",
+      "kat": "strony"
+    },
+    {
+      "ikona": "palette",
+      "nazwa": "Grafiki",
+      "opis": "Emotki, banery i logo w jednym kolorze marki.",
+      "kat": "grafiki"
+    },
+    {
+      "ikona": "hash",
+      "nazwa": "Setup serwera",
+      "opis": "Kanały, role i uprawnienia ustawione jak w top shopach.",
+      "kat": "serwer"
+    },
+    {
+      "ikona": "dashboard",
+      "nazwa": "Panele webowe",
+      "opis": "Dashboardy do botów i sklepów – statystyki na żywo.",
+      "kat": "strony"
+    },
+    {
+      "ikona": "plug",
+      "nazwa": "Integracje i API",
+      "opis": "Webhooki, płatności, Steam, kursy walut – co chcesz.",
+      "kat": "boty"
+    },
+    {
+      "ikona": "server",
+      "nazwa": "Hosting 24/7",
+      "opis": "Odpalamy, pilnujemy i restartujemy za Ciebie.",
+      "kat": "dodatki"
+    },
+    {
+      "ikona": "wrench",
+      "nazwa": "Poprawki i rozbudowa",
+      "opis": "Masz bota? Naprawimy go albo dorzucimy nowe moduły.",
+      "kat": "boty"
+    }
+  ],
+  "platnosci": [
+    {
+      "id": "blik",
+      "nazwa": "BLIK"
+    },
+    {
+      "id": "paypal",
+      "nazwa": "PayPal"
+    },
+    {
+      "id": "psc",
+      "nazwa": "PaySafeCard"
+    },
+    {
+      "id": "przelew",
+      "nazwa": "Przelew"
+    },
+    {
+      "id": "ltc",
+      "nazwa": "Litecoin"
+    }
+  ],
+  "statusy": [
+    {
+      "id": "nowe",
+      "nazwa": "Przyjęte",
+      "opis": "Zamówienie wpadło do nas – zaraz się odezwiemy."
+    },
+    {
+      "id": "wycena",
+      "nazwa": "Ustalenia",
+      "opis": "Dogadujemy szczegóły i cenę na Discordzie."
+    },
+    {
+      "id": "oplacone",
+      "nazwa": "Opłacone",
+      "opis": "Płatność zaksięgowana, wskakujesz do kolejki."
+    },
+    {
+      "id": "realizacja",
+      "nazwa": "Kodowanie",
+      "opis": "Piszemy Twój projekt."
+    },
+    {
+      "id": "testy",
+      "nazwa": "Testy",
+      "opis": "Sprawdzamy każdy przycisk i każdą ścieżkę."
+    },
+    {
+      "id": "gotowe",
+      "nazwa": "Gotowe",
+      "opis": "Projekt wdrożony – miłego korzystania!"
+    }
+  ],
+  "kreator": {
+    "kategoria": "boty",
+    "kolejnosc": [
+      "community",
+      "shop",
+      "exchange",
+      "custom"
+    ],
+    "moduly": [
+      {
+        "id": "tickety",
+        "nazwa": "Tickety",
+        "ikona": "ticket",
+        "od": "community",
+        "opis": "Zgłoszenia z formularzem, przejmowanie i transkrypty.",
+        "emoji": "🎫",
+        "panel": {
+          "tytul": "TICKETY",
+          "gora": "**Chcesz coś kupić** albo potrzebujesz __pomocy__ od naszej ekipy? Otwórz ticket, a my **ogarniemy resztę**!",
+          "dol": "**Wybierz** kategorię ticketa __poniżej__!"
+        }
+      },
+      {
+        "id": "weryfikacja",
+        "nazwa": "Weryfikacja",
+        "ikona": "shield",
+        "od": "community",
+        "opis": "Captcha przy wejściu – zero botów i multikont.",
+        "emoji": "🔐",
+        "panel": {
+          "tytul": "WERYFIKACJA",
+          "gora": "**Chcesz zobaczyć** cały serwer? Zweryfikuj się jednym __kliknięciem__ i **wbijaj**!",
+          "dol": "**Kliknij** przycisk __poniżej__!"
+        }
+      },
+      {
+        "id": "powitalnia",
+        "nazwa": "Powitalnia",
+        "ikona": "door",
+        "od": "community",
+        "opis": "Powitanie każdej nowej osoby z banerem i licznikiem.",
+        "emoji": "👋",
+        "panel": {
+          "tytul": "WITAMY",
+          "gora": "**Siema** {nick}! Fajnie, że **wbiłeś** na __{nazwa}__ – jesteś naszym  członkiem!",
+          "dol": "**Zajrzyj** na __regulamin__ i baw się dobrze!"
+        }
+      },
+      {
+        "id": "regulamin",
+        "nazwa": "Regulamin",
+        "ikona": "list",
+        "od": "community",
+        "opis": "Panel z zasadami serwera i akceptacją.",
+        "emoji": "📜",
+        "panel": {
+          "tytul": "REGULAMIN",
+          "gora": "**Zanim zaczniesz** – rzuć okiem na __zasady__. Dzięki nim wszystkim **gra się lepiej**!",
+          "dol": "**Przeczytaj** i kliknij __Akceptuję__ poniżej!"
+        }
+      },
+      {
+        "id": "zaproszenia",
+        "nazwa": "Zaproszenia",
+        "ikona": "send",
+        "od": "community",
+        "opis": "Liczy zaproszenia bez fałszywych kont i daje nagrody.",
+        "emoji": "📨",
+        "panel": {
+          "tytul": "ZAPROSZENIA",
+          "gora": "**Zapraszasz znajomych?** Każde __zaproszenie__ się liczy – za najlepszy wynik **są nagrody**!",
+          "dol": "**Sprawdź** swoje zaproszenia __poniżej__!"
+        }
+      },
+      {
+        "id": "konkursy",
+        "nazwa": "Konkursy",
+        "ikona": "gift",
+        "od": "community",
+        "opis": "Konkursy z wymaganiami, losowaniem i ogłoszeniem zwycięzców.",
+        "emoji": "🎉",
+        "panel": {
+          "tytul": "KONKURS",
+          "gora": "**Wbijaj** do konkursu jednym __kliknięciem__ – im więcej osób, tym **większa zabawa**!",
+          "dol": "**Kliknij** __Dołącz__ i trzymaj kciuki!"
+        }
+      },
+      {
+        "id": "autorole",
+        "nazwa": "Autorole i pingi",
+        "ikona": "tag",
+        "od": "community",
+        "opis": "Klient sam wybiera, o czym chce dostawać pingi.",
+        "emoji": "🏷️",
+        "panel": {
+          "tytul": "PINGI",
+          "gora": "**Nie chcesz** przegapić __promocji__ albo restocku? Wybierz pingi, które **Cię interesują**!",
+          "dol": "**Zaznacz** role w menu __poniżej__!"
+        }
+      },
+      {
+        "id": "logi",
+        "nazwa": "Logi serwera",
+        "ikona": "database",
+        "od": "community",
+        "opis": "Wszystko, co się dzieje na serwerze, w jednym kanale dla ekipy.",
+        "emoji": "📋"
+      },
+      {
+        "id": "cennik",
+        "nazwa": "Cennik",
+        "ikona": "cart",
+        "od": "shop",
+        "opis": "Produkty z cenami w menu – klient od razu widzi, co kupić.",
+        "emoji": "🛒",
+        "panel": {
+          "tytul": "CENNIK",
+          "gora": "**Szukasz** czegoś __konkretnego__? U nas **znajdziesz wszystko**, czego potrzebujesz – w super cenach!",
+          "dol": "**Wybierz** produkt, który Cię __interesuje__, poniżej!"
+        }
+      },
+      {
+        "id": "legit",
+        "nazwa": "Legit check",
+        "ikona": "check",
+        "od": "shop",
+        "opis": "Wzór +rep, licznik w nazwie kanału i Auto LC.",
+        "emoji": "✅",
+        "panel": {
+          "tytul": "LEGIT CHECK",
+          "gora": "Uważasz, że **jesteśmy __LEGIT__**? Zostaw **+rep** __pod__ tym panelem!",
+          "dol": "**Wiadomość** niezgodna ze wzorem __zniknie__ sama."
+        }
+      },
+      {
+        "id": "opinie",
+        "nazwa": "Opinie",
+        "ikona": "star",
+        "od": "shop",
+        "opis": "Opinie z gwiazdkami, licznikiem i kartą z awatarem.",
+        "emoji": "⭐",
+        "panel": {
+          "tytul": "OPINIE",
+          "gora": "**Wystawiając** nam __opinię__ dajesz **innym** znać, co Cię u nas **__zadowoliło__**.",
+          "dol": "**Kliknij** przycisk __poniżej__, żeby napisać opinię!"
+        }
+      },
+      {
+        "id": "klient",
+        "nazwa": "Panel klienta",
+        "ikona": "user",
+        "od": "shop",
+        "opis": "Wydatki, historia zamówień i topka klientów.",
+        "emoji": "👤",
+        "panel": {
+          "tytul": "PANEL KLIENTA",
+          "gora": "**Ciekawi Cię**, ile wydałeś **u nas** swojej __kaski__? Albo **interesuje Cię** topka __naszych__ klientów?",
+          "dol": "**Wybierz** opcję, którą __jesteś zainteresowany__, poniżej!"
+        }
+      },
+      {
+        "id": "kody",
+        "nazwa": "Kody zniżkowe",
+        "ikona": "tag",
+        "od": "shop",
+        "opis": "Kody rabatowe i promocje liczone same w tickecie.",
+        "emoji": "🎟️"
+      },
+      {
+        "id": "statystyki",
+        "nazwa": "Dzienne statystyki",
+        "ikona": "chart",
+        "od": "shop",
+        "opis": "Raport LC i obrotu każdego dnia + „NOWY REKORD!”.",
+        "emoji": "📊",
+        "panel": {
+          "tytul": "STATYSTYKI",
+          "gora": "Zobacz, **ile już razem** zrobiliśmy – __liczby__ nie kłamią!",
+          "dol": "**Statystyki** odświeżają się __same__ co godzinę."
+        }
+      },
+      {
+        "id": "kalkulator",
+        "nazwa": "Kalkulator",
+        "ikona": "calculator",
+        "od": "exchange",
+        "opis": "Kursy i prowizje – klient sam liczy, ile dostanie.",
+        "emoji": "🧮",
+        "panel": {
+          "tytul": "KALKULATOR",
+          "gora": "**Chcesz wiedzieć**, ile __dostaniesz__ albo ile zapłacisz? Policz to w **kilka sekund**!",
+          "dol": "**Kliknij** przycisk __poniżej__ i wpisz kwotę!"
+        }
+      },
+      {
+        "id": "middleman",
+        "nazwa": "Middleman",
+        "ikona": "scale",
+        "od": "exchange",
+        "opis": "Bezpieczne transakcje przez zaufanego pośrednika.",
+        "emoji": "⚖️",
+        "panel": {
+          "tytul": "MIDDLEMAN",
+          "gora": "**Boisz się** oszustów przy __wymianie__? Nasz middleman **przypilnuje** transakcji!",
+          "dol": "**Otwórz** ticket middlemana __poniżej__!"
+        }
+      },
+      {
+        "id": "rozliczenia",
+        "nazwa": "Rozliczenia sprzedawców",
+        "ikona": "card",
+        "od": "exchange",
+        "opis": "Zarobki sprzedawców i panel ownera liczone same.",
+        "emoji": "💸"
+      },
+      {
+        "id": "blacklista",
+        "nazwa": "Black lista",
+        "ikona": "ban",
+        "od": "exchange",
+        "opis": "Lista oszustów i zgłaszanie scamu z dowodami.",
+        "emoji": "🚫",
+        "panel": {
+          "tytul": "BLACK LISTA",
+          "gora": "**Ktoś Cię** oszukał albo __próbował__? Zgłoś to – **ostrzeżemy** innych!",
+          "dol": "**Kliknij** __Zgłoś oszusta__ poniżej!"
+        }
+      },
+      {
+        "id": "integracje",
+        "nazwa": "Integracje z API",
+        "ikona": "plug",
+        "od": "custom",
+        "opis": "Płatności, Steam, kursy walut albo Twoje własne API.",
+        "emoji": "🔌"
+      },
+      {
+        "id": "wlasny",
+        "nazwa": "Własny system",
+        "ikona": "sparkles",
+        "od": "custom",
+        "opis": "Coś, czego nie ma na liście – opiszesz to w uwagach.",
+        "emoji": "✨"
+      }
+    ],
+    "kategorieTicketow": [
+      {
+        "nazwa": "Zakup",
+        "emoji": "🛒"
+      },
+      {
+        "nazwa": "Pomoc",
+        "emoji": "❓"
+      },
+      {
+        "nazwa": "Współpraca",
+        "emoji": "🤝"
+      }
+    ],
+    "produkty": [
+      {
+        "nazwa": "Nitro Boost 1M",
+        "cena": 25,
+        "emoji": "💎"
+      },
+      {
+        "nazwa": "Nitro Basic 1M",
+        "cena": 9.99,
+        "emoji": "💜"
+      },
+      {
+        "nazwa": "Server Boost x2",
+        "cena": 15,
+        "emoji": "🚀"
+      }
+    ],
+    "kolory": [
+      "#ffffff",
+      "#8b5cf6",
+      "#3b82f6",
+      "#22c55e",
+      "#e11d2e",
+      "#f5b700",
+      "#ff7a00",
+      "#ec4899"
+    ]
+  }
+}

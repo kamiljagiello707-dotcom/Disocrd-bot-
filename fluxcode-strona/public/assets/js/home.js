@@ -1,5 +1,5 @@
-// FluxCode – strona główna: hero 3D, pasek technologii, usługi, cennik z zakładkami, porównanie, demo, proces, FAQ
-import { start, ikona, logo, esc, $, $$, karty, odslaniaj, ruchOk } from './core.js';
+// FluxCode – strona główna: hero 3D, pasek technologii, usługi, cennik z zakładkami, porównanie, kreator, demo, portfolio, proces, FAQ
+import { start, ikona, logo, esc, $, $$, karty, odslaniaj, ruchOk, api, plikUrl, okladka } from './core.js';
 import { hero3d } from './hero3d.js';
 import { demo } from './demo.js';
 
@@ -17,6 +17,19 @@ const KOD = `<b>const</b> panel = ui.panel({
 
 const { dane, gotowe } = await start();
 
+// numery sekcji (01, 02…) liczone z widocznych sekcji – ukryta sekcja nie robi dziury
+function numeruj() {
+  $$('section.sekcja').forEach((sek) => {
+    const el = $('[data-nr]', sek);
+    if (!el) return;
+    el.dataset.nazwa ||= el.textContent.trim();
+  });
+  $$('section.sekcja:not([hidden]) [data-nr]').forEach((el, i) => {
+    el.textContent = `${String(i + 1).padStart(2, '0')} — ${el.dataset.nazwa}`;
+  });
+}
+numeruj();
+
 // ───────── hero 3D (startuje po loaderze) ─────────
 const scena = hero3d($('#scena3d'));
 gotowe.then(() => scena.start());
@@ -25,17 +38,19 @@ gotowe.then(() => scena.start());
 $('#pasek').innerHTML = [...TECH, ...TECH].map((t, i) => `<span class="pasek__el" ${i >= TECH.length ? 'aria-hidden="true"' : ''}>${logo()}${esc(t)}</span>`).join('');
 
 // ───────── usługi ─────────
-$('#uslugi-lista').innerHTML = dane.uslugi
-  .map(
-    (u, i) => `
-  <article class="karta tilt usluga odslon ${i === 0 ? 'usluga--duza' : ''}" style="--d:${(i % 4) * 0.07}s" data-kat="${esc(u.kat)}" tabindex="0" role="link" aria-label="${esc(u.nazwa)} – przejdź do cennika">
+const trescUslugi = (u, i) => `
     ${i === 0 ? `<pre class="usluga__kod" aria-hidden="true">${KOD}</pre>` : ''}
     <span class="usluga__nr">${String(i + 1).padStart(2, '0')}</span>
     <div class="usluga__ikona">${ikona(u.ikona)}</div>
-    <h3>${esc(u.nazwa)}</h3>
-    <p>${esc(u.opis)}</p>
-  </article>`,
-  )
+    <h3>${esc(u.nazwa)}${u.link ? '<span class="usluga__nowe">Nowe</span>' : ''}</h3>
+    <p>${esc(u.opis)}</p>`;
+$('#uslugi-lista').innerHTML = dane.uslugi
+  .map((u, i) => {
+    const klasy = `karta tilt usluga odslon ${i === 0 ? 'usluga--duza' : ''} ${u.link ? 'usluga--link' : ''}`;
+    return u.link
+      ? `<a class="${klasy}" style="--d:${(i % 4) * 0.07}s" href="${esc(u.link)}">${trescUslugi(u, i)}</a>`
+      : `<article class="${klasy}" style="--d:${(i % 4) * 0.07}s" data-kat="${esc(u.kat)}" tabindex="0" role="link" aria-label="${esc(u.nazwa)} – przejdź do cennika">${trescUslugi(u, i)}</article>`;
+  })
   .join('');
 
 // ───────── cennik ─────────
@@ -152,6 +167,49 @@ $('#uslugi-lista').addEventListener('keydown', (e) => {
   }
 });
 
+// ───────── kreator: animowany podgląd (kolor, moduły i nazwa zmieniają się same) ─────────
+function zajawkaKreatora() {
+  const k = dane.kreator;
+  const okno = $('#kt-okno');
+  if (!k || !okno) return;
+  const lc = $('[data-kt-licz="moduly"]');
+  if (lc) lc.textContent = k.moduly.length;
+  const zPanelem = k.moduly.filter((m) => m.panel);
+  const pokaz = ['cennik', 'tickety', 'opinie', 'legit', 'klient', 'konkursy', 'kalkulator'].map((id) => zPanelem.find((m) => m.id === id)).filter(Boolean);
+  const NAZWY = ['NitroLand™', 'VBuckHouse™', 'TwójShop™', 'KaskaMC™'];
+  const KANAL = { cennik: 'cennik', tickety: 'tickety', opinie: 'opinie', legit: 'legit-check', klient: 'panel-klienta', konkursy: 'konkursy', kalkulator: 'kalkulator' };
+  $('#kt-chipy').innerHTML = pokaz.map((m) => `<span data-m="${m.id}">${ikona(m.ikona)}${esc(m.nazwa)}</span>`).join('');
+  $('#kt-kolory').innerHTML = k.kolory.map((c) => `<i style="--c:${c}"></i>`).join('');
+  let krok = 0;
+  let timer = null;
+  const rysuj = () => {
+    const m = pokaz[krok % pokaz.length];
+    const kolor = k.kolory[(krok + 1) % k.kolory.length];
+    const nazwa = NAZWY[Math.floor(krok / 2) % NAZWY.length];
+    okno.style.setProperty('--akcent', kolor);
+    $$('#kt-kolory i').forEach((el, i) => el.classList.toggle('aktywny', i === (krok + 1) % k.kolory.length));
+    $$('#kt-chipy span').forEach((el, i) => el.classList.toggle('wlaczony', i <= krok % pokaz.length));
+    $('#kt-kanal').textContent = `# ${KANAL[m.id] || m.id}`;
+    $('#kt-emoji').textContent = m.emoji;
+    $('#kt-nazwa').textContent = nazwa;
+    $('#kt-stopka').textContent = `${nazwa}︲© ${new Date().getFullYear()}`;
+    const nag = $('#kt-naglowek');
+    nag.textContent = m.panel.tytul;
+    if (ruchOk) nag.animate([{ opacity: 0, transform: 'translateY(8px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 500, easing: 'cubic-bezier(.22,1,.36,1)' });
+    okno.classList.remove('miga');
+    void okno.offsetWidth;
+    okno.classList.add('miga');
+    krok++;
+  };
+  rysuj();
+  if (!ruchOk) return;
+  new IntersectionObserver(([w]) => {
+    clearInterval(timer);
+    if (w.isIntersecting) timer = setInterval(rysuj, 2300);
+  }).observe(okno);
+}
+zajawkaKreatora();
+
 // ───────── demo ─────────
 demo($('#demo-dc'), $('#demo-www'), dane);
 const demoTaby = $('#demo-zakladki');
@@ -170,6 +228,97 @@ demoTaby.addEventListener('click', (e) => {
   if (www) $('#demo-www').dispatchEvent(new CustomEvent('pokaz'));
 });
 requestAnimationFrame(() => przesunTlo(demoTaby));
+
+// ───────── portfolio: karuzela wyróżnionych projektów ─────────
+async function realizacje() {
+  const sekcja = $('#realizacje');
+  const tor = $('#karuzela');
+  let projekty = [];
+  try {
+    projekty = (await api('portfolio')).projekty || [];
+  } catch {
+    return; // brak serwera (statyczny hosting) – sekcja zostaje ukryta
+  }
+  const wyr = projekty.filter((p) => p.wyrozniony);
+  const lista = (wyr.length >= 3 ? wyr : [...wyr, ...projekty.filter((p) => !p.wyrozniony)]).slice(0, 8);
+  if (!lista.length) return;
+  const nazwaKat = (id) => dane.kategorie.find((k) => k.id === id)?.nazwa || id;
+  const ikonaKat = (id) => dane.kategorie.find((k) => k.id === id)?.ikona || 'grid';
+  tor.innerHTML = lista
+    .map(
+      (p, i) => `
+    <a class="projekt karta tilt odslon" style="--d:${Math.min(i, 3) * 0.08}s" href="portfolio.html?projekt=${encodeURIComponent(p.id)}" draggable="false">
+      <div class="projekt__obraz odslon-obraz">${p.obrazek ? `<img src="${esc(plikUrl(p.obrazek))}" alt="${esc(p.tytul)}" loading="lazy" draggable="false">` : okladka(p)}</div>
+      <div class="projekt__tresc">
+        <span class="projekt__kat">${ikona(ikonaKat(p.kategoria))}${esc(nazwaKat(p.kategoria))}</span>
+        <h3>${esc(p.tytul)}</h3>
+        <div class="projekt__dol">${p.wynik ? `<span class="projekt__wynik">${ikona('trophy')}${esc(p.wynik)}</span>` : '<span></span>'}<span class="projekt__strzalka">${ikona('arrow')}</span></div>
+      </div>
+    </a>`,
+    )
+    .join('');
+  sekcja.hidden = false;
+  numeruj();
+  karty(tor);
+  odslaniaj(sekcja);
+  const postep = $('#karuzela-postep');
+  const nav = $$('[data-kar]', sekcja);
+  const odswiez = () => {
+    const max = tor.scrollWidth - tor.clientWidth;
+    const p = max > 0 ? tor.scrollLeft / max : 1;
+    postep.style.width = `${Math.max(tor.clientWidth / tor.scrollWidth, 0.08) * 100}%`;
+    postep.style.transform = `translateX(${p * (postep.parentElement.offsetWidth / postep.offsetWidth - 1) * 100}%)`;
+    nav[0].disabled = tor.scrollLeft < 4;
+    nav[1].disabled = tor.scrollLeft > max - 4;
+    $('.karuzela__nawigacja', sekcja).classList.toggle('bez-strzalek', max <= 0);
+  };
+  tor.addEventListener('scroll', odswiez, { passive: true });
+  addEventListener('resize', odswiez);
+  odswiez();
+  const krokKaruzeli = () => ($('.projekt', tor)?.offsetWidth || 320) + 18;
+  nav.forEach((b) => b.addEventListener('click', () => tor.scrollBy({ left: Number(b.dataset.kar) * krokKaruzeli(), behavior: ruchOk ? 'smooth' : 'auto' })));
+  tor.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    tor.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * krokKaruzeli(), behavior: ruchOk ? 'smooth' : 'auto' });
+  });
+  // przeciąganie myszą (na telefonie działa zwykły swipe)
+  let start = null;
+  let blokujKlik = false;
+  tor.addEventListener(
+    'click',
+    (e) => {
+      if (!blokujKlik) return;
+      e.preventDefault();
+      blokujKlik = false;
+    },
+    { capture: true },
+  );
+  tor.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    start = { x: e.clientX, left: tor.scrollLeft, ruszyl: false };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    if (Math.abs(dx) > 5 && !start.ruszyl) {
+      start.ruszyl = true;
+      tor.classList.add('ciagnie');
+    }
+    if (start.ruszyl) tor.scrollLeft = start.left - dx;
+  });
+  addEventListener('pointerup', () => {
+    if (!start) return;
+    const ruszyl = start.ruszyl;
+    start = null;
+    tor.classList.remove('ciagnie');
+    if (ruszyl) {
+      blokujKlik = true;
+      setTimeout(() => (blokujKlik = false), 0);
+    }
+  });
+}
+realizacje();
 
 // ───────── proces: linia rośnie przy scrollu ─────────
 const proces = $('#proces-lista');

@@ -1,6 +1,7 @@
 // FluxCode – konfigurator zamówienia: 6 kroków, cena na żywo, szkic w pamięci przeglądarki, wysyłka do API
 import { start, ikona, esc, zl, $, $$, api, tost, kopiuj, pamiec, licz, karty, ruchOk } from './core.js';
-import { wylicz } from './cena.js';
+import { wylicz, pakietWystarczy } from './cena.js';
+import { wczytajKreator, usunKreator, doWyslania, pakietMin, nazwaBota, modul } from './kreator-wspolne.js';
 
 const { dane } = await start();
 const SZKIC = 'flx-szkic';
@@ -40,8 +41,14 @@ const kat = () => dane.kategorie.find((k) => k.id === stan.kategoria);
 const pakietObj = () => kat()?.pakiety.find((p) => p.id === stan.pakiet);
 const dostepneDodatki = () => dane.dodatki.filter((d) => d.dla.includes(stan.kategoria));
 
-// link z cennika: zamow.html?kat=boty&pakiet=shop&ekspres=1
+// link z cennika: zamow.html?kat=boty&pakiet=shop&ekspres=1 (albo z kreatora: &kreator=1)
 const parametry = new URLSearchParams(location.search);
+const kreator = wczytajKreator();
+if (parametry.get('kreator') === '1' && kreator) stan.zKreatora = true;
+if (!kreator) stan.zKreatora = false;
+// bot z kreatora liczy się tylko w kategorii, dla której kreator jest (boty)
+const kreatorAktywny = () => !!(stan.zKreatora && kreator && stan.kategoria === dane.kreator.kategoria);
+const pakietZaMaly = (id) => kreatorAktywny() && !pakietWystarczy(dane, id, kreator.moduly);
 if (dane.kategorie.some((k) => k.id === parametry.get('kat'))) {
   if (stan.kategoria !== parametry.get('kat')) {
     stan.kategoria = parametry.get('kat');
@@ -58,6 +65,14 @@ if (dane.kategorie.some((k) => k.id === parametry.get('kat'))) {
   history.replaceState(null, '', location.pathname);
 }
 stan.dodatki = stan.dodatki.filter((id) => dostepneDodatki().some((d) => d.id === id));
+// projekt z kreatora: nazwa, kolor i opis wypełniają się same
+if (kreatorAktywny()) {
+  if (!stan.pakiet || pakietZaMaly(stan.pakiet)) stan.pakiet = pakietMin(dane, kreator);
+  if (!stan.projekt.nazwa.trim()) stan.projekt.nazwa = nazwaBota(kreator);
+  if (parametry.get('kreator') === '1') stan.projekt.kolor = kreator.kolor;
+  if (!stan.projekt.opis.trim()) stan.projekt.opis = `Bot złożony w kreatorze FluxCode. Moduły: ${kreator.moduly.map((id) => modul(dane, id)?.nazwa).filter(Boolean).join(', ')}.${kreator.uwagi.trim() ? `\n\n${kreator.uwagi.trim()}` : ''}`;
+  zapisz();
+}
 
 // ───────── walidacja kroków ─────────
 const NICK = /^[\p{L}\p{N}._#\- ]{2,40}$/u;
@@ -125,9 +140,9 @@ function htmlKroku(i) {
         ${k.pakiety
           .map(
             (p) => `
-          <button type="button" class="wybor karta ${stan.pakiet === p.id ? 'zaznaczony' : ''}" role="radio" aria-checked="${stan.pakiet === p.id}" data-pakiet="${p.id}">
+          <button type="button" class="wybor karta ${stan.pakiet === p.id ? 'zaznaczony' : ''} ${pakietZaMaly(p.id) ? 'za-maly' : ''}" role="radio" aria-checked="${stan.pakiet === p.id}" data-pakiet="${p.id}" ${pakietZaMaly(p.id) ? 'disabled title="Za mały na bota z kreatora"' : ''}>
             <span class="wybor__znacznik">${ikona('check')}</span>
-            ${p.popularny ? '<span class="wybor__hit">Hit</span>' : ''}
+            ${pakietZaMaly(p.id) ? '<span class="wybor__hit wybor__hit--szary">Za mały na kreator</span>' : p.popularny ? '<span class="wybor__hit">Hit</span>' : ''}
             <div class="pakiet__ikona">${ikona(p.ikona)}</div>
             <h3>${esc(p.nazwa)}</h3>
             <p>${esc(p.opis)}</p>
@@ -162,6 +177,7 @@ function htmlKroku(i) {
     return `
       <h2>Opowiedz o projekcie</h2>
       <p>Im więcej konkretów, tym szybciej ruszymy. Nie musisz znać technicznych słów – pisz po ludzku.</p>
+      ${kartaKreatora()}
       <div class="pola">
         ${pole('nazwa', 'Nazwa projektu / serwera', `<input name="nazwa" maxlength="60" placeholder="np. NitroLand" value="${esc(stan.projekt.nazwa)}" autocomplete="organization">`)}
         ${pole('link', 'Link do serwera albo strony', `<input name="link" maxlength="200" placeholder="discord.gg/… albo https://…" value="${esc(stan.projekt.link)}" inputmode="url">`, { pomoc: 'opcjonalnie' })}
@@ -176,7 +192,7 @@ function htmlKroku(i) {
         <div class="pole">
           <span>Język tekstów</span>
           <div class="chipy-wybor" role="radiogroup" aria-label="Język">
-            ${JEZYKI.map((j) => `<button type="button" class="${stan.projekt.jezyk === j.id ? 'zaznaczony' : ''}" data-jezyk="${j.id}" role="radio" aria-checked="${stan.projekt.jezyk === j.id}">${j.nazwa}${j.id === 'plen' ? ' <small>+10 zł</small>' : ''}</button>`).join('')}
+            ${JEZYKI.map((j) => `<button type="button" class="${stan.projekt.jezyk === j.id ? 'zaznaczony' : ''}" data-jezyk="${j.id}" role="radio" aria-checked="${stan.projekt.jezyk === j.id}">${j.nazwa}${j.id === 'plen' && dostepneDodatki().some((x) => x.id === 'jezyki') ? ' <small>+10 zł</small>' : ''}</button>`).join('')}
           </div>
         </div>
       </div>`;
@@ -222,6 +238,7 @@ function htmlKroku(i) {
       ${sekcja('Projekt', 1, [
         ['Pakiet', `${esc(k.nazwa)} · ${esc(p.nazwa)}`],
         ['Dodatki', w.dodatki.length ? w.dodatki.map((d) => esc(d.nazwa)).join(', ') : 'Brak'],
+        kreatorAktywny() && ['Kreator', `${esc(nazwaBota(kreator))} · ${kreator.moduly.length} modułów · ${kreator.emotki.length} emotek`],
       ])}
       ${sekcja('Szczegóły', 3, [
         ['Nazwa', esc(stan.projekt.nazwa)],
@@ -243,6 +260,20 @@ function htmlKroku(i) {
     </label>`;
 }
 
+// karta „Projekt z kreatora” – w kroku Projekt i w przeglądzie
+function kartaKreatora() {
+  if (!kreatorAktywny()) {
+    return kreator && stan.kategoria === dane.kreator.kategoria
+      ? `<div class="kreator-karta kreator-karta--wylaczona">${ikona('wand')}<div><b>Masz bota w kreatorze</b><small>${esc(nazwaBota(kreator))} · ${kreator.moduly.length} modułów</small></div><button type="button" class="btn btn--ghost" data-kreator="podlacz">${ikona('link')}Dołącz do zamówienia</button></div>`
+      : '';
+  }
+  return `<div class="kreator-karta ramka-obrot">
+    ${kreator.avatar ? `<img class="avatar-sredni" src="${esc(kreator.avatar)}" alt="">` : `<span class="avatar-sredni avatar-sredni--mono" style="--akcent:${esc(kreator.kolor)}">${esc(nazwaBota(kreator).slice(0, 2).toUpperCase())}</span>`}
+    <div><b>Bot z kreatora: ${esc(nazwaBota(kreator))}</b><small>${kreator.moduly.length} modułów · ${kreator.emotki.length} emotek · ${kreator.moduly.includes('cennik') ? `${kreator.produkty.filter((p) => p.nazwa.trim()).length} produktów` : 'bez cennika'}</small></div>
+    <div class="kreator-karta__akcje"><a class="btn btn--ghost" href="kreator.html">${ikona('edit')}Edytuj</a><button type="button" class="btn btn--ghost" data-kreator="odlacz" aria-label="Odłącz bota z kreatora">${ikona('x')}</button></div>
+  </div>`;
+}
+
 // ───────── podsumowanie z boku ─────────
 const wynik = () => (kat() && pakietObj() ? wylicz(dane, { kategoria: stan.kategoria, pakiet: stan.pakiet, dodatki: stan.dodatki }, rabat?.procent || 0) : null);
 const formatZl = (v) => Math.round(v).toLocaleString('pl-PL');
@@ -256,6 +287,7 @@ function rysujPodsumowanie() {
   if (w) {
     wiersze.push(`<div><span>${esc(w.pakiet.nazwa)}</span><b>${cenaTxt(w.pakiet.cena)}</b></div>`);
     w.dodatki.forEach((d) => wiersze.push(`<div><span>${esc(d.nazwa)}</span><b>+${d.cena} zł${d.okres ? `/${esc(d.okres)}` : ''}</b></div>`));
+    if (kreatorAktywny()) wiersze.push(`<div><span>${ikona('wand')}Bot z kreatora</span><b>${kreator.moduly.length} modułów</b></div>`);
     if (w.rabat) wiersze.push(`<div><span>Rabat ${esc(rabat.kod)} (-${w.rabatProcent}%)</span><b>-${zl(w.rabat)}</b></div>`);
   }
   if (!el.dataset.gotowe) {
@@ -334,6 +366,15 @@ function pokazBledy(bledy) {
 // ───────── zdarzenia ─────────
 const form = $('#formularz');
 form.addEventListener('click', (e) => {
+  const kr = e.target.closest('[data-kreator]');
+  if (kr) {
+    stan.zKreatora = kr.dataset.kreator === 'podlacz';
+    if (stan.zKreatora && pakietZaMaly(stan.pakiet)) stan.pakiet = pakietMin(dane, kreator);
+    tost(stan.zKreatora ? 'Bot z kreatora dołączony do zamówienia!' : 'Odłączone – kreator czeka na Ciebie w szkicu.', stan.zKreatora ? 'wand' : 'check');
+    zapisz();
+    rysujPodsumowanie();
+    return idz(krok, { przewin: false });
+  }
   const b = e.target.closest('button[data-kategoria], button[data-pakiet], button[data-dodatek], button[data-kolor], button[data-jezyk], button[data-platnosc], button[data-idz]');
   if (!b) return;
   const d = b.dataset;
@@ -350,6 +391,7 @@ form.addEventListener('click', (e) => {
     return setTimeout(() => idz(1), ruchOk ? 260 : 0);
   }
   if (d.pakiet) {
+    if (pakietZaMaly(d.pakiet)) return tost('Ten pakiet nie mieści modułów z Twojego kreatora 😉', 'alert');
     stan.pakiet = d.pakiet;
     zapisz();
     zaznacz(b);
@@ -491,6 +533,7 @@ function tekstZamowienia() {
     `Kolor: ${stan.projekt.kolor} · Język: ${JEZYKI.find((j) => j.id === stan.projekt.jezyk)?.nazwa}`,
     `Płatność: ${dane.platnosci.find((p) => p.id === stan.platnosc)?.nazwa}`,
     `Discord: ${stan.kontakt.discord}`,
+    kreatorAktywny() ? `Kreator: ${nazwaBota(kreator)} – moduły: ${kreator.moduly.join(', ')}; emotki: ${kreator.emotki.length} (wyślemy je osobno)` : '',
     '',
     stan.projekt.opis,
   ]
@@ -517,11 +560,13 @@ async function wyslij() {
         kod: rabat ? rabat.kod : stan.kod,
         zgoda: stan.zgoda,
         website: form.website.value,
+        kreator: kreatorAktywny() ? doWyslania(dane, kreator) : undefined,
       },
     });
     const moje = pamiec.get(MOJE, []);
     pamiec.set(MOJE, [r.kod, ...(Array.isArray(moje) ? moje.filter((k) => k !== r.kod) : [])].slice(0, 6));
     pamiec.del(SZKIC);
+    if (kreatorAktywny()) usunKreator();
     sukces(r);
   } catch (err) {
     if (err.offline || err.status === 503 || err.status === 404) return offline(err);

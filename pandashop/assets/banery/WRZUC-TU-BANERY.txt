@@ -1,0 +1,2 @@
+Wrzuć tu banery PandaShop (PNG/GIF, najlepiej 1100x300) – nazwy plików są w README (sekcja Banery).
+Brak pliku = panel bez banera, nic się nie wywala. Po wrzuceniu: /panel albo restart bota.

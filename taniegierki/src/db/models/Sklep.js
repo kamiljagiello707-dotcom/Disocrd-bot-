@@ -72,4 +72,39 @@ ltcPayment.index({ guildId: 1, code: 1 }, { unique: true });
 ltcPayment.index({ txid: 1 }, { unique: true, sparse: true }); // ten sam TXID nie przejdzie dwa razy
 ltcPayment.index({ guildId: 1, sellerId: 1, status: 1 });
 
-module.exports = { Review: model('Review', review), Promo: model('Promo', promo), LtcPayment: model('LtcPayment', ltcPayment) };
+// kod zniżkowy: wpisywany w formularzu zamówienia („Kod Zniżkowy (opcjonalnie)”) – jedna osoba = jedno użycie
+const discountCode = new Schema(
+  {
+    guildId: id(),
+    code: { type: String, required: true, match: /^[A-Z0-9_-]{2,20}$/ },
+    percent: { type: Number, required: true, min: 1, max: 99 },
+    maxUses: { type: Number, default: 0, min: 0 }, // 0 = bez limitu
+    uses: { type: Number, default: 0, min: 0 },
+    usedBy: [String],
+    expiresAt: { type: Date, default: null }, // null = bez końca
+    active: { type: Boolean, default: true },
+    createdBy: id(),
+  },
+  { timestamps: true },
+);
+discountCode.index({ guildId: 1, code: 1 }, { unique: true });
+
+// dzień na serwerze (Dzienne Statystyki): ile osób weszło i wyszło – liczone na żywo, działa po restarcie
+const dailyStat = new Schema(
+  {
+    guildId: id(),
+    day: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+    joins: { type: Number, default: 0, min: 0 },
+    leaves: { type: Number, default: 0, min: 0 },
+  },
+  { timestamps: true },
+);
+dailyStat.index({ guildId: 1, day: 1 }, { unique: true });
+
+module.exports = {
+  Review: model('Review', review),
+  Promo: model('Promo', promo),
+  LtcPayment: model('LtcPayment', ltcPayment),
+  DiscountCode: model('DiscountCode', discountCode),
+  DailyStat: model('DailyStat', dailyStat),
+};

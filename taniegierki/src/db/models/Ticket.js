@@ -19,6 +19,8 @@ const schema = new Schema(
     notifyDisabled: { type: Boolean, default: false }, // przycisk „Powiadomiono…” czeka na koniec cooldownu
     profitGr: grosze(), // zarobek sprzedawcy (z „Wystaw Legitcheck”)
     promoPct: { type: Number, default: 0 }, // rabat z promocji przy otwarciu
+    discountCode: { type: String, default: '' }, // kod zniżkowy z formularza (zwalniany, gdy ticket zamknie się bez zakupu)
+    discountPct: { type: Number, default: 0 },
     // zakup
     product: { type: String, default: '' },
     qty: { type: Number, default: 1, min: 1 },

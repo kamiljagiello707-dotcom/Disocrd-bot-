@@ -15,7 +15,7 @@ module.exports = {
   headerIndent: 14, // spacje przed emotką w dużym nagłówku – na telefonie emotka ląduje sama w 1. linii po prawej (jak w BearShop)
   color: 0x1a9fff, // kolor paska przy wiadomościach (niebieski jak w launcherze)
   year: 2026, // rok w stopce (null = bieżący)
-  sep: 'ˈ', // separator „emotka ˈ tekst” – po KAŻDEJ emotce
+  sep: '︲', // separator „emotka︲tekst” (bez spacji) – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
   channelSep: 'ヽ', // „💳ヽmεtody·płaтnoścι”
   ticketSep: '⠀•⠀', // kanały ticketów „🛒⠀•⠀nick” (⠀ = „spacja”, zwykłą Discord zamienia na „-”)
   channelLetters: { e: 'ε', i: 'ι', t: 'т' }, // podmiana liter w nazwach kanałów
@@ -74,6 +74,7 @@ module.exports = {
     tkPartner: 'assets/banery/tk-wspolpraca.png', tkInne: 'assets/banery/tk-inne.png', transcript: 'assets/banery/transcript.png',
     opinie: 'assets/banery/opinie.png', promocje: 'assets/banery/promocje.png', restock: 'assets/banery/restock.png', pingi: 'assets/banery/pingi.png',
     awanse: 'assets/banery/awanse.png', regulamin: 'assets/banery/regulamin.png', owner: 'assets/banery/owner.png', zespol: 'assets/banery/zespol.png',
+    panel: 'assets/banery/panel-klienta.png', kadra: 'assets/banery/kadra.png', statystyki: 'assets/banery/statystyki.png',
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
@@ -91,6 +92,10 @@ module.exports = {
     { key: 'mm', name: 'Middleman', color: 0x2ed573, hoist: true },
     { key: 'realizator', name: 'Realizator', color: 0xa3e1ff, hoist: true },
     { key: 'client', name: 'Klient', color: 0x7fd3ff, hoist: true },
+    // rangi klientów za wydaną kaskę (config.clientRanks) – bot nadaje je sam po zrealizowanym zamówieniu
+    { key: 'clientStaly', name: 'Stały Klient', color: 0x4fb8ff, hoist: true },
+    { key: 'clientVip', name: 'Klient VIP', color: 0x2a8bff, hoist: true },
+    { key: 'clientLegenda', name: 'Legenda Sklepu', color: 0x0a5fd6, hoist: true },
     { key: 'member', name: 'Zweryfikowany', color: 0x99aab5 },
     { key: 'blacklisted', name: 'Black Lista', color: 0x2f3136 },
     { key: 'inv5', name: 'Zapraszający 5+', color: 0xa29bfe },
@@ -125,10 +130,13 @@ module.exports = {
       { key: 'products', emoji: '🎮', name: 'nasze gierki', type: 'public' },
       { key: 'payments', emoji: '💳', name: 'metody płatności', type: 'public' },
       { key: 'tickets', emoji: '🎫', name: 'stwórz ticketa', type: 'public' },
+      { key: 'clientPanel', emoji: '💲', name: 'panel klienta', type: 'public' },
       { key: 'lc', emoji: '✅', name: 'legit checks', type: 'lc', counter: 'lc' },
       { key: 'daily', emoji: '📅', name: 'dzienne lc', type: 'public', counter: 'daily' },
       { key: 'legit', emoji: '🤝', name: 'czy legit', type: 'react', counter: 'legit' },
       { key: 'reviews', emoji: '⭐', name: 'opinie', type: 'public', counter: 'reviews' },
+      { key: 'dailyStats', emoji: '📊', name: 'dzienne statystyki', type: 'public' },
+      { key: 'staff', emoji: '👥', name: 'nasza kadra', type: 'public' },
     ] },
     { key: 'catCommunity', name: 'Społeczność', type: 'public', channels: [
       { key: 'chat', emoji: '💭', name: 'czat', type: 'write' },
@@ -176,8 +184,18 @@ module.exports = {
     verify: 'verify', rules: 'rules', pings: 'pings', products: 'products', payments: 'payments', tickets: 'tickets', lcInfo: 'lc', daily: 'daily',
     legit: 'legit', reviews: 'reviews', invites: 'invites', recruitment: 'recruitment', middleman: 'middleman', blacklist: 'blacklist', scam: 'scam',
     partnersInfo: 'partners', rate: 'rate', realizator: 'realizatorPanel', seller: 'sellerPanel', settlements: 'settlements', admin: 'adminPanel',
-    owner: 'ownerPanel',
+    owner: 'ownerPanel', client: 'clientPanel', kadra: 'staff', dailyStats: 'dailyStats',
   },
+
+  // ───────────── RANGI KLIENTÓW (za wydaną kaskę, od najniższej) ─────────────
+  // min = ile zł trzeba wydać łącznie (zrealizowane zamówienia). Bot daje najwyższą zdobytą, niższe zdejmuje (Klient zostaje).
+  clientRanks: [
+    { key: 'client', min: 0 },
+    { key: 'clientStaly', min: 100 },
+    { key: 'clientVip', min: 300 },
+    { key: 'clientLegenda', min: 1000 },
+  ],
+  dailyStatsEveryMin: 5, // co ile min odświeża się panel „Dzienne Statystyki”
 
   // ───────────── ZESPÓŁ, AWANSE, RANGI ─────────────
   team: {
@@ -185,7 +203,7 @@ module.exports = {
     ladder: ['support', 'seller', 'seniorSeller', 'mod', 'admin'],
     extra: ['mm', 'realizator'], // rangi zespołu poza drabinką (zdejmowane przy „Wyrzuć z teamu”)
     // rangi, które administracja może nadać / zabrać ręcznie (Panel Admina → Zespół → Nadaj / Zabierz Rangę)
-    assignable: ['support', 'seller', 'seniorSeller', 'mod', 'mm', 'realizator', 'client', 'member', 'inv5', 'inv15', 'inv30'],
+    assignable: ['support', 'seller', 'seniorSeller', 'mod', 'mm', 'realizator', 'client', 'clientStaly', 'clientVip', 'clientLegenda', 'member', 'inv5', 'inv15', 'inv30'],
     ownerOnly: ['admin', 'owner'], // te rangi nadaje / zabiera tylko właściciel
     sellerRanks: ['seller', 'seniorSeller'], // rangi sprzedawców – awans na nie zakłada limit w nicku
     defaultLimit: 30, // limit (zł) przy awansie na sprzedawcę, gdy admin nie wpisze innego
@@ -209,7 +227,8 @@ module.exports = {
         questions: [
           { id: 'produkt', label: 'Gierka', placeholder: 'np. Euro Truck Simulator 2 – Konto Steam' },
           { id: 'ilosc', label: 'Ilość', placeholder: '1', value: '1', max: 3 },
-          { id: 'metoda', label: 'Metoda Płatności', type: 'metoda' },
+          { id: 'metoda', label: 'Jakiej Metody Płatności Użyjesz?', type: 'metoda' },
+          { id: 'rabat', label: 'Kod Zniżkowy (opcjonalnie)', type: 'rabat', placeholder: 'Wpisz kod zniżkowy jeśli posiadasz...', required: false, max: 30 },
           { id: 'konto', label: 'Twoje Konto Steam (opcjonalnie)', placeholder: 'Tylko przy kluczach i DLC – nick albo link do profilu', required: false },
         ] },
       { id: 'pomoc', label: 'Potrzebuję Pomocy', emoji: 'question', chEmoji: '❓', category: 'tkPomoc', banner: 'tkPomoc', footer: 'Pomoc', notify: 'Support',
@@ -290,7 +309,7 @@ module.exports = {
 
   // ───────────── CENNIK ─────────────
   shop: {
-    perPage: 15, // ile gierek na jednej stronie listy „OFERTA”
+    perPage: 20, // ile gierek na jednej stronie listy „OFERTA” (więcej = strony)
     steamCountry: 'pl', // ceny ze Steama w złotówkach
     autoRefreshH: 24, // co ile h bot sam odświeża ceny ze Steama (0 = tylko ręcznie)
   },
@@ -393,14 +412,16 @@ module.exports = {
     },
     verify: {
       title: 'Weryfikacja',
-      body: '**Hejka!** Kliknij przycisk __poniżej__, żeby się **zweryfikować** i odblokować **__wszystkie kanały__** z gierkami!',
-      psst: '**pssst!** Nie __sprzedamy__ Cię jako membera i **__nigdzie__** Cię nie dodamy!',
+      body: '**Hej!** Naciśnij przycisk __**poniżej**__, żeby się __zweryfikować__! Dzięki temu **uzyskasz** pełny dostęp **__do wszystkich__** kanałów z gierkami!',
+      psst: '**pssst!** Nie __sprzedamy__ Cię jako membera/__nie dodamy__ Cię nigdzie!',
       button: 'Kliknij, aby zweryfikować się na naszym serwerze!',
     },
     rules: {
       title: 'Regulamin',
-      body: '**Zanim kupisz** gierkę, **rzuć okiem** na __nasze zasady__ - to tylko **minutka**!',
-      cta: '**Kliknij** przycisk __**poniżej**__ i przeczytaj **całość**!',
+      lines: [
+        '**Bycie** na __naszym serwerze__ oznacza **automatyczną** akceptację **naszego** __regulaminu__.',
+        '**W razie jakichkolwiek** problemów lub __pytań__, możesz **od razu** się do nas __zgłosić__.',
+      ],
       read: 'Kliknij, aby zapoznać się z regulaminem',
       report: 'Kliknij, aby zgłosić problem',
     },
@@ -413,8 +434,8 @@ module.exports = {
     tickets: {
       title: 'Stwórz Ticket',
       body: '**Chcesz kupić gierkę** albo **potrzebujesz pomocy** od __administracji__? A może __Twoja gra przestała działać__? Albo **masz inną sprawę**?',
-      cta: '**Wybierz** kategorię z menu __**poniżej**__, a my **ogarniemy resztę**!',
-      placeholder: 'Wybierz Kategorię Ticketa...',
+      cta: '**Skorzystaj** z menu __**poniżej**__ i wybierz odpowiednią kategorię, a my **zajmiemy się resztą**!',
+      placeholder: 'Wybierz Interesującą Cię Kategorię...',
     },
     lc: {
       title: 'Legit Check',
@@ -440,9 +461,24 @@ module.exports = {
     },
     reviews: {
       title: 'Wystaw Opinię',
-      lines: ['**Kupiłeś** u nas gierkę? **Napisz**, jak __poszło__!', '**Każda opinia** pomaga __innym graczom__ wybrać **TaniεGiεrki™**!'],
-      cta: '**Kliknij** przycisk __**poniżej**__ i wystaw **opinię**!',
+      lines: [
+        '**Wystawiając** nam __opinię__ dajesz **innym graczom** znać, co Cię u nas **__zadowoliło__**.',
+        '**Będziemy super** __wdzięczni__ za każdą **__wystawioną__ opinię** - to buduje __zaufanie__ do naszego sklepu!',
+        '**Opinię** możesz napisać __klikając__ w przycisk **poniżej**.',
+      ],
       button: 'Kliknij, aby wystawić opinię!',
+    },
+    client: {
+      title: 'Panel Klienta',
+      body: '**Jesteś ciekaw** ile wydałeś **u nas** swojej __kaski__ na gierki? Albo **__interesuje Cię__** topka **naszych** __wspaniałych__ klientów?',
+      cta: '**Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!',
+      placeholder: 'Wybierz opcję którą jesteś zainteresowany...',
+    },
+    kadra: {
+      title: 'Nasza Kadra',
+      body: 'Poznaj naszych **__sprzedawców__**! Wybierz osobę z listy, aby zobaczyć jej **statystyki** oraz **szczegółowe informacje**.',
+      cta: '**Wybierz** interesującego Cię sprzedawcę z listy __**poniżej**__!',
+      placeholder: 'Wybierz sprzedawcę z listy...',
     },
   },
 };

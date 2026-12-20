@@ -71,7 +71,7 @@ function formularz(typId, produkt) {
   const t = typ(typId);
   const pola = (t.questions || []).map((q) => {
     if (q.type === 'metoda')
-      return { id: q.id, label: q.label, type: 'select', placeholder: 'Wybierz, czym płacisz...', options: config.payments.map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji), description: p.fee ? `${p.fee}% Prowizji${p.min ? ` • od ${p.min} zł` : ''}` : '0% Prowizji' })) };
+      return { id: q.id, label: q.label, type: 'select', placeholder: 'Wybierz metodę płatności', options: config.payments.map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji), description: p.fee ? `${p.fee}% Prowizji${p.min ? ` • od ${p.min} zł` : ''}` : '0% Prowizji' })) };
     if (q.id === 'produkt' && produkt) return { ...q, value: produkt.name };
     return q;
   });
@@ -87,7 +87,7 @@ async function pokazFormularz(interaction, typId, produkt) {
 }
 
 // ───────────── ZAKŁADANIE KANAŁU ─────────────
-async function utworz(guild, user, typId, { answers = [], product = '', qty = 1, method = '', priceGr = 0, promoPct = 0, refId = null, dueAt = null, members = [], rows } = {}) {
+async function utworz(guild, user, typId, { answers = [], product = '', qty = 1, method = '', priceGr = 0, promoPct = 0, discountCode = '', discountPct = 0, refId = null, dueAt = null, members = [], rows } = {}) {
   const t = typ(typId);
   const parentId = ids.categoryId(guild.id, t.category);
   const parent = parentId && (await guild.channels.fetch(parentId).catch(() => null));
@@ -106,7 +106,7 @@ async function utworz(guild, user, typId, { answers = [], product = '', qty = 1,
   for (let i = 0; i < 5 && !doc; i += 1)
     doc = await Ticket.create({
       guildId: guild.id, channelId: ch.id, code: ui.losowyKod(10), userId: user.id, userTag: user.tag || user.username, type: t.id,
-      answers, product, qty, method, priceGr, promoPct, refId, dueAt, members, lastUserAt: new Date(),
+      answers, product, qty, method, priceGr, promoPct, discountCode, discountPct, refId, dueAt, members, lastUserAt: new Date(),
     }).catch((err) => {
       if (err.code === 11000 && /code/.test(err.message)) return null; // kod się powtórzył – losujemy jeszcze raz
       throw err;
@@ -131,7 +131,7 @@ const etykieta = (l) => `${String(l).replace(/\s*\(opcjonalnie\)\s*/i, '').repla
 function kwotaOpis(t) {
   if (!t.priceGr) return null;
   const m = metoda(t.method);
-  const dopiski = [t.promoPct ? `-${t.promoPct}% promocja` : '', m?.fee ? `+${m.fee}% ${m.name}` : ''].filter(Boolean);
+  const dopiski = [t.promoPct ? `-${t.promoPct}% promocja` : '', t.discountPct ? `-${t.discountPct}% kod ${t.discountCode}` : '', m?.fee ? `+${m.fee}% ${m.name}` : ''].filter(Boolean);
   return `${ui.code(ui.zl(t.priceGr))}${dopiski.length ? ` ${ui.code(dopiski.join(' • '))}` : ''}`;
 }
 async function podsumowanie(guild, t, { ping = false } = {}) {
@@ -141,7 +141,7 @@ async function podsumowanie(guild, t, { ping = false } = {}) {
   const top = `${pingi.map((r) => `<@&${r}>`).join(' ')}${pingi.length ? ' | ' : ''}<@${t.userId}>`;
   const klient = [ui.sekcja(e('user'), 'Informacje O Użytkowniku:'), ui.row('Ping', `<@${t.userId}>`), ui.row('TAG', ui.code(t.userTag)), ui.row('ID Użytkownika', ui.code(t.userId))].join('\n');
   const info = [
-    ui.sekcja(e('info'), ty.purchase ? 'Informacje O Zamówieniu:' : 'Informacje O Tickecie:'),
+    ui.sekcja(e('info'), 'Informacje O Tickecie:'),
     ui.row('ID Ticketa', ui.code(t.code)),
     ui.row('Kategoria Ticketa', ui.code(ty.label)),
     ...t.answers.filter((a) => a.value).map((a) => ui.row(etykieta(a.label).slice(0, -1), ui.code(ui.tnij(a.value, 300)))),
@@ -247,17 +247,18 @@ async function zamknij(guild, ticketId) {
   if (user) {
     const m = metoda(t.method);
     const bloki = [
-      ui.quote(`**Hejka** <@${t.userId}>! Twój ticket na ${ui.marka()} został __zamknięty__. Coś jeszcze? **Wbijaj śmiało** - zawsze pomożemy!`, e('ticket')),
+      `${ui.S(e('thanks'))}**Hejka** <@${t.userId}>! Twój ticket został **__zamknięty__**. Dziękujemy za __skorzystanie__ z **naszych usług, życzymy miłego grania**!`,
       'sep',
-      [ui.sekcja(e('info'), 'Informacje O Tickecie:'), ui.row('ID Ticketa', ui.code(t.code)), ui.row('Zamknięto Ticketa', ui.ts(t.closedAt, 'F')), ui.row('Kategoria', ui.code(ty.label)), ui.row('Powód', ui.code(t.closeReason || 'Brak powodu'))].join('\n'),
+      [ui.sekcja(e('info'), 'Informacje O Tickecie:'), ui.li(`**ID Ticketa:** ${ui.code(t.code)}`), ui.li(`**Zamknięto Ticketa:** ${ui.ts(t.closedAt, 'F')}`), ui.li(`**Kategoria Ticketa:** ${ui.code(ty.label)}`)].join('\n'),
     ];
     if (ty.purchase && t.realizedAt)
-      bloki.push('sep', [ui.sekcja(e('cart'), 'Informacje O Transakcji:'), ui.row('Produkt', ui.code(`${t.qty || 1}x ${t.product || '—'}`)), ui.row('Wydano', ui.code(ui.zl(t.priceGr))), ui.row('Metoda Płatności', ui.code(m?.name || t.method || '—'))].join('\n'));
-    if (plik) bloki.push('sep', ui.cta('**Transkrypt** rozmowy masz __**poniżej**__ - otwórz go w przeglądarce!'));
-    const dm = ui.panel({ title: 'Zamknięto Twojego Ticketa', blocks: bloki, extra: plik ? [new FileBuilder().setURL(`attachment://${nazwaPliku}`)] : [], banner: 'transcript', footer: 'Transcript' });
+      bloki.push('sep', [ui.sekcja(e('info'), 'Informacje O Transakcji:'), ui.li(`**Produkt:** ${ui.code(`${t.qty || 1}x ${t.product || '—'}`)}`), ui.li(`**Wydano:** ${ui.code(ui.zl(t.priceGr))}`), ui.li(`**Metoda Płatności:** ${ui.code(m?.name || t.method || '—')}`)].join('\n'));
+    // transkrypt jako plik POD ramką (w ramce zostaje układ 1:1 jak w BearShop)
+    const dm = ui.panel({ title: 'Zamknięto Twojego Ticketa', blocks: bloki, after: plik ? [new FileBuilder().setURL(`attachment://${nazwaPliku}`)] : [], banner: 'transcript', footer: 'Zamknięto Twojego Ticketa' });
     if (plik) dm.files = [...(dm.files || []), plik()];
     await user.send(dm).catch(() => {});
   }
+  if (t.discountCode && !t.realizedAt) await require('./promos.js').zwolnijKod(guild.id, t.userId, t.discountCode).catch(() => {});
   if (ty.poZamknieciu) await ty.poZamknieciu(t, guild).catch((err) => console.error('⚠️ Po zamknięciu:', err.message));
   if (ch) await ch.delete(`${config.name} – ticket zamknięty`).catch(() => {});
 }
@@ -285,10 +286,8 @@ async function zrealizuj(interaction, t, { produkt, qty, priceGr, method, profit
   if (prod?.stock !== null && prod?.stock !== undefined) registry.refreshSoon(guild, 'products', 2000);
   // sprzedawca: zarobek → prowizja sklepu do zapłaty + log „ROZLICZENIE ZAMÓWIENIA”
   await require('../services/sellers.js').zapiszSprzedaz(guild, interaction.user.id, t).catch((err) => console.error('⚠️ Sprzedaż:', err.message));
-  // ranga Klient
-  const klientRola = ids.roleId(guild.id, 'client');
-  const member = await guild.members.fetch(t.userId).catch(() => null);
-  if (member && klientRola) await member.roles.add(klientRola, 'Zakup zrealizowany').catch(() => {});
+  // ranga Klient + rangi za wydaną kaskę (Stały Klient, VIP, Legenda) – nadają się same
+  await require('./client.js').nadajRangi(guild, t.userId).catch((err) => console.error('⚠️ Rangi klienta:', err.message));
   const wzor = require('./lc.js').wzorDla(interaction.user.username, t);
   const lcKanal = ids.channelMention(guild.id, 'lc', '#legit-checks');
   // w tickecie: LEGIT CHECK (prośba + wzór) – a pod nim sam wzór zwykłym tekstem do skopiowania
@@ -357,10 +356,11 @@ async function handle(i) {
       return i.reply(
         ui.panel({
           title: 'Potwierdzenie Zamknięcia',
-          blocks: [[ui.sekcja(e('info'), 'Potwierdzenie Zamknięcia Ticketa'), ui.row('Czy transakcja została zrealizowana?', ''), `> ${e('arrow')} ${ui.sep()} Jeśli __nie__, napisz **administracji**, co poszło nie tak.`].join('\n')],
-          rows: ui.stack(ui.button('tk:closeTak', 'Tak, Zrealizowano Pomyślnie', e('ok')), ui.button('tk:closeNie', 'Nie, Nie Zrealizowano', e('no'))),
+          blocks: [[ui.sekcja(e('info'), 'Potwierdzenie zamknięcia ticketa'), ui.quote('**Czy transakcja została zrealizowana?**'), ui.quote('Jeśli **nie**, kliknij __drugi przycisk__ i **napisz**, co poszło nie tak - **administracja** to sprawdzi.')].join('\n')],
+          rows: ui.stack(ui.button('tk:closeTak', 'Tak, zrealizowano Pomyślnie', e('ok')), ui.button('tk:closeNie', 'Nie, nie zrealizowano', e('no'))),
           ephemeral: true,
-          footer: 'Zamykanie Ticketa',
+          small: false,
+          footer: 'Potwierdzenie zamknięcia ticketa',
         }),
       );
     return i.showModal(ui.modal('tk:closeM', 'Zamknij Ticketa', [{ id: 'powod', label: 'Powód (opcjonalnie)', placeholder: 'np. Sprawa załatwiona', required: false, max: 200 }]));
@@ -548,8 +548,18 @@ async function wyslanyFormularz(i, typId, produktKey) {
   let method = '';
   let qty = 1;
   let produktTxt = '';
+  let kodTxt = '';
+  let kodIdx = -1;
   for (const q of ty.questions || []) {
     let v = ui.wartosc(i, q.id);
+    if (q.type === 'rabat') {
+      kodTxt = String(v || '').trim().toUpperCase().slice(0, 30);
+      if (kodTxt) {
+        kodIdx = answers.length;
+        answers.push({ label: q.label, value: kodTxt });
+      }
+      continue;
+    }
     if (q.type === 'metoda') {
       method = v;
       v = metoda(v)?.name || v;
@@ -566,10 +576,13 @@ async function wyslanyFormularz(i, typId, produktKey) {
   // zakup: dopasuj gierkę z cennika i policz cenę (promocja + prowizja metody)
   let priceGr = 0;
   let promoPct = 0;
+  let discountPct = 0;
+  let discountCode = '';
   let product = produktTxt;
+  let prod = null;
   if (ty.purchase && produktTxt) {
     const szukaj = produktTxt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    let prod = produktKey ? await Product.findOne({ guildId: i.guildId, key: produktKey, active: true }).lean() : null;
+    prod = produktKey ? await Product.findOne({ guildId: i.guildId, key: produktKey, active: true }).lean() : null;
     if (prod && prod.name.toLowerCase() !== produktTxt.toLowerCase()) prod = null;
     if (!prod) {
       const trafienia = await Product.find({ guildId: i.guildId, active: true, name: new RegExp(szukaj, 'i') }).limit(2).lean();
@@ -579,15 +592,41 @@ async function wyslanyFormularz(i, typId, produktKey) {
       if (prod.stock === 0) return i.editReply(ui.forEdit(ui.notice(`Ojj, **${prod.name}** chwilowo __niedostępne__! Włącz ping **Restock** - damy znać.`, 'err')));
       if (prod.stock && qty > prod.stock) return i.editReply(ui.forEdit(ui.notice(`Na stanie mamy tylko ${ui.code(`${prod.stock} szt.`)} **${prod.name}**!`, 'err')));
       product = prod.name;
-      const cena = await require('./promos.js').cena(i.guildId, prod);
-      promoPct = cena.pct;
-      const m = metoda(method);
-      priceGr = Math.ceil(cena.priceGr * qty * (1 + (m?.fee || 0) / 100));
-      if (m?.min && priceGr / 100 < m.min) return i.editReply(ui.forEdit(ui.notice(`Ta metoda działa __od__ ${ui.code(ui.kwota(m.min))}!`, 'err')));
     }
   }
-  const { channel } = await utworz(i.guild, i.user, typId, { answers, product, qty, method, priceGr, promoPct });
-  return i.editReply(ui.forEdit(ui.notice(`**Gotowe!** Twój ticket czeka __tutaj__ <#${channel.id}>`, 'ok', 'Ticket Utworzony')));
+  // kod zniżkowy: rezerwujemy jedno użycie (wraca, jeśli ticket zamknie się bez zakupu); nie łączy się z promką – wchodzi lepszy rabat
+  const promos = require('./promos.js');
+  const kod = ty.purchase && kodTxt ? await promos.uzyjKodu(i.guildId, i.user.id, kodTxt) : null;
+  if (kod?.ok) {
+    discountCode = kod.code;
+    discountPct = kod.pct;
+  }
+  if (prod) {
+    const cena = await promos.cena(i.guildId, prod);
+    let jednaGr = cena.priceGr;
+    promoPct = cena.pct;
+    if (discountPct && discountPct > cena.pct) {
+      jednaGr = Math.round((prod.priceGr * (100 - discountPct)) / 100);
+      promoPct = 0;
+    } else if (discountPct) {
+      // promka daje więcej – kod wraca do puli
+      await promos.zwolnijKod(i.guildId, i.user.id, discountCode);
+      kod.why = 'promocja jest lepsza';
+      kod.ok = false;
+      discountPct = 0;
+      discountCode = '';
+    }
+    const m = metoda(method);
+    priceGr = Math.ceil(jednaGr * qty * (1 + (m?.fee || 0) / 100));
+    if (m?.min && priceGr / 100 < m.min) {
+      if (discountCode) await promos.zwolnijKod(i.guildId, i.user.id, discountCode);
+      return i.editReply(ui.forEdit(ui.notice(`Ta metoda działa __od__ ${ui.code(ui.kwota(m.min))}!`, 'err')));
+    }
+  }
+  if (kodIdx >= 0 && kod) answers[kodIdx].value = kod.ok ? `${kod.code} (-${kod.pct}%)` : `${kod.code} (${kod.why})`;
+  const { channel } = await utworz(i.guild, i.user, typId, { answers, product, qty, method, priceGr, promoPct, discountCode, discountPct });
+  // „SUKCES” jak w BearShop: duży nagłówek, jedno zdanie bez cytatu
+  return i.editReply(ui.forEdit(ui.panel({ title: 'Sukces', blocks: [`**Sukces!** Twój ticket **został utworzony**! Znajdziesz __go__ na <#${channel.id}>.`], ephemeral: true, small: false, footer: 'Sukces' })));
 }
 
 // ───────────── ZDARZENIA ─────────────

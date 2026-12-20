@@ -2,7 +2,7 @@
 const config = require('../config.js');
 
 const SYM = {
-  sep: config.sep || 'ˈ', // U+02C8 – emotka ˈ tekst
+  sep: config.sep || '︲', // emotka︲tekst
   times: '×', // marka × tytuł
   tm: '™',
   bullet: '•',

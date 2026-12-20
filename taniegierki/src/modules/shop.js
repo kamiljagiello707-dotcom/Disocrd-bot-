@@ -63,32 +63,35 @@ async function panelSklepu(guild) {
 }
 registry.register('products', panelSklepu);
 
-// ───────────── KARTA GIERKI ─────────────
+// ───────────── KARTA GIERKI (1:1 jak wariant produktu w BearShop) ─────────────
+// **[ ikona ] × Nazwa** + wiersze „ikona︲Etykieta: **wartość**” (etykieta zwykła, wartość pogrubiona, „Cεna”)
+const litery = (s) => String(s).replace(/e/g, 'ε');
+const wiersz = (ikona, etykieta, wartosc) => `> ${ui.S(ikona)}${litery(etykieta)}: **${wartosc}**`;
 function karta(p, c = { priceGr: p.priceGr, pct: 0 }) {
   const kat = kategoria(p.cat);
-  const zysk = p.steamGr && p.steamGr > c.priceGr ? Math.round((1 - c.priceGr / p.steamGr) * 100) : 0;
+  const ilosc = p.stock === null || p.stock === undefined ? 'Bez Limitu' : p.stock > 0 ? String(p.stock) : 'Wyprzedane';
   return [
-    ui.sekcja(e(kat.emoji), p.name),
-    ui.row('Typ', ui.code(p.type || kat.type)),
-    p.steamGr ? ui.row('Cena Na Steamie', ui.code(ui.zl(p.steamGr))) : null,
-    ui.row('Nasza Cena', c.pct ? `${ui.code(ui.zl(c.priceGr))} ${ui.code(`promka -${c.pct}%`)}` : ui.code(ui.zl(c.priceGr))),
-    zysk ? ui.row('Oszczędzasz', ui.code(`-${zysk}%`)) : null,
-    ui.row('Ilość', ui.code(p.stock === null || p.stock === undefined ? 'Bez limitu' : p.stock > 0 ? `${p.stock} szt.` : 'Brak - wyprzedane')),
+    `**[ ${e(kat.emoji)} ] × ${p.name}**`,
+    wiersz(e('game'), 'Typ', p.type || kat.type),
+    p.steamGr ? wiersz(e('dolar'), 'Cena Na Steamie', ui.zl(p.steamGr)) : null,
+    `${wiersz(e('money'), 'Cena', c.pct ? `~~${ui.zl(p.priceGr)}~~ ${ui.zl(c.priceGr)}` : ui.zl(c.priceGr))}${c.pct ? ` ${ui.code(`-${c.pct}%`)}` : ''}`,
+    wiersz(e('package'), 'Ilość', ilosc),
   ]
     .filter(Boolean)
     .join('\n');
 }
-const przyciskKup = (p) => ui.button(`pr:kup:${p.key}`, p.stock === 0 ? 'Wyprzedane' : 'Kliknij, aby zakupić!', e('cart'), 'gray', p.stock === 0);
+const KUP = 'Klιknιj, aby zakυpιć!';
+const przyciskKup = (p) => ui.button(`pr:kup:${p.key}`, p.stock === 0 ? 'Wyprzεdanε' : KUP, e('cart'), 'gray', p.stock === 0);
 
-// karta pojedynczej gierki (prywatnie) – z przyciskiem zakupu i powrotem do oferty
-async function widokGierki(guildId, p, wroc) {
+// karta pojedynczej gierki (prywatnie, nowa wiadomość jak w BearShop) – karta + „Klιknιj, aby zakυpιć!”
+async function widokGierki(guildId, p) {
   const lista = await promos.aktywne(guildId);
   return ui.panel({
-    title: p.name.length > 28 ? 'Gierka' : p.name,
-    blocks: [karta(p, promos.cenaZ(lista, p)), 'sep', ui.cta('**Kliknij** przycisk __**poniżej**__ - gierka **wpisze się sama** do ticketa!')],
-    rows: ui.stack(przyciskKup(p), wroc ? ui.button(`pr:str:${p.cat}:${wroc}`, 'Wróć Do Oferty', e('next')) : null),
+    title: ui.tnij(p.name, 45),
+    blocks: [karta(p, promos.cenaZ(lista, p))],
+    rows: [ui.buttons(przyciskKup(p))],
     ephemeral: true,
-    footer: 'Nasze Gierki',
+    footer: ui.tnij(p.name, 60),
   });
 }
 
@@ -100,12 +103,13 @@ async function strona(guildId, cat, nr) {
   const s = Math.max(0, Math.min(Number(nr) || 0, stron - 1));
   const kat = kategoria(cat);
   const kawalek = lista.slice(s * NA_STRONE, (s + 1) * NA_STRONE);
+  // lista jak „OFERTA VPN” w BearShop: same nazwy (pogrubione), ikonka kategorii; promka / wyprzedane w pigułce
   const linie = kawalek.map((p) => {
     const c = promos.cenaZ(promki, p);
-    return ui.li(`**${ui.tnij(p.name, 45)}** ${ui.code(ui.zl(c.priceGr))}${c.pct ? ` ${ui.code(`-${c.pct}%`)}` : ''}${p.stock === 0 ? ` ${ui.code('wyprzedane')}` : ''}`);
+    return ui.li(`**${ui.tnij(p.name, 60)}**${c.pct ? ` ${ui.code(`-${c.pct}%`)}` : ''}${p.stock === 0 ? ` ${ui.code('Wyprzedane')}` : ''}`, e(kat.emoji));
   });
   const rows = [];
-  if (kawalek.length) rows.push(ui.select(`pr:gra:${s}`, 'Wybierz Gierkę, Którą Chcesz Kupić...', kawalek.map((p) => ({ label: p.name, value: p.key }))));
+  if (kawalek.length) rows.push(ui.select(`pr:gra:${s}`, `${kat.name} - Wybierz Gierkę`, kawalek.map((p) => ({ label: p.name, value: p.key }))));
   if (stron > 1)
     rows.push(
       ui.buttons(
@@ -116,16 +120,10 @@ async function strona(guildId, cat, nr) {
     );
   return ui.panel({
     title: `Oferta ${kat.name}`,
-    blocks: [
-      ui.quote(`${kat.description || 'Zgarnij gierkę taniej!'}`, e(kat.emoji)),
-      'sep',
-      linie.length ? linie.join('\n') : ui.quote('**Pusto!** Ta kategoria czeka na __restock__ - włącz ping **Restock**!', e('box')),
-      'sep',
-      ui.cta('**Wybierz** gierkę z menu __**poniżej**__ i zobacz **szczegóły**!'),
-    ],
+    blocks: [linie.length ? linie.join('\n') : ui.quote('**Pusto!** Ta kategoria czeka na __restock__ - włącz ping **Restock**!', e('box'))],
     rows,
     ephemeral: true,
-    footer: 'Nasze Gierki',
+    footer: `OFERTA ${kat.name.toUpperCase()}`,
   });
 }
 
@@ -154,8 +152,8 @@ async function handle(i) {
   if (akcja === 'str') return i.update(ui.forEdit(await strona(i.guildId, a1, Number(a2) || 0)));
   if (akcja === 'gra') {
     const p = await Product.findOne({ guildId: i.guildId, key: i.values[0], active: true }).lean();
-    if (!p) return i.update(ui.forEdit(ui.notice('Tej gierki **już nie ma** w ofercie!', 'err')));
-    return i.update(ui.forEdit(await widokGierki(i.guildId, p, String(Number(a1) || 0))));
+    if (!p) return i.reply(ui.notice('Tej gierki **już nie ma** w ofercie!', 'err'));
+    return i.reply(await widokGierki(i.guildId, p));
   }
   if (akcja === 'kup') {
     const p = await Product.findOne({ guildId: i.guildId, key: a1, active: true }).lean();
@@ -174,16 +172,10 @@ async function handle(i) {
     return i.reply(
       ui.panel({
         title: 'Wyszukiwarka',
-        blocks: [
-          ui.quote(`**Wyniki** dla ${ui.code(fraza)}:`, e('search')),
-          'sep',
-          wyniki.slice(0, 15).map((p) => ui.li(`**${ui.tnij(p.name, 45)}** ${ui.code(ui.zl(promos.cenaZ(promki, p).priceGr))}`)).join('\n'),
-          'sep',
-          ui.cta('**Wybierz** gierkę z menu __**poniżej**__!'),
-        ],
-        rows: [ui.select('pr:gra:0', 'Wybierz Gierkę, Którą Chcesz Kupić...', wyniki.map((p) => ({ label: p.name, value: p.key })))],
+        blocks: [wyniki.slice(0, 20).map((p) => ui.li(`**${ui.tnij(p.name, 60)}**${promos.cenaZ(promki, p).pct ? ` ${ui.code(`-${promos.cenaZ(promki, p).pct}%`)}` : ''}`, e(kategoria(p.cat).emoji))).join('\n')],
+        rows: [ui.select('pr:gra:0', `Wyniki Dla „${ui.tnij(fraza, 30)}” - Wybierz Gierkę`, wyniki.map((p) => ({ label: p.name, value: p.key })))],
         ephemeral: true,
-        footer: 'Nasze Gierki',
+        footer: 'WYSZUKIWARKA',
       }),
     );
   }

@@ -15,7 +15,7 @@ async function panelWeryfikacji() {
   const tx = config.texts.verify;
   return ui.panel({
     title: tx.title,
-    blocks: [[ui.quote(tx.body, e('shield')), '', ui.cta(tx.psst)].join('\n')],
+    blocks: [[ui.quote(tx.body, e('shield')), '', ui.cta(tx.psst, e('info'))].join('\n')],
     rows: ui.stack(ui.button('wf:start', tx.button, e('ok'))),
     banner: 'weryfikacja',
     footer: 'Weryfikacja',

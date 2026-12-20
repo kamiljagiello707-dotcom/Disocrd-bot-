@@ -82,18 +82,19 @@ async function panelRealizatora() {
     title: 'Panel Realizatora',
     blocks: [
       [
-        ui.quote(`**Wstawiaj** partnerstwa i **zarabiaj** __prawdziwe złotówki__! Stawka za jedno: ${ui.code(zakres())}.`, e('handshake')),
+        ui.quote('**Panel Zarządzania Realizatora**!', e('money')),
+        ui.quote(`Sprawdź swoje **statystyki i zarobki**, poproś o **wypłatę** *(od ${ui.kwota(PT.minPayout)})* lub **dodaj dane płatności**!`, e('arrow')),
         '',
-        ui.cta(`**Wybierz** opcję __**poniżej**__ - wypłata już od ${ui.code(ui.kwota(PT.minPayout))}!`),
+        ui.quote('**Wybierz** interesującą Cię **opcję** z menu poniżej!', e('arrow')),
       ].join('\n'),
     ],
     rows: [
-      ui.select('pt:opt', 'Wybierz, co chcesz zrobić...', [
-        { label: 'Dodaj Partnerstwo', value: 'dodaj', emoji: e('plus'), description: 'Wklej zaproszenie i reklamę partnera' },
-        { label: 'Moje Statystyki', value: 'staty', emoji: e('chart'), description: 'Partnerstwa, zarobki i saldo' },
-        { label: 'Historia Partnerstw', value: 'historia', emoji: e('scroll'), description: 'Twoje ostatnie partnerstwa' },
-        { label: 'Poproś O Wypłatę', value: 'wyplata', emoji: e('dolar'), description: `Wypłata od ${ui.kwota(PT.minPayout)}` },
-        { label: 'Dane Do Wypłaty', value: 'dane', emoji: e('card'), description: 'BLIK, PayPal, LTC albo przelew' },
+      ui.select('pt:opt', 'Wybierz opcję z panelu realizatora!', [
+        { label: 'Dodaj Partnerstwo', value: 'dodaj', emoji: e('plus') },
+        { label: 'Moje Statystyki', value: 'staty', emoji: e('chart') },
+        { label: 'Historia Partnerstw', value: 'historia', emoji: e('scroll') },
+        { label: 'Poproś O Wypłatę', value: 'wyplata', emoji: e('dolar') },
+        { label: 'Dane Do Wypłaty', value: 'dane', emoji: e('card') },
       ]),
     ],
     banner: 'realizator',
@@ -225,23 +226,27 @@ async function staty(i) {
   const wyplacone = wszystkie.filter((p) => p.paid).reduce((a, p) => a + p.rateGr, 0);
   const dzis = wszystkie.filter((p) => p.createdAt >= ui.poczatekDnia()).length;
   const r = await Realizator.findOne({ guildId: i.guildId, userId: i.user.id }).lean();
+  const moze = s.doWyplatyGr >= PT.minPayout * 100 && Boolean(r?.method);
+  const czemu = !r?.method ? 'ustaw dane do wypłaty' : `brakuje ${ui.zl(PT.minPayout * 100 - s.doWyplatyGr)}`;
   return ui.panel({
     title: 'Statystyki Realizatora',
+    small: false,
     blocks: [
       {
         text: [
-          ui.row('Partnerstwa', ui.code(`${wszystkie.length} • dzisiaj ${dzis}`)),
-          ui.row('Zarobione Łącznie', ui.code(ui.zl(wszystkie.reduce((a, p) => a + p.rateGr, 0)))),
-          ui.row('Do Wypłaty', `${ui.code(ui.zl(s.doWyplatyGr))} ${ui.code(ui.pasek(s.doWyplatyGr / (PT.minPayout * 100)))}`),
-          ui.row('W Trakcie Wypłaty', ui.code(ui.zl(s.wTrakcieGr))),
-          ui.row('Wypłacone', ui.code(ui.zl(wyplacone))),
-          ui.row('Dane Do Wypłaty', ui.code(r?.method ? `${r.method} • ${r.data}` : 'Brak - ustaw w menu')),
+          ui.sekcja(e('user'), `Statystyki realizatora: <@${i.user.id}>`),
+          ui.row('Zrealizowane partnerstwa', ui.code(`${wszystkie.length} • dzisiaj ${dzis}`), e('handshake')),
+          ui.row('Zarobione środki (saldo)', ui.code(ui.zl(s.doWyplatyGr)), e('money')),
+          ui.row('Aktualna stawka', `${ui.code(zakres())} / partnerstwo`),
+          ui.row('W trakcie wypłaty', ui.code(ui.zl(s.wTrakcieGr)), e('time')),
+          ui.row('Wypłacone łącznie', ui.code(ui.zl(wyplacone)), e('dolar')),
+          ui.row('Możliwość wypłaty', moze ? ui.code('Tak') : `${ui.code('Nie')} *(${czemu})*`, e(moze ? 'ok' : 'no')),
         ].join('\n'),
         thumbnail: i.user.displayAvatarURL({ size: 256 }),
       },
     ],
     ephemeral: true,
-    footer: 'Panel Realizatora',
+    footer: `Moje Statystyki • ${ui.ts(Date.now() / 1000, 't')}`,
   });
 }
 

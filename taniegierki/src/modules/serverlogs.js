@@ -64,7 +64,7 @@ async function channelCreate(ch) {
 }
 async function channelDelete(ch) {
   if (!L.channels || !ch.guild) return;
-  if (require('./tickets.js').otwarte.has(ch.id) || /^[^a-z0-9]*\s*ˈ/i.test(ch.name)) return; // tickety mają swoje logi
+  if (require('./tickets.js').otwarte.has(ch.id) || /^[^a-z0-9]*\s*[ˈ︲•⠀]/i.test(ch.name)) return; // tickety mają swoje logi
   return log(ch.guild, 'serwer', 'Usunięty Kanał', [ui.row('Kanał', ui.code(ch.name)), ui.row('Typ', ui.code(TYP[ch.type] || ch.type))], { color: 0xff4757 });
 }
 async function channelUpdate(stary, nowy) {

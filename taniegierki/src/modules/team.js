@@ -200,4 +200,4 @@ async function handle(i) {
   return null;
 }
 
-module.exports = { name: 'zespol', prefix: 'tm', handle, widok, poziom };
+module.exports = { name: 'zespol', prefix: 'tm', handle, widok, poziom, rangaOsoby };

@@ -231,6 +231,7 @@ async function handle(i) {
       const s = await Seller.findOneAndUpdate({ guildId: i.guildId, userId: u.id, active: true }, { baseNick: nick || 'Sprzedawca' }, { new: true }).lean();
       if (!s) return i.reply(ODP(`<@${u.id}> **nie jest** sprzedawcą.`, 'err'));
       await sellers.wymus(await i.guild.members.fetch(u.id), s);
+      registry.refreshSoon(i.guild, 'kadra');
       return i.reply(ODP(`**Nowy nick:** ${ui.code(sellers.nickDla(s))}`));
     }
     const gr = ui.grosze(ui.wartosc(i, 'limit'));

@@ -23,34 +23,36 @@ async function panelOpinii() {
   const tx = config.texts.reviews;
   return ui.panel({
     title: tx.title,
-    blocks: [[ui.quote(tx.lines.join('\n'), e('review')), '', ui.cta(tx.cta)].join('\n')],
+    blocks: [tx.lines.map((l) => ui.quote(l, e('arrow'))).join('\n')],
     rows: ui.stack(ui.button('op:wystaw', tx.button, e('pencil'))),
-    banner: 'opinie',
-    footer: 'Opinie',
+    footer: 'Wystaw Opinię',
   });
 }
 registry.register('reviews', panelOpinii);
 
+// karta opinii 1:1 jak Bear: dane klienta + treść z awatarem, pusta linia, 3 oceny w pigułkach
+const KARTA_OCENY = [
+  { id: 'czas', label: 'Czas Realizacji', ikona: 'time' },
+  { id: 'przebieg', label: 'Przebieg Transakcji', ikona: 'chart' },
+  { id: 'jakosc', label: 'Jakość Gierki', ikona: 'package' },
+];
 function kartaOpinii(r, user) {
-  const srednia = (r.ratings.jakosc + r.ratings.czas + r.ratings.przebieg) / 3;
   return ui.panel({
-    title: `Opinia #${r.number}`,
+    title: 'Opinia',
     blocks: [
       {
         text: [
-          ui.sekcja(e('review'), 'Informacje O Opinii:'),
-          ui.row('Twórca Opinii', `<@${r.userId}>`),
-          ui.row('Treść Opinii', ui.code(r.text)),
-          r.improve ? ui.row('Co Możemy Poprawić', ui.code(r.improve)) : null,
-        ]
-          .filter(Boolean)
-          .join('\n'),
+          ui.row('Twórca Opinii', `<@${r.userId}>`, e('user')),
+          ui.row('Treść', ui.code(r.text), e('pencil')),
+          ui.row('Co możemy poprawić', ui.code(r.improve || 'Brak'), e('info')),
+          '',
+          ...KARTA_OCENY.map((o) => ui.row(o.label, ui.code(ui.stars(r.ratings[o.id])), e(o.ikona))),
+        ].join('\n'),
         thumbnail: user?.displayAvatarURL?.({ size: 256 }) || undefined,
       },
-      'sep',
-      [ui.sekcja(e('star'), 'Oceny:'), ...OCENY.map((o) => ui.row(o.label, ui.code(ui.stars(r.ratings[o.id])))), ui.row('Średnia', ui.code(`${srednia.toFixed(1)}/5`))].join('\n'),
     ],
-    footer: 'Opinie',
+    banner: 'opinie',
+    footer: 'Opinia Klientów',
   });
 }
 

@@ -11,8 +11,8 @@ async function panelRegulaminu() {
   const tx = config.texts.rules;
   return ui.panel({
     title: tx.title,
-    blocks: [[ui.quote(tx.body, e('scroll')), '', ui.cta(tx.cta)].join('\n')],
-    rows: ui.stack(ui.button('rg:czytaj', tx.read, e('scroll')), ui.button('rg:zglos', tx.report, e('warn'))),
+    blocks: [tx.lines.map((l) => ui.quote(l, e('arrow'))).join('\n')],
+    rows: ui.stack(ui.button('rg:czytaj', tx.read, e('info')), ui.button('rg:zglos', tx.report, e('no'))),
     banner: 'regulamin',
     footer: 'Regulamin',
   });

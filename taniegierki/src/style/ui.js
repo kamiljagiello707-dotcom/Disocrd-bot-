@@ -1,4 +1,4 @@
-// 🎮 TanieGierki︲system stylu (jak BearShop™): nagłówek w ramce, cytaty z ikonką „ˈ”, szare wezwanie, baner, stopka
+// 🎮 TanieGierki︲system stylu (jak BearShop™): nagłówek w ramce, cytaty z ikonką „︲”, szare wezwanie, baner, stopka
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +20,10 @@ const e = (klucz) => config.emojis[klucz] ?? klucz;
 const RAW = { ...config.emojis }; // zwykłe emoji sprzed podmiany (do nazw kanałów)
 const raw = (klucz) => RAW[klucz] ?? klucz;
 const sep = () => SYM.sep;
+// emotka + separator bez spacji: „»︲Tekst” (jedno miejsce – tak samo w tekście, nagłówku, przyciskach i menu)
+const S = (ikona) => (ikona ? `${ikona}${SYM.sep}` : '');
+const SEP_RE = new RegExp(` *${SYM.sep} *`, 'g');
+const ciasno = (s) => String(s ?? '').replace(SEP_RE, SYM.sep);
 const rok = () => config.year || new Date().getFullYear();
 const fill = (tekst, zmienne = {}) => String(tekst ?? '').replace(/\{(\w+)\}/g, (m, k) => (zmienne[k] !== undefined ? String(zmienne[k]) : m));
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').replace(/\n+/g, ' ').trim();
@@ -76,21 +80,21 @@ function parseEmoji(s) {
 }
 
 // ───────────── klocki tekstu ─────────────
-const text = (tresc) => new TextDisplayBuilder().setContent(tnij(wRamce(tresc), 4000));
+const text = (tresc) => new TextDisplayBuilder().setContent(tnij(ciasno(wRamce(tresc)), 4000));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
-// nagłówek: duży „# ```🎮 ˈ TANIE GIERKI™  ×  STWÓRZ  TICKET```” (panele) albo mały „```🎮 ˈ TANIE GIERKI™ × TWOJE STATYSTYKI```” (odpowiedzi prywatne)
+// nagłówek: duży „# ```🎮︲TANIE GIERKI™  ×  STWÓRZ  TICKET```” (panele) albo mały „```🎮︲TANIE GIERKI™ × TWOJE STATYSTYKI```” (odpowiedzi prywatne)
 function headerText(title, small = false) {
   const t = String(title ?? '').toUpperCase();
   const marka = `${config.brandHeader}${SYM.tm}`;
-  if (small) return `\`\`\`${config.brandEmoji} ${SYM.sep} ${marka} ${SYM.times} ${t}\`\`\``;
+  if (small) return `\`\`\`${S(config.brandEmoji)}${marka}  ${SYM.times}  ${t.split(/\s+/).join('  ')}\`\`\``;
   // wcięcie przed emotką: na telefonie emotka ląduje sama w 1. linii po prawej, reszta niżej (jak w BearShop)
-  return `# \`\`\`${' '.repeat(config.headerIndent ?? 14)}${config.brandEmoji} ${SYM.sep} ${marka}  ${SYM.times}  ${t.split(/\s+/).join('  ')}\`\`\``;
+  return `# \`\`\`${' '.repeat(config.headerIndent ?? 14)}${S(config.brandEmoji)}${marka}  ${SYM.times}  ${t.split(/\s+/).join('  ')}\`\`\``;
 }
 const header = (title, small) => new TextDisplayBuilder().setContent(headerText(title, small));
 
-// linia w cytacie: > ikonka ˈ tekst
-const linia = (ikona, tresc) => `> ${ikona ? `${ikona} ${SYM.sep} ` : ''}${String(tresc).replace(/\n/g, '\n> ')}`;
+// linia w cytacie: > ikonka︲tekst
+const linia = (ikona, tresc) => `> ${S(ikona)}${String(tresc).replace(/\n/g, '\n> ')}`;
 // akapit: każda linia z ikonką (domyślnie »)
 const quote = (tresc, ikona = e('arrow')) =>
   String(tresc)
@@ -99,13 +103,13 @@ const quote = (tresc, ikona = e('arrow')) =>
     .map((l) => linia(ikona, l))
     .join('\n');
 // szare wezwanie do akcji
-const cta = (tresc, ikona = e('arrow')) => `> -# ${ikona} ${SYM.sep} ${String(tresc).replace(/\n/g, '\n> -# ')}`;
-// wiersz danych: > » ˈ **Etykieta:** wartość
-const row = (etykieta, wartosc, ikona = e('arrow')) => `> ${ikona} ${SYM.sep} **${etykieta}:** ${wartosc}`;
-// wiersz listy (jak w Dziennych LC): > - » ˈ tekst
-const li = (tresc, ikona = e('arrow')) => `> - ${ikona} ${SYM.sep} ${tresc}`;
-// nagłówek sekcji: ### 👤 ˈ Informacje O Użytkowniku:
-const sekcja = (ikona, tytul) => `### ${ikona} ${SYM.sep} ${tytul}`;
+const cta = (tresc, ikona = e('arrow')) => `> -# ${S(ikona)}${String(tresc).replace(/\n/g, '\n> -# ')}`;
+// wiersz danych: > »︲**Etykieta:** wartość
+const row = (etykieta, wartosc, ikona = e('arrow')) => `> ${S(ikona)}**${etykieta}:** ${wartosc}`;
+// wiersz listy (jak w Dziennych LC): > - »︲tekst
+const li = (tresc, ikona = e('arrow')) => `> - ${S(ikona)}${tresc}`;
+// nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
+const sekcja = (ikona, tytul) => `### ${S(ikona)}${tytul}`;
 const marka = () => `**${brandText()}${SYM.tm}**`;
 const footerText = (nazwa) => `-# ${e('logo')} ${SYM.copy} ${rok()} ${brandText()}${SYM.tm} ${SYM.times} ${nazwa}`;
 const footer = (nazwa) => text(footerText(nazwa));
@@ -122,10 +126,10 @@ function bannerOf(klucz) {
 }
 
 // ───────────── komponenty ─────────────
-const etykieta = (l, max) => tnij(`${SYM.sep} ${String(l).replace(new RegExp(`^${SYM.sep}\\s*`), '')}`, max);
-// menu – max 25 opcji, label/description 100, placeholder 150; placeholder jak w BearShop: „🎮 ˈ Wybierz…”
+const etykieta = (l, max) => tnij(`${SYM.sep}${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`, max);
+// menu – max 25 opcji, label/description 100, placeholder 150; placeholder jak w BearShop: „🎮︲Wybierz…”
 function select(customId, placeholder, opcje, { min, max, disabled } = {}) {
-  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(`${config.brandEmoji} ${SYM.sep} ${placeholder}`, 150));
+  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(`${S(config.brandEmoji)}${String(placeholder).replace(SEP_RE, SYM.sep)}`, 150));
   const lista = opcje.slice(0, 25).map((o) => {
     const opt = { label: o.plain ? tnij(o.label, 100) : etykieta(o.label, 100), value: String(o.value).slice(0, 100) };
     if (o.description) opt.description = tnij(o.description, 100);
@@ -160,7 +164,7 @@ const stack = (...lista) => lista.filter(Boolean).map((b) => new ActionRowBuilde
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku), 'sep' (linia)
 // top: tekst NAD ramką (np. ping „@Pomocnik | @klient”) • small: mały nagłówek (odpowiedzi prywatne)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, extra = [] }) {
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, extra = [], after = [] }) {
   const out = [];
   if (top) out.push(new TextDisplayBuilder().setContent(top));
   const c = new ContainerBuilder().setAccentColor(color);
@@ -189,6 +193,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   c.addSeparatorComponents(divider());
   c.addTextDisplayComponents(footer(nazwaStopki || tytulStopki(title)));
   out.push(c);
+  out.push(...after); // pod ramką (np. plik transkryptu)
   return { components: out, files, flags: ephemeral ? EPH : V2, allowedMentions: mentions || { parse: [] } };
 }
 const tytulStopki = (t) => String(t ?? '').toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
@@ -255,7 +260,7 @@ function wartosc(interaction, id) {
 }
 
 module.exports = {
-  V2, EPH, KOLORY, e, raw, sep, rok, fill, clean, code, kwota, zl, now, ts, tnij, odm, stars, pasek, grosze, dzien, dzienPL, poczatekDnia, losowyKod, wRamce, parseEmoji,
+  V2, EPH, KOLORY, e, raw, sep, S, ciasno, rok, fill, clean, code, kwota, zl, now, ts, tnij, odm, stars, pasek, grosze, dzien, dzienPL, poczatekDnia, losowyKod, wRamce, parseEmoji,
   text, divider, header, headerText, linia, quote, cta, row, li, sekcja, marka, footer, footerText, bannerOf,
   select, button, linkButton, buttons, stack, panel, notice, info, forEdit, modal, pole, wartosc,
 };

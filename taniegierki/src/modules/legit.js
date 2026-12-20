@@ -18,21 +18,18 @@ const DZIEN = 24 * 60 * 60 * 1000;
 // ───────────── PANEL ─────────────
 async function panelLegit(guild) {
   const tx = config.texts.legit;
-  const g = await Guild.findOne({ guildId: guild.id }, { legitCount: 1 }).lean();
   return ui.panel({
     title: tx.title,
     blocks: [
       [
-        ui.quote(ui.fill(tx.yes, { yes: LG.yes }), e('like')),
-        ui.quote(ui.fill(tx.no, { no: LG.no }), e('dislike')),
-        '',
-        ui.row('Zaufało Nam', ui.code(ui.odm(g?.legitCount || 0, 'osoba', 'osoby', 'osób'))),
-        '',
-        ui.cta(ui.fill(tx.warn, { no: LG.no, dni: LG.timeoutDays })),
+        ui.quote(ui.fill(tx.yes, { yes: LG.yes }), e('ok')),
+        ui.quote(ui.fill(tx.no, { no: LG.no }), e('no')),
       ].join('\n'),
+      'sep',
+      ui.cta(ui.fill(tx.warn, { no: LG.no, dni: LG.timeoutDays }), e('warn')),
     ],
     banner: 'legit',
-    footer: 'Czy Jesteśmy Legit',
+    footer: 'Zaznacz Reakcje',
   });
 }
 registry.register('legit', panelLegit);

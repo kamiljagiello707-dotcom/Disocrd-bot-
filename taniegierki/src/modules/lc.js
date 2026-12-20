@@ -34,17 +34,11 @@ async function znajdzSprzedawce(guild, d) {
 const wzorDla = (sprzedawca, t) => `+rep @${sprzedawca} ${t.qty || 1}x ${t.product || 'Gra'} [${(Number(t.priceGr || 0) / 100).toFixed(2)} PLN] [${require('./tickets.js').metoda(t.method)?.name || t.method || 'BLIK'}]`;
 
 // ───────────── PANEL NA KANALE LC ─────────────
-async function panelLc(guild) {
-  const ile = await LegitCheck.countDocuments({ guildId: guild.id });
+// 1:1 jak w BearShop: „Wzór:” i „Przykład:” w cytacie, pod nimi pogrubiona pigułka (zawija się na telefonie)
+async function panelLc() {
   return ui.panel({
     title: L.title || config.texts.lc.title,
-    blocks: [
-      ui.quote(`**Odpaliłeś** już gierkę od nas? **Daj znać** innym, że __jesteśmy legit__ - wystaw nam **Legit Checka**!`, e('legit')),
-      'sep',
-      [ui.sekcja(e('pencil'), 'Wzór:'), `\`\`\`${L.pattern}\`\`\``, ui.sekcja(e('info'), 'Przykład:'), `\`\`\`${L.example}\`\`\``].join('\n'),
-      'sep',
-      [ui.row('Wszystkich Legit Checków', ui.code(ile)), '', ui.cta('**Pisz** dokładnie __**według wzoru**__ - inaczej bot usunie wiadomość!')].join('\n'),
-    ],
+    blocks: [[`> ${ui.S(e('pencil'))}**Wzór:**`, `**${ui.code(L.pattern)}**`, '', `> ${ui.S(e('info'))}**Przykład:**`, `**${ui.code(L.example)}**`].join('\n')],
     banner: 'lc',
     footer: 'Legit Check',
   });
@@ -57,28 +51,31 @@ async function statyDnia(guildId, day) {
   const top = await LegitCheck.aggregate([{ $match: { guildId, day, sellerId: { $ne: null } } }, { $group: { _id: '$sellerId', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 1 }]);
   return { n: r?.n || 0, kasa: r?.kasa || 0, auto: r?.auto || 0, top: top[0] || null };
 }
-async function panelDzienne(guild) {
-  const dzis = await statyDnia(guild.id, ui.dzien());
+// układ 1:1 jak „DZIENNE LC” w BearShop: dzień → rekordy → podziękowanie z marką w pigułce
+const lcTxt = (n) => ui.odm(n, 'Lεgιt Chεck', 'Lεgιt Chεcki', 'Lεgιt Chεcków');
+const dataPL = (d) => (d ? d.split('-').reverse().join('.') : '—');
+async function widokDnia(guild, day) {
+  const s = await statyDnia(guild.id, day);
   const g = await Guild.findOne({ guildId: guild.id }, { records: 1 }).lean();
-  const rek = g?.records?.lc;
+  const rLc = g?.records?.lc || {};
+  const rKasa = g?.records?.kasa || {};
   return ui.panel({
     title: 'Dzienne LC',
     blocks: [
+      [ui.li(`**LCki** __są__ z dnia: ${ui.code(dataPL(day))}`), ui.li(`__**Zdobyliśmy**__ dzisiaj: ${ui.code(lcTxt(s.n))}`), ui.li(`__**Wydaliście**__ u nas **dzisiaj**: ${ui.code(ui.zl(s.kasa))}`)].join('\n'),
+      'sep',
       [
-        ui.quote(`**Zobacz**, ile __Legit Checków__ wpadło **dzisiaj**! Raport za każdy dzień leci tu __o północy__.`, e('calendar')),
-        '',
-        ui.li(`**Dzisiaj:** ${ui.code(ui.dzienPL())}`),
-        ui.li(`**Legit Checki:** ${ui.code(dzis.n)}`),
-        ui.li(`**Najlepszy Sprzedawca:** ${dzis.top ? `<@${dzis.top._id}> ${ui.code(`${dzis.top.n} LC`)}` : ui.code('Jeszcze nikt')}`),
-        ui.li(`**Rekord:** ${rek?.count ? `${ui.code(`${rek.count} LC`)} ${ui.code(rek.day.split('-').reverse().join('.'))}` : ui.code('Brak')}`),
-        '',
-        ui.cta(`**Kupiłeś** gierkę? **Wystaw** Legit Checka na ${ids.channelMention(guild.id, 'lc', '#legit-checks')} - __pobijmy rekord__!`),
+        ui.li(`__**Aktualny**__ **rekord** LC to: ${ui.code(lcTxt(rLc.count || 0))} *(z ${rLc.day ? dataPL(rLc.day) : '—'})*`),
+        ui.li(`Oraz **rekord** wydanej **kaski** to: ${ui.code(ui.zl(rKasa.amount || 0))} *(z ${rKasa.day ? dataPL(rKasa.day) : '—'})*`),
       ].join('\n'),
+      'sep',
+      `${ui.S(e('ok'))}**Dziękujemy** że jesteście **__z nami__**! To __dzięki wam__ ${ui.code(`${config.brandEmoji}${ui.sep()}${config.brandHeader}™`)} osiąga **takie** __wyniki__!`,
     ],
     banner: 'dzienne',
     footer: 'Dzienne LC',
   });
 }
+const panelDzienne = (guild) => widokDnia(guild, ui.dzien());
 registry.register('daily', panelDzienne);
 
 // po każdym LC: liczniki, panele, rekord
@@ -87,9 +84,10 @@ async function poLc(guild) {
   await liczniki.odswiez(guild, 'daily');
   registry.refreshSoon(guild, 'daily');
   const dzien = ui.dzien();
-  const { n } = await statyDnia(guild.id, dzien);
+  const { n, kasa } = await statyDnia(guild.id, dzien);
   const g = await Guild.findOne({ guildId: guild.id }, { records: 1 }).lean();
   const rek = g?.records?.lc || { count: 0, day: '' };
+  if (kasa > (g?.records?.kasa?.amount || 0)) await Guild.updateOne({ guildId: guild.id }, { $set: { 'records.kasa': { amount: kasa, day: dzien } } });
   if (n <= rek.count) return;
   await Guild.updateOne({ guildId: guild.id }, { $set: { 'records.lc': { count: n, day: dzien } } });
   // ogłoszenie raz dziennie – przy pierwszym pobiciu rekordu (dalej rekord rośnie po cichu)
@@ -209,26 +207,11 @@ async function tick(guild) {
   await Guild.updateOne({ guildId: guild.id }, { dailySent: dzis });
   if (!g.dailySent) return; // pierwszy start – bez raportu za dzień, którego bot nie widział
   const s = await statyDnia(guild.id, wczoraj);
-  const topLista = await LegitCheck.aggregate([{ $match: { guildId: guild.id, day: wczoraj, sellerId: { $ne: null } } }, { $group: { _id: '$sellerId', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 3 }]);
   const id = ids.channelId(guild.id, 'daily');
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
   if (ch) {
-    const rek = g.records?.lc;
-    await ch.send(
-      ui.panel({
-        title: `Dzienne LC ${wczoraj.split('-').reverse().slice(0, 2).join('.')}`,
-        blocks: [
-          [
-            ui.quote(`**Podsumowanie dnia** ${ui.code(wczoraj.split('-').reverse().join('.'))} - __dzięki__ za każdy zakup!`, e('calendar')),
-            '',
-            ui.li(`**Legit Checki:** ${ui.code(s.n)}${s.auto ? ` ${ui.code(`w tym ${s.auto} auto`)}` : ''}`),
-            ui.li(`**Najlepsi Sprzedawcy:** ${topLista.length ? topLista.map((x, i) => `${['🥇', '🥈', '🥉'][i]} <@${x._id}> ${ui.code(x.n)}`).join(' ') : ui.code('Brak')}`),
-            ui.li(`**Rekord:** ${rek?.count ? `${ui.code(`${rek.count} LC`)} ${ui.code(rek.day.split('-').reverse().join('.'))}` : ui.code('Brak')}`),
-          ].join('\n'),
-        ],
-        footer: 'Dzienne LC',
-      }),
-    );
+    // podsumowanie wczoraj w tym samym układzie co panel (jak codzienna wiadomość o 00:05 w BearShop)
+    await ch.send(await widokDnia(guild, wczoraj));
     sticky.poWiadomosci(ch, 'daily');
   }
   await log(guild, 'lc', 'Raport Dzienny', [ui.row('Dzień', ui.code(wczoraj)), ui.row('LC', ui.code(s.n)), ui.row('Obrót z LC', ui.code(ui.zl(s.kasa)))]);

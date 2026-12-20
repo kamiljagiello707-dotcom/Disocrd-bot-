@@ -57,6 +57,7 @@ async function dodaj(guild, member, limitGr, byId) {
   const rola = ids.roleId(guild.id, 'seller');
   if (rola && !member.roles.cache.has(rola)) await member.roles.add(rola, 'Dodany sprzedawca').catch(() => {});
   await wymus(member, s);
+  require('../panels/registry.js').refreshSoon(guild, 'kadra');
   return { seller: s, nowy: !istnieje?.active };
 }
 
@@ -70,6 +71,7 @@ async function usun(guild, userId) {
     if (rola) await member.roles.remove(rola, 'Usunięty sprzedawca').catch(() => {});
     if (member.manageable) await member.setNickname(s.originalNick || null, 'Usunięty sprzedawca').catch(() => {});
   }
+  require('../panels/registry.js').refreshSoon(guild, 'kadra');
   return s;
 }
 

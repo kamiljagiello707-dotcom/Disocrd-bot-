@@ -1,0 +1,19 @@
+{
+  "name": "anatrade-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Anatrade™ – bot Discord sklepu z kaską Minecraft: cennik na każdy tryb z ceną zmienianą w Panelu Ownera, tickety z przeliczaniem kursu, powiadomieniami i transkryptem, legit checki, powitalnia, weryfikacja, opinie, zaproszenia z topką. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

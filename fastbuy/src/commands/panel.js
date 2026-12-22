@@ -17,6 +17,6 @@ module.exports = {
     const typ = i.options.getString('type');
     await i.deferReply({ flags: ui.EPH });
     await registry.sendPanel(i.channel, typ);
-    return i.editReply(ui.forEdit(ui.notice(`The **${nazwa(typ)}** panel has been __published__.`, 'ok', 'Panel')));
+    return i.editReply(ui.forEdit(ui.notice(`**${nazwa(typ)}** has been __published__ on <#${i.channelId}>.`, 'ok', 'Panel')));
   },
 };

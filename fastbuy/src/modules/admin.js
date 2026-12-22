@@ -47,7 +47,7 @@ registry.register('admin', async (guild) => {
         tx,
         'settings',
         ui.row('Today', `${zakupyTxt(dzis)}${sprawdzone ? ` ${ui.code(ui.odm(sprawdzone, 'seller check'))}` : ''}`),
-        ui.row('Open Tickets', ui.code(tickety)),
+        tickety ? ui.row('Open Tickets', ui.code(tickety)) : null,
         suma ? ui.row('Outstanding Balances', ui.code(ui.zl(suma))) : null,
         czeka.length ? ui.row('Awaiting Decision', czeka.join(' . ')) : null,
         g?.ordersClosed ? ui.row('Purchases', ui.code('Paused')) : null,

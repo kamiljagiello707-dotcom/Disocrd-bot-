@@ -108,8 +108,8 @@ async function widokMiejsce(guild, user) {
         text: [
           ui.row('Position', ui.code(`${nr + 1}.`), e('medal')),
           ui.row('Invited', ui.code(osoby(lista[nr].n)), e('users')),
-          ui.row('Next Position', wyzej ? `${ui.code(`${nr}.`)} in ${ui.code(zapro(wyzej.n - lista[nr].n + 1))}` : ui.code('You Are First'), e('chart')),
-        ].join('\n'),
+          wyzej ? ui.row('Next Position', `${ui.code(`${nr}.`)} in ${ui.code(zapro(wyzej.n - lista[nr].n + 1))}`, e('chart')) : null,
+        ].filter(Boolean).join('\n'),
         thumbnail: user.displayAvatarURL({ size: 256 }),
       },
     ],

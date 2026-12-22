@@ -206,12 +206,13 @@ async function guildMemberUpdate(stary, nowy) {
   const s = await aktywny(nowy.guild.id, nowy.id);
   if (!s) return wymuszone.delete(klucz);
   const nick = nickDla(s);
-  if (nowy.nickname === nick) return null;
+  const zmieniony = nowy.nickname; // zapamiętany teraz – po przywróceniu nowy.nickname jest już dobry
+  if (zmieniony === nick) return null;
   await wymus(nowy, s);
   await nowy
     .send(ui.panel({ title: 'Seller Nickname', small: true, blocks: [ui.quote('Your nickname shows your **limit**, so only an __administrator__ can change it.', e('warn'))], footer: 'Seller Panel' }))
     .catch(() => {});
-  return log(nowy.guild, 'team', 'Nickname Restored', [ui.row('Seller', kto(nowy.user)), ui.row('Changed To', ui.code(nowy.nickname || '(none)')), ui.row('Restored', ui.code(nick))], { user: nowy.user });
+  return log(nowy.guild, 'team', 'Nickname Restored', [ui.row('Seller', kto(nowy.user)), ui.row('Changed To', ui.code(zmieniony || '(none)')), ui.row('Restored', ui.code(nick))], { user: nowy.user });
 }
 
 // start: wszyscy sprzedawcy dostają swój nick (i trafiają do pilnowania)

@@ -140,9 +140,9 @@ const ranga = (member, label, klucze) => ({ id: 'rank', label, type: 'select', p
 const OKIENKA = {
   // najniższa ranga sprzedawcy wymaga limitu – daje ją „Add Seller”
   promote: (m) => ['Promote', [OSOBA, ranga(m, 'New Rank', RANGI.filter((k) => k !== TM.sellerRanks[0])), POWOD]],
-  demote: (m) => ['Demote', [OSOBA, ranga(m, 'New Rank', TM.ladders.flatMap((l) => l.slice(0, -1))), POWOD]],
-  give: (m) => ['Give Role', [OSOBA, ranga(m, 'Role', [...TM.assignable, ...TM.ownerOnly]), POWOD]],
-  take: (m) => ['Remove Role', [OSOBA, ranga(m, 'Role', [...TM.assignable, ...TM.ownerOnly]), POWOD]],
+  demote: (m) => ['Demote', [OSOBA, ranga(m, 'New Rank', TM.ladders.flatMap((l) => l.slice(0, -1))), { ...POWOD, placeholder: 'e.g. Low activity' }]],
+  give: (m) => ['Give Role', [OSOBA, ranga(m, 'Role', [...TM.assignable, ...TM.ownerOnly]), { ...POWOD, placeholder: 'e.g. Giveaway prize' }]],
+  take: (m) => ['Remove Role', [OSOBA, ranga(m, 'Role', [...TM.assignable, ...TM.ownerOnly]), { ...POWOD, placeholder: 'e.g. No longer needed' }]],
   remove: () => ['Remove From Team', [OSOBA, { ...POWOD, label: 'Reason', required: true, placeholder: 'e.g. Inactivity' }]],
   warnAdd: () => ['Issue A Team Warning', [OSOBA, { ...POWOD, label: 'Reason', required: true, placeholder: 'e.g. No reply in a ticket' }]],
 };

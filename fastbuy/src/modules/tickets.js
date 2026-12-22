@@ -335,6 +335,8 @@ async function zamknij(guild, ticketId) {
 
 // ───────────── PŁATNOŚĆ ─────────────
 // karta „Payment Details” na tickecie (dane sprzedawcy z Seller Panel)
+// dane pasujące do metody wybranej przez klienta podpisujemy jej nazwą (np. PSC, a nie „Other”)
+const metodaPola = (t, pole) => (pole.payments.includes(t.method) && metoda(t.method)) || { name: pole.nazwa, emoji: pole.emoji };
 const kartaPlatnosci = (t, pole, dane) =>
   ui.panel({
     title: 'Payment Details',
@@ -342,7 +344,7 @@ const kartaPlatnosci = (t, pole, dane) =>
       [
         ui.quote('**Please send** your payment using the __details below__.', e('money')),
         '',
-        ui.row('Method', ui.code(pole.nazwa), e(pole.emoji)),
+        ui.row('Method', ui.code(metodaPola(t, pole).name), e(metodaPola(t, pole).emoji)),
         ui.row('Details', ui.code(dane)),
         t.priceGr ? ui.row('Amount', kwotaOpis(t)) : null,
         ui.row('Reference', ui.code(t.code)),
@@ -591,7 +593,7 @@ async function handle(i) {
           ui.panel({
             title: 'Payment Details',
             blocks: [ui.zaczepka({ body: `**The client** has chosen ${ui.code(metoda(t.method)?.name || '—')}. Which details should be __sent__?`, cta: '**Select** the details from the menu __**below**__.' }, 'card')],
-            rows: [ui.select('tk:details', 'Select payment details...', zapisane.map((p) => ({ label: p.id === pasuje.id ? `${p.nazwa} (Client's Choice)` : p.nazwa, value: p.id, emoji: e(p.emoji) })))],
+            rows: [ui.select('tk:details', 'Select payment details...', zapisane.map((p) => ({ label: p.id === pasuje.id ? `${metodaPola(t, p).name} (Client's Choice)` : p.nazwa, value: p.id, emoji: e(metodaPola(t, p).emoji) })))],
             ephemeral: true,
             footer: 'Ticket Settings',
           }),

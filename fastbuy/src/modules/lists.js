@@ -39,7 +39,8 @@ async function dodaj(i, kind, { user = null, tekst = '', reason, pliki = [] }) {
   const tag = osoba.user?.username || identity.publicznie(tekst);
   const proofs = await proofy.zapisz(i.guild, `${LISTY[kind].nazwa} Evidence`, [ui.row('Person', listy.osoba({ userId: osoba.id, tag })), ui.row('Reason', ui.code(reason)), ui.row('Added By', `<@${i.user.id}>`)], pliki, { user: osoba.user });
   const { nowy } = await listy.dodaj(i.guild, kind, { userId: osoba.id, tag, tekst, reason, proofs, byId: i.user.id });
-  return i.editReply(ui.forEdit(ODP(`${listy.osoba({ userId: osoba.id, tag })} has been **${nowy ? 'added to' : 'updated on'}** the __${LISTY[kind].jako}__.`, 'ok', LISTY[kind].nazwa)));
+  const kto = listy.osoba({ userId: osoba.id, tag });
+  return i.editReply(ui.forEdit(ODP(nowy ? `${kto} has been **added to** the __${LISTY[kind].jako}__.` : `The **entry** for ${kto} has been __updated__.`, 'ok', LISTY[kind].nazwa)));
 }
 // q = ID wpisu z podpowiedzi komendy albo dowolny tekst (ID, nick, telefon, link)
 async function usun(i, kind, { user = null, q = '', reason = '' }) {

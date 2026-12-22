@@ -20,7 +20,7 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj, rodzaj === 'err' 
 function karta(g, rola = '') {
   const koniec = g.status === 'ended';
   const tx = koniec
-    ? { body: '**This giveaway** has __ended__. Thank you for **participating**.', cta: '**Won?** Claim your prize in a __ticket__.' }
+    ? { body: '**This giveaway** has __ended__. Thank you for **participating**.', cta: g.winnerIds.length ? '**Won?** Claim your prize in a __ticket__.' : '' }
     : { body: '**Would you like** to win __this prize__?', cta: '**Click** the button __**below**__ to **join**.' };
   return ui.panel({
     title: koniec ? 'Giveaway Ended' : 'Giveaway',

@@ -193,8 +193,8 @@ module.exports = {
 
   // ───────────── ZESPÓŁ, AWANSE, RANGI ─────────────
   team: {
-    ladders: [['support', 'verifier', 'mod', 'admin'], ['seller', 'seniorSeller']], // „Promote” daje kolejną rangę ze swojej drabinki, „Demote” poprzednią
-    assignable: ['support', 'verifier', 'mod', 'seniorSeller', 'client', 'client50', 'client150', 'client500', 'client1000', 'member', 'inv5', 'inv15', 'inv30'], // „Verified Seller” nadaje się z limitem: Admin Panel → Add Seller
+    ladders: [['support', 'verifier', 'mod', 'admin'], ['seller', 'seniorSeller']], // drabinki rang od najniższej: „Promote” / „Demote” zamienia rangę w obrębie jednej drabinki
+    assignable: ['support', 'verifier', 'mod', 'client', 'client50', 'client150', 'client500', 'client1000', 'member', 'inv5', 'inv15', 'inv30'], // „Give Role” / „Remove Role” („Verified Seller” nadaje się z limitem: Admin Panel → Sellers → Add)
     ownerOnly: ['admin', 'owner'],
     sellerRanks: ['seller', 'seniorSeller'], // te rangi sprzedają: mają limit w nicku, rozliczenia i Seller Panel
     verifierRanks: ['verifier', 'mod', 'admin', 'owner'], // te rangi wydają werdykty
@@ -274,6 +274,7 @@ module.exports = {
     defaultH: 24, // termin, gdy nikt nie wybierze innego
     hours: [1, 6, 12, 24, 48], // terminy do wyboru
     board: true, // karta wezwania z pingiem na #summons (znika, gdy osoba odpisze)
+    remindBeforeMin: 60, // przypomnienie na PV tyle minut przed końcem terminu (tylko przy terminach od 6 h)
   },
   // ───────────── ODWOŁANIA ─────────────
   appeals: { cooldownDays: 7 }, // po odrzuconym odwołaniu – za ile dni można złożyć kolejne
@@ -342,6 +343,7 @@ module.exports = {
     feePct: 20,
     minFee: 5,
     blockOverLimit: true, // sprzedawca z wykorzystanym limitem nie przejmie zakupu, dopóki się nie rozliczy
+    applyCooldownDays: 7, // po odrzuconym podaniu na sprzedawcę – za ile dni można złożyć kolejne
     remindDay: 1, // co tydzień w ten dzień (0 = niedziela, 1 = poniedziałek…) bot przypomina o rozliczeniu na PV
     remindHour: 18,
     payMethods: ['BLIK', 'Bank Transfer', 'PayPal', 'PSC', 'Revolut'], // ręczna wpłata (akceptuje administracja na #settlement-requests)

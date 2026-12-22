@@ -94,6 +94,7 @@ const summons = new Schema(
     reason: { type: String, default: '', maxlength: 300 },
     deadline: { type: Date, required: true },
     status: { type: String, enum: ['waiting', 'answered', 'missed', 'cancelled'], default: 'waiting' },
+    reminded: { type: Boolean, default: false }, // przypomnienie na PV godzinę przed końcem terminu
     messageId: { type: String, default: null }, // wiadomość w tickecie
     boardId: { type: String, default: null }, // karta na #summons
   },

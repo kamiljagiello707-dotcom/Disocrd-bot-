@@ -7,8 +7,8 @@ const registry = require('../panels/registry.js');
 const proofy = require('./proofy.js');
 const sticky = require('./sticky.js');
 const liczniki = require('./liczniki.js');
-const { kluczeOsoby } = require('./identity.js');
-const { ListEntry } = require('../db/models');
+const identity = require('./identity.js');
+const { ListEntry, ScamReport } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -27,6 +27,20 @@ async function nieWolno(guild, userId) {
 }
 // wpis tej osoby (Scammers przed Blacklist) albo null
 const naLiscie = (guildId, userId, kind) => ListEntry.findOne({ guildId, userId, ...(kind ? { kind } : {}) }).sort({ kind: -1 }).lean();
+
+// „Our Records” w tickecie: co już wiemy o osobie (listy, poprzedni werdykt, otwarte zgłoszenia, zweryfikowany sprzedawca) → gotowe wiersze
+//   refId = dokument tego ticketu (sprawdzenie albo zgłoszenie) – jego samego nie liczymy
+async function historia(guild, { id, keys, refId }) {
+  const W = config.checks.verdicts;
+  const { wpisy, check, seller } = await identity.dane(guild.id, { id, keys, bezChecka: refId });
+  const zgloszenia = await ScamReport.countDocuments({ guildId: guild.id, status: 'open', _id: { $ne: refId }, $or: [{ keys: { $in: keys } }, { suspectId: id || 'none' }] });
+  return [
+    ...wpisy.filter((x) => String(x.refId) !== String(refId)).map((x) => ui.row(LISTY[x.kind].nazwa, ui.code(x.reason), e(LISTY[x.kind].ikona))),
+    check ? ui.row('Previous Verdict', `${ui.code(W[check.verdict].label)} ${ui.ts(check.decidedAt, 'D')}`, e(W[check.verdict].emoji)) : null,
+    zgloszenia ? ui.row('Open Reports', ui.code(zgloszenia), e('pirate')) : null,
+    seller ? ui.row('Verified Seller', ui.code(`Limit ${ui.zl(seller.limitGr)}`), e('safe')) : null,
+  ].filter(Boolean);
+}
 
 // ───────────── karta na kanale listy ─────────────
 async function karta(guild, w, { ping = false } = {}) {
@@ -98,7 +112,7 @@ async function dodaj(guild, kind, { userId = null, tag = '', tekst = '', reason,
   const L = LISTY[kind];
   const user = userId ? await guild.client.users.fetch(userId).catch(() => null) : null;
   const nazwa = ui.tnij(user?.username || tag, 100);
-  const keys = kluczeOsoby({ id: userId, tag: user?.username, tekst: tekst || tag });
+  const keys = identity.kluczeOsoby({ id: userId, tag: user?.username, tekst: tekst || tag });
   const stary = await ListEntry.findOne({ guildId: guild.id, kind, $or: [...(userId ? [{ userId }] : []), { userId: null, keys: { $in: keys } }] });
   const pola = { tag: nazwa || stary?.tag || '', reason: ui.tnij(ui.clean(reason), 400), addedBy: byId, source, refId, ...(proofs.length ? { proofs } : {}) };
   const w = stary
@@ -174,4 +188,4 @@ async function wejscie(member) {
   return false;
 }
 
-module.exports = { LISTY, osoba, nieWolno, naLiscie, karta, dodaj, usun, wejscie };
+module.exports = { LISTY, osoba, nieWolno, naLiscie, historia, dodaj, usun, wejscie };

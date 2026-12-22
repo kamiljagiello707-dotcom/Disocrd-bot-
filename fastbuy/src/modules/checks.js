@@ -11,7 +11,7 @@ const listy = require('../services/lists.js');
 const identity = require('../services/identity.js');
 const liczniki = require('../services/liczniki.js');
 const tickets = require('./tickets.js');
-const { SellerCheck, ScamReport, LegitCheck, ListEntry, Ticket, Counter } = require('../db/models');
+const { SellerCheck, LegitCheck, ListEntry, Ticket, Counter } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -117,14 +117,7 @@ tickets.rejestrujTyp('check', {
     if (!c) return [];
     const user = c.sellerId ? await guild.client.users.fetch(c.sellerId).catch(() => null) : null;
     const wpisane = c.sellerText.toLowerCase().replace(/^@|[<@!>]/g, '');
-    const { wpisy, check, seller } = await identity.dane(guild.id, { id: c.sellerId, keys: c.keys, bezChecka: c._id });
-    const zgloszenia = await ScamReport.countDocuments({ guildId: guild.id, status: 'open', $or: [{ keys: { $in: c.keys } }, { suspectId: c.sellerId || 'none' }] });
-    const znane = [
-      ...wpisy.filter((x) => String(x.refId) !== String(c._id)).map((x) => ui.row(listy.LISTY[x.kind].nazwa, ui.code(x.reason), e(listy.LISTY[x.kind].ikona))),
-      check ? ui.row('Previous Verdict', `${ui.code(W[check.verdict].label)} ${ui.ts(check.decidedAt, 'D')}`, e(W[check.verdict].emoji)) : null,
-      zgloszenia ? ui.row('Open Reports', ui.code(zgloszenia), e('pirate')) : null,
-      seller ? ui.row('Verified Seller', ui.code(`Limit ${ui.zl(seller.limitGr)}`), e('safe')) : null,
-    ].filter(Boolean);
+    const znane = await listy.historia(guild, { id: c.sellerId, keys: c.keys, refId: c._id });
     const bloki = [
       {
         text: [

@@ -28,7 +28,9 @@ const H = 60 * MIN;
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 
 // ───────────── typy ticketów ─────────────
-// publiczne z configu + rozszerzane przez moduły: { title, pokaz(i), bloki(t), przyciski(t), poZamknieciu(t) }
+// publiczne z configu + rozszerzane przez moduły:
+//   sprawdz(i) → powód odmowy • pokaz(i, pre) → własne okienko • przygotuj(i, v) → dane do ticketu
+//   bloki(t, guild), przyciski(t, guild) → sekcje i przyciski w podsumowaniu • poZamknieciu(t, guild)
 const TYPY = new Map(T.types.map((t) => [t.id, { ...t }]));
 const rejestrujTyp = (id, def) => TYPY.set(id, { ...(TYPY.get(id) || {}), ...def, id });
 const typ = (id) => TYPY.get(id) || TYPY.get(T.fallback);
@@ -71,7 +73,7 @@ async function blokada(i, typId) {
   if (otw.length >= T.maxOpen) return `You have **reached the limit** of open tickets: ${otw.map((t) => `<#${t.channelId}>`).join(' ')}`;
   if (typ(typId).order && (await Guild.findOne({ guildId: i.guildId }, { ordersClosed: 1 }).lean())?.ordersClosed) return config.texts.errors.closed;
   if (!ids.categoryId(i.guildId, typ(typId).category)) return config.texts.errors.notSetup;
-  return null;
+  return typ(typId).sprawdz ? typ(typId).sprawdz(i) : null; // własny warunek typu (np. „jesteś już sprzedawcą”)
 }
 
 // formularz pod typ; pre = gotowe wartości (np. sprzedawca z #verified-sellers)
@@ -96,13 +98,15 @@ async function pokazFormularz(i, typId, pre = {}) {
   return t.pokaz ? t.pokaz(i, pre) : i.showModal(formularz(typId, pre));
 }
 
-// wspólna droga każdego formularza: sprawdzenia → „myślę…” → dane → kanał → „Your ticket is ready”
+// wspólna droga każdego formularza: sprawdzenia → „myślę…” → dane → kanał → „Your ticket is ready” (null = ticket nie powstał, osoba już wie dlaczego)
 // przygotuj() → { answers, refId, …, cofnij? } (cofnij = posprzątaj dokument, gdy kanału nie da się założyć) albo { stop: komunikat lub gotowy panel }
 async function zalozZFormularza(i, typId, przygotuj) {
-  const b = await blokada(i, typId);
-  if (b) return i.reply(ODP(b, 'err'));
   const klucz = `${i.guildId}:${i.user.id}`;
-  if (zakladane.has(klucz)) return i.reply(ODP('Your ticket is **already being created**. Please wait __a moment__.', 'info'));
+  const b = zakladane.has(klucz) ? 'Your ticket is **already being created**. Please wait __a moment__.' : await blokada(i, typId);
+  if (b) {
+    await i.reply(ODP(b, 'err'));
+    return null;
+  }
   zakladane.add(klucz);
   let cofnij = null;
   try {

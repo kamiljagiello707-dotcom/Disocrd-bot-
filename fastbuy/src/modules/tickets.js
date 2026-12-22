@@ -102,14 +102,18 @@ async function pokazFormularz(i, typId, pre = {}) {
 // przygotuj() → { answers, refId, …, cofnij? } (cofnij = posprzątaj dokument, gdy kanału nie da się założyć) albo { stop: komunikat lub gotowy panel }
 async function zalozZFormularza(i, typId, przygotuj) {
   const klucz = `${i.guildId}:${i.user.id}`;
-  const b = zakladane.has(klucz) ? 'Your ticket is **already being created**. Please wait __a moment__.' : await blokada(i, typId);
-  if (b) {
-    await i.reply(ODP(b, 'err'));
+  if (zakladane.has(klucz)) {
+    await i.reply(ODP('Your ticket is **already being created**. Please wait __a moment__.', 'err'));
     return null;
   }
-  zakladane.add(klucz);
+  zakladane.add(klucz); // od razu, przed pierwszym await – inaczej dwa kliknięcia naraz zrobiłyby dwa tickety
   let cofnij = null;
   try {
+    const b = await blokada(i, typId);
+    if (b) {
+      await i.reply(ODP(b, 'err'));
+      return null;
+    }
     await i.deferReply({ flags: ui.EPH });
     const { cofnij: c, stop, ...dane } = await przygotuj();
     if (stop) {
@@ -208,10 +212,13 @@ async function podsumowanie(guild, t, { ping = false } = {}) {
     mentions: ping ? { users: [...new Set([t.userId, ...pingi.users])], roles: pingi.roles } : { parse: [] },
   });
 }
-async function odswiezPodsumowanie(guild, t) {
+// nowyBaner: inny dział ma inny baner, więc plik leci od nowa (przy zwykłym odświeżeniu zostaje ten z wiadomości)
+async function odswiezPodsumowanie(guild, t, { nowyBaner = false } = {}) {
   const ch = await guild.channels.fetch(t.channelId).catch(() => null);
   const msg = ch && t.summaryId && (await ch.messages.fetch(t.summaryId).catch(() => null));
-  if (msg) await msg.edit(ui.forEdit(await podsumowanie(guild, t))).catch((err) => console.error('⚠️ Podsumowanie ticketu:', err.message));
+  if (!msg) return;
+  const p = await podsumowanie(guild, t);
+  await msg.edit(nowyBaner ? { ...p, attachments: [] } : ui.forEdit(p)).catch((err) => console.error('⚠️ Podsumowanie ticketu:', err.message));
 }
 
 // ───────────── POWIADOMIENIA „HAS NO ONE REPLIED TO YOU YET?” ─────────────
@@ -368,13 +375,16 @@ async function prosbaOLc(guild, ch, t, { wzor, zdanie, dm = true }) {
 }
 
 // ───────────── MARK AS COMPLETED ─────────────
-const okienkoZakonczenia = (t) => {
+// sprzedawca = osoba, która obsługuje ticket (administracja może kliknąć za nią, ale sprzedaż i LC zostają u sprzedawcy)
+const sprzedawcaTicketu = (t, userId) => t.claimedBy || userId;
+const okienkoZakonczenia = (t, userId) => {
   const kwota = t.priceGr ? (t.priceGr / 100).toFixed(2) : '';
+  const moj = sprzedawcaTicketu(t, userId) === userId;
   return ui.modal('tk:doneM', 'Mark As Completed', [
     { id: 'product', label: 'What Did The Client Buy?', placeholder: 'e.g. Discord Nitro', value: t.product, max: 100 },
     { id: 'amount', label: `Amount Paid By The Client (${config.currency})`, placeholder: 'e.g. 20.00', value: kwota, max: 12 },
     { id: 'method', label: 'Payment Method', type: 'select', options: config.payments.map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji), default: p.id === t.method })) },
-    { id: 'profit', label: `Your Profit (${config.currency})`, placeholder: 'e.g. 5.00', value: kwota, max: 12 },
+    { id: 'profit', label: `${moj ? 'Your' : "Seller's"} Profit (${config.currency})`, placeholder: 'e.g. 5.00', value: kwota, max: 12 },
     { id: 'proof', label: T.proofRequired ? 'Evidence' : 'Evidence (Optional)', type: 'file', required: T.proofRequired === true, maxValues: 5 },
   ]);
 };
@@ -383,14 +393,16 @@ const zakonczony = (userId) => ({ realizedAt: new Date(), realizedBy: userId, lc
 // zakup zakończony → sprzedaż do rozliczeń, rangi klienta, prośba o LC z gotowym wzorem
 async function zakoncz(i, t, { product, priceGr, method, profitGr, pliki }) {
   const guild = i.guild;
-  t.set({ product, priceGr, method, profitGr, ...zakonczony(i.user.id) });
+  const sellerId = sprzedawcaTicketu(t, i.user.id);
+  const sprzedawca = sellerId === i.user.id ? i.user : (await guild.client.users.fetch(sellerId).catch(() => null)) || i.user;
+  t.set({ product, priceGr, method, profitGr, ...zakonczony(sellerId) });
   await (t.claimedBy ? t.save() : przejmij(i, t, i.user.id));
-  const proofs = await proofy.zapisz(guild, 'Purchase Evidence', [ui.row('Ticket ID', ui.code(t.code)), ui.row('Seller', `<@${i.user.id}>`), ui.row('Client', `<@${t.userId}>`), ui.row('Product', ui.code(product)), ui.row('Amount', ui.code(ui.zl(priceGr)))], pliki, { user: i.user });
+  const proofs = await proofy.zapisz(guild, 'Purchase Evidence', [ui.row('Ticket ID', ui.code(t.code)), ui.row('Seller', `<@${sellerId}>`), ui.row('Client', `<@${t.userId}>`), ui.row('Product', ui.code(product)), ui.row('Amount', ui.code(ui.zl(priceGr)))], pliki, { user: sprzedawca });
   // opłata serwera do rozliczenia + rangi klienta za wydaną kwotę – nadają się same
-  await sellers.zapiszSprzedaz(guild, i.user.id, t, { proofs }).catch((err) => console.error('⚠️ Sprzedaż:', err.message));
+  await sellers.zapiszSprzedaz(guild, sellerId, t, { proofs }).catch((err) => console.error('⚠️ Sprzedaż:', err.message));
   await require('./client.js').nadajRangi(guild, t.userId).catch((err) => console.error('⚠️ Rangi klienta:', err.message));
-  await prosbaOLc(guild, i.channel, t, { wzor: require('./lc.js').wzorDla(i.user.username, t), zdanie: '**Your purchase** is __complete__.' });
-  await log(guild, 'tickety', 'Purchase Completed', [ui.row('Product', ui.code(product)), ui.row('Amount', ui.code(ui.zl(priceGr))), ui.row('Method', ui.code(metoda(method)?.name || method || '—')), ui.row('Seller', `<@${i.user.id}>`), ui.row('Client', `<@${t.userId}>`), proofs.length ? ui.row('Evidence', proofy.linki(proofs)) : null, ui.row('Ticket ID', ui.code(t.code))], { user: i.user });
+  await prosbaOLc(guild, i.channel, t, { wzor: require('./lc.js').wzorDla(sprzedawca.username, t), zdanie: '**Your purchase** is __complete__.' });
+  await log(guild, 'tickety', 'Purchase Completed', [ui.row('Product', ui.code(product)), ui.row('Amount', ui.code(ui.zl(priceGr))), ui.row('Method', ui.code(metoda(method)?.name || method || '—')), ui.row('Seller', `<@${sellerId}>`), ui.row('Client', `<@${t.userId}>`), proofs.length ? ui.row('Evidence', proofy.linki(proofs)) : null, sellerId === i.user.id ? null : ui.row('Completed By', `<@${i.user.id}>`), ui.row('Ticket ID', ui.code(t.code))], { user: sprzedawca });
   return odswiezPodsumowanie(guild, t);
 }
 
@@ -499,7 +511,7 @@ async function handle(i) {
   if (!czyObsluga) return BRAK();
   if (cudzy(i.member, t)) return zajety();
 
-  if (akcja === 'closeYes') return i.showModal(okienkoZakonczenia(t));
+  if (akcja === 'closeYes') return i.showModal(okienkoZakonczenia(t, i.user.id));
 
   if (akcja === 'claim') {
     const przejmuje = !t.claimedBy;
@@ -556,9 +568,11 @@ async function handle(i) {
     if (!ty.order) return USTAWIENIA('This option is available only in __purchase__ tickets.');
     if (t.realizedAt) return USTAWIENIA('This purchase is **already completed**.');
     if (v === 'price') return i.showModal(ui.modal('tk:priceM', 'Set Price', [{ id: 'amount', label: `Price (${config.currency}, Without Fees)`, placeholder: 'e.g. 20.00', value: t.baseGr ? (t.baseGr / 100).toFixed(2) : '', max: 12 }]));
-    if (v === 'done') return i.showModal(okienkoZakonczenia(t));
+    if (v === 'done') return i.showModal(okienkoZakonczenia(t, i.user.id));
     if (v === 'details') {
-      const zapisane = paydata.zapisane(await paydata.pobierz(i.guildId, i.user.id));
+      const sellerId = sprzedawcaTicketu(t, i.user.id);
+      const zapisane = paydata.zapisane(await paydata.pobierz(i.guildId, sellerId));
+      if (!zapisane.length && sellerId !== i.user.id) return USTAWIENIA(`<@${sellerId}> has **no saved** payment details __yet__.`);
       if (!zapisane.length)
         return i.update(
           ui.forEdit(
@@ -589,7 +603,7 @@ async function handle(i) {
 
   if (akcja === 'details') {
     const pole = paydata.pole(i.values[0]);
-    const d = await paydata.pobierz(i.guildId, i.user.id);
+    const d = await paydata.pobierz(i.guildId, sprzedawcaTicketu(t, i.user.id));
     if (!pole || !d?.[pole.id]) return i.update(ui.forEdit(ODP('These details are **no longer saved**.', 'err')));
     await i.channel.send(kartaPlatnosci(t, pole, d[pole.id]));
     await Ticket.updateOne({ _id: t._id }, { paidClaimAt: null });
@@ -673,7 +687,7 @@ async function handle(i) {
     otwarte.set(t.channelId, { id: String(t._id), userId: t.userId, type: t.type });
     await i.channel.setParent(ids.categoryId(i.guildId, nowy.category), { lockPermissions: false }).catch(() => {});
     await klodka.zastosuj(i.guild, i.channel, t, nowy.chEmoji); // nowy dział = nowe osoby z dostępem
-    await odswiezPodsumowanie(i.guild, t);
+    await odswiezPodsumowanie(i.guild, t, { nowyBaner: true });
     return i.channel.send(ui.info([ui.quote(`<@${i.user.id}> has **moved** this ticket to ${ui.code(nowy.label)}.`, e('folder'))], { title: 'Category Changed', footer: 'Ticket Settings' }));
   }
   return null;
@@ -782,14 +796,19 @@ async function tick(guild) {
       // cisza klienta (zespół odpisał, klient nie) → przypomnienia → samo zamknięcie; opłacony zakup czeka na sprzedawcę, nie na klienta
       if (t.paidAt || !t.lastStaffAt || t.lastStaffAt <= t.lastUserAt) continue;
       const cisza = teraz - t.lastStaffAt.getTime();
-      const progi = T.clientRemindH || [];
-      if (t.remindersSent < progi.length && cisza >= progi[t.remindersSent] * H) {
+      // termin minął (także wtedy, gdy bot był wyłączony) → zamykamy; wcześniej jedno przypomnienie na każdy próg
+      if (cisza >= T.autoCloseH * H) {
+        await zaplanujZamkniecie(guild, t, { reason: 'No response from the client' });
+        continue;
+      }
+      const prog = (T.clientRemindH || []).filter((h) => cisza >= h * H).length;
+      if (prog > t.remindersSent) {
         const zamkniecie = ui.ts((t.lastStaffAt.getTime() + T.autoCloseH * H) / 1000);
         await ch.send(ui.info([ui.quote(`**Are you still there?** This ticket will close ${zamkniecie}.`, e('time')), '', ui.cta('**Reply** to keep it __open__.')], { title: 'Reminder', top: `<@${t.userId}>`, mentions: { users: [t.userId] }, footer: 'Reminder' }));
         const u = await guild.client.users.fetch(t.userId).catch(() => null);
         if (u) await u.send(ui.panel({ title: 'Reminder', small: true, blocks: [ui.quote(`**Our team** is waiting for your reply in <#${t.channelId}>. The ticket will close ${zamkniecie}.`, e('time'))], footer: 'Reminder' })).catch(() => {});
-        await Ticket.updateOne({ _id: t._id }, { $inc: { remindersSent: 1 } });
-      } else if (t.remindersSent >= progi.length && cisza >= T.autoCloseH * H) await zaplanujZamkniecie(guild, t, { reason: 'No response from the client' });
+        await Ticket.updateOne({ _id: t._id }, { remindersSent: prog });
+      }
     } catch (err) {
       console.error(`⚠️ Ticket ${t.code}:`, err.message);
     }

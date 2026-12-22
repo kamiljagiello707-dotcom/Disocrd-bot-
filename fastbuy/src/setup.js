@@ -40,11 +40,11 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
   const zablokowani = dla(ZABLOKOWANI, [], [P.ViewChannel]);
   switch (typ) {
     case 'public': // zweryfikowani czytają
-      return [ukryty, ...dla(['member'], WIDZI, BEZ_PISANIA), ...zablokowani, ...admin, bot];
+      return [ukryty, ...dla(['member'], WIDZI, BEZ_PISANIA), ...zablokowani, ...admin, ...owner, bot];
     case 'write': // zweryfikowani piszą
-      return [ukryty, ...dla(['member'], [...WIDZI, ...PISZE]), ...zablokowani, ...admin, bot];
+      return [ukryty, ...dla(['member'], [...WIDZI, ...PISZE]), ...zablokowani, ...admin, ...owner, bot];
     case 'lc': // legit checki – piszą zweryfikowani (bot pilnuje wzoru), bez reakcji
-      return [ukryty, ...dla(['member'], [...WIDZI, P.SendMessages, P.AttachFiles], [P.AddReactions, P.CreatePublicThreads, P.CreatePrivateThreads]), ...zablokowani, ...admin, bot];
+      return [ukryty, ...dla(['member'], [...WIDZI, P.SendMessages, P.AttachFiles], [P.AddReactions, P.CreatePublicThreads, P.CreatePrivateThreads]), ...zablokowani, ...admin, ...owner, bot];
     case 'appeals': // tylko osoby z listy (i administracja)
       return [ukryty, ...dla(ZABLOKOWANI, WIDZI, BEZ_PISANIA), ...admin, ...owner, bot];
     case 'team': // obsługa i sprzedawcy czytają
@@ -64,7 +64,7 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
     case 'ticket': // kategoria ticketów – widzą wybrane role (+ autor, dodawany przy tworzeniu)
       return [ukryty, ...dla(extra.filter((k) => k !== 'admin'), [...WIDZI, ...PISZE]), ...admin, ...owner, bot];
     default: // start: widzą wszyscy oprócz osób z list, nikt nie pisze
-      return [{ id: everyone, allow: WIDZI, deny: BEZ_PISANIA }, ...zablokowani, ...admin, bot];
+      return [{ id: everyone, allow: WIDZI, deny: BEZ_PISANIA }, ...zablokowani, ...admin, ...owner, bot];
   }
 }
 

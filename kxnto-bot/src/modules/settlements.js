@@ -204,7 +204,7 @@ async function wyslanaWplata(i) {
   }
   const msg = await acc.send(await kartaWplaty(i.guild, w));
   await Wplata.updateOne({ _id: w._id }, { channelId: acc.id, messageId: msg.id });
-  await log(i.guild, 'finanse', 'Zgłoszona Wpłata', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Metoda', ui.code(metoda), e('money')), ui.row('Wpłacono', `${ui.code(ui.zl(amountGr))} z ${ui.code(ui.zl(debtGr))}`, e('card')), ui.row('Karta', msg.url, e('link'))], { user: i.user });
+  await log(i.guild, 'finanse', 'Zgłoszona Wpłata', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Metoda', ui.code(metoda), e('money')), ui.row('Wpłacono', `${ui.code(ui.zl(amountGr))} z ${ui.code(ui.zl(debtGr))}`, e('card')), ui.row('Karta', msg.url, e('search'))], { user: i.user });
   return i.editReply(ui.forEdit(ODP(`**Wysłane!** Wpłata ${ui.code(ui.zl(amountGr))} czeka na __akceptację__ - dostaniesz info na **PV**.`, 'ok', 'Zgłoś Wpłatę')));
 }
 
@@ -315,10 +315,10 @@ async function handle(i) {
       p.set({ txid, status: 'checking', receivedLitoshi: wplynelo, confirmations: tx.confirmations, checkedAt: new Date() });
       const ok = await p.save().catch((e2) => (e2.code === 11000 ? null : Promise.reject(e2)));
       if (!ok) return i.editReply(ui.forEdit(ODP(POWOD.uzyty, 'err', 'Podaj TXID')));
-      await log(i.guild, 'finanse', 'TXID Czeka Na Potwierdzenie', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('link'))], { user: i.user });
+      await log(i.guild, 'finanse', 'TXID Czeka Na Potwierdzenie', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('search'))], { user: i.user });
       return i.editReply(ui.forEdit(ODP(`**Widzę przelew!** ${ui.code(ltc.ltcTxt(wplynelo))} czeka na __potwierdzenie sieci__ - bot sprawdzi sam i da znać na **PV**.`, 'info', 'Podaj TXID')));
     }
-    await log(i.guild, 'finanse', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('Oczekiwano', ui.code(ltc.ltcTxt(p.litoshi)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('link'))], { user: i.user });
+    await log(i.guild, 'finanse', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('Oczekiwano', ui.code(ltc.ltcTxt(p.litoshi)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('search'))], { user: i.user });
     return i.editReply(ui.forEdit(ODP(`${POWOD[wynik]}${wynik === 'malo' ? ` Wpłynęło ${ui.code(ltc.ltcTxt(wplynelo))} z ${ui.code(ltc.ltcTxt(p.litoshi))}.` : ''}`, 'err', 'Podaj TXID')));
   }
   return null;
@@ -354,7 +354,7 @@ async function tick(guild) {
       } else {
         await LtcPayment.updateOne({ _id: p._id, status: 'checking' }, { $set: { status: 'cancelled', note: wynik }, $unset: { txid: 1 } });
         await dm(guild, p.sellerId, 'Przelew Odrzucony', POWOD[wynik], 'err');
-        await log(guild, 'finanse', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${p.sellerId}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('TXID', `[${ui.code(`${p.txid.slice(0, 10)}…`)}](${C.explorer}${p.txid})`, e('link'))]);
+        await log(guild, 'finanse', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${p.sellerId}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('TXID', `[${ui.code(`${p.txid.slice(0, 10)}…`)}](${C.explorer}${p.txid})`, e('search'))]);
       }
     } catch (err) {
       console.error(`⚠️ LTC ${p.code}:`, err.message);

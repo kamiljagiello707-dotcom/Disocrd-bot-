@@ -232,8 +232,8 @@ async function zaplanujZamkniecie(guild, t, { by, reason, delaySec = T.closeDela
 
 const czasTrwania = (od, do_) => {
   const min = Math.max(1, Math.round((do_ - od) / MIN));
-  if (min < 60) return `${min}min`;
-  return min < 24 * 60 ? `${Math.floor(min / 60)}h ${min % 60}min` : `${Math.floor(min / 1440)}d ${Math.floor((min % 1440) / 60)}h`;
+  if (min < 60) return `${min} min`;
+  return min < 24 * 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`;
 };
 
 // sekcje „Informacje O Tickecie / O Zleceniu” (PV klienta i #transkrypty)
@@ -436,7 +436,7 @@ async function przejmij(i, t, naKogo) {
 const kartaPrzejecia = (t, uid) =>
   ui.info(
     [
-      ui.quote(`<@${uid}> **przejął** Twój ticket! Od teraz __to on__ się Tobą **zajmie**.`, e('support')),
+      ui.quote(`<@${uid}> **przejął** Twój ticket! Od teraz **ogarnia** Twoją sprawę __od A do Z__.`, e('support')),
       T.lockOnClaim ? `\n${ui.cta('Ticket jest **zamknięty na kłódkę** - piszecie tu tylko __we dwoje__ (i administracja).', e('lock'))}` : null,
     ],
     { title: 'Ticket Przejęty', footer: 'Obsługa Ticketa', top: `<@${t.userId}>`, mentions: { users: [t.userId] } },

@@ -1,5 +1,6 @@
 // 💙 kxnto™︲logi – każdy rodzaj na swój kanał (ogólne, wiadomości, tickety, LC, kary, zaproszenia, finanse, partnerstwa, proofy…)
 // Wygląd jak reszta bota: mały nagłówek, wiersze w cytacie, awatar osoby po prawej, czas na dole, stopka. Bez banera.
+const { FileBuilder } = require('./lib.js');
 const ui = require('./style/ui.js');
 const ids = require('./ids.js');
 
@@ -14,6 +15,8 @@ const STOPKA = {
   proofy: 'Proofy', transkrypty: 'Transkrypty', rozliczenia: 'Rozliczenia', wyplaty: 'Wypłaty', urlopy: 'Urlopy',
 };
 
+const MEDIA = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i;
+
 // log(guild, 'tickety', 'Ticket Zamknięty', [linie], { user, files, color, rows, footer })
 // wygląd: mały nagłówek, same wiersze (zero zdań), awatar po prawej, czas w stopce
 async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows, footer } = {}) {
@@ -25,10 +28,13 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows,
     if (!ch?.isTextBased?.()) return null;
     const tresc = [].concat(linie).filter(Boolean).join('\n');
     const avatar = user?.displayAvatarURL?.({ size: 256 });
+    // w ramkach (Components V2) plik widać tylko wtedy, gdy jest wpięty w wiadomość: zdjęcia i filmy → galeria, reszta → plik pod ramką
+    const media = files.filter((f) => MEDIA.test(f.name));
     const p = ui.panel({
       title: tytul,
       small: true,
-      blocks: [avatar ? { text: tresc, thumbnail: avatar } : tresc],
+      blocks: [avatar ? { text: tresc, thumbnail: avatar } : tresc, media.length ? { gallery: media.map((f) => `attachment://${f.name}`) } : null].filter(Boolean),
+      after: files.filter((f) => !MEDIA.test(f.name)).map((f) => new FileBuilder().setURL(`attachment://${f.name}`)),
       rows: rows || [],
       footer: `${footer || STOPKA[rodzaj] || 'Logi'} • ${ui.ts(ui.now(), 'f')}`,
       color,

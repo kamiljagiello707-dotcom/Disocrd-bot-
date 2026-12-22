@@ -2,8 +2,8 @@
 // a w pamięci trzymamy tylko kopię do szybkiego odczytu. Każdy zapis idzie NAJPIERW do bazy, potem do kopii.
 const { Guild } = require('./db/models');
 
-const GDZIE = ['roles', 'categories', 'channels', 'panels', 'sticky'];
-const pusty = () => ({ roles: {}, categories: {}, channels: {}, panels: {}, sticky: {} });
+const GDZIE = ['roles', 'categories', 'channels', 'panels'];
+const pusty = () => ({ roles: {}, categories: {}, channels: {}, panels: {} });
 const cache = new Map(); // guildId → { roles, categories, channels, panels }
 
 // .lean() oddaje pola Map jako zwykłe obiekty – kopiujemy, żeby nikt nie zmienił cache przez przypadek

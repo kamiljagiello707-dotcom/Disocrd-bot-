@@ -7,6 +7,7 @@ const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const sticky = require('../services/sticky.js');
 const liczniki = require('../services/liczniki.js');
+const { plikiZ } = require('../services/proofy.js');
 const pings = require('./pings.js');
 const { Project } = require('../db/models');
 const { log } = require('../logs.js');
@@ -49,7 +50,6 @@ const tresc = (p) =>
     .filter((x) => x !== null)
     .join('\n');
 const przyciski = (p) => ui.buttons(p.link ? ui.linkButton(p.link, 'Zobacz Na Żywo', e('site')) : null, ui.button(`pf:podobny:${p.code}`, TX.similar, e('puzzle')));
-const nazwyZdjec = (p) => Array.from({ length: p.images }, (_, n) => `${p.code.toLowerCase()}-${n + 1}`);
 
 // zdjecia = adresy do galerii (przy wysyłce i edycji: attachment://…)
 function karta(p, zdjecia = []) {
@@ -67,12 +67,12 @@ async function dodaj(guild, dane, pliki, byId) {
   const obrazy = pliki.filter((f) => OBRAZ.test(f.name || '') || /^image\//.test(f.contentType || '')).slice(0, PF.maxImages);
   let p = null;
   for (let n = 0; n < 5 && !p; n += 1)
-    p = await Project.create({ guildId: guild.id, code: ui.losowyKod(6).toUpperCase(), ...dane, images: obrazy.length, authorId: byId, addedBy: byId }).catch((err) => {
+    p = await Project.create({ guildId: guild.id, code: ui.losowyKod(6).toUpperCase(), ...dane, authorId: byId, addedBy: byId }).catch((err) => {
       if (err.code === 11000) return null;
       throw err;
     });
   if (!p) throw new Error('Nie udało się wylosować kodu projektu');
-  const files = obrazy.map((f, n) => ({ attachment: f.url, name: `${nazwyZdjec(p)[n]}.${(OBRAZ.exec(f.name || '')?.[1] || 'png').toLowerCase()}` }));
+  const files = obrazy.map((f, n) => ({ attachment: f.url, name: `${p.code.toLowerCase()}-${n + 1}.${(OBRAZ.exec(f.name || '')?.[1] || 'png').toLowerCase()}` }));
   let msg;
   try {
     const k = karta(p, files.map((f) => `attachment://${f.name}`));
@@ -81,7 +81,7 @@ async function dodaj(guild, dane, pliki, byId) {
     await Project.deleteOne({ _id: p._id });
     throw err;
   }
-  await Project.updateOne({ _id: p._id }, { channelId: ch.id, messageId: msg.id });
+  await Project.updateOne({ _id: p._id }, { channelId: ch.id, messageId: msg.id, images: files.map((f) => f.name) });
   await pings.ping(ch, 'pingPortfolio');
   sticky.poWiadomosci(ch, 'portfolio', 1500);
   registry.refreshSoon(guild, 'portfolio', 3000);
@@ -95,7 +95,7 @@ async function edytuj(guild, code, zmiany, byId) {
   if (!p) return null;
   const msg = await wiadomosc(guild, p);
   // zdjęcia zostają te same – galeria pokazuje załączniki, które już wiszą na wiadomości
-  if (msg) await msg.edit(ui.forEdit(karta(p, [...msg.attachments.values()].map((a) => `attachment://${a.name}`))));
+  if (msg) await msg.edit(ui.forEdit(karta(p, p.images.map((n) => `attachment://${n}`))));
   registry.refreshSoon(guild, 'portfolio');
   await log(guild, 'ogolne', 'Zmieniony Projekt', [ui.row('Projekt', ui.code(p.title)), ui.row('Zmienił', `<@${byId}>`)]);
   return p;
@@ -133,7 +133,7 @@ async function widokKategorii(guild, id) {
 }
 async function widokProjektu(guild, p) {
   const msg = await wiadomosc(guild, p);
-  const zdjecia = msg ? [...msg.attachments.values()].map((a) => a.url) : []; // świeże linki prosto z karty
+  const zdjecia = plikiZ(msg).filter((x) => p.images.includes(x.name)).map((x) => x.url); // świeże linki prosto z karty
   return ui.panel({ title: 'Projekt', blocks: [tresc(p), zdjecia.length ? 'sep' : null, zdjecia.length ? { gallery: zdjecia } : null].filter(Boolean), rows: [przyciski(p)], ephemeral: true, footer: `Portfolio | ${p.code}` });
 }
 

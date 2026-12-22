@@ -25,6 +25,7 @@ async function panelOpinii() {
     title: tx.title,
     blocks: [[ui.quote(tx.lines[0], e('review')), ui.quote(tx.lines[1], e('heart')), '', ui.cta(tx.lines[2])].join('\n')],
     rows: ui.stack(ui.button('op:wystaw', tx.button, e('pencil'))),
+    banner: 'opinie',
     footer: 'Wystaw Opinię',
   });
 }

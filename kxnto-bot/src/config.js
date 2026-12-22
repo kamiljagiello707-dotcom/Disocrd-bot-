@@ -96,7 +96,7 @@ module.exports = {
     { key: 'owner', name: 'Właściciel', color: 0xffc312, hoist: true },
     { key: 'admin', name: 'Administracja', color: 0xff4757, hoist: true },
     { key: 'mod', name: 'Moderator', color: 0xff7f50, hoist: true },
-    { key: 'seniorSeller', name: 'Starszy Sprzedawca', color: 0x003ec2, hoist: true },
+    { key: 'seniorSeller', name: 'Starszy Sprzedawca', color: 0x00a8ff, hoist: true },
     { key: 'seller', name: 'Sprzedawca', color: 0x0066ff, hoist: true },
     { key: 'developer', name: 'Developer', color: 0x1e90ff, hoist: true },
     { key: 'grafik', name: 'Grafik', color: 0x54a0ff, hoist: true },

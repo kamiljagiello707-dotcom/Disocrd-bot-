@@ -21,14 +21,14 @@ const ODP = (tresc, typ = 'ok') => ui.notice(tresc, typ, 'Panel Admina');
 // ───────────── PANEL ─────────────
 async function liczby(guildId) {
   const [obrot] = await Ticket.aggregate([{ $match: { guildId, type: { $in: ZLECENIA }, realizedAt: { $gte: ui.poczatekDnia() } } }, { $group: { _id: null, gr: { $sum: '$priceGr' }, n: { $sum: 1 } } }]);
-  const [saldo] = await Sale.aggregate([{ $match: { guildId, settled: false } }, { $group: { _id: null, shop: { $sum: '$shopGr' } } }]);
+  const [saldo] = await Sale.aggregate([{ $match: { guildId, settled: false } }, { $group: { _id: '$sellerId', gr: { $sum: '$shopGr' } } }, { $group: { _id: null, shop: { $sum: '$gr' }, n: { $sum: 1 } } }]);
   return {
     lc: await LegitCheck.countDocuments({ guildId, day: ui.dzien() }),
     obrot: obrot?.gr || 0,
     zlecen: obrot?.n || 0,
     tickety: await Ticket.countDocuments({ guildId, status: 'open' }),
     wolne: await Ticket.countDocuments({ guildId, status: 'open', claimedBy: null }),
-    sprzedawcy: await Seller.countDocuments({ guildId, active: true }),
+    dluznicy: saldo?.n || 0,
     doOddania: saldo?.shop || 0,
     wplaty: await Wplata.countDocuments({ guildId, status: 'pending' }),
     wyplaty: await Payout.countDocuments({ guildId, status: 'pending' }),
@@ -66,7 +66,7 @@ async function panelAdmina(guild) {
         '',
         ui.row('Dzisiaj', `${ui.code(zl_(l.zlecen))} ${ui.code(ui.zl(l.obrot))} ${ui.code(`${l.lc} LC`)}`),
         ui.row('Otwarte Tickety', `${ui.code(l.tickety)}${l.wolne ? ` ${ui.code(`${l.wolne} nieprzejęte`)}` : ''}`),
-        ui.row('Do Rozliczenia', `${ui.code(ui.zl(l.doOddania))} ${ui.code(ui.odm(l.sprzedawcy, 'sprzedawca', 'sprzedawców', 'sprzedawców'))}`),
+        ui.row('Do Rozliczenia', `${ui.code(ui.zl(l.doOddania))}${l.dluznicy ? ` ${ui.code(ui.odm(l.dluznicy, 'sprzedawca', 'sprzedawców', 'sprzedawców'))}` : ''}`),
         ui.row('Czeka Na Decyzję', czeka.length ? czeka.join(' . ') : ui.code('Nic')),
         ui.row('Zlecenia', ui.code(l.zamkniete ? 'Zamknięte' : 'Otwarte')),
         '',
@@ -262,7 +262,7 @@ async function handle(i) {
         wypl: () => widokWyplat(i.guild),
         port: () => require('./portfolio.js').widokAdmina(i.guild),
         warn: () => {
-          const progi = config.warns.punish.map((p) => ui.row(`${p.at} Ostrzeżenia`, ui.code(p.action === 'timeout' ? `Przerwa ${p.minutes >= 60 ? `${p.minutes / 60} h` : `${p.minutes} min`}` : { kick: 'Wyrzucenie', ban: 'Ban' }[p.action])));
+          const progi = config.warns.punish.map((p) => ui.row(ui.odm(p.at, 'Ostrzeżenie', 'Ostrzeżenia', 'Ostrzeżeń'), ui.code(p.action === 'timeout' ? `Przerwa ${p.minutes >= 60 ? `${p.minutes / 60} h` : `${p.minutes} min`}` : { kick: 'Wyrzucenie', ban: 'Ban' }[p.action])));
           return ui.panel({ title: 'Ostrzeżenia', blocks: [[ui.quote('**Ktoś psuje** klimat na serwerze? Daj mu __ostrzeżenie__ - kary bot nadaje **sam**!', e('warn')), '', ...progi].join('\n')], rows: [ui.buttons(ui.button('ow:dodaj', 'Daj Ostrzeżenie', e('warn')), ui.button('ow:lista', 'Sprawdź Osobę', e('search')))], ephemeral: true, footer: 'Panel Admina' });
         },
         bl: () =>

@@ -59,7 +59,7 @@ async function karta(guild, p, inv) {
         text: [
           `> ${ui.S(e('user'))}**Partnerstwo** __nawiązał__: <@${p.realizatorId}>`,
           `> ${ui.S(e('users'))}**Zawarto z:** ${partner ? `<@${partner.id}>` : ui.code(p.partnerName)}`,
-          `> ${ui.S(e('invite'))}**Łącznie** __zrobił__ **On** partnerstw: ${ui.code(n)}`,
+          `> ${ui.S(e('invite'))}**Łącznie __zrobił__ partnerstw:** ${ui.code(n)}`,
           `> ${ui.S(e('money'))}**Łącznie zarobił:** ${ui.code(ui.zl(gr))}`,
         ].join('\n'),
         thumbnail: inv?.guild?.iconURL?.({ size: 256 }) || (partner || realizator)?.displayAvatarURL({ size: 256 }),
@@ -73,7 +73,7 @@ async function karta(guild, p, inv) {
 async function odrzuc(msg, powod) {
   await msg.delete().catch(() => {});
   const dm = await msg.author
-    .send(ui.panel({ title: 'Partnerstwo Odrzucone', small: true, blocks: [ui.quote(powod, e('no')), msg.content ? `${ui.sekcja(e('scroll'), 'Twoja Reklama:')}\n\`\`\`${msg.content.replace(/`/g, 'ˋ').slice(0, 1800)}\`\`\`` : null].filter(Boolean), footer: 'Partnerstwa' }))
+    .send(ui.panel({ title: 'Partnerstwo Odrzucone', small: true, blocks: [ui.quote(powod, e('no')), msg.content ? `${ui.sekcja(e('scroll'), 'Twoja Reklama:')}\n\`\`\`\n${msg.content.replace(/`/g, 'ˋ').slice(0, 1800)}\`\`\`` : null].filter(Boolean), footer: 'Partnerstwa' }))
     .catch(() => null);
   const inf = await msg.channel
     .send(ui.info([ui.quote(`<@${msg.author.id}> ${powod}`, e('no')), dm ? ui.cta('Treść reklamy masz na __PV__ - popraw i wrzuć **jeszcze raz**!') : null], { title: 'Partnerstwo Odrzucone', footer: 'Partnerstwa', color: ui.KOLORY.err, mentions: { users: [msg.author.id] } }))
@@ -210,7 +210,7 @@ async function stawki(guild) {
     blocks: [
       [ui.quote('**Ile zarobisz** za jedno __partnerstwo__? Im **większy** serwer partnera, tym __lepiej__!', e('dolar')), '', ...lista, '', ui.row('Wypłata Od', ui.code(ui.kwota(PT.minPayout))), ui.row('Ten Sam Serwer', ui.code(`co ${ui.odm(PT.repeatDays, 'dzień', 'dni', 'dni')}`))].join('\n'),
       'sep',
-      `${ui.sekcja(e('scroll'), 'Nasza Reklama:')}\n\`\`\`${reklama.replace(/`/g, 'ˋ')}\`\`\``,
+      `${ui.sekcja(e('scroll'), 'Nasza Reklama:')}\n\`\`\`\n${reklama.replace(/`/g, 'ˋ')}\`\`\``,
       ui.cta(`**Skopiuj** naszą reklamę dla partnera, a jego reklamę **wrzuć** na ${ids.channelMention(guild.id, 'partners', '#partnerstwa')} i __oznacz go__!`),
     ],
     ephemeral: true,

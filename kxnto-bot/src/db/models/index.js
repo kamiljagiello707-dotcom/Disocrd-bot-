@@ -7,5 +7,5 @@ module.exports = {
   ...require('./Seller.js'),
   ...require('./Moderacja.js'),
   ...require('./Spolecznosc.js'),
-  ...require('./Sklep.js'),
+  ...require('./Studio.js'),
 };

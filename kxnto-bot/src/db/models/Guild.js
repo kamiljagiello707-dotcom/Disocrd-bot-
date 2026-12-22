@@ -1,4 +1,4 @@
-// 💙 kxnto™︲ustawienia serwera: role, kategorie, kanały, panele, przyklejone wiadomości, opłaty, strona i rekordy
+// 💙 kxnto™︲ustawienia serwera: role, kategorie, kanały, panele, opłaty, strona i rekordy
 const { Schema, model } = require('mongoose');
 
 const schema = new Schema(
@@ -8,7 +8,6 @@ const schema = new Schema(
     categories: { type: Map, of: String, default: {} },
     channels: { type: Map, of: String, default: {} },
     panels: { type: Map, of: new Schema({ channelId: String, messageId: String }, { _id: false }), default: {} },
-    sticky: { type: Map, of: String, default: {} }, // kanał → id przyklejonej wiadomości (wraca na dół)
     records: { lc: { count: { type: Number, default: 0 }, day: { type: String, default: '' } } }, // rekord LC w jeden dzień
     dailySent: { type: String, default: '' }, // YYYY-MM-DD ostatniego raportu
     remindedWeek: { type: String, default: '' }, // YYYY-MM-DD ostatniego przypomnienia o rozliczeniu

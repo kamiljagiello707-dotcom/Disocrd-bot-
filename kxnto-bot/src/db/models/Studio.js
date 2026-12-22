@@ -1,4 +1,4 @@
-// 💙 kxnto™︲opinie klientów, płatności LTC sprzedawców (z TXID sprawdzanym w blockchainie), portfolio i dzienne statystyki
+// 💙 kxnto™︲opinie klientów, płatności LTC sprzedawców (z TXID sprawdzanym w blockchainie), projekty z portfolio
 const { Schema, model } = require('mongoose');
 const { id, grosze } = require('./wspolne.js');
 
@@ -50,7 +50,7 @@ ltcPayment.index({ guildId: 1, code: 1 }, { unique: true });
 ltcPayment.index({ txid: 1 }, { unique: true, sparse: true }); // ten sam TXID nie przejdzie dwa razy
 ltcPayment.index({ guildId: 1, sellerId: 1, status: 1 });
 
-// projekt w portfolio (karta na #portfolio) – zdjęcia siedzą jako załączniki wiadomości, w bazie są linki do nich
+// projekt w portfolio (karta na #portfolio) – zdjęcia siedzą na wiadomości, w bazie są tylko ich nazwy (linki Discorda wygasają)
 const project = new Schema(
   {
     guildId: id(),
@@ -59,7 +59,7 @@ const project = new Schema(
     category: { type: String, required: true },
     description: { type: String, required: true, maxlength: 1000 },
     link: { type: String, default: '', maxlength: 300 },
-    images: { type: Number, default: 0, min: 0 }, // ile zdjęć ma karta
+    images: [String], // nazwy zdjęć na karcie (abc123-1.png) – same pliki wiszą na wiadomości
     authorId: id(false), // kto robił projekt
     addedBy: id(),
     channelId: { type: String, default: null },
@@ -70,21 +70,8 @@ const project = new Schema(
 project.index({ guildId: 1, code: 1 }, { unique: true });
 project.index({ guildId: 1, category: 1, createdAt: -1 });
 
-// dzień na serwerze (statystyki w Panelu Admina): ile osób weszło i wyszło – liczone na żywo, działa po restarcie
-const dailyStat = new Schema(
-  {
-    guildId: id(),
-    day: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
-    joins: { type: Number, default: 0, min: 0 },
-    leaves: { type: Number, default: 0, min: 0 },
-  },
-  { timestamps: true },
-);
-dailyStat.index({ guildId: 1, day: 1 }, { unique: true });
-
 module.exports = {
   Review: model('Review', review),
   LtcPayment: model('LtcPayment', ltcPayment),
   Project: model('Project', project),
-  DailyStat: model('DailyStat', dailyStat),
 };

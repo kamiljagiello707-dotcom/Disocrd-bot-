@@ -40,9 +40,15 @@ async function zapewnij(guildId) {
 }
 
 // kategoria cennika: pozycja → wiersze → przycisk (prywatnie, po wybraniu z menu)
-const wierszePozycji = (p) => [
-  p.days ? ui.row('Czas Trwania', ui.code(rk.dni(p.days)), e('kalendarz')) : null,
-  rodzaj(p) === 'addon' ? null : ui.row('Ping', ui.code(rk.pingTxt(p.ping, p.pings)), e('dzwonek')),
+// Czas i ping nie są pisane drugi raz, gdy mówi je już nazwa: „3 Dni”, „Tydzień”, „2 Tygodnie”, „Miesiąc”, „Bez Pingu”, „Z Pingiem Here”.
+const dniZNazwy = (nazwa) => {
+  const m = nazwa.toLowerCase().match(/(\d+)?\s*(dni|dzień|tydzień|tygodni|miesi)/);
+  return m ? Number(m[1] || 1) * (m[2].startsWith('ty') ? 7 : m[2] === 'miesi' ? 30 : 1) : null;
+};
+const pingZNazwy = (p) => (p.ping === 'none' ? /bez pingu/i.test(p.name) : p.pings === 1 && p.name.toLowerCase().includes(p.ping));
+const wierszePozycji = (p, wszystko = false) => [
+  p.days && (wszystko || dniZNazwy(p.name) !== p.days) ? ui.row('Czas Trwania', ui.code(rk.dni(p.days)), e('kalendarz')) : null,
+  rodzaj(p) === 'addon' || (!wszystko && pingZNazwy(p)) ? null : ui.row('Ping', ui.code(rk.pingTxt(p.ping, p.pings)), e('dzwonek')),
   ui.row('Cena', ui.code(ui.zl(p.priceGr)), e('pieniadze')),
 ];
 async function widokKategorii(guildId, id) {
@@ -245,7 +251,7 @@ async function widokAdmina(guildId) {
 const kartaPozycji = (p) =>
   ui.panel({
     title: 'Zmień Cennik',
-    blocks: [[ui.sekcja(e(rk.kategoria(p.category)?.emoji || 'cena'), pelnaNazwa(p)), ...wierszePozycji(p), p.active ? null : ui.row('Status', ui.code('Ukryta'), e('oko'))].filter(Boolean).join('\n')],
+    blocks: [[ui.sekcja(e(rk.kategoria(p.category)?.emoji || 'cena'), pelnaNazwa(p)), ...wierszePozycji(p, true), p.active ? null : ui.row('Status', ui.code('Ukryta'), e('oko'))].filter(Boolean).join('\n')],
     rows: [ui.buttons(ui.button(`cn:admE:${p.key}`, 'Zmień', e('olowek')), ui.button(`cn:admH:${p.key}`, p.active ? 'Ukryj' : 'Pokaż', e('oko')), ui.button(`cn:admD:${p.key}`, 'Usuń', e('kosz'), 'red')), ui.buttons(ui.button('cn:adm', 'Wróć', e('strzalki')))],
     ephemeral: true,
     footer: 'Panel Admina',

@@ -25,7 +25,9 @@ const ciasno = (s) => String(s ?? '').replace(SEP_RE, SYM.sep);
 const rok = () => config.year || new Date().getFullYear();
 const fill = (tekst, zmienne = {}) => String(tekst ?? '').replace(/\{(\w+)\}/g, (m, k) => (zmienne[k] !== undefined ? String(zmienne[k]) : m));
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').replace(/\n+/g, ' ').trim();
-const code = (v) => `\`${clean(v) || '—'}\``;
+// „50.00 PLN” czy „1x @everyone” nie łamie się na telefonie w połowie (twarda spacja); numery i adresy do skopiowania zostają bez zmian
+const twarda = (s) => (s.length <= 13 && /^[+\d][\d.,]*[x%]? \D+$/.test(s) ? s.replace(/ /g, '\u00a0') : s);
+const code = (v) => `\`${twarda(clean(v)) || '—'}\``;
 const kwota = (n) => `${Number(n || 0).toFixed(2)} ${config.currency}`;
 const zl = (gr) => kwota(Number(gr || 0) / 100); // grosze (setne części waluty) → „25.00 PLN”
 const calkowita = (gr) => String(Math.round(Number(gr || 0) / 100)); // „20” (limit w nicku)

@@ -100,7 +100,7 @@ function karta(ad, { ping = '', plik = null, prywatnie = false, rows = [] } = {}
     top: ping || undefined,
     mentions: ping ? { parse: ['everyone'] } : undefined,
     blocks: [
-      { text: [ui.row('Osoby Na Serwerze', ui.code(ad.membersLast.toLocaleString('pl-PL')), e('osoby')), ui.row('Reklamuje', `<@${ad.userId}>`, e('osoba'))].join('\n'), ...(ad.serverIcon ? { thumbnail: ad.serverIcon } : {}) },
+      { text: [ui.row('Członkowie', ui.code(ad.membersLast.toLocaleString('pl-PL')), e('osoby')), ui.row('Reklamuje', `<@${ad.userId}>`, e('osoba'))].join('\n'), ...(ad.serverIcon ? { thumbnail: ad.serverIcon } : {}) },
       'sep',
       bezPingu(ad.text),
     ],

@@ -349,8 +349,8 @@ module.exports = {
     cennik: {
       title: 'Cennik',
       body: '**Chcesz wybić** swój __serwer__? Weź **własny kanał** z pingiem albo **__pojedynczą reklamę__**!',
-      cta: '**Wybierz** cennik **który Cię __interesuje__**, poniżej!',
-      placeholder: 'Wybierz cennik który Cię interesuje...',
+      cta: '**Wybierz** cennik, **który Cię __interesuje__**, poniżej!',
+      placeholder: 'Wybierz cennik, który Cię interesuje...',
       buy: 'Kliknij, aby zamówić!',
     },
     tickets: {
@@ -361,14 +361,14 @@ module.exports = {
     },
     client: {
       title: 'Panel Klienta',
-      body: '**Ciekawi Cię** ile __osób__ wpadło z Twojej **reklamy**? Albo kto **__prowadzi__** w topce **klientów**?',
-      cta: '**Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!',
-      placeholder: 'Wybierz opcję którą jesteś zainteresowany...',
+      body: '**Ciekawi Cię**, ile __osób__ wpadło z Twojej **reklamy**? Albo kto **__prowadzi__** w topce **klientów**?',
+      cta: '**Wybierz** opcję, **która Cię __interesuje__**, poniżej!',
+      placeholder: 'Wybierz opcję, która Cię interesuje...',
     },
     kadra: {
       title: 'Nasza Kadra',
-      body: '**Chcesz wiedzieć** kto __zajmie się__ Twoją **reklamą**? Poznaj **__naszą ekipę__**!',
-      cta: '**Wybierz** osobę **którą chcesz __sprawdzić__**, poniżej!',
+      body: '**Chcesz wiedzieć**, kto __zajmie się__ Twoją **reklamą**? Poznaj **__naszą ekipę__**!',
+      cta: '**Wybierz** osobę, **którą chcesz __sprawdzić__**, poniżej!',
       placeholder: 'Wybierz osobę z listy poniżej!',
     },
     lc: { title: 'Legit Check' },
@@ -385,7 +385,7 @@ module.exports = {
     },
     seller: {
       title: 'Panel Sprzedawcy',
-      body: '**Chcesz zmienić** swoje __dane do płatności__? Albo **sprawdzić** ile masz do **__oddania__**?',
+      body: '**Chcesz zmienić** swoje __dane do płatności__? Albo **sprawdzić**, ile masz do **__oddania__**?',
       cta: '**Wybierz** opcję z menu __**poniżej**__!',
       placeholder: 'Wybierz opcję z panelu sprzedawcy...',
     },

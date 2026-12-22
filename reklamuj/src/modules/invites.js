@@ -98,7 +98,7 @@ async function widokMoje(guild, user, tytul = 'Twoje Zaproszenia') {
           ui.row('Zaproszenia', ui.code(s.razem), e('zaproszenie')),
           nr ? ui.row('Miejsce W Topce', ui.code(`${nr}.`), e('topka')) : null,
           s.wyszli ? ui.row('Wyszło Z Serwera', ui.code(osoby(s.wyszli)), e('wyjscie')) : null,
-          s.fake ? ui.row('Za Nowe Konta', ui.code(osoby(s.fake)), e('uwaga')) : null,
+          s.fake ? ui.row('Niezaliczone', ui.code(ui.odm(s.fake, 'nowe konto', 'nowe konta', 'nowych kont')), e('uwaga')) : null,
           ui.row('Do Kolejnej Rangi', nast ? `${ids.roleMention(guild.id, nast.role) || ui.code(`${nast.at}+`)} brakuje ${ui.code(nast.at - s.razem)}` : ui.code('Masz najwyższą rangę'), e('medal')),
         ].filter(Boolean).join('\n'),
         thumbnail: user.displayAvatarURL({ size: 256 }),

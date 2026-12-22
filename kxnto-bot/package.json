@@ -1,0 +1,19 @@
+{
+  "name": "kxnto-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "kxnto™ – bot Discord studia kodującego: tickety na zlecenia z powiadomieniami, transkryptami i kłódką po przejęciu, legit checki, opinie, portfolio, panel klienta, pingi, konkursy, zaproszenia z topką, partnerstwa z panelem realizatora, panel sprzedawcy, urlopy, rozliczenia, zmiany w zespole, black lista, oszuści, logi. Dane w MongoDB.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

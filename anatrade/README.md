@@ -80,7 +80,7 @@ Jak czegoś brakuje w `.env`, bot napisze czego.
 
 ### 5. Na serwerze
 1. Przeciągnij **rolę bota NA SAMĄ GÓRĘ** listy ról (inaczej nie nada rang).
-2. Wpisz **`/setup`**. Bot zrobi 9 ról, 31 kanałów, kategorie, uprawnienia i panele. Drugi raz niczego nie zdubluje.
+2. Wpisz **`/setup`**. Bot zrobi 9 ról, 22 kanały, 9 kategorii, uprawnienia i panele. Drugi raz niczego nie zdubluje, a kanałów i ról, które już masz na serwerze, nie rusza.
 3. Daj sobie rangę **Właściciel**, a sprzedawcom **Sprzedawca**.
 4. Wejdź na `#panel-ownera`, ustaw ceny i kliknij `Dane Do Płatności` (tam wpisujesz swój BLIK, konto itd.).
 5. Każdy inny sprzedawca uzupełnia swoje dane przyciskiem, który bot pokaże przy pierwszym przejętym tickecie.

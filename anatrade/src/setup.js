@@ -60,7 +60,7 @@ async function kanal(guild, { key, nazwa, stare = [], typ, parent, rodzaj = Chan
   if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && [nazwa, ...stare].includes(c.name) && (rodzaj === ChannelType.GuildCategory || c.parentId === (parent || null)));
   if (!ch) {
     ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: perms, reason: `${config.name} – /setup` });
-    wynik.kanaly += 1;
+    if (rodzaj !== ChannelType.GuildCategory) wynik.kanaly += 1; // kategorii nie liczymy jako kanałów
   } else {
     if (parent && ch.parentId !== parent) await ch.setParent(parent, { lockPermissions: false }).catch(() => {});
     await ch.permissionOverwrites.set(perms, `${config.name} – /setup`).catch((e) => console.error(`⚠️ Uprawnienia ${key}:`, e.message));

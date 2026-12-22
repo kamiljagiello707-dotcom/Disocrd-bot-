@@ -86,11 +86,12 @@ async function handle(i) {
 
 // ───────────── /scammer i /blacklist (wspólna budowa komendy) ─────────────
 function komenda(kind) {
-  const { SlashCommandBuilder } = require('../lib.js');
+  const { SlashCommandBuilder, PermissionFlagsBits } = require('../lib.js');
   const L = LISTY[kind];
   const data = new SlashCommandBuilder()
     .setName(kind)
     .setDescription(`Manage the ${L.jako}`)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addSubcommand((s) =>
       s
         .setName('add')

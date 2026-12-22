@@ -71,11 +71,12 @@ module.exports = {
 
   // ───────────── ROLE (tworzy /setup) ─────────────
   roles: [
-    { key: 'owner', name: 'Owner', color: 0xffc312, hoist: true },
-    { key: 'admin', name: 'Administrator', color: 0xff5252, hoist: true },
-    { key: 'mod', name: 'Moderator', color: 0xff8a65, hoist: true },
-    { key: 'verifier', name: 'Seller Verifier', color: 0x26c6da, hoist: true }, // wydaje werdykty Legit / Suspicious / Scam
-    { key: 'support', name: 'Support', color: 0x4dd0e1, hoist: true },
+    // staff: true = rola dostaje „Timeout Members” – dzięki temu komendy zespołu (/warn, /summon, /scammer…) widzi tylko obsługa
+    { key: 'owner', name: 'Owner', color: 0xffc312, hoist: true, staff: true },
+    { key: 'admin', name: 'Administrator', color: 0xff5252, hoist: true, staff: true },
+    { key: 'mod', name: 'Moderator', color: 0xff8a65, hoist: true, staff: true },
+    { key: 'verifier', name: 'Seller Verifier', color: 0x26c6da, hoist: true, staff: true }, // wydaje werdykty Legit / Suspicious / Scam
+    { key: 'support', name: 'Support', color: 0x4dd0e1, hoist: true, staff: true },
     { key: 'seniorSeller', name: 'Trusted Seller', color: 0x0288d1, hoist: true },
     { key: 'seller', name: 'Verified Seller', color: 0x29b6f6, hoist: true },
     { key: 'vacation', name: 'On Vacation', color: 0xffd180 },
@@ -507,6 +508,18 @@ module.exports = {
       body: '**Do you have** an outstanding __balance__? **Settle it** to continue **selling**.',
       cta: '**Click** the button __**below**__ to make a **payment**.',
       empty: '**All settled.** There are no outstanding __balances__.',
+    },
+    admin: {
+      title: 'Admin Panel',
+      body: '**What would you like** to __manage__ today?',
+      cta: '**Select** an option from the menu __**below**__.',
+      placeholder: 'Select an option...',
+    },
+    owner: {
+      title: 'Owner Panel',
+      body: '**How much** has your __server__ **earned**?',
+      cta: '**Select** an option from the menu __**below**__.',
+      placeholder: 'Select an option...',
     },
   },
 };

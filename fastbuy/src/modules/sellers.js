@@ -179,4 +179,4 @@ async function guildMemberRemove(member) {
   if (await sellers.aktywny(member.guild.id, member.id)) await team.wyrzuc(member.guild, member.id, { powod: 'Left the server' });
 }
 
-module.exports = { name: 'zweryfikowani sprzedawcy', prefix: 'sl', handle, events: { guildMemberRemove }, dodaj, zmienLimit, nieWolno, kwotaPole };
+module.exports = { name: 'zweryfikowani sprzedawcy', prefix: 'sl', handle, events: { guildMemberRemove }, dodaj, zmienLimit, nieWolno, kwotaPole, uwagaNick };

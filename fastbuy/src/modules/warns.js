@@ -90,4 +90,4 @@ async function tick(guild) {
   await Warn.updateMany({ guildId: guild.id, active: true, expiresAt: { $lte: new Date() } }, { active: false });
 }
 
-module.exports = { name: 'ostrzeżenia', prefix: 'wr', handle, tick, menu, wystaw };
+module.exports = { name: 'ostrzeżenia', prefix: 'wr', handle, tick, menu, widok, wystaw };

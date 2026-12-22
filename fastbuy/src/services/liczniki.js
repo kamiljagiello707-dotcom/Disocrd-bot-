@@ -30,8 +30,11 @@ function zmien(ch, nowa, powod = 'Licznik') {
   const teraz = Date.now();
   const h = (historia.get(ch.id) || []).filter((t) => teraz - t < OKNO);
   historia.set(ch.id, h);
-  if (ch.name === nowa) return czeka.delete(ch.id);
   const stary = czeka.get(ch.id);
+  if (ch.name === nowa) {
+    clearTimeout(stary?.timer); // kanał ma już dobrą nazwę – zaplanowana zmiana nie może jej popsuć
+    return czeka.delete(ch.id);
+  }
   if (stary) return (stary.nazwa = nowa); // już czeka w kolejce – podmieniamy tylko nazwę
   const za = h.length < LIMIT ? 0 : h[0] + OKNO - teraz + 1000;
   const wpis = { nazwa: nowa };

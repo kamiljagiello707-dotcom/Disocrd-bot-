@@ -397,7 +397,10 @@ async function zakoncz(i, t, { product, priceGr, method, profitGr, pliki }) {
 // ───────────── CLAIM / UNCLAIM ─────────────
 async function przejmij(i, t, naKogo) {
   t.claimedBy = naKogo;
-  if (naKogo) t.set({ lastStaffAt: new Date(), waitingSince: null });
+  if (naKogo) {
+    t.set({ lastStaffAt: new Date(), waitingSince: null });
+    ostatniZapis.delete(t.channelId); // następna wiadomość klienta liczy się od razu (nawet napisana sekundę później)
+  }
   await t.save();
   if (naKogo) await schowajPowiadomienie(i.channel, t);
   await klodka.zastosuj(i.guild, i.channel, t, typ(t.type).chEmoji);

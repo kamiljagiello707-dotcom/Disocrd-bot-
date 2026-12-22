@@ -47,9 +47,8 @@ const client = new Client({
     GatewayIntentBits.GuildInvites, // kto kogo zaprosił
     GatewayIntentBits.GuildModeration, // logi banów
     GatewayIntentBits.GuildVoiceStates, // logi kanałów głosowych
-    GatewayIntentBits.DirectMessages,
   ],
-  partials: [Partials.Message, Partials.User, Partials.Channel, Partials.GuildMember],
+  partials: [Partials.Message, Partials.User, Partials.GuildMember], // zdarzenia także dla starszych wiadomości i osób spoza pamięci
 });
 
 // ───────────── interakcje ─────────────
@@ -71,11 +70,7 @@ async function bezpiecznie(interaction, fn) {
 }
 
 async function onInteraction(interaction) {
-  if (!interaction.inGuild()) {
-    // PV: tylko przyciski z wiadomości bota (np. „Pay Now” z przypomnienia o rozliczeniu) – reszta działa na serwerze
-    if (interaction.customId && MODULY[interaction.customId.split(':')[0]]?.dm) return bezpiecznie(interaction, () => MODULY[interaction.customId.split(':')[0]].handle(interaction));
-    return null;
-  }
+  if (!interaction.inGuild()) return null; // na PV bot tylko pisze – przyciski i komendy działają na serwerze
   return bezpiecznie(interaction, async () => {
     // komendy „/” i „prawy klik na osobę → Apps → Check Seller”
     if (interaction.isChatInputCommand() || interaction.isUserContextMenuCommand?.()) {

@@ -26,6 +26,7 @@ const schema = new Schema(
     baseGr: grosze(), // cena wpisana przez sprzedawcę (bez prowizji metody płatności)
     priceGr: grosze(), // do zapłaty (cena + prowizja metody płatności)
     profitGr: grosze(), // zarobek sprzedawcy (z okienka „Mark As Completed”)
+    paidClaimAt: { type: Date, default: null }, // klient kliknął „I Have Paid”
     paidAt: { type: Date, default: null }, // sprzedawca potwierdził wpłatę
     locked: { type: Boolean, default: false }, // 🔒 po przejęciu
     realizedAt: { type: Date, default: null },

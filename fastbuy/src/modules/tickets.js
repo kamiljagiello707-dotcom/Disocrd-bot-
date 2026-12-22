@@ -476,6 +476,9 @@ async function handle(i) {
   if (akcja === 'paid') {
     if (!autor) return i.reply(ODP('Only the **client** can use this button.', 'err'));
     if (t.paidAt) return i.reply(ODP('This payment is **already confirmed**.', 'info', 'Payment'));
+    // jedno zgłoszenie = jedna karta dla sprzedawcy (kolejne dopiero po ponownym wysłaniu danych do płatności)
+    const r = await Ticket.updateOne({ _id: t._id, paidClaimAt: null }, { paidClaimAt: new Date() });
+    if (!r.modifiedCount) return i.reply(ODP('You have **already reported** this payment. The seller will __confirm__ it shortly.', 'info', 'Payment'));
     await i.reply(ODP('**Thank you.** The seller will __confirm__ your payment shortly.', 'ok', 'Payment'));
     const kogo = t.claimedBy || t.realizedBy;
     return i.channel.send(
@@ -586,6 +589,7 @@ async function handle(i) {
     const d = await paydata.pobierz(i.guildId, i.user.id);
     if (!pole || !d?.[pole.id]) return i.update(ui.forEdit(ODP('These details are **no longer saved**.', 'err')));
     await i.channel.send(kartaPlatnosci(t, pole, d[pole.id]));
+    await Ticket.updateOne({ _id: t._id }, { paidClaimAt: null });
     return i.update(ui.forEdit(ODP('**The payment details** have been __sent__.', 'ok', 'Payment Details')));
   }
 

@@ -195,7 +195,7 @@ module.exports = {
   // ───────────── ZESPÓŁ, AWANSE, RANGI ─────────────
   team: {
     ladders: [['support', 'verifier', 'mod', 'admin'], ['seller', 'seniorSeller']], // drabinki rang od najniższej: „Promote” / „Demote” zamienia rangę w obrębie jednej drabinki
-    assignable: ['support', 'verifier', 'mod', 'client', 'client50', 'client150', 'client500', 'client1000', 'member', 'inv5', 'inv15', 'inv30'], // „Give Role” / „Remove Role” („Verified Seller” nadaje się z limitem: Admin Panel → Sellers → Add)
+    assignable: ['support', 'verifier', 'mod', 'client', 'client50', 'client150', 'client500', 'client1000', 'member', 'inv5', 'inv15', 'inv30'], // „Give Role” / „Remove Role” („Verified Seller” nadaje się z limitem: Admin Panel → Sellers And Balances → Add Seller)
     ownerOnly: ['admin', 'owner'],
     sellerRanks: ['seller', 'seniorSeller'], // te rangi sprzedają: mają limit w nicku, rozliczenia i Seller Panel
     verifierRanks: ['verifier', 'mod', 'admin', 'owner'], // te rangi wydają werdykty
@@ -220,7 +220,7 @@ module.exports = {
     closeDelaySec: 5,
     proofRequired: false, // true = przy „Mark As Completed” screen jest obowiązkowy (trafia na #evidence)
     fallback: 'support', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
-    // own: true = formularz jest w osobnym module (checks.js, scam.js, appeals.js) • hidden: true = nie ma go w menu na #create-ticket
+    // own: true = formularz jest w osobnym module (checks.js, reports.js, appeals.js) • hidden: true = nie ma go w menu na #create-ticket
     // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select | method | seller | amount | file
     types: [
       { id: 'check', label: 'Seller Check', emoji: 'search', chEmoji: '🔎', category: 'tkCheck', banner: 'check', footer: 'Seller Check', notify: ['verifier'], own: true },

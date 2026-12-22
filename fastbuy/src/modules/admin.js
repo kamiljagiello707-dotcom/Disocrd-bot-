@@ -110,7 +110,7 @@ async function karta(guild, userId) {
         text: [
           ui.row('Seller', `<@${userId}>`, e('person')),
           s?.active ? ui.row('Limit', ui.code(ui.zl(s.limitGr)), e('shield')) : null,
-          s?.active && s.commission !== null ? ui.row('Individual Fee', ui.code(`${s.commission}%`), e('dolar')) : null,
+          s?.active && Number.isFinite(s.commission) ? ui.row('Individual Fee', ui.code(`${s.commission}%`), e('dolar')) : null,
           ...(await require('./seller.js').wierszeStatow(guild.id, userId)),
         ].filter(Boolean).join('\n'),
         thumbnail: user?.displayAvatarURL({ size: 256 }),

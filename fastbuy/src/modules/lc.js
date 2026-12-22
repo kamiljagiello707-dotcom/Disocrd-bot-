@@ -64,9 +64,10 @@ async function statyDnia(guildId, day) {
   const [top] = await LegitCheck.aggregate([{ $match: { guildId, day, sellerId: { $ne: null } } }, { $group: { _id: '$sellerId', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 1 }]);
   return { n: r?.n || 0, kwota: r?.kwota || 0, top: top || null };
 }
-// po każdym LC: licznik w nazwie kanału + rekord dnia
+// po każdym LC: licznik w nazwie kanału, liczba LC na #verified-sellers i rekord dnia
 async function poLc(guild) {
   await liczniki.odswiez(guild, 'lc');
+  registry.refreshSoon(guild, 'sellers');
   const dzien = ui.dzien();
   const { n } = await statyDnia(guild.id, dzien);
   const rek = (await Guild.findOne({ guildId: guild.id }, { records: 1 }).lean())?.records?.lc || { count: 0, day: '' };
@@ -147,6 +148,7 @@ async function messageDelete(msg) {
   const lc = await LegitCheck.findOneAndDelete({ guildId: msg.guild.id, messageId: msg.id });
   if (!lc) return;
   await liczniki.odswiez(msg.guild, 'lc');
+  registry.refreshSoon(msg.guild, 'sellers');
   await log(msg.guild, 'lc', `Legit Check #${lc.number} Deleted`, [ui.row('Client', `<@${lc.userId}>`), ui.row('Product', ui.code(lc.product)), lc.amountGr ? ui.row('Amount', ui.code(ui.zl(lc.amountGr))) : null]);
 }
 

@@ -1,7 +1,8 @@
-// 💙 kxnto™︲ROZLICZENIA SPRZEDAWCÓW (#rozliczenia): lista, kto zapłacił prowizję, a kto jeszcze wisi + trzy przyciski:
-// „Zapłać LTC” → kwota w LTC zamrożona po kursie z teraz (ważna X min) + adres sklepu,
+// 💙 kxnto™︲ROZLICZENIA SPRZEDAWCÓW (#rozliczenia): lista, kto zapłacił opłatę, a kto jeszcze wisi + trzy przyciski:
+// „Zapłać LTC” → kwota w LTC zamrożona po kursie z teraz (ważna X min) + adres studia,
 // „Podaj TXID” → bot sprawdza transakcję w blockchainie (adres, kwota, czas, potwierdzenia). Niepotwierdzona = bot sprawdza sam
-// co X min (po restarcie też – stan w MongoDB). Zapłacone → sprzedaże rozliczone, limit w nicku wyzerowany, log + PV.
+// co X min (po restarcie też – stan w MongoDB). Zapłacone → zlecenia rozliczone, limit znowu pusty, log + PV.
+// Raz w tygodniu (config.sellers.remindDay/remindHour) bot przypomina na PV każdemu, kto ma coś do zapłaty.
 // „Zgłoś Wpłatę” → inna metoda (BLIK, przelew…) ze screenem → karta na #rozliczenia-acc z Akceptuj / Odrzuć dla administracji.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -23,32 +24,31 @@ const kodPlatnosci = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUV
 const ODP = (tresc, typ = 'ok', tytul = 'Rozliczenia') => ui.notice(tresc, typ, tytul);
 
 // ───────────── PANEL (#rozliczenia) ─────────────
+const TYDZIEN = 7 * 24 * H;
 async function panelRozliczen(guild) {
-  const dlugi = await Sale.aggregate([{ $match: { guildId: guild.id, settled: false } }, { $group: { _id: '$sellerId', shop: { $sum: '$shopGr' }, n: { $sum: 1 } } }]);
-  const wg = new Map(dlugi.map((d) => [d._id, d]));
-  const aktywni = await Seller.find({ guildId: guild.id, active: true }).lean();
-  const osoby = [...new Set([...aktywni.map((s) => s.userId), ...dlugi.map((d) => d._id)])];
-  const ostatnie = await Settlement.aggregate([{ $match: { guildId: guild.id, sellerId: { $in: osoby } } }, { $sort: { createdAt: -1 } }, { $group: { _id: '$sellerId', at: { $first: '$createdAt' }, method: { $first: '$method' } } }]);
-  const ost = new Map(ostatnie.map((o) => [o._id, o]));
-  const lista = osoby.map((id) => ({ id, d: wg.get(id), o: ost.get(id) })).sort((a, b) => (b.d?.shop || 0) - (a.d?.shop || 0));
-  const linie = lista.slice(0, 20).map(({ id, d, o }) =>
-    d?.shop
-      ? ui.li(`<@${id}> ${ui.code(`Do Zapłaty: ${ui.zl(d.shop)}`)} ${ui.code(`${d.n} zam.`)}`)
-      : ui.li(`<@${id}> ${o ? `${ui.code('Zapłacone')} ${ui.code(o.method)} ${ui.ts(o.at)}` : ui.code('Brak Prowizji')}`),
-  );
-  const suma = dlugi.reduce((a, d) => a + d.shop, 0);
-  const [tydzien] = await Settlement.aggregate([{ $match: { guildId: guild.id, createdAt: { $gte: new Date(Date.now() - 7 * 24 * H) } } }, { $group: { _id: null, kasa: { $sum: '$shopGr' } } }]);
-  const tx = config.texts.settlements;
+  const { pct, minGr } = await sellers.oplaty(guild.id);
+  const dlugi = new Map((await Sale.aggregate([{ $match: { guildId: guild.id, settled: false } }, { $group: { _id: '$sellerId', shop: { $sum: '$shopGr' } } }])).map((d) => [d._id, sellers.zMinimum(d.shop, minGr)]));
+  const aktywni = (await Seller.find({ guildId: guild.id, active: true }).lean()).map((s) => s.userId);
+  const zaplacone = new Map((await Settlement.aggregate([{ $match: { guildId: guild.id, createdAt: { $gte: new Date(Date.now() - TYDZIEN) } } }, { $group: { _id: '$sellerId', gr: { $sum: '$shopGr' } } }])).map((x) => [x._id, x.gr]));
+  // czerwony = ma coś do zapłaty, zielony = rozliczony (kwota z ostatnich 7 dni); od największej kwoty
+  const lista = [...new Set([...aktywni, ...dlugi.keys()])].map((id) => ({ id, dlug: dlugi.get(id) || 0, gr: dlugi.get(id) || zaplacone.get(id) || 0 })).sort((a, b) => b.gr - a.gr || Number(Boolean(b.dlug)) - Number(Boolean(a.dlug)));
+  const linie = lista.slice(0, 25).map((x) => `> ${ui.S(e(x.dlug ? 'no' : 'ok'))}<@${x.id}> - ${ui.code(ui.zl(x.gr))}`);
+  const suma = [...dlugi.values()].reduce((a, b) => a + b, 0);
   return ui.panel({
-    title: tx.title,
+    title: config.texts.settlements.title,
     blocks: [
-      ui.quote(tx.body, e('ltc')),
-      'sep',
-      [ui.sekcja(e('list'), 'Lista Rozliczeń:'), ...(linie.length ? linie : [ui.li(ui.code('Brak sprzedawców'))])].join('\n'),
-      'sep',
-      [ui.row('Do Zapłaty Łącznie', ui.code(ui.zl(suma))), ui.row('Zapłacone (7 Dni)', ui.code(ui.zl(tydzien?.kasa || 0))), '', ui.cta(tx.cta)].join('\n'),
+      [
+        `> ${ui.S(e('calendar'))}**Rozliczenia** sprzedawców`,
+        `> ${ui.S(e('info'))}Opłata: **${pct}%** zarobków, minimum ${ui.code(ui.zl(minGr))}`,
+        `> ${ui.S(e('money'))}**Łącznie do zapłaty:** ${ui.code(ui.zl(suma))}`,
+        '',
+        ...(linie.length ? linie : [ui.quote('**Nie mamy** jeszcze __sprzedawców__ - lista zapełni się sama!', e('users'))]),
+        lista.length > 25 ? ui.cta(`...i jeszcze ${ui.code(lista.length - 25)}`) : null,
+      ]
+        .filter((x) => x !== null)
+        .join('\n'),
     ],
-    rows: ui.stack(ui.button('st:ltc', 'Zapłać LTC', e('ltc')), ui.button('st:txid', 'Podaj TXID', e('search')), ui.button('st:wplata', 'Zgłoś Wpłatę', e('money'))),
+    rows: [ui.buttons(ui.button('st:ltc', 'Zapłać LTC', e('ltc')), ui.button('st:txid', 'Podaj TXID', e('search')), ui.button('st:wplata', 'Zgłoś Wpłatę', e('card')))],
     banner: 'rozliczenia',
     footer: 'Rozliczenia',
   });
@@ -91,7 +91,7 @@ function ocen(p, tx) {
   return { wynik: 'ok', wplynelo };
 }
 const POWOD = {
-  adres: 'Ta transakcja **nie trafiła** na __adres sklepu__! Sprawdź, czy wkleiłeś dobry TXID.',
+  adres: 'Ta transakcja **nie trafiła** na __adres studia__! Sprawdź, czy wkleiłeś dobry TXID.',
   malo: 'Przyszło **za mało** LTC! Dopłać różnicę albo napisz do __administracji__.',
   stara: 'Ta transakcja jest **starsza** niż Twoja płatność - podaj __TXID nowego przelewu__.',
   pozno: 'Przelew przyszedł **po czasie** (kurs się zmienił)! Napisz do __administracji__ - rozliczy Cię ręcznie.',
@@ -116,7 +116,7 @@ async function zaplac(guild, p, tx, wplynelo) {
     saleIds: p.saleIds?.length ? p.saleIds : null,
     extra: [ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('Potwierdzenia', ui.code(tx.confirmations), e('ok'))],
   });
-  if (!st) await LtcPayment.updateOne({ _id: r._id }, { note: 'Sprzedaże były już rozliczone ręcznie' });
+  if (!st) await LtcPayment.updateOne({ _id: r._id }, { note: 'Zlecenia były już rozliczone ręcznie' });
   return r;
 }
 
@@ -135,7 +135,7 @@ async function kartaWplaty(guild, w) {
     ui.row('Metoda', ui.code(w.method)),
     ui.row('Wpłacono', ui.code(ui.zl(w.amountGr))),
     ui.row('Do Zapłaty', ui.code(ui.zl(w.debtGr))),
-    ui.row('Zamówienia', ui.code(w.saleIds.length)),
+    ui.row('Zlecenia', ui.code(w.saleIds.length)),
     w.note ? ui.row('Notatka', ui.code(w.note)) : null,
     ui.row('Proof', w.proofs?.length ? proofy.linki(w.proofs) : ui.code('Brak')),
     ui.row('Status', ui.code(STATUS_WPL[w.status])),
@@ -166,7 +166,7 @@ async function odswiezKarteWplaty(guild, w) {
 }
 
 async function zglosWplate(i) {
-  const { shopGr, ile } = await sellers.saldo(i.guildId, i.user.id);
+  const { doZaplatyGr: shopGr, ile } = await sellers.saldo(i.guildId, i.user.id);
   if (!ile || !shopGr) return i.reply(ODP('**Nie masz nic** do zapłaty - __czysto__! Lecimy dalej.', 'info', 'Zgłoś Wpłatę'));
   const czeka = await Wplata.findOne({ guildId: i.guildId, sellerId: i.user.id, status: 'pending' }).lean();
   if (czeka) return i.reply(ODP(`Twoja wpłata ${ui.code(czeka.code)} **czeka już** na akceptację __administracji__!`, 'info', 'Zgłoś Wpłatę'));
@@ -191,7 +191,7 @@ async function wyslanaWplata(i) {
   await i.deferReply({ flags: ui.EPH });
   const sprzedaze = await Sale.find({ guildId: i.guildId, sellerId: i.user.id, settled: false }, { _id: 1, shopGr: 1 }).lean();
   if (!sprzedaze.length) return i.editReply(ui.forEdit(ODP('**Nie masz nic** do zapłaty - __czysto__!', 'info', 'Zgłoś Wpłatę')));
-  const debtGr = sprzedaze.reduce((a, x) => a + x.shopGr, 0);
+  const { doZaplatyGr: debtGr } = await sellers.saldo(i.guildId, i.user.id);
   const metoda = ui.wartosc(i, 'metoda');
   const proofs = await proofy.zapisz(i.guild, 'Proof - Wpłata Sprzedawcy', [ui.row('Sprzedawca', `<@${i.user.id}>`), ui.row('Metoda', ui.code(metoda)), ui.row('Wpłacono', `${ui.code(ui.zl(amountGr))} z ${ui.code(ui.zl(debtGr))}`)], pliki, { user: i.user });
   let w;
@@ -204,7 +204,7 @@ async function wyslanaWplata(i) {
   }
   const msg = await acc.send(await kartaWplaty(i.guild, w));
   await Wplata.updateOne({ _id: w._id }, { channelId: acc.id, messageId: msg.id });
-  await log(i.guild, 'zarobki', 'Zgłoszona Wpłata', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Metoda', ui.code(metoda), e('money')), ui.row('Wpłacono', `${ui.code(ui.zl(amountGr))} z ${ui.code(ui.zl(debtGr))}`, e('card')), ui.row('Karta', msg.url, e('link'))], { user: i.user });
+  await log(i.guild, 'finanse', 'Zgłoszona Wpłata', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Metoda', ui.code(metoda), e('money')), ui.row('Wpłacono', `${ui.code(ui.zl(amountGr))} z ${ui.code(ui.zl(debtGr))}`, e('card')), ui.row('Karta', msg.url, e('link'))], { user: i.user });
   return i.editReply(ui.forEdit(ODP(`**Wysłane!** Wpłata ${ui.code(ui.zl(amountGr))} czeka na __akceptację__ - dostaniesz info na **PV**.`, 'ok', 'Zgłoś Wpłatę')));
 }
 
@@ -215,10 +215,10 @@ async function decyzja(i, code, ok, powod = '') {
   await i.deferReply({ flags: ui.EPH });
   if (ok) {
     const st = await sellers.rozlicz(i.guild, w.sellerId, { byId: i.user.id, method: w.method, saleIds: w.saleIds, extra: [ui.row('Wpłacono', ui.code(ui.zl(w.amountGr)), e('money')), w.proofs?.length ? ui.row('Proof', proofy.linki(w.proofs), e('proof')) : null] });
-    if (!st) await Wplata.updateOne({ _id: w._id }, { reason: 'Sprzedaże były już rozliczone' });
+    if (!st) await Wplata.updateOne({ _id: w._id }, { reason: 'Zlecenia były już rozliczone' });
   } else {
     await dm(i.guild, w.sellerId, 'Wpłata Odrzucona', `Twoja wpłata ${ui.code(ui.zl(w.amountGr))} (${ui.code(w.code)}) została __odrzucona__. **Powód:** ${ui.code(powod)}`, 'err');
-    await log(i.guild, 'zarobki', 'Wpłata Odrzucona', [ui.row('Sprzedawca', `<@${w.sellerId}>`, e('person')), ui.row('Kwota', ui.code(ui.zl(w.amountGr)), e('money')), ui.row('Powód', ui.code(powod), e('no')), ui.row('Decyzja', `<@${i.user.id}>`, e('shield'))]);
+    await log(i.guild, 'finanse', 'Wpłata Odrzucona', [ui.row('Sprzedawca', `<@${w.sellerId}>`, e('person')), ui.row('Kwota', ui.code(ui.zl(w.amountGr)), e('money')), ui.row('Powód', ui.code(powod), e('no')), ui.row('Decyzja', `<@${i.user.id}>`, e('shield'))]);
   }
   await odswiezKarteWplaty(i.guild, await Wplata.findById(w._id).lean());
   return i.editReply(ui.forEdit(ODP(ok ? `**Zaakceptowano** - <@${w.sellerId}> rozliczony.` : '**Odrzucono** - sprzedawca dostał info na PV.', 'ok')));
@@ -241,13 +241,13 @@ async function handle(i) {
     const pliki = await proofy.pokaz(i.guild, w.proofs);
     return i.editReply(ui.forEdit(ui.panel({ title: 'Screeny Wpłaty', blocks: [[ui.row('Sprzedawca', `<@${w.sellerId}>`), ui.row('Wpłacono', ui.code(ui.zl(w.amountGr)))].join('\n'), pliki.length ? { gallery: pliki.map((p) => p.url) } : ui.quote('Screeny **zniknęły** z #proofy.', e('no'))], ephemeral: true, footer: 'Rozliczenia' })));
   }
-  const czyZespol = ids.isStaff(i.member);
-  if (!czyZespol) return i.reply(ODP(config.texts.errors.noStaff, 'err'));
+  // byli sprzedawcy też muszą móc oddać zaległą opłatę
+  if (!ids.isSeller(i.member) && !(await sellers.saldo(i.guildId, i.user.id)).ile) return i.reply(ODP(config.texts.errors.noSeller, 'err'));
   if (akcja === 'wplata') return zglosWplate(i);
   if (akcja === 'wplataM') return wyslanaWplata(i);
 
   if (akcja === 'ltc') {
-    const { shopGr, ile } = await sellers.saldo(i.guildId, i.user.id);
+    const { doZaplatyGr: shopGr, ile } = await sellers.saldo(i.guildId, i.user.id);
     if (!ile || !shopGr) return i.reply(ODP('**Nie masz nic** do zapłaty - __czysto__! Lecimy dalej.', 'info', 'Zapłać LTC'));
     if (await LtcPayment.exists({ guildId: i.guildId, sellerId: i.user.id, status: 'checking' })) return i.reply(ODP('Twój przelew **już jest sprawdzany** - bot da znać na __PV__, jak przejdzie!', 'info', 'Zapłać LTC'));
     const adr = await adres(i.guildId);
@@ -274,7 +274,7 @@ async function handle(i) {
         if (err.code === 11000) return null;
         throw err;
       });
-    await log(i.guild, 'zarobki', 'Płatność LTC Utworzona', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Kwota', `${ui.code(ui.zl(shopGr))} ${ui.code(ltc.ltcTxt(p.litoshi))}`, e('ltc')), ui.row('Kurs', ui.code(`${k.pln.toFixed(2)} PLN (${k.zrodlo})`), e('chart')), ui.row('Kod', ui.code(p.code), e('ticket'))], { user: i.user });
+    await log(i.guild, 'finanse', 'Płatność LTC Utworzona', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Kwota', `${ui.code(ui.zl(shopGr))} ${ui.code(ltc.ltcTxt(p.litoshi))}`, e('ltc')), ui.row('Kurs', ui.code(`${k.pln.toFixed(2)} PLN (${k.zrodlo})`), e('chart')), ui.row('Kod', ui.code(p.code), e('ticket'))], { user: i.user });
     return i.editReply(ui.forEdit(widokPlatnosci(p)));
   }
 
@@ -309,16 +309,16 @@ async function handle(i) {
     if (wynik === 'ok') {
       const r = await zaplac(i.guild, p, tx, wplynelo);
       if (!r) return i.editReply(ui.forEdit(ODP(POWOD.uzyty, 'err', 'Podaj TXID')));
-      return i.editReply(ui.forEdit(ODP(`**Zapłacone!** Wpłynęło ${ui.code(ltc.ltcTxt(wplynelo))} - prowizja ${ui.code(ui.zl(p.amountGr))} __rozliczona__, limit **wyzerowany**!`, 'ok', 'Podaj TXID')));
+      return i.editReply(ui.forEdit(ODP(`**Zapłacone!** Wpłynęło ${ui.code(ltc.ltcTxt(wplynelo))} - opłata ${ui.code(ui.zl(p.amountGr))} __rozliczona__, limit znowu **pusty**!`, 'ok', 'Podaj TXID')));
     }
     if (wynik === 'czeka') {
       p.set({ txid, status: 'checking', receivedLitoshi: wplynelo, confirmations: tx.confirmations, checkedAt: new Date() });
       const ok = await p.save().catch((e2) => (e2.code === 11000 ? null : Promise.reject(e2)));
       if (!ok) return i.editReply(ui.forEdit(ODP(POWOD.uzyty, 'err', 'Podaj TXID')));
-      await log(i.guild, 'zarobki', 'TXID Czeka Na Potwierdzenie', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('link'))], { user: i.user });
+      await log(i.guild, 'finanse', 'TXID Czeka Na Potwierdzenie', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('link'))], { user: i.user });
       return i.editReply(ui.forEdit(ODP(`**Widzę przelew!** ${ui.code(ltc.ltcTxt(wplynelo))} czeka na __potwierdzenie sieci__ - bot sprawdzi sam i da znać na **PV**.`, 'info', 'Podaj TXID')));
     }
-    await log(i.guild, 'zarobki', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('Oczekiwano', ui.code(ltc.ltcTxt(p.litoshi)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('link'))], { user: i.user });
+    await log(i.guild, 'finanse', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('Oczekiwano', ui.code(ltc.ltcTxt(p.litoshi)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('link'))], { user: i.user });
     return i.editReply(ui.forEdit(ODP(`${POWOD[wynik]}${wynik === 'malo' ? ` Wpłynęło ${ui.code(ltc.ltcTxt(wplynelo))} z ${ui.code(ltc.ltcTxt(p.litoshi))}.` : ''}`, 'err', 'Podaj TXID')));
   }
   return null;
@@ -348,13 +348,13 @@ async function tick(guild) {
       }
       const { wynik, wplynelo } = ocen(p, tx);
       if (wynik === 'ok') {
-        if (await zaplac(guild, p, tx, wplynelo)) await dm(guild, p.sellerId, 'Zapłacone', `**Przelew potwierdzony!** Prowizja ${ui.code(ui.zl(p.amountGr))} __rozliczona__ - lecimy dalej!`, 'ok');
+        if (await zaplac(guild, p, tx, wplynelo)) await dm(guild, p.sellerId, 'Zapłacone', `**Przelew potwierdzony!** Opłata ${ui.code(ui.zl(p.amountGr))} __rozliczona__ - lecimy dalej!`, 'ok');
       } else if (wynik === 'czeka') {
         await LtcPayment.updateOne({ _id: p._id }, { confirmations: tx.confirmations, receivedLitoshi: wplynelo, checkedAt: new Date() });
       } else {
         await LtcPayment.updateOne({ _id: p._id, status: 'checking' }, { $set: { status: 'cancelled', note: wynik }, $unset: { txid: 1 } });
         await dm(guild, p.sellerId, 'Przelew Odrzucony', POWOD[wynik], 'err');
-        await log(guild, 'zarobki', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${p.sellerId}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('TXID', `[${ui.code(`${p.txid.slice(0, 10)}…`)}](${C.explorer}${p.txid})`, e('link'))]);
+        await log(guild, 'finanse', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${p.sellerId}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('TXID', `[${ui.code(`${p.txid.slice(0, 10)}…`)}](${C.explorer}${p.txid})`, e('link'))]);
       }
     } catch (err) {
       console.error(`⚠️ LTC ${p.code}:`, err.message);
@@ -362,6 +362,22 @@ async function tick(guild) {
   }
   // stare, nieopłacone płatności → wygasłe (porządek w bazie)
   await LtcPayment.updateMany({ guildId: guild.id, status: 'waiting', expiresAt: { $lt: new Date(teraz - C.maxWaitH * H) } }, { status: 'expired' });
+  await przypomnij(guild);
 }
 
-module.exports = { name: 'rozliczenia', prefix: 'st', handle, tick, ocen, zaplac, adres, panelRozliczen };
+// raz w tygodniu: PV do każdego, kto ma nierozliczoną opłatę (dzień zapisany w bazie – restart nie wyśle dwa razy)
+async function przypomnij(guild, teraz = new Date()) {
+  const [dzien, godzina] = new Intl.DateTimeFormat('en-GB', { timeZone: config.timezone, weekday: 'short', hour: '2-digit', hour12: false }).formatToParts(teraz).filter((x) => x.type !== 'literal').map((x) => x.value);
+  if (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(dzien) !== config.sellers.remindDay || Number(godzina) < config.sellers.remindHour) return 0;
+  const dzis = ui.dzien(teraz);
+  const zajete = await Guild.updateOne({ guildId: guild.id, remindedWeek: { $ne: dzis } }, { remindedWeek: dzis });
+  if (!zajete.modifiedCount) return 0;
+  const { minGr } = await sellers.oplaty(guild.id);
+  const dlugi = await Sale.aggregate([{ $match: { guildId: guild.id, settled: false } }, { $group: { _id: '$sellerId', shop: { $sum: '$shopGr' } } }]);
+  for (const d of dlugi)
+    await dm(guild, d._id, 'Czas Na Rozliczenie', `**Hej!** Masz do zapłaty ${ui.code(ui.zl(sellers.zMinimum(d.shop, minGr)))}. **Rozlicz się** na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')} i __kodujemy dalej__!`);
+  await registry.refresh(guild, 'settlements');
+  return dlugi.length;
+}
+
+module.exports = { name: 'rozliczenia', prefix: 'st', handle, tick, ocen, zaplac, adres, panelRozliczen, przypomnij };

@@ -84,7 +84,7 @@ async function handle(i) {
 
 // wygasłe ostrzeżenia znikają same
 async function tick(guild) {
-  await Warn.updateMany({ guildId: guild.id, active: true, expiresAt: { $lte: new Date() } }, { active: false });
+  await Warn.updateMany({ guildId: guild.id, kind: 'serwer', active: true, expiresAt: { $lte: new Date() } }, { active: false });
 }
 
 module.exports = { name: 'ostrzezenia', prefix: 'ow', handle, tick, dodaj, zdejmij, aktywne, widok };

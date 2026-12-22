@@ -1,4 +1,4 @@
-// /dodaj-oszusta oszust powod dowody – dodaje oszusta (karta 1:1 jak BearShop na #oszusci + ranga „Oszust”). Tylko administracja.
+// /dodaj-oszusta oszust powod dowody – dodaje oszusta (karta na #oszusci + ranga „Oszust”). Tylko administracja.
 const { SlashCommandBuilder } = require('../lib.js');
 const bl = require('../modules/blacklist.js');
 const { DOWODY } = require('./blacklista.js');

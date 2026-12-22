@@ -1,4 +1,4 @@
-// 💙 kxnto™︲system stylu (jak BearShop™): nagłówek w ramce, cytaty z ikonką „︲”, szare wezwanie, baner, stopka
+// 💙 kxnto™︲system stylu: nagłówek w ramce, cytaty z ikonką „︲”, szare wezwanie, baner, stopka
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const fs = require('fs');
 const path = require('path');
@@ -49,10 +49,19 @@ const grosze = (txt) => {
   if (!m) return null;
   return Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0'));
 };
-// dzień w strefie sklepu: „2026-12-15”
+// „24h”, „3d”, „90m”, „2d 12h” → milisekundy (sama liczba = godziny; null = zły zapis)
+const czas = (txt) => {
+  const t = String(txt || '').toLowerCase().replace(/\s+/g, '');
+  const MIN = 60 * 1000;
+  if (/^\d+$/.test(t)) return Number(t) * 60 * MIN || null;
+  const kawalki = [...t.matchAll(/(\d+)(min|d|h|m)/g)];
+  const ms = kawalki.reduce((x, m) => x + Number(m[1]) * { d: 24 * 60, h: 60, m: 1, min: 1 }[m[2]] * MIN, 0);
+  return kawalki.map((m) => m[0]).join('') === t && ms > 0 ? ms : null;
+};
+// dzień w strefie studia: „2026-12-15”
 const dzien = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: config.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const dzienPL = (d = new Date()) => new Intl.DateTimeFormat('pl-PL', { timeZone: config.timezone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
-// północ w strefie sklepu (np. „sprzedaż dzisiaj”)
+// północ w strefie studia (np. „zlecenia dzisiaj”)
 const poczatekDnia = (d = new Date()) => {
   const utc = new Date(`${dzien(d)}T00:00:00Z`);
   const przesuniecie = new Date(utc.toLocaleString('en-US', { timeZone: config.timezone })) - new Date(utc.toLocaleString('en-US', { timeZone: 'UTC' }));
@@ -88,7 +97,7 @@ function headerText(title, small = false) {
   const t = String(title ?? '').toUpperCase();
   const marka = `${config.brandHeader}${SYM.tm}`;
   if (small) return `\`\`\`${S(config.brandEmoji)}${marka}  ${SYM.times}  ${t.split(/\s+/).join('  ')}\`\`\``;
-  // wcięcie przed emotką: na telefonie emotka ląduje sama w 1. linii po prawej, reszta niżej (jak w BearShop)
+  // wcięcie przed emotką: na telefonie emotka ląduje sama w 1. linii po prawej, reszta niżej
   return `# \`\`\`${' '.repeat(config.headerIndent ?? 14)}${S(config.brandEmoji)}${marka}  ${SYM.times}  ${t.split(/\s+/).join('  ')}\`\`\``;
 }
 const header = (title, small) => new TextDisplayBuilder().setContent(headerText(title, small));
@@ -158,7 +167,7 @@ function linkButton(url, label, emoji) {
   return b;
 }
 const buttons = (...lista) => new ActionRowBuilder().addComponents(...lista.filter(Boolean).slice(0, 5));
-// przyciski jeden pod drugim (jak w BearShop) – każdy w swoim rzędzie
+// przyciski jeden pod drugim – każdy w swoim rzędzie
 const stack = (...lista) => lista.filter(Boolean).map((b) => new ActionRowBuilder().addComponents(b));
 
 // ───────────── PANEL ─────────────
@@ -294,7 +303,7 @@ function osoby(interaction, id) {
 
 module.exports = {
   pliki, osoby,
-  V2, EPH, KOLORY, e, raw, sep, S, ciasno, rok, fill, clean, code, kwota, zl, now, ts, tnij, odm, stars, pasek, grosze, dzien, dzienPL, poczatekDnia, losowyKod, wRamce, parseEmoji,
+  V2, EPH, KOLORY, e, raw, sep, S, ciasno, rok, fill, clean, code, kwota, zl, now, ts, tnij, odm, stars, pasek, grosze, czas, dzien, dzienPL, poczatekDnia, losowyKod, wRamce, parseEmoji,
   text, divider, header, headerText, linia, quote, cta, row, li, sekcja, marka, footer, footerText, bannerOf,
   select, button, linkButton, buttons, stack, panel, notice, info, forEdit, modal, pole, wartosc,
 };

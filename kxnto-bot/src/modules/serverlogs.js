@@ -8,7 +8,7 @@ const { log, kto } = require('../logs.js');
 const L = config.serverLogs;
 const DZIEN = 24 * 60 * 60 * 1000;
 // kanały logów nie logują same siebie (inaczej pętla)
-const kanalyLogow = (guildId) => new Set(['logGeneral', 'logMembers', 'logMessages', 'logServer', 'logTickets', 'logLc', 'logPunish', 'logInvites', 'logMoney', 'logSellers', 'logTeam'].map((k) => ids.channelId(guildId, k)).filter(Boolean));
+const kanalyLogow = (guildId) => new Set(['logGeneral', 'logMembers', 'logMessages', 'logServer', 'logTickets', 'logLc', 'logPunish', 'logInvites', 'logMoney', 'logPartners', 'logTeam', 'transcripts', 'proofs'].map((k) => ids.channelId(guildId, k)).filter(Boolean));
 const tresc = (s) => ui.code(ui.tnij(s || '(pusta / tylko załącznik)', 900));
 
 async function messageDelete(msg) {
@@ -70,6 +70,7 @@ async function channelDelete(ch) {
 async function channelUpdate(stary, nowy) {
   if (!L.channels || !nowy.guild || stary.name === nowy.name) return;
   if (stary.name.replace(/\d+/g, '') === nowy.name.replace(/\d+/g, '')) return; // liczniki w nazwach kanałów
+  if (require('./tickets.js').otwarte.has(nowy.id)) return; // 🔒 kłódka na tickecie
   return log(nowy.guild, 'serwer', 'Zmiana Nazwy Kanału', [ui.row('Kanał', `<#${nowy.id}>`), ui.row('Przed', ui.code(stary.name)), ui.row('Po', ui.code(nowy.name))]);
 }
 async function roleCreate(r) {

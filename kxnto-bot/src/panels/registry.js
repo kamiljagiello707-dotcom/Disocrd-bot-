@@ -4,7 +4,7 @@ const ui = require('../style/ui.js');
 
 const builders = {}; // klucz → async (guild) => payload  (rejestrują je moduły)
 const register = (klucz, build) => (builders[klucz] = build);
-// panele z kluczem „prefix:coś” (np. „cennik:lifesteal” – jeden panel na tryb): jeden builder na cały prefix
+// panele z kluczem „prefix:coś” (np. „lista:cos” – jeden panel na rzecz): jeden builder na cały prefix
 const prefiksy = {}; // prefix → async (guild, reszta) => payload
 const registerPrefix = (prefix, build) => (prefiksy[prefix] = build);
 function builder(klucz) {

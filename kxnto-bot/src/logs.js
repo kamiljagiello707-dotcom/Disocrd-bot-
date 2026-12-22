@@ -15,7 +15,7 @@ const STOPKA = {
 };
 
 // log(guild, 'tickety', 'Ticket Zamknięty', [linie], { user, files, color, rows, footer })
-// wygląd jak BearShop: mały nagłówek, same wiersze (zero zdań), awatar po prawej, czas w stopce
+// wygląd: mały nagłówek, same wiersze (zero zdań), awatar po prawej, czas w stopce
 async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows, footer } = {}) {
   try {
     const klucz = KANAL[rodzaj] || KANAL.ogolne;

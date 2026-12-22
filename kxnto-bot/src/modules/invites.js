@@ -16,10 +16,12 @@ const TZ = () => config.texts.invites;
 const DZIEN = 24 * 60 * 60 * 1000;
 const cache = new Map(); // guildId → Map(code → { uses, inviterId })
 
+// zaproszenia robione przez boty (np. stały link do reklamy partnerstw) to „link serwera” – nie liczą się nikomu
+const osoba = (u) => (u && !u.bot ? u.id : null);
 async function wczytajZaproszenia(guild) {
   const lista = await guild.invites.fetch().catch(() => null);
   if (!lista) return null;
-  const m = new Map(lista.map((inv) => [inv.code, { uses: inv.uses || 0, inviterId: inv.inviter?.id || null, maxUses: inv.maxUses || 0 }]));
+  const m = new Map(lista.map((inv) => [inv.code, { uses: inv.uses || 0, inviterId: osoba(inv.inviter), maxUses: inv.maxUses || 0 }]));
   if (guild.vanityURLCode) {
     const v = await guild.fetchVanityData().catch(() => null);
     if (v) m.set(guild.vanityURLCode, { uses: v.uses || 0, inviterId: null, vanity: true });
@@ -220,7 +222,7 @@ async function guildMemberRemove(member) {
 async function inviteCreate(inv) {
   if (!inv.guild) return;
   const m = cache.get(inv.guild.id) || new Map();
-  m.set(inv.code, { uses: inv.uses || 0, inviterId: inv.inviter?.id || null, maxUses: inv.maxUses });
+  m.set(inv.code, { uses: inv.uses || 0, inviterId: osoba(inv.inviter), maxUses: inv.maxUses });
   cache.set(inv.guild.id, m);
 }
 async function inviteDelete(inv) {

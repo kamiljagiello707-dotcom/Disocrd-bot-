@@ -1,20 +1,35 @@
-// 💙 kxnto™︲ZESPÓŁ (Panel Admina → Zespół): Awansuj, Zdegraduj, Nadaj Rangę, Zabierz Rangę, Wyrzuć Z Teamu, Skład Zespołu.
-// Awans na sprzedawcę sam zakłada limit w nicku „Nick [30]”, wyrzucenie zdejmuje wszystkie rangi zespołu i limit.
-// Awanse lecą jako karta na #awanse (z awatarem), wszystko trafia do logów teamu i na PV osoby.
-const { ModalBuilder, LabelBuilder, UserSelectMenuBuilder } = require('../lib.js');
+// 💙 kxnto™︲ZESPÓŁ (Panel Admina → Zespół): Dodaj Sprzedawcę, Awansuj, Zdegraduj, Nadaj / Zabierz Rangę, Ostrzeżenia, Wyrzuć, Skład.
+// Każda zmiana sama ląduje na #zmiany jako karta („OSTRZEŻENIE”, „WYRZUCENIE SPRZEDAWCY”, „AWANS”, „DEGRADACJA”, „NOWY SPRZEDAWCA”…),
+// osoba dostaje PV, a wszystko trafia do logów zespołu. Ostrzeżenia zespołu 3/3 = bot sam kończy współpracę z powodem „3 warny”.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
+const registry = require('../panels/registry.js');
 const sellers = require('../services/sellers.js');
-const { Seller } = require('../db/models');
+const { Seller, Warn } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
 const TM = config.team;
+const DZIEN = 24 * 60 * 60 * 1000;
 const nazwaRangi = (k) => config.roles.find((r) => r.key === k)?.name || k;
 const ODP = (tresc, typ = 'ok') => ui.notice(tresc, typ, 'Zespół');
 
-// pozycja osoby na drabince (-1 = nikt z zespołu); właściciel serwera zawsze najwyżej
+// ───────────── KARTY NA #ZMIANY ─────────────
+// zmiana(guild, { tytul, staffId, osoba (GuildMember|User), wiersze: [[etykieta, wartość, ikona]] , pv: 'tekst na PV' })
+async function zmiana(guild, { tytul, staffId, osoba, etykieta = 'Sprzedawca', wiersze = [], pv }) {
+  const user = osoba.user || osoba;
+  const linie = [ui.row('Staff', staffId ? `<@${staffId}>` : ui.code('Automat'), e('person')), ui.row(etykieta, `<@${user.id}>`, e('person')), ...wiersze.filter(Boolean).map(([l, w, ikona]) => ui.row(l, w, e(ikona || 'arrow')))];
+  const id = ids.channelId(guild.id, 'changes');
+  const ch = id && (await guild.channels.fetch(id).catch(() => null));
+  if (ch) await ch.send(ui.panel({ title: tytul, blocks: [linie.join('\n')], footer: 'Zmiany' })).catch((err) => console.error('⚠️ Zmiany:', err.message));
+  if (pv) await user.send(ui.panel({ title: tytul, small: true, blocks: [ui.quote(pv, e('info')), linie.join('\n')], footer: 'Zespół' })).catch(() => {});
+  await log(guild, 'team', tytul, [ui.row('Osoba', kto(user)), ...linie.filter((_, n) => n !== 1)], { user });
+}
+const POWOD_W = (powod) => (powod ? ['Powód', ui.code(powod), 'pencil'] : null);
+
+// ───────────── KTO KOGO MOŻE RUSZYĆ ─────────────
+// pozycja osoby na drabince (-1 = nikt z zespołu); właściciel zawsze najwyżej
 const poziom = (member) => {
   if (!member) return -1;
   if (ids.isOwner(member)) return TM.ladder.length + 1;
@@ -22,17 +37,17 @@ const poziom = (member) => {
   TM.ladder.forEach((k, i) => {
     if (ids.maRole(member, [k])) n = i;
   });
+  if (n < 0 && ids.maRole(member, TM.extra)) return 0;
   return n;
 };
 const rangaOsoby = (member) => {
-  const n = poziom(member);
-  return n > TM.ladder.length ? 'Właściciel' : n >= 0 ? nazwaRangi(TM.ladder[n]) : 'Brak';
+  if (ids.isOwner(member)) return 'Właściciel';
+  const k = [...TM.ladder].reverse().concat(TM.extra).find((x) => ids.maRole(member, [x]));
+  return k ? nazwaRangi(k) : 'Brak';
 };
-
-// czy „kto” może ruszać „kogo” (nie siebie, nie równych/wyższych – chyba że właściciel)
 function mozna(kto_, kogo) {
   if (!kogo) return 'Tej osoby **nie ma** na serwerze!';
-  if (kogo.user.bot) return 'Botów **nie ruszamy**!';
+  if (kogo.user.bot) return 'Botów **nie ruszamy** - my je __kodujemy__!';
   if (kogo.id === kto_.id) return 'Siebie **nie ruszysz** - poproś __właściciela__!';
   if (ids.isOwner(kto_)) return null;
   if (poziom(kogo) >= poziom(kto_) && poziom(kogo) >= 0) return 'Ta osoba ma **równą albo wyższą** rangę - to sprawa dla __właściciela__.';
@@ -40,90 +55,105 @@ function mozna(kto_, kogo) {
 }
 const wolno = (member, klucz) => !TM.ownerOnly.includes(klucz) || ids.isOwner(member);
 
+// ───────────── WYRZUCENIE (ręczne i automatyczne po 3 warnach) ─────────────
+async function wyrzuc(guild, userId, { byId, powod }) {
+  const member = await guild.members.fetch(userId).catch(() => null);
+  const bylSprzedawca = Boolean(await Seller.exists({ guildId: guild.id, userId, active: true })) || ids.maRole(member, TM.sellerRanks);
+  const role = member ? [...TM.ladder, ...TM.extra, 'urlop'].map((k) => ids.roleId(guild.id, k)).filter((r) => r && member.roles.cache.has(r)) : [];
+  if (!role.length && !bylSprzedawca) return null;
+  const { doZaplatyGr } = await sellers.saldo(guild.id, userId);
+  await sellers.usun(guild, userId);
+  if (member && role.length) await member.roles.remove(role, `Wyrzucenie z zespołu: ${powod}`.slice(0, 500)).catch((err) => console.error('⚠️ Rangi zespołu:', err.message));
+  const user = member?.user || (await guild.client.users.fetch(userId).catch(() => ({ id: userId, send: async () => null })));
+  await Warn.updateMany({ guildId: guild.id, userId, kind: 'zespol', active: true }, { active: false, removedBy: byId || 'automat' });
+  await zmiana(guild, {
+    tytul: bylSprzedawca ? 'Wyrzucenie Sprzedawcy' : 'Wyrzucenie Z Zespołu',
+    staffId: byId, osoba: user, etykieta: bylSprzedawca ? 'Sprzedawca' : 'Osoba',
+    wiersze: [POWOD_W(powod), doZaplatyGr ? ['Nierozliczona Opłata', ui.code(ui.zl(doZaplatyGr)), 'money'] : null],
+    pv: `**Kończymy współpracę** w ${ui.marka()}. Dzięki za __wspólny kod__!${doZaplatyGr ? ` Została jeszcze **opłata** do rozliczenia: ${ui.code(ui.zl(doZaplatyGr))}.` : ''}`,
+  });
+  registry.refreshSoon(guild, 'settlements');
+  registry.refreshSoon(guild, 'admin');
+  return { doZaplatyGr, role: role.length };
+}
+
+// ───────────── OSTRZEŻENIA ZESPOŁU ─────────────
+const warny = (guildId, userId) => Warn.find({ guildId, userId, kind: 'zespol', active: true, expiresAt: { $gt: new Date() } }).sort({ createdAt: 1 }).lean();
+async function ostrzez(guild, member, byId, powod) {
+  await Warn.create({ guildId: guild.id, userId: member.id, modId: byId, kind: 'zespol', reason: ui.tnij(powod, 300), expiresAt: new Date(Date.now() + TM.warnDays * DZIEN) });
+  const n = (await warny(guild.id, member.id)).length;
+  await zmiana(guild, {
+    tytul: 'Ostrzeżenie', staffId: byId, osoba: member, etykieta: ids.maRole(member, TM.sellerRanks) ? 'Sprzedawca' : 'Osoba',
+    wiersze: [POWOD_W(powod), ['Ostrzeżenia', ui.code(`${n}/${TM.warnLimit}`), 'warn']],
+    pv: `**Dostałeś ostrzeżenie** w ${ui.marka()}! Przy ${ui.code(`${TM.warnLimit}/${TM.warnLimit}`)} __kończymy współpracę__, a to zniknie samo za ${ui.odm(TM.warnDays, 'dzień', 'dni', 'dni')}.`,
+  });
+  const wylot = n >= TM.warnLimit ? await wyrzuc(guild, member.id, { byId, powod: `${n} warny` }) : null;
+  return { n, wylot };
+}
+async function zdejmijWarna(guild, id, byId) {
+  const w = await Warn.findOneAndUpdate({ _id: id, guildId: guild.id, kind: 'zespol', active: true }, { active: false, removedBy: byId }, { new: true }).catch(() => null);
+  if (!w) return null;
+  const user = await guild.client.users.fetch(w.userId).catch(() => null);
+  const n = (await warny(guild.id, w.userId)).length;
+  if (user) await zmiana(guild, { tytul: 'Zdjęte Ostrzeżenie', staffId: byId, osoba: user, wiersze: [POWOD_W(w.reason), ['Ostrzeżenia', ui.code(`${n}/${TM.warnLimit}`), 'warn']], pv: `**Dobra robota!** Jedno ostrzeżenie w ${ui.marka()} __zniknęło__ z Twojego konta.` });
+  return w;
+}
+async function widokWarnow(guild) {
+  const lista = await Warn.find({ guildId: guild.id, kind: 'zespol', active: true, expiresAt: { $gt: new Date() } }).sort({ createdAt: -1 }).limit(25).lean();
+  const nazwy = new Map();
+  for (const w of lista) if (!nazwy.has(w.userId)) nazwy.set(w.userId, (await guild.client.users.fetch(w.userId).catch(() => null))?.username || w.userId);
+  return ui.panel({
+    title: 'Ostrzeżenia Zespołu',
+    blocks: [lista.length ? lista.slice(0, 12).map((w) => ui.li(`<@${w.userId}> ${ui.code(ui.tnij(w.reason, 60))} ${ui.ts(w.createdAt)}`)).join('\n') : ui.quote('**Czysto!** Cały zespół __bez ostrzeżeń__.', e('ok'))],
+    rows: [ui.buttons(ui.button('tm:warnDaj', 'Daj Ostrzeżenie', e('warn'))), lista.length ? ui.select('tm:warnZdejmij', 'Wybierz ostrzeżenie do zdjęcia...', lista.map((w) => ({ label: ui.tnij(`${nazwy.get(w.userId)} - ${w.reason}`, 95), value: String(w._id) }))) : null],
+    ephemeral: true,
+    footer: 'Zespół',
+  });
+}
+
 // ───────────── WIDOK ─────────────
 const OPCJE = [
   { label: 'Awansuj', value: 'awans', emoji: 'rocket' },
   { label: 'Zdegraduj', value: 'degrad', emoji: 'refresh' },
   { label: 'Nadaj Rangę', value: 'nadaj', emoji: 'plus' },
   { label: 'Zabierz Rangę', value: 'zabierz', emoji: 'leave' },
-  { label: 'Wyrzuć Z Teamu', value: 'wyrzuc', emoji: 'ban' },
+  { label: 'Ostrzeżenia Zespołu', value: 'warn', emoji: 'warn' },
+  { label: 'Wyrzuć Z Zespołu', value: 'wyrzuc', emoji: 'ban' },
   { label: 'Skład Zespołu', value: 'sklad', emoji: 'users' },
 ];
-async function widok(guild) {
-  const linie = [];
-  for (const k of [...TM.ladder].reverse()) {
-    const rola = guild.roles.cache.get(ids.roleId(guild.id, k));
-    linie.push(ui.row(nazwaRangi(k), ui.code(rola ? rola.members.size : 0)));
-  }
+async function widok() {
   return ui.panel({
     title: 'Zespół',
-    blocks: [ui.quote('**Awansuj**, **degraduj** i __nadawaj rangi__ - bot sam ogarnie **limit**, karty i logi!', e('users')), 'sep', linie.join('\n')],
-    rows: [ui.select('tm:opt', 'Co chcesz zrobić z zespołem?', OPCJE.map((o) => ({ ...o, emoji: e(o.emoji) })))],
+    blocks: [[ui.quote(`**Awans**, __ostrzeżenie__ czy **koniec współpracy**? Bot sam ogarnie rangi i **limit**, a karta wleci na zmiany!`, e('users')), '', ui.cta('**Wybierz** opcję __**poniżej**__!')].join('\n')],
+    rows: [ui.select('tm:opt', 'Wybierz opcję, a zajmiemy się tym...', OPCJE.map((o) => ({ ...o, emoji: e(o.emoji) })))],
     ephemeral: true,
     footer: 'Zespół',
   });
 }
-
 async function sklad(guild) {
   await guild.members.fetch().catch(() => null);
   const bloki = [];
   for (const k of [...TM.ladder].reverse().concat(TM.extra)) {
     const rola = guild.roles.cache.get(ids.roleId(guild.id, k));
     const lista = rola ? [...rola.members.values()].slice(0, 15) : [];
-    bloki.push(`${ui.sekcja(e(TM.extra.includes(k) ? 'handshake' : 'crown'), `${nazwaRangi(k)}:`)}\n${lista.length ? lista.map((m) => ui.li(`<@${m.id}>`)).join('\n') : ui.li(ui.code('Brak'))}`);
+    bloki.push(ui.row(`${nazwaRangi(k)} (${lista.length})`, lista.length ? lista.map((m) => `<@${m.id}>`).join(' ') : ui.code('Brak'), e(TM.extra.includes(k) ? 'handshake' : 'crown')));
   }
   return ui.panel({ title: 'Skład Zespołu', blocks: [bloki.join('\n')], ephemeral: true, footer: 'Zespół' });
 }
 
 // ───────────── OKIENKA ─────────────
-function modalOsoba(customId, tytul, pola) {
-  const m = new ModalBuilder().setCustomId(customId).setTitle(tytul);
-  m.addLabelComponents(new LabelBuilder().setLabel('Osoba').setUserSelectMenuComponent(new UserSelectMenuBuilder().setCustomId('osoba').setMaxValues(1)));
-  for (const p of pola) m.addLabelComponents(ui.pole(p));
-  return m;
-}
+const OSOBA = { id: 'osoba', label: 'Osoba', type: 'user', maxValues: 1 };
+const POWOD = { id: 'powod', label: 'Powód (Opcjonalnie)', placeholder: 'np. Świetna robota przy projektach!', required: false, max: 200 };
 const opcjeRang = (member, klucze) => klucze.filter((k) => wolno(member, k) && config.roles.some((r) => r.key === k)).map((k) => ({ label: nazwaRangi(k), value: k, emoji: e(TM.ladder.includes(k) ? 'crown' : 'medal') }));
-const POWOD = { id: 'powod', label: 'Powód', placeholder: 'np. Świetna robota przy ETS2!', required: false, max: 200 };
 
-// ───────────── KARTY ─────────────
-async function karta(guild, rodzaj, member, { z, na, byId, powod }) {
-  const ustawienia = { awans: ['Awans', TM.announcePromotion, 'rocket'], degrad: ['Degradacja', TM.announceDemotion, 'refresh'], wyrzuc: ['Wyrzucenie Z Teamu', TM.announceKick, 'ban'] }[rodzaj];
-  if (!ustawienia) return;
-  const [tytul, oglos, ikona] = ustawienia;
-  const tekst = {
-    awans: `**Gratulacje!** <@${member.id}> wbija na **${na}** - __dzięki__ za robotę w ${ui.marka()}!`,
-    degrad: `<@${member.id}> spada na **${na}**.`,
-    wyrzuc: `<@${member.id}> **nie jest już** w zespole ${ui.marka()}.`,
-  }[rodzaj];
-  const wiersze = [ui.row('Osoba', `<@${member.id}>`), z ? ui.row('Poprzednia Ranga', ui.code(z)) : null, na ? ui.row(rodzaj === 'awans' ? 'Nowa Ranga' : 'Ranga', ui.code(na)) : null, ui.row(rodzaj === 'awans' ? 'Awansował' : 'Decyzja', `<@${byId}>`), powod ? ui.row('Powód', ui.code(powod)) : null].filter(Boolean);
-  if (oglos) {
-    const id = ids.channelId(guild.id, 'promotions');
-    const ch = id && (await guild.channels.fetch(id).catch(() => null));
-    if (ch)
-      await ch
-        .send(
-          ui.panel({
-            title: tytul,
-            blocks: [{ text: [ui.quote(tekst, e(ikona)), '', ...wiersze].join('\n'), thumbnail: member.displayAvatarURL({ size: 256 }) }],
-            banner: 'awanse',
-            footer: 'Awanse',
-            top: `<@${member.id}>`,
-            mentions: { users: [member.id] },
-          }),
-        )
-        .catch(() => {});
-  }
-  await member.send(ui.panel({ title: tytul, small: true, blocks: [ui.quote(tekst, e(ikona)), wiersze.join('\n')], footer: 'Zespół' })).catch(() => {});
-  await log(guild, 'team', tytul, [ui.row('Osoba', kto(member.user)), ...wiersze.slice(1)], { user: member.user });
-}
-
-// rangi sprzedawców → limit w nicku; brak rangi sprzedawcy → limit zdjęty
+// ranga od zleceń → limit w nicku i rozliczenia; brak takiej rangi → limit zdjęty
 async function poZmianie(guild, member, byId, limitGr) {
-  await member.fetch().catch(() => {});
-  const sprzedawca = ids.maRole(member, TM.sellerRanks);
+  const swiezy = (await guild.members.fetch({ user: member.id, force: true }).catch(() => null)) || member;
+  const sprzedawca = ids.maRole(swiezy, TM.sellerRanks);
   const s = await Seller.findOne({ guildId: guild.id, userId: member.id, active: true }).lean();
-  if (sprzedawca && !s) await sellers.dodaj(guild, member, limitGr || TM.defaultLimit * 100, byId);
+  if (sprzedawca && !s) await sellers.dodaj(guild, swiezy, limitGr || TM.defaultLimit * 100, byId);
   if (!sprzedawca && s) await sellers.usun(guild, member.id);
+  registry.refreshSoon(guild, 'admin');
 }
 
 // ───────────── OBSŁUGA ─────────────
@@ -131,73 +161,90 @@ async function handle(i) {
   const [, akcja, a1] = i.customId.split(':');
   if (!ids.isAdmin(i.member)) return i.reply(ui.notice(config.texts.errors.noAdmin, 'err'));
 
-  if (akcja === 'widok') return i.reply(await widok(i.guild));
+  if (akcja === 'warnDaj') return i.showModal(ui.modal('tm:m:warn', 'Ostrzeżenie Zespołu', [OSOBA, { ...POWOD, label: 'Powód', required: true, placeholder: 'np. Brak odpowiedzi na tickecie' }]));
+  if (akcja === 'warnZdejmij') {
+    await i.deferUpdate();
+    await zdejmijWarna(i.guild, i.values[0], i.user.id);
+    return i.editReply(ui.forEdit(await widokWarnow(i.guild)));
+  }
   if (akcja === 'opt') {
     const v = i.values[0];
     if (v === 'sklad') return i.update(ui.forEdit(await sklad(i.guild)));
-    if (v === 'awans')
-      return i.showModal(
-        modalOsoba('tm:m:awans', 'Awansuj', [
-          { id: 'ranga', label: 'Na Rangę', type: 'select', options: opcjeRang(i.member, [...TM.ladder, ...TM.extra]) },
-          { id: 'limit', label: 'Limit Sprzedawcy Zł (Tylko Sprzedawcy)', placeholder: `puste = ${TM.defaultLimit}`, required: false, max: 6 },
-          POWOD,
-        ]),
-      );
-    if (v === 'degrad') return i.showModal(modalOsoba('tm:m:degrad', 'Zdegraduj', [{ id: 'ranga', label: 'Na Rangę', type: 'select', options: [{ label: 'Bez Rangi Zespołu', value: 'brak', emoji: e('leave') }, ...opcjeRang(i.member, TM.ladder)] }, POWOD]));
-    if (v === 'nadaj') return i.showModal(modalOsoba('tm:m:nadaj', 'Nadaj Rangę', [{ id: 'ranga', label: 'Ranga', type: 'select', options: opcjeRang(i.member, [...TM.assignable, ...TM.ownerOnly]) }, POWOD]));
-    if (v === 'zabierz') return i.showModal(modalOsoba('tm:m:zabierz', 'Zabierz Rangę', [{ id: 'ranga', label: 'Ranga', type: 'select', options: opcjeRang(i.member, [...TM.assignable, ...TM.ownerOnly]) }, POWOD]));
-    if (v === 'wyrzuc') return i.showModal(modalOsoba('tm:m:wyrzuc', 'Wyrzuć Z Teamu', [{ ...POWOD, required: true, placeholder: 'np. Nieaktywność, łamanie zasad...' }]));
+    if (v === 'warn') return i.update(ui.forEdit(await widokWarnow(i.guild)));
+    const ranga = (label, klucze, extra = []) => ({ id: 'ranga', label, type: 'select', options: [...extra, ...opcjeRang(i.member, klucze)] });
+    if (v === 'awans') return i.showModal(ui.modal('tm:m:awans', 'Awansuj', [OSOBA, ranga('Na Rangę', [...TM.ladder, ...TM.extra]), { id: 'limit', label: 'Limit Zł (Tylko Rangi Od Zleceń)', placeholder: `puste = ${TM.defaultLimit}`, required: false, max: 6 }, POWOD]));
+    if (v === 'degrad') return i.showModal(ui.modal('tm:m:degrad', 'Zdegraduj', [OSOBA, ranga('Na Rangę', TM.ladder.slice(0, -1), [{ label: 'Bez Rangi Zespołu', value: 'brak', emoji: e('leave') }]), POWOD]));
+    if (v === 'nadaj') return i.showModal(ui.modal('tm:m:nadaj', 'Nadaj Rangę', [OSOBA, ranga('Ranga', [...TM.assignable, ...TM.ownerOnly]), POWOD]));
+    if (v === 'zabierz') return i.showModal(ui.modal('tm:m:zabierz', 'Zabierz Rangę', [OSOBA, ranga('Ranga', [...TM.assignable, ...TM.ownerOnly]), POWOD]));
+    if (v === 'wyrzuc') return i.showModal(ui.modal('tm:m:wyrzuc', 'Wyrzuć Z Zespołu', [OSOBA, { ...POWOD, label: 'Powód', required: true, placeholder: 'np. Nieaktywność' }]));
     return null;
   }
+  if (akcja !== 'm') return null;
 
-  if (akcja === 'm') {
-    const u = i.fields.getSelectedUsers('osoba')?.first();
-    const member = u && (await i.guild.members.fetch(u.id).catch(() => null));
-    const blad = mozna(i.member, member);
-    if (blad) return i.reply(ODP(blad, 'err'));
-    const klucz = ui.wartosc(i, 'ranga');
-    const powod = ui.wartosc(i, 'powod');
-    if (klucz && klucz !== 'brak' && !wolno(i.member, klucz)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
-    const rola = klucz && klucz !== 'brak' ? ids.roleId(i.guildId, klucz) : null;
-    if (klucz && klucz !== 'brak' && !rola) return i.reply(ODP(config.texts.errors.notSetup, 'err'));
-    if (rola && !ids.isOwner(i.member) && i.guild.roles.cache.get(rola)?.position >= i.member.roles.highest.position) return i.reply(ODP('Tej rangi **nie nadasz** - jest __wyżej__ niż Twoja!', 'err'));
+  const uid = ui.osoby(i, 'osoba')[0];
+  const member = uid && (await i.guild.members.fetch(uid).catch(() => null));
+  const blad = mozna(i.member, member);
+  if (blad) return i.reply(ODP(blad, 'err'));
+  const powod = ui.wartosc(i, 'powod');
+  if (a1 === 'warn') {
+    if (poziom(member) < 0) return i.reply(ODP(`<@${uid}> **nie jest** w zespole - zwykłe ostrzeżenie dasz komendą __/warn__.`, 'err'));
     await i.deferReply({ flags: ui.EPH });
-    const z = rangaOsoby(member);
-    const ladderIds = TM.ladder.map((k) => ids.roleId(i.guildId, k)).filter(Boolean);
-
-    if (a1 === 'awans' || a1 === 'degrad') {
-      if (a1 === 'awans' && TM.ladder.includes(klucz) && TM.ladder.indexOf(klucz) <= poziom(member)) return i.editReply(ui.forEdit(ODP(`<@${member.id}> ma już **${z}** - to nie jest __awans__! Użyj **Zdegraduj**.`, 'err')));
-      if (a1 === 'degrad' && klucz !== 'brak' && TM.ladder.indexOf(klucz) >= poziom(member)) return i.editReply(ui.forEdit(ODP(`To nie jest **degradacja** - <@${member.id}> ma __${z}__.`, 'err')));
-      if (TM.ladder.includes(klucz) || klucz === 'brak') await member.roles.remove(ladderIds.filter((r) => r !== rola), `${a1 === 'awans' ? 'Awans' : 'Degradacja'} • ${i.user.tag}`).catch(() => {});
-      if (rola) await member.roles.add(rola, `${a1 === 'awans' ? 'Awans' : 'Degradacja'} • ${i.user.tag}`);
-      const limit = ui.grosze(ui.wartosc(i, 'limit'));
-      await poZmianie(i.guild, member, i.user.id, limit && limit >= 100 ? limit : null);
-      const na = klucz === 'brak' ? 'Bez Rangi' : nazwaRangi(klucz);
-      await karta(i.guild, a1, member, { z, na, byId: i.user.id, powod });
-      return i.editReply(ui.forEdit(ODP(a1 === 'awans' ? `**Awansowano** <@${member.id}> na ${ui.code(na)}!` : `**Zdegradowano** <@${member.id}> na ${ui.code(na)}.`)));
-    }
-    if (a1 === 'nadaj' || a1 === 'zabierz') {
-      const ma = member.roles.cache.has(rola);
-      if (a1 === 'nadaj' && ma) return i.editReply(ui.forEdit(ODP(`<@${member.id}> **ma już** rangę ${ui.code(nazwaRangi(klucz))}.`, 'err')));
-      if (a1 === 'zabierz' && !ma) return i.editReply(ui.forEdit(ODP(`<@${member.id}> **nie ma** rangi ${ui.code(nazwaRangi(klucz))}.`, 'err')));
-      if (a1 === 'nadaj') await member.roles.add(rola, `Nadana • ${i.user.tag}`);
-      else await member.roles.remove(rola, `Zabrana • ${i.user.tag}`);
-      await poZmianie(i.guild, member, i.user.id);
-      await log(i.guild, 'team', a1 === 'nadaj' ? 'Nadana Ranga' : 'Zabrana Ranga', [ui.row('Osoba', kto(member.user)), ui.row('Ranga', ui.code(nazwaRangi(klucz))), ui.row('Kto', `<@${i.user.id}>`), powod ? ui.row('Powód', ui.code(powod)) : null], { user: member.user });
-      return i.editReply(ui.forEdit(ODP(a1 === 'nadaj' ? `**Nadano** <@${member.id}> rangę ${ui.code(nazwaRangi(klucz))}.` : `**Zabrano** <@${member.id}> rangę ${ui.code(nazwaRangi(klucz))}.`)));
-    }
-    if (a1 === 'wyrzuc') {
-      const zespol = [...TM.ladder, ...TM.extra].map((k) => ids.roleId(i.guildId, k)).filter((r) => r && member.roles.cache.has(r));
-      if (!zespol.length) return i.editReply(ui.forEdit(ODP(`<@${member.id}> **nie jest** w zespole.`, 'err')));
-      const { shopGr } = await sellers.saldo(i.guildId, member.id);
-      await member.roles.remove(zespol, `Wyrzucony z teamu • ${i.user.tag}`);
-      await sellers.usun(i.guild, member.id);
-      await karta(i.guild, 'wyrzuc', member, { z, byId: i.user.id, powod });
-      const dlug = shopGr ? ` **Uwaga:** niezapłacona prowizja ${ui.code(ui.zl(shopGr))} - zostaje w __rozliczeniach__.` : '';
-      return i.editReply(ui.forEdit(ODP(`**Wyrzucono** <@${member.id}> z teamu - zabrane ${ui.code(`${zespol.length} rang`)}.${dlug}`)));
-    }
+    const { n, wylot } = await ostrzez(i.guild, member, i.user.id, powod);
+    return i.editReply(ui.forEdit(ODP(`**Ostrzeżenie dla** <@${uid}>: ${ui.code(`${n}/${TM.warnLimit}`)}.${wylot ? ' To był limit - osoba __wyleciała__ z zespołu.' : ''}`)));
   }
-  return null;
+  if (a1 === 'wyrzuc') {
+    await i.deferReply({ flags: ui.EPH });
+    const r = await wyrzuc(i.guild, uid, { byId: i.user.id, powod });
+    if (!r) return i.editReply(ui.forEdit(ODP(`<@${uid}> **nie jest** w zespole.`, 'err')));
+    return i.editReply(ui.forEdit(ODP(`**Wyrzucono** <@${uid}> z zespołu.${r.doZaplatyGr ? ` Nierozliczona opłata ${ui.code(ui.zl(r.doZaplatyGr))} zostaje w __rozliczeniach__.` : ''}`)));
+  }
+
+  // zmiany rang
+  const klucz = ui.wartosc(i, 'ranga');
+  if (!klucz) return i.reply(ODP('Wybierz **rangę** z listy!', 'err'));
+  if (klucz !== 'brak' && !wolno(i.member, klucz)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
+  const rola = klucz === 'brak' ? null : ids.roleId(i.guildId, klucz);
+  if (klucz !== 'brak' && !rola) return i.reply(ODP(config.texts.errors.notSetup, 'err'));
+  await i.deferReply({ flags: ui.EPH });
+  const z = rangaOsoby(member);
+  const nazwa = klucz === 'brak' ? 'Bez Rangi' : nazwaRangi(klucz);
+
+  if (a1 === 'awans' || a1 === 'degrad') {
+    const awans = a1 === 'awans';
+    const naDrabince = TM.ladder.indexOf(klucz);
+    const teraz = TM.ladder.reduce((n, k, idx) => (ids.maRole(member, [k]) ? idx : n), -1);
+    if (awans && (member.roles.cache.has(rola) || (naDrabince >= 0 && naDrabince <= teraz))) return i.editReply(ui.forEdit(ODP(`<@${uid}> ma już ${ui.code(z)} - to nie byłby __awans__!`, 'err')));
+    if (!awans && (teraz < 0 || naDrabince >= teraz)) return i.editReply(ui.forEdit(ODP(`To **nie jest** degradacja - <@${uid}> ma teraz ${ui.code(z)}.`, 'err')));
+    // drabinka = jedna ranga naraz; rangi obok (Developer, Grafik…) zostają
+    const zdejmij = TM.ladder.map((k) => ids.roleId(i.guildId, k)).filter((r) => r && r !== rola && member.roles.cache.has(r));
+    if (rola) await member.roles.add(rola, `${awans ? 'Awans' : 'Degradacja'} • ${i.user.tag}`);
+    if (zdejmij.length && (naDrabince >= 0 || klucz === 'brak')) await member.roles.remove(zdejmij, `${awans ? 'Awans' : 'Degradacja'} • ${i.user.tag}`).catch(() => {});
+    const limit = awans ? ui.grosze(ui.wartosc(i, 'limit')) : null;
+    await poZmianie(i.guild, member, i.user.id, limit >= 100 ? limit : null);
+    await zmiana(i.guild, {
+      tytul: awans ? 'Awans' : 'Degradacja', staffId: i.user.id, osoba: member, etykieta: 'Osoba',
+      wiersze: [['Zmiana', `${ui.code(z)} ${e('next')} ${ui.code(nazwa)}`, awans ? 'rocket' : 'refresh'], POWOD_W(powod)],
+      pv: awans ? `**Gratulacje!** Wbijasz na rangę **${nazwa}** - __dzięki__ za robotę w ${ui.marka()}!` : `Twoja ranga w ${ui.marka()} **zmieniła się** na __${nazwa}__.`,
+    });
+    return i.editReply(ui.forEdit(ODP(`**${awans ? 'Awansowano' : 'Zdegradowano'}** <@${uid}> na ${ui.code(nazwa)}!`)));
+  }
+
+  const ma = member.roles.cache.has(rola);
+  if (a1 === 'nadaj' && ma) return i.editReply(ui.forEdit(ODP(`<@${uid}> **ma już** rangę ${ui.code(nazwa)}.`, 'err')));
+  if (a1 === 'zabierz' && !ma) return i.editReply(ui.forEdit(ODP(`<@${uid}> **nie ma** rangi ${ui.code(nazwa)}.`, 'err')));
+  if (a1 === 'nadaj') await member.roles.add(rola, `Nadana • ${i.user.tag}`);
+  else await member.roles.remove(rola, `Zabrana • ${i.user.tag}`);
+  await poZmianie(i.guild, member, i.user.id);
+  const zespolowa = [...TM.ladder, ...TM.extra].includes(klucz);
+  const wiersze = [['Ranga', ui.code(nazwa), 'medal'], POWOD_W(powod)];
+  if (zespolowa) await zmiana(i.guild, { tytul: a1 === 'nadaj' ? 'Nowa Ranga' : 'Zabrana Ranga', staffId: i.user.id, osoba: member, etykieta: 'Osoba', wiersze, pv: a1 === 'nadaj' ? `**Witaj** na pokładzie! Masz nową rangę **${nazwa}** w ${ui.marka()}.` : `Ranga **${nazwa}** w ${ui.marka()} została __zabrana__.` });
+  else await log(i.guild, 'team', a1 === 'nadaj' ? 'Nadana Ranga' : 'Zabrana Ranga', [ui.row('Osoba', kto(member.user)), ui.row('Ranga', ui.code(nazwa)), ui.row('Kto', `<@${i.user.id}>`)], { user: member.user });
+  return i.editReply(ui.forEdit(ODP(a1 === 'nadaj' ? `**Nadano** <@${uid}> rangę ${ui.code(nazwa)}.` : `**Zabrano** <@${uid}> rangę ${ui.code(nazwa)}.`)));
 }
 
-module.exports = { name: 'zespol', prefix: 'tm', handle, widok, poziom, rangaOsoby };
+// wygasłe ostrzeżenia zespołu znikają same (serwerowe sprząta modules/warns.js)
+async function tick(guild) {
+  await Warn.updateMany({ guildId: guild.id, kind: 'zespol', active: true, expiresAt: { $lte: new Date() } }, { active: false });
+}
+
+module.exports = { name: 'zespol', prefix: 'tm', handle, tick, widok, zmiana, mozna, wyrzuc, ostrzez, warny, poziom, rangaOsoby };

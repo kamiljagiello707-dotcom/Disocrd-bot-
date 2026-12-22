@@ -41,7 +41,7 @@ async function kurs() {
   }
   throw new Error(`Brak kursu LTC (${ostatniBlad?.message || 'pusta odpowiedź'})`);
 }
-// grosze → litoshi (w górę, żeby sklep nie dostał mniej)
+// grosze → litoshi (w górę, żeby studio nie dostało mniej)
 const naLitoshi = (gr, pln) => Math.ceil(((gr / 100) / pln) * LITOSHI);
 const ltcTxt = (litoshi) => `${(litoshi / LITOSHI).toFixed(8)} LTC`;
 

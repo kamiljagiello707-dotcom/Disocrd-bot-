@@ -4,14 +4,7 @@ const ui = require('../style/ui.js');
 
 const builders = {}; // klucz → async (guild) => payload  (rejestrują je moduły)
 const register = (klucz, build) => (builders[klucz] = build);
-// panele z kluczem „prefix:coś” (np. „lista:cos” – jeden panel na rzecz): jeden builder na cały prefix
-const prefiksy = {}; // prefix → async (guild, reszta) => payload
-const registerPrefix = (prefix, build) => (prefiksy[prefix] = build);
-function builder(klucz) {
-  if (builders[klucz]) return builders[klucz];
-  const [p, ...reszta] = String(klucz).split(':');
-  return reszta.length && prefiksy[p] ? (guild) => prefiksy[p](guild, reszta.join(':')) : null;
-}
+const builder = (klucz) => builders[klucz] || null;
 
 // wyślij panel na kanał: jak już tam wisi – podmień treść, jak nie – wyślij nowy (stary z innego kanału usuń)
 async function sendPanel(channel, klucz) {
@@ -82,4 +75,4 @@ function refreshSoon(guild, klucz, ms = 5000) {
   czeka.set(id, t);
 }
 
-module.exports = { register, registerPrefix, builder, sendPanel, refresh, refreshAll, refreshSoon, reset, builders };
+module.exports = { register, builder, sendPanel, refresh, refreshAll, refreshSoon, reset };

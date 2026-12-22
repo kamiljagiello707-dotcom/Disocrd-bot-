@@ -194,9 +194,9 @@ tickets.rejestrujTyp('zakup', {
     if (!ad) throw blad('Tej reklamy **nie ma** już w __bazie__.');
     if (t.order.kind === 'new') {
       const l = await rk.sprawdzLink(guild, ad.invite, ad.days);
-      if (l.blad && !l.chwilowy) throw blad(`**Link klienta** nie przeszedł: ${l.blad}`);
+      if (l.blad && !l.chwilowy) throw blad(`**Link klienta** ${l.powod}.`);
       await rk.publikuj(guild, ad, { byId: sellerId });
-      return { zdanie: `**Twoja reklama** już __wisi__: ${rk.gdzie(ad)}`, url: rk.linkDo(ad) };
+      return { zdanie: `**Twoja reklama** już __wisi__: ${rk.gdzie(ad)}`, naPv: '**Twoja reklama** już __wisi__!', url: rk.linkDo(ad) };
     }
     if (t.order.kind === 'extend') {
       await rk.przedluz(guild, ad, { days: t.order.days, ping: t.order.ping, pings: t.order.pings, byId: sellerId });

@@ -6,7 +6,7 @@ const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const uslugi = require('../services/sellers.js');
 const paydata = require('../services/paydata.js');
-const { ZAKUPY } = require('./tickets.js');
+const { ZAKUPY, dosylijDane } = require('./tickets.js');
 const { Sale, Ticket, LegitCheck } = require('../db/models');
 
 const { e } = ui;
@@ -73,9 +73,10 @@ async function handle(i) {
   if (akcja === 'data') return i.showModal(paydata.okienko('sp:dataM', await paydata.pobierz(i.guildId, i.user.id)));
   if (akcja === 'dataM') {
     await paydata.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
-    // z „Dane Do Płatności” odświeżamy ten sam widok, z innych miejsc (ticket) – krótkie potwierdzenie
-    if (i.isFromMessage?.() && i.message?.flags?.has?.(MessageFlags.Ephemeral)) return i.update(ui.forEdit(await widokDanych(i)));
-    return i.reply(ODP('**Zapisane!**', 'ok', 'Dane Do Płatności'));
+    // z „Dane Do Płatności” odświeżamy ten sam widok, z innych miejsc – krótkie potwierdzenie
+    if (i.isFromMessage?.() && i.message?.flags?.has?.(MessageFlags.Ephemeral)) await i.update(ui.forEdit(await widokDanych(i)));
+    else await i.reply(ODP('**Zapisane!**', 'ok', 'Dane Do Płatności'));
+    return dosylijDane(i);
   }
   const widok = akcja === 'opt' && WIDOKI[i.values[0]];
   if (!widok) return null;

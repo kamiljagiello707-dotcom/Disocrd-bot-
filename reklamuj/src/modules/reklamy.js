@@ -29,7 +29,7 @@ function kartaKlienta(ad) {
         ui.row('Serwer', rk.linkSerwera(ad), e('discord')),
         ui.row('Miejsce', rk.gdzie(ad), e('hashtag')),
         ui.row('Koniec', ui.ts(ad.endAt), e('klepsydra')),
-        ui.row('Przybyło Osób', ui.code(rk.wynik(ad)), e('wykres')),
+        rk.przybylo(ad),
         pingi > 0 ? ui.row('Zostało Pingów', ui.code(pingi), e('dzwonek')) : null,
         ad.inviteBadAt ? ui.quote('**Link** do serwera __nie działa__ - wklej **nowy**!', e('uwaga')) : null,
         ad.edit ? ui.quote('**Twoja zmiana** czeka na __akceptację__.', e('zegar')) : null,
@@ -152,8 +152,8 @@ const kartaAdmina = (ad) =>
         ...rk.wiersze(ad),
         ui.row('Miejsce', rk.gdzie(ad), e('hashtag')),
         ui.row('Koniec', ui.ts(ad.endAt, 'f'), e('klepsydra')),
-        ui.row('Pingi', ui.code(`${ad.pingsDone}/${ad.pings.length}`), e('dzwonek')),
-        ui.row('Przybyło Osób', ui.code(rk.wynik(ad)), e('wykres')),
+        ad.pings.length ? ui.row('Pingi', ui.code(`${ad.pingsDone}/${ad.pings.length}`), e('dzwonek')) : null,
+        rk.przybylo(ad),
         ad.sellerId ? ui.row('Sprzedawca', `<@${ad.sellerId}>`, e('kadra')) : null,
       ].filter(Boolean).join('\n'),
     ],
@@ -279,7 +279,7 @@ async function handle(i) {
     if (ad.edit.banner?.messageId) pola.banner = { channelId: ad.edit.banner.channelId, messageId: ad.edit.banner.messageId, name: ad.edit.banner.name };
     if (ad.edit.invite) {
       const l = await rk.sprawdzLink(i.guild, ad.edit.invite);
-      if (l.blad) return i.followUp(ODP(`**Nowy link** nie przeszedł: ${l.blad}`, 'err'));
+      if (l.blad) return i.followUp(ODP(l.chwilowy ? l.blad : `**Nowy link** ${l.powod}.`, 'err'));
       Object.assign(pola, rk.daneSerwera(l), { inviteBadAt: null, inviteCheckedAt: new Date() });
     }
     await wprowadz(i.guild, ad, pola, { byId: i.user.id });

@@ -1,10 +1,8 @@
-// 📢 Reklamuj™︲ZESPÓŁ: karty zmian na #ogłoszenia-zespołu, kto kogo może ruszyć, koniec współpracy i rekrutacja
+// 📢 Reklamuj™︲ZESPÓŁ: karty zmian na #ogłoszenia-zespołu, kto kogo może ruszyć i rekrutacja
 // (na tickecie „Dołącz Do Zespołu”: „Przyjmij Do Zespołu” z wyborem rangi i limitu albo „Odrzuć Podanie”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
-const registry = require('../panels/registry.js');
-const uslugi = require('../services/sellers.js');
 const tickets = require('./tickets.js');
 const { Ticket } = require('../db/models');
 const { log, kto } = require('../logs.js');
@@ -17,7 +15,6 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 // ───────────── RANGI ─────────────
 // najwyższa ranga osoby w zespole (klucz roli z configu) albo null
 const ranga = (m) => (m && ids.isOwner(m) ? 'owner' : RANGI.find((k) => ids.maRole(m, [k]))) || null;
-const rangaOsoby = (m) => (ranga(m) ? nazwa(ranga(m)) : null);
 // kto kogo może ruszyć → powód odmowy albo null
 function mozna(ktoRobi, kogo) {
   if (!kogo) return 'Tej osoby **nie ma** na __serwerze__.';
@@ -39,22 +36,6 @@ async function zmiana(guild, { tytul, byId, osoba, wiersze = [], pv = wiersze })
   if (ch) await ch.send(ui.panel({ title: tytul, blocks: [[ui.row('Osoba', `<@${user.id}>`, e('osoba')), ...dane(wiersze), podpis].filter(Boolean).join('\n')], footer: 'Zespół' })).catch((err) => console.error('⚠️ Ogłoszenia zespołu:', err.message));
   if (pv && dane(pv).length) await user.send(ui.panel({ title: tytul, small: true, blocks: [dane(pv).join('\n')], footer: 'Zespół' })).catch(() => {});
   await log(guild, 'team', tytul, [ui.row('Osoba', kto(user), e('osoba')), ...dane(wiersze), podpis || ui.row('Zatwierdza', ui.code('System'), e('korona'))], { user });
-}
-
-// koniec współpracy: wszystkie rangi zespołu znikają, limit i nick sprzedawcy też → { shopGr } albo null (nie jest w zespole)
-async function wyrzuc(guild, userId, { byId, powod }) {
-  const member = await guild.members.fetch(userId).catch(() => null);
-  const sprzedawca = Boolean(await uslugi.aktywny(guild.id, userId));
-  const role = member ? RANGI.map((k) => ids.roleId(guild.id, k)).filter((r) => r && member.roles.cache.has(r)) : [];
-  if (!role.length && !sprzedawca) return null;
-  const { shopGr } = await uslugi.saldo(guild.id, userId);
-  await uslugi.usun(guild, userId);
-  const zostaly = member ? role.filter((r) => member.roles.cache.has(r)) : [];
-  if (zostaly.length) await member.roles.remove(zostaly, `Koniec współpracy: ${powod}`.slice(0, 500)).catch((err) => console.error('⚠️ Rangi zespołu:', err.message));
-  const user = member?.user || (await guild.client.users.fetch(userId).catch(() => null)) || { id: userId, send: async () => null };
-  await zmiana(guild, { tytul: 'Koniec Współpracy', byId, osoba: user, wiersze: [['Powód', ui.code(powod), 'info'], shopGr ? ['Do Oddania', ui.code(ui.zl(shopGr)), 'portfel'] : null] });
-  for (const k of ['admin', 'kadra']) registry.refreshSoon(guild, k);
-  return { shopGr };
 }
 
 // ───────────── REKRUTACJA ─────────────
@@ -121,4 +102,4 @@ async function handle(i) {
   }
 }
 
-module.exports = { name: 'zespół', prefix: 'tm', handle, ranga, rangaOsoby, nazwa, mozna, zmiana, wyrzuc };
+module.exports = { name: 'zespół', prefix: 'tm', handle, ranga, nazwa, mozna, zmiana };

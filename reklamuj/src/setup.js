@@ -25,7 +25,8 @@ async function rola(guild, def, roles, wynik) {
     if (ist.name !== nazwa && ist.editable) await ist.setName(nazwa, `${config.name} – /setup`).catch(() => {});
     return ist;
   }
-  const r = await guild.roles.create({ name: nazwa, colors: { primaryColor: def.color }, hoist: Boolean(def.hoist), mentionable: Boolean(def.hoist), ...(def.staff ? { permissions: [P.ModerateMembers] } : {}), reason: `${config.name} – /setup` });
+  // mentionable: false – inaczej klient mógłby na swoim kanale pingować całe rangi (bot i administracja i tak mogą)
+  const r = await guild.roles.create({ name: nazwa, colors: { primaryColor: def.color }, hoist: Boolean(def.hoist), mentionable: false, ...(def.staff ? { permissions: [P.ModerateMembers] } : {}), reason: `${config.name} – /setup` });
   roles[def.key] = r.id;
   wynik.role += 1;
   return r;

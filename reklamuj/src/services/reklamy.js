@@ -43,20 +43,20 @@ const nieznane = (err) => err?.code === 10006 || err?.status === 404;
 // → { code, serverId, name, icon, members, expiresAt } albo { blad: 'tekst dla klienta' }; dniMin = tyle dni link musi jeszcze działać
 async function sprawdzLink(guild, txt, dniMin = 0) {
   const code = kodLinku(txt);
-  if (!code) return { blad: 'Wklej link w formacie `discord.gg/kod`.' };
+  if (!code) return { blad: 'Wklej link w formacie `discord.gg/kod`.', powod: '__nie działa__' };
   let inv;
   try {
     inv = await guild.client.fetchInvite(code);
   } catch (err) {
-    if (nieznane(err)) return { blad: 'Ten link **nie działa**. Wklej __aktualne__ zaproszenie na swój serwer.' };
+    if (nieznane(err)) return { blad: 'Ten link **nie działa**. Wklej __aktualne__ zaproszenie na swój serwer.', powod: '__nie działa__' };
     console.error('⚠️ Sprawdzanie linku:', err.message);
     return { blad: 'Discord **nie odpowiada**. Spróbuj __za chwilę__.', chwilowy: true };
   }
-  if (!inv.guild) return { blad: 'To **nie jest** link do __serwera__.' };
-  if (inv.guild.id === guild.id) return { blad: 'To link do **naszego** serwera. Wklej link do __swojego__.' };
-  if ([1, 3].includes(inv.guild.nsfwLevel)) return { blad: 'Serwerów **18+** __nie reklamujemy__.' };
+  if (!inv.guild) return { blad: 'To **nie jest** link do __serwera__.', powod: 'nie prowadzi do __serwera__' };
+  if (inv.guild.id === guild.id) return { blad: 'To link do **naszego** serwera. Wklej link do __swojego__.', powod: 'prowadzi na __nasz serwer__' };
+  if ([1, 3].includes(inv.guild.nsfwLevel)) return { blad: 'Serwerów **18+** __nie reklamujemy__.', powod: 'prowadzi na serwer __18+__' };
   const wygasa = inv.expiresAt ? new Date(inv.expiresAt) : null;
-  if (wygasa && dniMin && wygasa.getTime() < Date.now() + dniMin * DZIEN) return { blad: `Ten link **wygasa** ${ui.ts(wygasa)}. Zrób zaproszenie, które __nie wygasa__.` };
+  if (wygasa && dniMin && wygasa.getTime() < Date.now() + dniMin * DZIEN) return { blad: `Ten link **wygasa** ${ui.ts(wygasa)}. Zrób zaproszenie, które __nie wygasa__.`, powod: `wygasa ${ui.ts(wygasa)}` };
   return { code: inv.code || code, serverId: inv.guild.id, name: ui.clean(inv.guild.name).slice(0, 100), icon: inv.guild.iconURL?.({ size: 256 }) || '', members: Number(inv.memberCount || 0), expiresAt: wygasa };
 }
 // klikalna nazwa serwera (bez nawiasów w nazwie – popsułyby link)
@@ -280,6 +280,7 @@ async function wykonajPing(guild, ad, { byId } = {}) {
   const ping = ad.pings[ad.pingsDone];
   if (!ping) return null;
   // najpierw zapis, potem wysyłka: jak bot padnie w połowie, nikt nie dostanie dwóch pingów
+  const poprzedni = ad.lastPingAt;
   ad.pingsDone += 1;
   ad.lastPingAt = new Date();
   ad.nextPingAt = nastepnyPing(ad);
@@ -290,6 +291,7 @@ async function wykonajPing(guild, ad, { byId } = {}) {
   } catch (err) {
     // nie poszło (np. brak uprawnień) – opłacony ping nie przepada, kolejna próba za 10 minut
     ad.pingsDone -= 1;
+    ad.lastPingAt = poprzedni; // nic nie poleciało, więc odstęp między pingami nie blokuje reszty
     ad.nextPingAt = new Date(Date.now() + 10 * MIN);
     await ad.save();
     throw err;
@@ -321,9 +323,10 @@ async function przepisz(guild, ad, userId) {
   await odswiezKarte(guild, ad).catch((err) => console.error('⚠️ Karta reklamy:', err.message));
 }
 
-const wynik = (ad) => {
+// ile osób przybyło od publikacji – wiersz tylko wtedy, gdy jest się czym pochwalić (w logach zawsze)
+const przybylo = (ad, zawsze = false) => {
   const n = ad.membersLast - ad.membersStart;
-  return `${n > 0 ? '+' : ''}${osoby(n)}`;
+  return n > 0 || zawsze ? ui.row('Przybyło Osób', ui.code(n > 0 ? `+${n}` : n), e('wykres')) : null;
 };
 const przyciskPaneli = (guildId, klucz, tekst, ikona) => {
   const url = ids.channelUrl(guildId, klucz);
@@ -352,12 +355,12 @@ async function zakoncz(guild, ad, powod = 'Koniec czasu', { byId = null, cicho =
     else if (ad.messageId) await ch.messages.delete(ad.messageId).catch(() => {});
   }
   odswiezLicznik(guild);
-  await log(guild, 'reklamy', 'Reklama Zakończona', [...wiersze(ad), ui.row('Powód', ui.code(powod), e('info')), ui.row('Przybyło Osób', ui.code(wynik(ad)), e('wykres')), ad.pings.length ? ui.row('Pingi', ui.code(`${ad.pingsDone}/${ad.pings.length}`), e('dzwonek')) : null, byId ? ui.row('Kończy', `<@${byId}>`, e('tarcza')) : null], { user: await guild.client.users.fetch(ad.userId).catch(() => null) });
+  await log(guild, 'reklamy', 'Reklama Zakończona', [...wiersze(ad), ui.row('Powód', ui.code(powod), e('info')), przybylo(ad, true), ad.pings.length ? ui.row('Pingi', ui.code(`${ad.pingsDone}/${ad.pings.length}`), e('dzwonek')) : null, byId ? ui.row('Kończy', `<@${byId}>`, e('tarcza')) : null], { user: await guild.client.users.fetch(ad.userId).catch(() => null) });
   if (!cicho)
     await napisz(guild, ad.userId, ui.panel({
       title: 'Koniec Reklamy',
       small: true,
-      blocks: [[ui.row('Serwer', ui.code(ad.serverName), e('discord')), ui.row('Przybyło Osób', ui.code(wynik(ad)), e('wykres')), powod === 'Koniec czasu' ? null : ui.row('Powód', ui.code(powod), e('info'))].filter(Boolean).join('\n')],
+      blocks: [[ui.row('Serwer', ui.code(ad.serverName), e('discord')), przybylo(ad), powod === 'Koniec czasu' ? null : ui.row('Powód', ui.code(powod), e('info'))].filter(Boolean).join('\n')],
       rows: przyciskPaneli(guild.id, 'cennik', 'Zamów Ponownie', 'koszyk'),
       footer: 'Reklama',
     }));
@@ -403,7 +406,7 @@ async function tick(guild) {
     ad.remindedAt = new Date();
     await ad.save();
     if (ad.endAt - ad.startAt <= A.remindH * H * 1.5) continue;
-    await napisz(guild, ad.userId, ui.panel({ title: 'Kończy Się Reklama', small: true, blocks: [[ui.row('Serwer', ui.code(ad.serverName), e('discord')), ui.row('Koniec', ui.ts(ad.endAt), e('klepsydra')), ui.row('Przybyło Osób', ui.code(wynik(ad)), e('wykres'))].join('\n')], rows: przyciskPaneli(guild.id, 'clientPanel', 'Przedłuż Reklamę', 'plus'), footer: 'Reklama' }));
+    await napisz(guild, ad.userId, ui.panel({ title: 'Kończy Się Reklama', small: true, blocks: [[ui.row('Serwer', ui.code(ad.serverName), e('discord')), ui.row('Koniec', ui.ts(ad.endAt), e('klepsydra')), przybylo(ad)].filter(Boolean).join('\n')], rows: przyciskPaneli(guild.id, 'clientPanel', 'Przedłuż Reklamę', 'plus'), footer: 'Reklama' }));
   }
   // 4) czy linki klientów dalej działają (po kilka naraz, żeby nie męczyć Discorda)
   const stare = new Date(teraz - A.inviteCheckH * H);
@@ -419,6 +422,6 @@ async function channelDelete(ch) {
 }
 
 module.exports = {
-  H, DZIEN, kategoria, paczka, paczki, tytulPaczki, dni, osoby, PING, pingTxt, planPingow, opisPingow, kodLinku, adres, sprawdzLink, linkSerwera, daneSerwera, czyObraz, zapiszBaner, plikBanera, karta, podglad, linkDo, gdzie,
-  nastepnyPing, publikuj, przedluz, dodajPing, pingTeraz, naGore, przepisz, zakoncz, odswiezKarte, wynik, wiersze, napisz, przyciskPaneli, tick, channelDelete,
+  H, DZIEN, kategoria, paczka, paczki, tytulPaczki, dni, osoby, PING, pingTxt, planPingow, kodLinku, adres, sprawdzLink, linkSerwera, daneSerwera, czyObraz, zapiszBaner, karta, podglad, linkDo, gdzie,
+  publikuj, przedluz, dodajPing, naGore, przepisz, zakoncz, odswiezKarte, przybylo, wiersze, napisz, przyciskPaneli, tick, channelDelete,
 };

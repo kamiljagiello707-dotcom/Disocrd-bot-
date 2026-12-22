@@ -51,7 +51,8 @@ async function wymus(member, s) {
   wymuszone.set(`${member.guild.id}:${member.id}`, nick);
   if (member.nickname === nick) return true;
   if (!member.manageable) {
-    console.error(`⚠️ Nie mogę zmienić nicku ${member.user.tag} – rola bota musi być wyżej niż rola tej osoby (właściciela serwera bot nigdy nie zmieni).`);
+    // nicku właściciela serwera Discord nie pozwala zmienić nikomu – mówi o tym odpowiedź przy dodawaniu, więc konsola milczy
+    if (member.id !== member.guild.ownerId) console.error(`⚠️ Nie mogę zmienić nicku ${member.user.tag} – przesuń rolę bota wyżej niż rola tej osoby.`);
     return false;
   }
   return member
@@ -196,8 +197,7 @@ async function guildMemberUpdate(stary, nowy) {
   if (!s) return wymuszone.delete(klucz);
   const nick = nickDla(s);
   const zmieniony = nowy.nickname; // zapamiętany teraz – po przywróceniu nowy.nickname jest już dobry
-  if (zmieniony === nick) return null;
-  await wymus(nowy, s);
+  if (zmieniony === nick || !(await wymus(nowy, s))) return null;
   await nowy
     .send(ui.panel({ title: 'Limit W Nicku', small: true, blocks: [ui.quote('Limit w nicku zmienia **tylko __administracja__**.', e('uwaga'))], footer: 'Panel Sprzedawcy' }))
     .catch(() => {});

@@ -239,11 +239,12 @@ async function zamknij(sygnal) {
   process.exit(0);
 }
 
-if (require.main === module) {
+function uruchom() {
   process.on('SIGINT', () => zamknij('SIGINT'));
   process.on('SIGTERM', () => zamknij('SIGTERM'));
   process.on('unhandledRejection', (e) => console.error('⚠️ Nieobsłużony błąd:', e));
-  start();
+  return start();
 }
+if (require.main === module) uruchom(); // „node src/index.js”; hostingi z panelem startują przez index.js w głównym folderze
 
-module.exports = { client, komendy, moduly, MODULY, onInteraction, zdarzenie, tick, onReady, start, zatrzymajAutomaty };
+module.exports = { uruchom, client, komendy, moduly, MODULY, onInteraction, zdarzenie, tick, onReady, start, zatrzymajAutomaty };

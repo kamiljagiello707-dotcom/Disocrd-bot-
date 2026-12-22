@@ -79,6 +79,11 @@ npm start
 ```
 Jak czegoś brakuje w `.env`, bot napisze po ludzku czego.
 
+#### Hosting z panelem (NestHost / Pterodactyl)
+1. Zatrzymaj serwer i wgraj zawartość folderu bota prosto do **głównego katalogu** (`index.js`, `package.json` i `.env` mają leżeć obok siebie, nie w podfolderze). `node_modules` nie wgrywasz.
+2. Zakładka **Startup**: plik startowy (`MAIN_FILE`) = `index.js`, Node.js **20 albo nowszy**, pole z dodatkowymi paczkami puste.
+3. Kliknij **Start**. Za pierwszym razem panel sam zainstaluje paczki z `package.json`.
+
 ### 5. Na serwerze
 1. Przeciągnij **rolę bota NA SAMĄ GÓRĘ** listy ról (inaczej nie ustawi limitu w nicku ani rang).
 2. Wpisz **`/setup`** – bot sam zrobi 27 ról, 45 kanałów, kategorie, uprawnienia i 19 paneli. Drugi raz niczego nie zdubluje.

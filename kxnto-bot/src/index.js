@@ -203,11 +203,19 @@ async function start() {
     console.error('❌ Brak bazy! Wpisz w .env MONGODB_URI=… (lokalnie: mongodb://127.0.0.1:27017/kxnto albo link z MongoDB Atlas).');
     process.exit(1);
   }
+  if (/:(TU_HASLO|TWOJE_?HASLO|<[^>]*>)@/i.test(config.mongoUri)) {
+    console.error('❌ Brak hasła do bazy! W .env, w linijce MONGODB_URI, zamień TU_HASLO na hasło z MongoDB Atlas (Database Access → Edit → Edit Password).');
+    process.exit(1);
+  }
   try {
     await db.polacz(config.mongoUri);
   } catch (e) {
     console.error(`❌ Nie udało się połączyć z MongoDB (${db.bezHasla(config.mongoUri)}): ${e.message}`);
-    console.error('   Sprawdź MONGODB_URI w .env, czy baza działa, a przy Atlasie – czy IP serwera jest na liście „Network Access”.');
+    console.error(
+      db.zleHaslo(e)
+        ? '   Zły login albo hasło – wpisz w MONGODB_URI aktualne hasło (Atlas: Database Access → Edit → Edit Password).'
+        : '   Sprawdź MONGODB_URI w .env, czy baza działa, a przy Atlasie – czy IP serwera jest na liście „Network Access”.',
+    );
     process.exit(1);
   }
   try {

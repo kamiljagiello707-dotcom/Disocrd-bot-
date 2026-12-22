@@ -7,6 +7,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // adres bez loginu i hasła – do logów (nigdy nie wypisujemy danych dostępowych)
 const bezHasla = (uri) => String(uri).replace(/\/\/[^@/]*@/, '//***@');
 
+const zleHaslo = (e) => e?.code === 8000 || e?.code === 18 || /bad auth|authentication failed/i.test(e?.message || '');
+
 let zdarzenia = false;
 let dzialala = false; // logi zerwania dopiero po pierwszym udanym połączeniu (próby startowe mają swój log)
 function podepnijZdarzenia() {
@@ -33,7 +35,7 @@ async function polacz(uri, { proby = 5, przerwaMs = 3000 } = {}) {
     } catch (e) {
       console.error(`⚠️ MongoDB (próba ${i}/${proby}): ${e.message}`);
       await mongoose.disconnect().catch(() => {});
-      if (i === proby) throw e;
+      if (i === proby || zleHaslo(e)) throw e; // złe hasło samo się nie naprawi – nie ma co próbować dalej
       await sleep(przerwaMs * i);
     }
   }
@@ -46,4 +48,4 @@ const rozlacz = () => {
   return mongoose.disconnect();
 };
 
-module.exports = { polacz, gotowa, rozlacz, bezHasla };
+module.exports = { polacz, gotowa, rozlacz, bezHasla, zleHaslo };

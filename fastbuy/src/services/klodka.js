@@ -1,0 +1,46 @@
+// 💧 FastBuy™︲🔒 PRZEJĘTY TICKET: po „Claim” kanał zmienia nazwę na „🔒︲nick”, a pisać mogą tylko klient, osoba, która przejęła ticket,
+// dodane osoby i administracja – reszta obsługi dalej widzi ticket, ale nie pisze.
+// Uprawnienia zawsze liczymy od zera z kategorii + stanu ticketu w bazie, więc po restarcie, przekazaniu czy zmianie działu nic się nie rozjeżdża.
+const { PermissionFlagsBits: P } = require('../lib.js');
+const config = require('../config.js');
+const ids = require('../ids.js');
+const liczniki = require('./liczniki.js');
+const { ticketChannelName, cleanNick } = require('../style/symbols.js');
+
+const T = config.tickets;
+const OSOBA = [P.ViewChannel, P.ReadMessageHistory, P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions];
+const PISANIE = P.SendMessages | P.SendMessagesInThreads | P.CreatePublicThreads | P.CreatePrivateThreads;
+const nickKanalu = (tag) => cleanNick(tag).replace(/\./g, '') || 'client';
+
+// pełna lista uprawnień kanału: kategoria działu + klient + dodane osoby (+ blokada pisania, gdy ticket jest przejęty)
+function uprawnienia(guild, parent, { userId, members = [], claimedBy = null, locked = false }) {
+  const zawszePisza = new Set(['admin', 'owner'].map((k) => ids.roleId(guild.id, k)).filter(Boolean));
+  const perms = parent.permissionOverwrites.cache.map((o) => {
+    const w = { id: o.id, type: o.type, allow: BigInt(o.allow.bitfield), deny: BigInt(o.deny.bitfield) };
+    if (locked && o.type === 0 && o.id !== guild.id && !zawszePisza.has(o.id) && w.allow & P.SendMessages) {
+      w.allow &= ~PISANIE;
+      w.deny |= PISANIE;
+    }
+    return w;
+  });
+  for (const id of new Set([userId, ...members, ...(locked && claimedBy ? [claimedBy] : [])])) perms.push({ id, type: 1, allow: OSOBA });
+  return perms;
+}
+
+// ustaw uprawnienia i nazwę kanału wg stanu ticketu (chEmoji = emotka działu)
+async function zastosuj(guild, ch, t, chEmoji) {
+  const typ = config.tickets.types.find((x) => x.id === t.type);
+  const parentId = ids.categoryId(guild.id, typ?.category) || ch.parentId;
+  const parent = parentId && (await guild.channels.fetch(parentId).catch(() => null));
+  if (!parent) return;
+  const locked = Boolean(T.lockOnClaim && t.claimedBy);
+  await ch.permissionOverwrites
+    .set(uprawnienia(guild, parent, { userId: t.userId, members: t.members, claimedBy: t.claimedBy, locked }), locked ? 'Ticket claimed' : 'Ticket open')
+    .catch((err) => console.error('⚠️ Uprawnienia ticketu:', err.message));
+  if (t.locked !== locked) await t.updateOne({ locked });
+  t.locked = locked;
+  // zmiana nazwy leci przez kolejkę (Discord pozwala na 2 zmiany w 10 min) – nic nie blokuje bota
+  liczniki.zmien(ch, ticketChannelName(locked ? T.lockEmoji : chEmoji, nickKanalu(t.userTag)), locked ? 'Ticket claimed' : 'Ticket open');
+}
+
+module.exports = { OSOBA, uprawnienia, zastosuj, nickKanalu };

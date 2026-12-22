@@ -1,0 +1,19 @@
+{
+  "name": "fastbuy-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FastBuy™ – bot Discord serwera, na którym sprawdza się sprzedawcę PRZED zakupem: Seller Check z werdyktem, tickety z powiadomieniami, wezwaniami i transkryptem, legit checki, weryfikacja, black lista, oszuści, sprzedawcy z limitem w nicku, rozliczenia, powitalnia, opinie, zaproszenia, konkursy, panel klienta, sprzedawcy, admina i ownera. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

@@ -1,0 +1,53 @@
+// 💧 FastBuy™︲tickety (seller check, zakup, zgłoszenie, podanie sprzedawcy, support, partnerstwo, odwołanie)
+const { Schema, model } = require('mongoose');
+const { id, grosze } = require('./wspolne.js');
+
+const schema = new Schema(
+  {
+    guildId: id(),
+    channelId: id(),
+    code: { type: String, required: true, match: /^[A-Za-z0-9]{10}$/ },
+    userId: id(),
+    userTag: { type: String, default: '' },
+    type: { type: String, required: true, match: /^[a-z0-9_-]{2,20}$/ }, // id z config.tickets.types
+    answers: [{ _id: false, label: String, value: String }],
+    proofs: [{ _id: false, url: String, name: String }], // pliki z formularza (kopie na #evidence)
+    status: { type: String, enum: ['open', 'closed'], default: 'open' },
+    claimedBy: { type: String, default: null },
+    members: [String], // dodane osoby
+    summaryId: { type: String, default: null },
+    notifyMsgId: { type: String, default: null }, // „Has no one replied to you yet?” (znika, gdy obsługa odpisze)
+    notifyDisabled: { type: Boolean, default: false }, // przycisk czeka na koniec cooldownu
+    // zakup
+    product: { type: String, default: '', maxlength: 200 }, // co kupuje klient – idzie do LC
+    budget: { type: String, default: '' },
+    method: { type: String, default: '' },
+    sellerId: { type: String, default: null }, // wybrany sprzedawca (Preferred Seller)
+    baseGr: grosze(), // cena wpisana przez sprzedawcę (bez prowizji metody płatności)
+    priceGr: grosze(), // do zapłaty (cena + prowizja metody płatności)
+    profitGr: grosze(), // zarobek sprzedawcy (z okienka „Mark As Completed”)
+    paidAt: { type: Date, default: null }, // sprzedawca potwierdził wpłatę
+    locked: { type: Boolean, default: false }, // 🔒 po przejęciu
+    realizedAt: { type: Date, default: null },
+    realizedBy: { type: String, default: null },
+    lcDone: { type: Boolean, default: false },
+    lcDueAt: { type: Date, default: null },
+    // powiadomienia i cisza
+    lastUserAt: { type: Date, default: Date.now },
+    lastStaffAt: { type: Date, default: null },
+    waitingSince: { type: Date, default: Date.now }, // od kiedy klient czeka na odpowiedź (null = obsługa odpisała)
+    teamPingedAt: { type: Date, default: null },
+    remindersSent: { type: Number, default: 0 },
+    refId: { type: String, default: null }, // id powiązanego dokumentu (check, zgłoszenie, podanie, odwołanie)
+    closedAt: { type: Date, default: null },
+    closedBy: { type: String, default: null },
+    closeReason: { type: String, default: '' },
+    closeAt: { type: Date, default: null }, // zaplanowane zamknięcie (działa też po restarcie)
+  },
+  { timestamps: true },
+);
+schema.index({ guildId: 1, code: 1 }, { unique: true });
+schema.index({ channelId: 1 }, { unique: true });
+schema.index({ guildId: 1, userId: 1, status: 1 });
+schema.index({ status: 1, type: 1 });
+module.exports = model('Ticket', schema);

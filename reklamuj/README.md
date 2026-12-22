@@ -77,11 +77,12 @@ Wszystko zmienisz na Discordzie: **Panel Admina → Zmień Cennik** (cena, dni, 
 2. Zakładka **Bot** → **Reset Token** → skopiuj token (to „hasło” bota, nikomu go nie dawaj).
 3. Na tej samej stronie włącz **Server Members Intent** i **Message Content Intent**.
 4. **OAuth2 → URL Generator** → zaznacz `bot` + `applications.commands` → **Administrator** → otwórz link i dodaj bota.
-5. Ikona bota i serwera: `assets/avatar.png`.
+5. Ikona bota i serwera: `assets/avatar.png` (u bota w zakładce **Bot** → **Icon**).
 
 ### 2. Baza MongoDB (jedna opcja)
 - **Atlas (za darmo):** https://cloud.mongodb.com → plan **M0** → **Database Access** (login i hasło) → **Network Access** (IP hostingu) → **Connect → Drivers** → skopiuj adres i dopisz `/reklamuj` przed `?`.
 - **Na swoim serwerze:** `mongodb://127.0.0.1:27017/reklamuj`.
+- **Masz już bazę od innego bota?** Weź ten sam link i zmień tylko nazwę na końcu na `/reklamuj`. Każdy bot musi mieć swoją, inaczej dane się pomieszają.
 
 ### 3. Plik `.env`
 Skopiuj `.env.example` jako `.env` i wpisz:

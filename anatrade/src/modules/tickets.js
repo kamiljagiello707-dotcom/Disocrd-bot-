@@ -237,7 +237,7 @@ async function zaplanujZamkniecie(guild, t, { by, reason = '', delaySec = T.clos
   const ch = await guild.channels.fetch(t.channelId).catch(() => null);
   if (ch)
     await ch
-      .send(ui.info([ui.quote(`**Zamykamy** ten ticket __${ui.ts(closeAt)}__!`, e('klodka')), reason && !t.realizedAt ? ui.row('Powód', ui.code(reason), e('info')) : null], { title: 'Zamykanie Ticketa', footer: 'Ticket' }))
+      .send(ui.info([ui.quote(`**Zamykamy** ten ticket ${ui.ts(closeAt)}. Dzięki, że jesteś __z nami__!`, e('klodka')), reason && !t.realizedAt ? ui.row('Powód', ui.code(reason), e('info')) : null], { title: 'Zamykanie Ticketa', footer: 'Ticket' }))
       .catch(() => {});
   if (delaySec <= 600) setTimeout(() => zamknij(guild, t._id).catch((err) => console.error('⚠️ Zamykanie ticketu:', err.message)), delaySec * 1000).unref?.();
   return true;
@@ -260,7 +260,7 @@ function daneTranskryptu(t, ty) {
 // PV klienta: 1 zdanie + kilka wierszy
 const danePv = (t, ty) =>
   [
-    ui.quote('**Twój ticket** jest już __zamknięty__!', e('tak')),
+    ui.quote('**Twój ticket** jest już __zamknięty__. Dzięki, że jesteś **z nami**!', e('tak')),
     '',
     ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
     t.realizedAt && ty.order ? ui.row('Kupione', ui.code(t.product || ty.label), e('koszyk')) : null,
@@ -372,7 +372,7 @@ const brakDanych = () =>
 // ───────────── PROŚBA O LEGIT CHECK ─────────────
 async function prosbaOLc(guild, ch, t, { wzor, zdanie }) {
   const lcKanal = ids.channelMention(guild.id, 'lc', '#legit-check');
-  const bloki = [ui.quote(zdanie, e('tak')), 'sep', `${ui.sekcja(e('olowek'), 'Wzór Legit Checka:')}\n\`\`\`${wzor}\`\`\``, 'sep', ui.cta(`**Wyślij** ten wzór na ${lcKanal}!`)];
+  const bloki = [ui.quote(zdanie, e('tak')), 'sep', `${ui.sekcja(e('olowek'), 'Wzór Legit Checka:')}\n\`\`\`${wzor}\`\`\``, 'sep', ui.cta(`**Wyślij** ten wzór na ${lcKanal}, a ticket __sam się zamknie__!`)];
   await ch.send(ui.panel({ title: 'Legit Check', blocks: bloki, banner: 'lc', footer: 'Legit Check', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
   await ch.send({ content: wzor, allowedMentions: { parse: [] } }); // goły tekst – łatwo skopiować na telefonie
   const user = await guild.client.users.fetch(t.userId).catch(() => null);

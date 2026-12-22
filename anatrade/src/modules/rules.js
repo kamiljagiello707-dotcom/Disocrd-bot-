@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲REGULAMIN: panel z jednym przyciskiem → krótka lista zasad prywatnie (config.rules)
+// 🧨 Anatrade™︲REGULAMIN: panel z jednym przyciskiem → krótkie zasady prywatnie (sekcje z config.rules)
 // + sekcja „Sprawdź nasz regulamin” z przyciskiem obok (powitalnia i #zaproszenia).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -16,6 +16,13 @@ function sekcja(guildId, naglowek, dopisek) {
   return url ? ['sep', { text: naglowek, button: ui.linkButton(url, TX.open, e('info')) }, `-# ${dopisek}`] : [];
 }
 
-const handle = (i) => (i.customId === 'rg:read' ? i.reply(ui.panel({ title: TX.title, blocks: [config.rules.map((l) => ui.li(l)).join('\n')], ephemeral: true })) : null);
+const zasady = () =>
+  ui.panel({
+    title: TX.title,
+    blocks: config.rules.flatMap((r, n) => [...(n ? ['sep'] : []), [ui.sekcja(e(r.icon), `${r.title}:`), ...r.lines.map((l) => ui.li(l))].join('\n')]),
+    ephemeral: true,
+  });
+
+const handle = (i) => (i.customId === 'rg:read' ? i.reply(zasady()) : null);
 
 module.exports = { name: 'regulamin', prefix: 'rg', handle, sekcja };

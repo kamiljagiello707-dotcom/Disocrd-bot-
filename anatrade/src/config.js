@@ -212,18 +212,12 @@ module.exports = {
 
   // ───────────── REGULAMIN (krótko: 3–6 słów na punkt) ─────────────
   rules: [
-    'Szanuj __innych__.',
-    'Zero __spamu__ i reklam.',
-    'Kupujesz tylko na __tickecie__.',
-    'Najpierw __wpłata__, potem kaska.',
-    'Podaj dobry __nick w grze__.',
-    'Wydanej kaski __nie zwracamy__.',
-    'Po zakupie wystaw __legit checka__.',
-    'Próba oszustwa = __ban__.',
+    { title: 'Serwer', icon: 'osoby', lines: ['Szanuj __innych__.', 'Bez __spamu__ i reklam.', 'Reklama na PV = __ban__.', 'Obowiązuje regulamin __Discorda__.'] },
+    { title: 'Zakupy', icon: 'koszyk', lines: ['Kupujesz tylko na __tickecie__.', 'Najpierw __wpłata__, potem kaska.', 'Podaj dobry __nick w grze__.', 'Wydanej kaski __nie zwracamy__.', 'Po zakupie wystaw __legit checka__.', 'Próba oszustwa = __ban__.'] },
   ],
 
   // ───────────── TEKSTY ─────────────
-  // Każdy panel: 1 zaczepka na górze (body) + 1 szare zdanie na dole (cta). Nic więcej.
+  // Każdy panel: zaczepka na górze (body) + 1 szare zdanie na dole (cta).
   texts: {
     errors: {
       generic: 'Ups, **coś się wysypało**! Spróbuj __za chwilę__.',
@@ -236,13 +230,14 @@ module.exports = {
     },
     verify: {
       title: 'Weryfikacja',
-      body: '**Cześć!** Kliknij przycisk __**poniżej**__ i **wbijaj** po __kaskę__!',
+      body: '**Cześć!** Kliknij przycisk __**poniżej**__, **odblokuj** wszystkie __kanały__ i **wbijaj** po __kaskę__!',
       cta: '**Spokojnie** - nie __dodamy__ Cię na żaden inny **serwer**!',
       button: 'Kliknij, aby się zweryfikować!',
     },
     rules: {
       title: 'Regulamin',
-      body: '**Będąc** na __naszym serwerze__ **akceptujesz** nasz **__regulamin__**!',
+      body: '**Będąc** na __naszym serwerze__ **akceptujesz** cały nasz **__regulamin__**!',
+      cta: '**Zajrzyj** do niego przed __pierwszym zakupem__, żeby nie było **__niespodzianek__**!',
       button: 'Kliknij, aby przeczytać regulamin!',
       // sekcja z przyciskiem na powitalni i #zaproszenia
       check: 'Sprawdź nasz regulamin',
@@ -251,9 +246,9 @@ module.exports = {
     welcome: {
       title: 'Nowa Osoba',
       body: '**Siemka** {user}! Fajnie **Cię** u __nas widzieć__!',
-      body2: '**Kaska** już na Ciebie __czeka__. Rozgość się!',
-      remind: '**Pamiętaj**, że za __łamanie__ **regulaminu** lecą __bany__.',
-      rules: 'Zanim __zrobisz__ ticketa, **zerknij** na __nasz regulamin__.',
+      body2: '**Super**, że __wpadasz__! **Kaska** już na Ciebie czeka, więc __rozgość się__.',
+      remind: '**Pamiętaj**, że za __łamanie__ naszego **regulaminu** można dostać __bana__.',
+      rules: 'Zanim __zrobisz__ ticketa, **zerknij** na __nasz regulamin__ - to tylko **chwila**.',
       count: 'Dzięki! Jesteś {n}. osobą!',
     },
     // wygląd 1:1 jak na zdjęciu wzoru
@@ -268,27 +263,27 @@ module.exports = {
     },
     tickets: {
       title: 'Stwórz Ticket',
-      body: '**Brakuje Ci** __kaski__ na serwerze? A może masz **pytanie**?',
-      cta: '**Wybierz** kategorię __**poniżej**__!',
+      body: '**Brakuje Ci** __kaski__ na serwerze albo dobrego **CFG**? A może masz **pytanie** do **__administracji__**?',
+      cta: '**Wybierz** kategorię __**poniżej**__, a my **ogarniemy resztę**!',
       placeholder: 'Wybierz kategorię ticketa...',
     },
     lc: { title: 'Legit Check' },
     reviews: {
       title: 'Wystaw Opinię',
-      body: '**Kaska** doszła bez __problemu__? **Daj znać** innym!',
-      cta: '**Każda** opinia to **__mega wsparcie__**!',
+      body: '**Kaska** doszła bez __problemu__? **Daj znać** innym, jak się u nas __kupuje__!',
+      cta: '**Każda** opinia to dla nas **__mega wsparcie__**!',
       button: 'Kliknij, aby wystawić opinię!',
     },
     invites: { rules: 'Zanim __zrobisz__ ticketa, **rzuć okiem** na __nasz regulamin__.' },
     inviteTop: {
       title: 'Topka Zaproszeń',
-      body: '**Kto** ściągnął do nas __najwięcej graczy__?',
+      body: '**Kto** ściągnął do nas __najwięcej graczy__? **Zapraszaj** znajomych i zgarniaj **__rangi__**!',
       button: 'Sprawdź Swoje Zaproszenia',
     },
     owner: {
       title: 'Panel Ownera',
-      body: '**Kurs** poszedł w __górę__? A może **kaska** się __skończyła__?',
-      cta: '**Wybierz** cennik __**poniżej**__!',
+      body: '**Kurs** poszedł w __górę__? A może na którymś **trybie** __skończyła się kaska__?',
+      cta: '**Wybierz** cennik, **który chcesz __zmienić__**, poniżej!',
       placeholder: 'Wybierz cennik, który chcesz zmienić...',
     },
   },

@@ -98,7 +98,7 @@ async function wyslijPliki(guild, ch, t, pliki) {
     return { attachment: p.url, name };
   });
   const karta = () => {
-    const p = ui.panel({ title: 'Twoje CFG', blocks: [[ui.quote('**Trzymaj** pliki i __zapisz je__ u siebie!', e('folder')), '', ui.row('Kupione', ui.code(t.product), e('koszyk'))].join('\n')], banner: 'cfg', footer: 'Zakup CFG', top: `<@${t.userId}>`, mentions: { users: [t.userId] }, after: files.map((f) => new FileBuilder().setURL(`attachment://${f.name}`)) });
+    const p = ui.panel({ title: 'Twoje CFG', blocks: [[ui.quote('**Trzymaj** swoje pliki i __zapisz je__ u siebie!', e('folder')), '', ui.row('Kupione', ui.code(t.product), e('koszyk'))].join('\n')], banner: 'cfg', footer: 'Zakup CFG', top: `<@${t.userId}>`, mentions: { users: [t.userId] }, after: files.map((f) => new FileBuilder().setURL(`attachment://${f.name}`)) });
     p.files = [...(p.files || []), ...files];
     return p;
   };
@@ -121,7 +121,7 @@ tickets.rejestrujTyp('zakup', {
     const krotko = kasa.krotka(t.order?.kasa);
     return kasa.parsuj(krotko)?.kasa === t.order?.kasa ? `${krotko} ${t.order.mode}` : t.product;
   },
-  zdanie: '**Kaska** jest już u __Ciebie__!',
+  zdanie: '**Kaska** jest już u __Ciebie__, dzięki za **zakup**!',
 });
 tickets.rejestrujTyp('cfg', {
   sprawdz: async (i) => ((await pozycje(i.guildId)).length ? null : config.texts.cennik.soldOutList),
@@ -133,7 +133,7 @@ tickets.rejestrujTyp('cfg', {
   wiersze: (t) => [...(t.order?.items?.length > 1 ? t.order.items.map((x) => wiersz(x.name, ui.zl(x.priceGr))) : [wiersz('Kupujesz', t.product)]), wiersz('Metoda Płatności', metoda(t.method)?.name || t.method)],
   wydaj: (t) => [ui.row('Do Wydania', ui.code(t.product), e('koszyk'))],
   lc: (t) => t.product,
-  zdanie: '**CFG** jest już u __Ciebie__!',
+  zdanie: '**CFG** jest już u __Ciebie__, dzięki za **zakup**!',
 });
 
 async function handle(i) {

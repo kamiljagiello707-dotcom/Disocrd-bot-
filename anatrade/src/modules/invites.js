@@ -125,7 +125,7 @@ function karta(guild, member, { inviterId, razem, code, vanity, fake }) {
         text: [
           ui.li(`<@${member.id}> **dołącza na serwer**${zrodlo}`, e('osoba')),
           inviterId ? ui.li(`<@${inviterId}> **Posiada aktualnie:** ${ui.code(razem)} ${slowo(razem)}`, e('serce')) : null,
-          inviterId && fake ? ui.li('**Nowe konto** - __nie liczy się__.', e('uwaga')) : null,
+          inviterId && fake ? ui.li('Konto jest **za nowe**, więc __nie liczy się__ do zaproszeń.', e('uwaga')) : null,
         ].filter(Boolean).join('\n'),
         thumbnail: member.user.displayAvatarURL({ size: 256 }),
       },

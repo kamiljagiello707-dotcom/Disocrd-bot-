@@ -236,11 +236,10 @@ module.exports = {
     notifyAfterMin: 5, // po ilu min od otwarcia działa „Powiadom Zespół”
     notifyCooldownMin: 30, // jak często można klikać „Powiadom”
     clientRemindH: [12, 24], // przypomnienia, gdy klient milczy (kanał + PV)
-    autoCloseH: 48, // samo zamknięcie po tylu h ciszy klienta (po przypomnieniach) – zlecenia w realizacji się nie zamykają
+    autoCloseH: 48, // samo zamknięcie po tylu h ciszy klienta (po przypomnieniach) – opłacone zlecenia się nie zamykają
     autoLcH: 12, // po „Zrealizowano” – po tylu h bez +rep bot sam wystawia Auto LC
     closeDelaySec: 5,
     proofRequired: false, // true = przy „Zrealizowano” screen jest obowiązkowy (trafia na #proofy)
-    stages: ['Wycena', 'Czeka Na Wpłatę', 'W Realizacji', 'Poprawki', 'Gotowe'], // etapy zlecenia (Ustawienia Ticketa → Etap Zlecenia)
     types: [
       { id: 'bot', label: 'Bot Discord', emoji: 'bot', chEmoji: '🤖', category: 'tkBot', banner: 'tkZlecenie', footer: 'Zlecenie', order: true, notify: 'Zespół',
         modalTitle: 'Bot Discord',
@@ -408,10 +407,9 @@ module.exports = {
 
   // ───────────── REGULAMIN ─────────────
   rules: [
-    { title: 'Zlecenia', lines: ['Zlecenie składasz tylko przez ticket - opisz pomysł jak najdokładniej.', 'Cenę i termin ustalasz ze sprzedawcą, zanim zaczniemy kodować.', 'Startujemy po wpłacie albo zaliczce - kwotę podaje sprzedawca na tickecie.'] },
-    { title: 'Kod i poprawki', lines: ['Drobne poprawki do ustalonego zakresu robimy za darmo.', 'Nowe funkcje, których nie było w wycenie, liczymy osobno.', 'Tokenów i haseł nigdy nie wrzucasz na publiczne kanały.'] },
-    { title: 'Prawa i zwroty', lines: ['Odsprzedaż naszego kodu bez zgody jest zakazana.', 'Projekt możemy pokazać w portfolio - nie chcesz? Napisz na tickecie.', 'Zwrot tylko za pracę, której jeszcze nie zaczęliśmy.'] },
-    { title: 'Zachowanie', lines: ['Szanuj innych - zero wyzwisk, spamu i reklam.', 'Ustalenia poza ticketem robisz na własne ryzyko.', 'Oszustwo = Black Lista na zawsze.'] },
+    { title: 'Zlecenia', lines: ['Zamawiasz tylko przez __ticket__.', 'Startujemy po __wpłacie__.', 'Poprawki gratis, nowe funkcje __osobno__.'] },
+    { title: 'Kod', lines: ['Kodu nie __odsprzedajesz__.', 'Zwrot tylko __przed startem__ prac.', 'Projekt może wpaść do __portfolio__.'] },
+    { title: 'Zachowanie', lines: ['Zero __spamu__, reklam i wyzwisk.', 'Haseł i tokenów nie wrzucasz __publicznie__.', 'Oszustwo = __Black Lista__.'] },
   ],
 
   // ───────────── TEKSTY ─────────────
@@ -432,43 +430,41 @@ module.exports = {
     },
     verify: {
       title: 'Weryfikacja',
-      body: '**Hej!** Zanim odpalimy __Twój projekt__, sprawdzamy, czy **nie jesteś __botem__**! Jedno proste działanie i **masz dostęp** do **__wszystkich__** kanałów!',
-      psst: '**pssst!** Tu boty tylko __kodujemy__ - Ciebie **nigdzie** nie __dodamy__!',
-      button: 'Kliknij, aby zweryfikować się na naszym serwerze!',
+      body: '**Hej!** Pokaż, że **nie jesteś __botem__** i wbijaj na **__wszystkie__** kanały!',
+      psst: '**pssst!** Boty tutaj tylko __kodujemy__!',
+      button: 'Kliknij, aby się zweryfikować!',
     },
     rules: {
       title: 'Regulamin',
-      lines: [
-        '**Bycie** na __naszym serwerze__ oznacza **automatyczną** akceptację **naszego** __regulaminu__.',
-        '**Coś jest** niejasne albo masz __pytanie__ o zlecenie? **Od razu** pisz do nas na __tickecie__.',
-      ],
+      body: '**Jesteś** na __naszym serwerze__? To znaczy, że **akceptujesz** nasz __regulamin__!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i sprawdź **zasady**!',
       read: 'Kliknij, aby zapoznać się z regulaminem',
       report: 'Kliknij, aby zgłosić problem',
     },
     site: {
       title: 'Nasza Strona',
-      body: '**Chcesz zobaczyć**, co potrafimy __zakodować__? **Na naszej stronie** czeka **__całe portfolio__**, oferta i **projekty** z bliska!',
+      body: '**Chcesz zobaczyć**, co już __zakodowaliśmy__? **Wszystko** masz na naszej **__stronie__**!',
       cta: '**Kliknij** przycisk __**poniżej**__ i **wbijaj** na stronę!',
       button: 'Kliknij, aby wejść na naszą stronę!',
       soon: 'Strona już niedługo!',
     },
     pings: {
       title: 'Wybierz Pinga',
-      body: '**Nie chcesz** przegapić __nowych projektów__ i **wolnych terminów**? A może **interesują Cię** tylko __konkursy__ i **promocje**?',
-      cta: '**Wybierz** powiadomienia, **które __Cię interesują__**, poniżej!',
-      placeholder: 'Wybierz powiadomienia, które Cię interesują...',
+      body: '**Chcesz** pierwszy wiedzieć o __promkach__, **konkursach** i __nowych projektach__?',
+      cta: '**Wybierz** pingi, **które __Cię interesują__**, poniżej!',
+      placeholder: 'Wybierz pingi, które Cię interesują...',
     },
     tickets: {
       title: 'Stwórz Ticket',
-      body: '**Masz pomysł** na __bota__, **stronę** albo __grafikę__? A może **potrzebujesz pomocy** z kodem lub __coś nie działa__?',
-      cta: '**Skorzystaj** z menu __**poniżej**__ i wybierz odpowiednią kategorię, a my **zajmiemy się resztą**!',
+      body: '**Chcesz zamówić** __bota__, **stronę** albo __grafikę__? A może **potrzebujesz pomocy** z kodem?',
+      cta: '**Wybierz** kategorię __**poniżej**__, a my **zajmiemy się resztą**!',
       placeholder: 'Wybierz Interesującą Cię Kategorię...',
     },
     portfolio: {
       title: 'Portfolio',
-      body: '**Zastanawiasz się**, czy ogarniemy __Twój pomysł__? **Zerknij** na nasze **__boty, strony__** i **grafiki** - kod mówi sam za siebie!',
-      cta: '**Wybierz** kategorię projektów, **która __Cię interesuje__**, poniżej!',
-      placeholder: 'Wybierz kategorię projektów, która Cię interesuje...',
+      body: '**Zastanawiasz się**, czy ogarniemy __Twój pomysł__? **Zerknij**, co już **zrobiliśmy**!',
+      cta: '**Wybierz** kategorię, **która __Cię interesuje__**, poniżej!',
+      placeholder: 'Wybierz kategorię, która Cię interesuje...',
       similar: 'Chcę Podobny Projekt',
     },
     lc: {
@@ -479,43 +475,45 @@ module.exports = {
     payments: { title: 'Metody Płatności' },
     reviews: {
       title: 'Wystaw Opinię',
-      lines: [
-        '**Wystawiając** nam __opinię__ dajesz **innym** znać, jak wyszedł **__Twój projekt__**.',
-        '**Będziemy super** __wdzięczni__ za każdą **__wystawioną__ opinię** - to dla nas najlepszy __commit__!',
-        '**Opinię** możesz napisać __klikając__ w przycisk **poniżej**.',
-      ],
+      body: '**Jak wyszedł** Twój __projekt__? **Daj znać** innym, czy było **__warto__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i wystaw **opinię**!',
       button: 'Kliknij, aby wystawić opinię!',
     },
     client: {
       title: 'Panel Klienta',
-      body: '**Jesteś ciekaw** na jakim __etapie__ jest **Twój projekt**? Albo ile **__wydałeś__** u nas **swojej** __kaski__ i kto jest w **topce**?',
+      body: '**Ciekawi Cię** ile __kaski__ poszło **u nas** na kod? Albo kto siedzi w **__topce__**?',
       cta: '**Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!',
       placeholder: 'Wybierz opcję którą jesteś zainteresowany...',
     },
     invites: {
       title: 'Zaproszenia',
-      body: '**Ciekawi Cię**, ilu __znajomych__ już zaprosiłeś? Albo **kto __zaprosił__** Ciebie na **nasz** serwer?',
+      body: '**Ciekawi Cię**, ile __osób__ już do nas **ściągnąłeś**?',
       cta: '**Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!',
       placeholder: 'Wybierz opcję którą jesteś zainteresowany...',
     },
     inviteTop: {
       title: 'Topka Zaproszeń',
-      body: '**Kto** ściągnął na serwer __najwięcej osób__? **Zapraszaj** znajomych i **wskakuj** do **__topki__**!',
-      cta: '**Kliknij** przycisk __**poniżej**__ i sprawdź, **które miejsce** zajmujesz!',
+      body: '**Kto** ściągnął __najwięcej osób__? **Wskakuj** do **__topki__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i sprawdź **swoje miejsce**!',
       button: 'Kliknij, aby sprawdzić swoje miejsce!',
     },
     realizator: {
       title: 'Panel Realizatora',
-      body: '**Ciekawi Cię** ile __partnerstw__ już zrobiłeś? Albo **chcesz wypłacić** swoją **__kaskę__**?',
-      cta: '**Wybierz** opcję z listy __**poniżej**__ i **zajmiemy się tym**!',
-      placeholder: 'Wybierz opcję z listy, a zajmiemy się tym...',
+      body: '**Ile kaski** wpadło z __partnerstw__? **Sprawdź** i ją **__wypłać__**!',
+      cta: '**Wybierz** opcję z menu __**poniżej**__!',
+      placeholder: 'Wybierz opcję z menu...',
     },
     seller: {
       title: 'Panel Sprzedawcy',
-      body: '**Chcesz dodać** lub **zaktualizować __swoje dane__**? Albo chcesz **przejrzeć** swoje __statystyki__?',
-      cta: '**Wybierz** kategorię z listy __**poniżej**__ i **zajmiemy się tym**!',
-      placeholder: 'Wybierz kategorię z listy, a zajmiemy się tym...',
+      body: '**Chcesz sprawdzić** swój __zarobek__? A może **zmienić** dane do **__płatności__**?',
+      cta: '**Wybierz** opcję z menu __**poniżej**__!',
+      placeholder: 'Wybierz opcję z menu...',
     },
-    settlements: { title: 'Rozliczenia' },
+    settlements: {
+      title: 'Rozliczenia',
+      body: '**Masz coś** do oddania? **Rozlicz się** i lecimy z __kolejnym zleceniem__!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **zapłać**!',
+      empty: '**Czysto!** Nikt nic __nie wisi__.',
+    },
   },
 };

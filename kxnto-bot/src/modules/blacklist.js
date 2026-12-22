@@ -24,14 +24,13 @@ const czyNaLiscie = async (guildId, userId) => Boolean(guildId && userId && (awa
 // ───────────── PANEL „SPRAWDŹ OSOBĘ” (na dole #blacklista i #oszusci) ─────────────
 async function panelListy(guild, kind) {
   const R = RODZAJ[kind];
-  const ile = await Blacklist.countDocuments({ guildId: guild.id, kind });
   const tekst =
     kind === 'blacklist'
-      ? `**Zanim wejdziesz** z kimś we __współpracę__ - **sprawdź**, czy nie ma go na naszej **__Black Liście__**!`
-      : `**Ktoś Cię oszukał** na __projekcie__ albo **ukradł Twój kod**? **Zgłoś go** - sprawdzimy dowody i wrzucimy go __tutaj__!`;
+      ? '**Nie wiesz**, czy ktoś jest __w porządku__? **Sprawdź go**, zanim mu __zaufasz__!'
+      : '**Ktoś Cię oszukał** albo **ukradł** Twój __kod__? **Zgłoś go**, a wyląduje __tutaj__!';
   return ui.panel({
     title: kind === 'blacklist' ? 'Black Lista' : 'Oszuści',
-    blocks: [[ui.quote(tekst, e(R.ikona)), '', ui.row(kind === 'blacklist' ? 'Osób Na Liście' : 'Oszustów Na Liście', ui.code(ile)), '', ui.cta('**Kliknij** przycisk __**poniżej**__ i wpisz ID albo nick!')].join('\n')],
+    blocks: [[ui.quote(tekst, e(R.ikona)), '', ui.cta('**Kliknij** przycisk __**poniżej**__ i sprawdź **osobę**!')].join('\n')],
     rows: [ui.buttons(ui.button('bl:spr', 'Sprawdź Osobę', e('search')), kind === 'oszust' ? ui.button('os:zglos', 'Zgłoś Oszusta', e('warn')) : null)],
     banner: kind === 'blacklist' ? 'blacklista' : 'oszusci',
     footer: R.nazwa,
@@ -50,7 +49,6 @@ async function karta(guild, b) {
     ui.row('ID', ui.code(b.userId)),
     ui.row('Data Dodania', ui.ts(b.createdAt || new Date(), 'f')),
     ui.row('Powód', ui.code(b.reason)),
-    ui.row('Dowody', ui.code(b.hasProof && b.proofs?.length ? 'Tak' : 'Nie')),
   ].join('\n');
   return ui.panel({
     title: R.nazwa,
@@ -144,14 +142,14 @@ async function handle(i) {
   if (akcja === 'sprM') {
     const fraza = ui.wartosc(i, 'kto');
     const lista = await znajdz(i.guildId, fraza);
-    if (!lista.length) return i.reply(ui.notice(`${ui.code(fraza)} **nie ma** ani na __Black Liście__, ani wśród __oszustów__. Mimo to - **płać** tylko __przez ticket__!`, 'ok', 'Sprawdź Osobę'));
+    if (!lista.length) return i.reply(ui.notice(`${ui.code(fraza)} **nie ma** na naszych __listach__!`, 'ok', 'Sprawdź Osobę'));
     const b = lista[0];
     return i.reply(
       ui.panel({
         title: 'Uwaga',
         blocks: [
           [
-            ui.quote(`**Ta osoba jest** na naszej __${lista.map((x) => RODZAJ[x.kind].lista).join(' i ')}__ - **nie wchodź** z nią we współpracę!`, e('ban')),
+            ui.quote(`**Ta osoba jest** na naszej __${lista.map((x) => RODZAJ[x.kind].lista).join(' i ')}__ - **uważaj**!`, e('ban')),
             '',
             ui.row('Osoba', `<@${b.userId}> ${ui.code(b.tag || '—')}`),
             ...lista.map((x) => ui.row(`Powód (${RODZAJ[x.kind].nazwa})`, ui.code(x.reason))),

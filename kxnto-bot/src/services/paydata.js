@@ -21,6 +21,7 @@ const zapisz = (guildId, userId, dane) => PayData.findOneAndUpdate({ guildId, us
 
 const okienko = (customId, d) => ui.modal(customId, 'Dane Płatności', POLA.map((p) => ({ id: p.id, label: p.label, placeholder: p.placeholder, value: d?.[p.id] || '', max: p.max, required: false })));
 const zOkienka = (i) => Object.fromEntries(POLA.map((p) => [p.id, String(ui.wartosc(i, p.id) || '').replace(/[`\n]+/g, ' ').trim()]));
-const wiersze = (d) => POLA.map((p) => ui.row(p.nazwa, ui.code(d?.[p.id] || 'Brak'), e(p.emoji))).join('\n');
+// tylko uzupełnione metody (puste nic nie mówią)
+const wiersze = (d) => POLA.filter((p) => d?.[p.id]).map((p) => ui.row(p.nazwa, ui.code(d[p.id]), e(p.emoji))).join('\n') || ui.quote('**Pusto!** Uzupełnij je __raz__ i masz spokój.', e('no'));
 
 module.exports = { POLA, pole, dlaMetody, pobierz, zapisane, zapisz, okienko, zOkienka, wiersze };

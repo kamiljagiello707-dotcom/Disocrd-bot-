@@ -118,14 +118,14 @@ async function widokKategorii(guild, id) {
   if (!lista.length)
     return ui.panel({
       title: k.label,
-      blocks: [[ui.quote('**Pierwsze projekty** wjadą tu __niedługo__! Chcesz, żeby to był **Twój**?', e(k.emoji)), '', ui.cta('**Kliknij** przycisk __**poniżej**__ i opisz swój pomysł!')].join('\n')],
+      blocks: [[ui.quote('**Pierwsze projekty** wjadą __niedługo__! Może to będzie **Twój**?', e(k.emoji)), '', ui.cta('**Kliknij** przycisk __**poniżej**__ i opisz swój pomysł!')].join('\n')],
       rows: [ui.buttons(ui.button(`tk:otworz:${k.ticket}`, 'Zamów Projekt', e('ticket')))],
       ephemeral: true,
       footer: 'Portfolio',
     });
   return ui.panel({
     title: k.label,
-    blocks: [[ui.quote(`Mamy tu już ${ui.code(ui.odm(lista.length, 'projekt', 'projekty', 'projektów'))}. **Który** chcesz obejrzeć __z bliska__?`, e(k.emoji)), '', ui.cta('**Wybierz** projekt z menu __**poniżej**__!')].join('\n')],
+    blocks: [[ui.quote('**Który projekt** chcesz obejrzeć __z bliska__?', e(k.emoji)), '', ui.cta('**Wybierz** projekt z menu __**poniżej**__!')].join('\n')],
     rows: [ui.select('pf:proj', 'Wybierz projekt, który Cię interesuje...', lista.map((p) => ({ label: p.title, value: p.code, description: ui.clean(p.description) })))],
     ephemeral: true,
     footer: 'Portfolio',
@@ -142,7 +142,7 @@ async function widokAdmina(guild) {
   const lista = await Project.find({ guildId: guild.id }).sort({ createdAt: -1 }).limit(25).lean();
   return ui.panel({
     title: 'Portfolio',
-    blocks: [[ui.quote(`**Skończyłeś** projekt? **Wrzuć go** na ${ids.channelMention(guild.id, 'portfolio', '#portfolio')} - bot zrobi __kartę__, pingnie chętnych i **policzy** go sam!`, e('folder')), '', ui.cta('**Dodaj** projekt albo **wybierz** istniejący, żeby go __zmienić__!')].join('\n')],
+    blocks: [[ui.quote('**Skończyłeś** projekt? **Pochwal się** nim!', e('folder')), '', ui.cta('**Kliknij** przycisk __**poniżej**__ i go **dodaj**!')].join('\n')],
     rows: [ui.buttons(ui.button('pf:dodaj', 'Dodaj Projekt', e('plus'))), lista.length ? ui.select('pf:zarz', 'Wybierz projekt do zmiany...', lista.map((p) => ({ label: p.title, value: p.code, description: kat(p.category).label }))) : null],
     ephemeral: true,
     footer: 'Panel Admina',

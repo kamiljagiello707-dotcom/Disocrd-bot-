@@ -76,7 +76,7 @@ async function odrzuc(msg, powod) {
     .send(ui.panel({ title: 'Partnerstwo Odrzucone', small: true, blocks: [ui.quote(powod, e('no')), msg.content ? `${ui.sekcja(e('scroll'), 'Twoja Reklama:')}\n\`\`\`\n${msg.content.replace(/`/g, 'ˋ').slice(0, 1800)}\`\`\`` : null].filter(Boolean), footer: 'Partnerstwa' }))
     .catch(() => null);
   const inf = await msg.channel
-    .send(ui.info([ui.quote(`<@${msg.author.id}> ${powod}`, e('no')), dm ? ui.cta('Treść reklamy masz na __PV__ - popraw i wrzuć **jeszcze raz**!') : null], { title: 'Partnerstwo Odrzucone', footer: 'Partnerstwa', color: ui.KOLORY.err, mentions: { users: [msg.author.id] } }))
+    .send(ui.info([ui.quote(`<@${msg.author.id}> ${powod}`, e('no')), dm ? ui.cta('**Reklamę** masz na __PV__ - popraw i wrzuć **jeszcze raz**!') : null], { title: 'Partnerstwo Odrzucone', footer: 'Partnerstwa', color: ui.KOLORY.err, mentions: { users: [msg.author.id] } }))
     .catch(() => null);
   if (inf) setTimeout(() => inf.delete().catch(() => {}), 15000).unref?.();
   return null;
@@ -143,12 +143,12 @@ async function panelRealizatora() {
     blocks: [[ui.quote(tx.body, e('handshake')), '', ui.cta(tx.cta)].join('\n')],
     rows: [
       ui.select('pt:opt', tx.placeholder, [
-        { label: 'MOJE STATYSTYKI', value: 'staty', emoji: e('chart'), description: 'Sprawdź ile partnerstw zrobiłeś i ile zarobiłeś' },
-        { label: 'HISTORIA PARTNERSTW', value: 'historia', emoji: e('scroll'), description: 'Zobacz swoje ostatnie partnerstwa' },
-        { label: 'TOPKA REALIZATORÓW', value: 'topka', emoji: e('crown'), description: 'Sprawdź kto zrobił najwięcej partnerstw' },
-        { label: 'STAWKI I REKLAMA', value: 'stawki', emoji: e('megaphone'), description: 'Ile zarabiasz i nasza reklama do skopiowania' },
-        { label: 'POPROŚ O WYPŁATĘ', value: 'wyplata', emoji: e('dolar'), description: `Wypłać swoją kaskę (od ${ui.kwota(PT.minPayout)})` },
-        { label: 'DANE DO WYPŁATY', value: 'dane', emoji: e('card'), description: 'Ustaw gdzie mamy wysłać Twoją kaskę' },
+        { label: 'MOJE STATYSTYKI', value: 'staty', emoji: e('chart'), description: 'Sprawdź ile zarobiłeś!' },
+        { label: 'HISTORIA PARTNERSTW', value: 'historia', emoji: e('scroll'), description: 'Zobacz ostatnie partnerstwa!' },
+        { label: 'TOPKA REALIZATORÓW', value: 'topka', emoji: e('crown'), description: 'Kto zrobił najwięcej?' },
+        { label: 'STAWKI I REKLAMA', value: 'stawki', emoji: e('megaphone'), description: 'Skopiuj naszą reklamę!' },
+        { label: 'POPROŚ O WYPŁATĘ', value: 'wyplata', emoji: e('dolar'), description: 'Wypłać swoją kaskę!' },
+        { label: 'DANE DO WYPŁATY', value: 'dane', emoji: e('card'), description: 'Gdzie wysłać Twoją kaskę?' },
       ]),
     ],
     banner: 'realizator',
@@ -162,22 +162,17 @@ const doWyplaty = (guildId, userId) => Realizator.findOne({ guildId, userId }).l
 async function staty(guild, user) {
   const l = await lacznie(guild.id, user.id);
   const s = await saldo(guild.id, user.id);
-  const r = await doWyplaty(guild.id, user.id);
-  const dzis = await Partnership.countDocuments({ guildId: guild.id, realizatorId: user.id, createdAt: { $gte: ui.poczatekDnia() } });
-  const brak = !r?.method ? 'ustaw dane do wypłaty' : s.doWyplatyGr < PT.minPayout * 100 ? `brakuje ${ui.zl(PT.minPayout * 100 - s.doWyplatyGr)}` : null;
+  const brak = PT.minPayout * 100 - s.doWyplatyGr;
   return ui.panel({
     title: 'Moje Statystyki',
     blocks: [
       {
         text: [
-          ui.row('Realizator', `<@${user.id}>`),
-          ui.row('Partnerstwa', `${ui.code(l.n)} ${ui.code(`dzisiaj ${dzis}`)}`),
+          ui.row('Partnerstwa', ui.code(l.n)),
           ui.row('Zarobiłeś __łącznie__', ui.code(ui.zl(l.gr))),
-          ui.row('Wypłacone', ui.code(ui.zl(l.wyplacone))),
-          '',
           ui.row('Do Wypłaty', ui.code(ui.zl(s.doWyplatyGr))),
           s.wTrakcieGr ? ui.row('Czeka Na Przelew', ui.code(ui.zl(s.wTrakcieGr))) : null,
-          ui.row('Możesz Wypłacić', brak ? `${ui.code('Jeszcze Nie')} ${ui.code(brak)}` : ui.code('Tak')),
+          brak > 0 ? ui.row('Brakuje Ci', `${ui.code(ui.zl(brak))} do wypłaty`) : null,
         ]
           .filter((x) => x !== null)
           .join('\n'),
@@ -191,7 +186,7 @@ async function staty(guild, user) {
 
 async function historia(guild, userId) {
   const lista = await Partnership.find({ guildId: guild.id, realizatorId: userId }).sort({ createdAt: -1 }).limit(10).lean();
-  if (!lista.length) return ODP(`**Pusto!** Wrzuć pierwszą reklamę na ${ids.channelMention(guild.id, 'partners', '#partnerstwa')} - resztę __policzy bot__!`, 'info', 'Historia Partnerstw');
+  if (!lista.length) return ODP(`**Pusto!** Wrzuć pierwszą reklamę na ${ids.channelMention(guild.id, 'partners', '#partnerstwa')}!`, 'info', 'Historia Partnerstw');
   const linie = lista.map((p) => ui.li(`**${ui.tnij(ui.clean(p.partnerName), 40)}** - ${ui.code(ui.zl(p.rateGr))}${p.paid ? ` ${ui.code('wypłacone')}` : ''} ${ui.ts(p.createdAt)}`));
   return ui.panel({ title: 'Historia Partnerstw', blocks: [linie.join('\n')], ephemeral: true, footer: 'Panel Realizatora' });
 }
@@ -208,10 +203,10 @@ async function stawki(guild) {
   return ui.panel({
     title: 'Stawki I Reklama',
     blocks: [
-      [ui.quote('**Ile zarobisz** za jedno __partnerstwo__? Im **większy** serwer partnera, tym __lepiej__!', e('dolar')), '', ...lista, '', ui.row('Wypłata Od', ui.code(ui.kwota(PT.minPayout))), ui.row('Ten Sam Serwer', ui.code(`co ${ui.odm(PT.repeatDays, 'dzień', 'dni', 'dni')}`))].join('\n'),
+      [ui.quote('**Ile wpada** za jedno __partnerstwo__?', e('dolar')), '', ...lista].join('\n'),
       'sep',
       `${ui.sekcja(e('scroll'), 'Nasza Reklama:')}\n\`\`\`\n${reklama.replace(/`/g, 'ˋ')}\`\`\``,
-      ui.cta(`**Skopiuj** naszą reklamę dla partnera, a jego reklamę **wrzuć** na ${ids.channelMention(guild.id, 'partners', '#partnerstwa')} i __oznacz go__!`),
+      ui.cta(`**Reklamę partnera** wrzuć na ${ids.channelMention(guild.id, 'partners', '#partnerstwa')} i __oznacz go__!`),
     ],
     ephemeral: true,
     footer: 'Panel Realizatora',
@@ -227,7 +222,7 @@ async function kartaWyplaty(guild, p) {
     title: 'Wypłata Realizatora',
     blocks: [
       {
-        text: [ui.row('Realizator', `<@${p.userId}>`), ui.row('Kwota', ui.code(ui.zl(p.amountGr))), ui.row('Metoda', ui.code(p.method)), ui.row('Dane', ui.code(p.data)), ui.row('Partnerstwa', ui.code(p.partnerships.length)), ui.row('Status', ui.code(STATUS[p.status])), p.decidedBy ? ui.row('Decyzja', `<@${p.decidedBy}>`) : null].filter(Boolean).join('\n'),
+        text: [ui.row('Realizator', `<@${p.userId}>`), ui.row('Kwota', ui.code(ui.zl(p.amountGr))), ui.row('Metoda', ui.code(p.method)), ui.row('Dane', ui.code(p.data)), p.status === 'pending' ? null : ui.row('Status', ui.code(STATUS[p.status])), p.decidedBy ? ui.row('Decyzja', `<@${p.decidedBy}>`) : null].filter(Boolean).join('\n'),
         thumbnail: user?.displayAvatarURL({ size: 256 }),
       },
     ],
@@ -262,7 +257,7 @@ async function popros(i) {
     await Payout.updateOne({ _id: p._id }, { messageId: msg.id });
     await log(i.guild, 'partnerstwa', 'Prośba O Wypłatę', [ui.row('Realizator', `<@${i.user.id}>`), ui.row('Kwota', ui.code(ui.zl(p.amountGr))), ui.row('Karta', msg.url)], { user: i.user });
     registry.refreshSoon(i.guild, 'admin');
-    return ODP(`**Poszło!** ${ui.code(ui.zl(p.amountGr))} na ${ui.code(r.method)} - administracja da Ci znać na __PV__.`);
+    return ODP(`**Poszło!** ${ui.code(ui.zl(p.amountGr))} na ${ui.code(r.method)} - dam znać na __PV__.`);
   } finally {
     wTrakcie.delete(klucz);
   }

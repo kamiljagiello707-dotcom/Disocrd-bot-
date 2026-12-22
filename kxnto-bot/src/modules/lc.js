@@ -68,7 +68,7 @@ async function poLc(guild) {
   const id = ids.channelId(guild.id, 'lc');
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
   if (!ch) return;
-  await ch.send(ui.info([ui.quote(`**NOWY REKORD!** Dzisiaj wpadło już ${ui.code(`${n} LC`)} - poprzedni rekord to ${ui.code(`${rek.count} LC`)}. **Jesteście najlepsi**!`, e('rocket'))], { title: 'Nowy Rekord', footer: 'Legit Check' })).catch(() => {});
+  await ch.send(ui.info([ui.quote(`**NOWY REKORD!** Dzisiaj wpadło już ${ui.code(`${n} LC`)} - __jesteście najlepsi__!`, e('rocket'))], { title: 'Nowy Rekord', footer: 'Legit Check' })).catch(() => {});
   sticky.poWiadomosci(ch, 'lcInfo');
 }
 
@@ -102,8 +102,8 @@ async function messageCreate(msg) {
   if (d && sprzedawca) d.sellerId = sprzedawca.id;
   const blad = !d ? 'wzor' : sprzedawca && sprzedawca.id === msg.author.id ? 'siebie' : !sprzedawca || !ids.isStaff(sprzedawca) ? 'sprzedawca' : !d.amountGr ? 'kwota' : null;
   if (blad) {
-    const powod = { wzor: config.texts.lc.bad, siebie: 'Nie możesz wystawić **LC samemu sobie**!', sprzedawca: 'Oznacz **sprzedawcę**, który robił __Twoje zlecenie__ (osobę z zespołu)!', kwota: 'Podaj **kwotę** zlecenia, np. __[150.00 PLN]__!' }[blad];
-    const odp = await msg.reply(ui.info([ui.quote(powod, e('no')), '', ui.row('Wzór', ui.code(L.pattern)), ui.row('Przykład', ui.code(L.example)), ui.cta(`Ta wiadomość zniknie ${ui.ts(ui.now() + L.errorDeleteSec)}.`)], { color: ui.KOLORY.err, footer: 'Legit Check', mentions: { repliedUser: true } })).catch(() => null);
+    const powod = { wzor: config.texts.lc.bad, siebie: 'Nie możesz wystawić **LC samemu sobie**!', sprzedawca: 'Oznacz **sprzedawcę**, który robił __Twój projekt__!', kwota: 'Podaj **kwotę** zlecenia, np. __[150.00 PLN]__!' }[blad];
+    const odp = await msg.reply(ui.info([ui.quote(powod, e('no')), '', ui.row('Wzór', ui.code(L.pattern)), ui.row('Przykład', ui.code(L.example))], { color: ui.KOLORY.err, footer: 'Legit Check', mentions: { repliedUser: true } })).catch(() => null);
     setTimeout(() => {
       msg.delete().catch(() => {});
       odp?.delete().catch(() => {});
@@ -128,7 +128,7 @@ async function powiadomSprzedawce(guild, member, lc, msg) {
         small: true,
         blocks: [
           ui.quote(`**Wpadł nowy** __Legit Check__ od <@${lc.userId}>! **Dobra robota**!`, e('legit')),
-          [ui.row('Numer', ui.code(`#${lc.number}`)), ui.row('Zlecenie', ui.code(lc.product)), ui.row('Kwota', ui.code(ui.zl(lc.amountGr))), ui.row('Twoje Legitki', ui.code(ile)), msg ? ui.row('Wiadomość', msg.url) : null].filter(Boolean).join('\n'),
+          [ui.row('Zlecenie', ui.code(lc.product)), ui.row('Kwota', ui.code(ui.zl(lc.amountGr))), ui.row('Masz Już', ui.code(`${ile} LC`))].join('\n'),
         ],
         footer: 'Legit Check',
       }),
@@ -162,13 +162,12 @@ async function autoLc(guild, t) {
           blocks: [
             {
               text: [
-                ui.quote(`**Klient nie wystawił** LC w ciągu ${ui.code(`${config.tickets.autoLcH} h`)} - wystawiamy go __automatycznie__!`, e('bot')),
+                ui.quote('**Klient zapomniał** o LC, więc wystawiamy go __za niego__!', e('bot')),
                 '',
                 ui.row('Klient', `<@${t.userId}>`),
                 ui.row('Sprzedawca', t.realizedBy ? `<@${t.realizedBy}>` : ui.code('—')),
                 ui.row('Zlecenie', ui.code(lc.product)),
                 ui.row('Kwota', ui.code(ui.zl(lc.amountGr))),
-                ui.row('Metoda', ui.code(lc.method || '—')),
               ].join('\n'),
               thumbnail: user?.displayAvatarURL({ size: 256 }),
             },

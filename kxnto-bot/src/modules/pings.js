@@ -60,8 +60,6 @@ async function handle(i) {
           [
             ui.quote(dodane.length ? '**Zapisane!** Damy Ci znać, jak coś __wpadnie__.' : '**Zapisane!** Mniej pingów, mniej __spamu__.', e('ok')),
             '',
-            dodane.length ? ui.row('Włączone', pigulki(dodane)) : null,
-            zdjete.length ? ui.row('Wyłączone', pigulki(zdjete)) : null,
             ui.row('Masz Teraz', pigulki(masz)),
           ]
             .filter((x) => x !== null)

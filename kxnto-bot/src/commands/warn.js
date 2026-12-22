@@ -24,6 +24,6 @@ module.exports = {
     if (interaction.options.getSubcommand() === 'sprawdz') return interaction.reply(await warns.widok(interaction.guild, u.id));
     if (u.bot) return interaction.reply(ui.notice('Botów **nie ostrzegamy** - my je __kodujemy__!', 'err'));
     const { liczba, kara } = await warns.dodaj(interaction.guild, u, interaction.user.id, interaction.options.getString('powod'));
-    return interaction.reply(ui.notice(`**Ostrzeżenie dla** <@${u.id}> - aktywne: ${ui.code(liczba)}, kara: ${ui.code(kara)}.`, 'ok', 'Ostrzeżenie'));
+    return interaction.reply(ui.notice(`**Ostrzeżenie dla** <@${u.id}> ${kara === 'Brak' ? '!' : ` - ${ui.code(kara)}!`}`, 'ok', 'Ostrzeżenie'));
   },
 };

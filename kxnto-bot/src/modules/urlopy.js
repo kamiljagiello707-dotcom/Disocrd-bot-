@@ -58,11 +58,10 @@ async function widok(guild, user) {
     blocks: [
       {
         text: [
-          ui.row('Miesiąc', ui.code(nazwaMiesiaca(mies)), e('calendar')),
-          ui.row('Zostało', `${ui.code(dni(Math.max(0, V.daysPerMonth - uzyte)))} ${ui.code(ui.pasek(1 - uzyte / V.daysPerMonth, 7))}`, e('time')),
-          ui.row('Wykorzystane', ui.code(`${uzyte}/${V.daysPerMonth}`), e('chart')),
+          ui.row('Zostało', ui.code(dni(Math.max(0, V.daysPerMonth - uzyte))), e('time')),
+          ui.row('Wykorzystane', ui.code(dni(uzyte)), e('chart')),
           '',
-          ...(plany.length ? plany.map((u) => ui.li(`${ui.code(`${ladnie(u.from)} - ${ladnie(u.to)}`)} ${ui.code(u.active ? 'Trwa' : STATUS[u.status])}`)) : [ui.quote('**Nie masz** zaplanowanego urlopu - klawiatura __w dłoń__!', e('info'))]),
+          ...(plany.length ? plany.map((u) => ui.li(`${ui.code(`${ladnie(u.from)} - ${ladnie(u.to)}`)} ${ui.code(u.active ? 'Trwa' : STATUS[u.status])}`)) : [ui.quote('**Nic** nie zaplanowane - klawiatura __w dłoń__!', e('info'))]),
         ].join('\n'),
         thumbnail: user.displayAvatarURL({ size: 256 }),
       },
@@ -88,7 +87,7 @@ async function karta(guild, u) {
     title: 'Wniosek O Urlop',
     blocks: [
       {
-        text: [ui.row('Sprzedawca', `<@${u.userId}>`, e('person')), ui.row('Termin', ui.code(`${ladnie(u.from)} - ${ladnie(u.to)}`), e('calendar')), ui.row('Długość', ui.code(dni(u.days)), e('time')), ui.row('Powód', ui.code(u.reason), e('pencil')), ui.row('Status', ui.code(STATUS[u.status]), e('info')), u.decidedBy ? ui.row('Decyzja', `<@${u.decidedBy}>`, e('shield')) : null].filter(Boolean).join('\n'),
+        text: [ui.row('Sprzedawca', `<@${u.userId}>`, e('person')), ui.row('Termin', ui.code(`${ladnie(u.from)} - ${ladnie(u.to)}`), e('calendar')), ui.row('Długość', ui.code(dni(u.days)), e('time')), ui.row('Powód', ui.code(u.reason), e('pencil')), u.status === 'pending' ? null : ui.row('Status', ui.code(STATUS[u.status]), e('info')), u.decidedBy ? ui.row('Decyzja', `<@${u.decidedBy}>`, e('shield')) : null].filter(Boolean).join('\n'),
         thumbnail: user?.displayAvatarURL({ size: 256 }),
       },
     ],
@@ -136,7 +135,7 @@ async function zglos(i) {
   const msg = await ch.send(await karta(i.guild, u));
   u.messageId = msg.id;
   await u.save();
-  return i.editReply(ui.forEdit(ODP(`**Wniosek wysłany!** ${ui.code(`${ladnie(od)} - ${ladnie(do_)}`)} (${ui.code(dni(u.days))}) czeka na __decyzję__ - dam znać na **PV**.`)));
+  return i.editReply(ui.forEdit(ODP('**Wysłane!** Dam znać na **PV**, co z __urlopem__.')));
 }
 
 async function handle(i) {
@@ -177,7 +176,8 @@ async function handle(i) {
         await require('./team.js').zmiana(i.guild, {
           tytul: 'Urlop', staffId: i.user.id, osoba: user,
           wiersze: [['Termin', termin, 'calendar'], ['Długość', ui.code(dni(u.days)), 'time'], ['Powód', ui.code(u.reason), 'pencil']],
-          pv: `**Urlop zaakceptowany!** Odpocznij od __kodu__ - rangę **Urlop** dostaniesz i stracisz sam.`,
+          pvWiersze: [['Termin', termin, 'calendar']],
+          pv: '**Urlop zaakceptowany!** Odpocznij od __kodu__!',
         });
       await tick(i.guild);
     } else {

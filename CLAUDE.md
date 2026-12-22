@@ -551,3 +551,36 @@ W KAŻDYM bocie i w KAŻDYM panelu każdej funkcji treść ma tylko dwa cytaty:
 - **Bez wierszy danych, listy opcji i opisu działania.** Wyjątek: panele, których treścią są dane (płatności, wzór LC, dzienne LC, panele zespołu). Wtedy dane idą środkowym cytatem między górą a dołem.
 - Kolejność: nagłówek `# ```🐻 ˈ MARKA™  ×  TYTUŁ```` → zaczepka → „Wybierz…” → menu/przycisk → baner → stopka.
 - Pełny prompt ze stylem BearShop™: `PROMPT-BOTY-BEARSHOP.md` (sekcja 5.0).
+
+---
+
+## 18. TYLKO NAJPOTRZEBNIEJSZE INFO (WAŻNIEJSZE NIŻ 4.5, 4.11 i 4.13)
+Zanim oddasz tekst, zapytaj: **„czy ktoś o to pytał?”** Nie → wywal. BearShop™ to przykład stylu, a nie tekst do kopiowania:
+ten sam design, ale **każdy bot ma własne zaczepki** pod swoją tematykę.
+
+**Ile czego:**
+- **Panel** = 1 zaczepka (1–2 pytania) + 1 szare „Wybierz… / Kliknij…”. Razem max ok. 25 słów.
+- **Wynik po kliknięciu** = 3–5 wierszy, tylko to, o co ktoś kliknął. Statystyki klienta to **zawsze 3 wiersze**: ile wydałeś • Twoja ranga • ile Ci brakuje.
+- **Ticket** = kto (Ping, TAG, ID) + ID i kategoria + odpowiedzi z formularza + `Do Zapłaty`, jak jest cena (po wpłacie `Opłacone`).
+- **Potwierdzenie / błąd** = 1 zdanie. **PV** = 1–2 zdania + max kilka wierszy, których klient jeszcze nie zna.
+- **Regulamin** = kilka–kilkanaście punktów po 3–6 słów.
+- **Logi dla administracji** zostają pełne – tam dane są potrzebne.
+
+**Czego nie piszesz (chyba że o to poproszę):**
+- etapów, pasków postępu i statusów typu „Czeka Na…”, „W Trakcie”;
+- procentów, minimalnych opłat, kursów i kodów technicznych (procent siedzi w ustawieniach ownera, człowiek widzi gotową kwotę);
+- tłumaczenia, jak działa bot: „bot sam…”, „kwotę zamroziliśmy…”, „odpalisz drugi raz – nic się nie zdubluje”;
+- pustych wierszy: `Brak`, `Nie Ustawiony`, `0` przy rzeczach, których nie ma – wiersz pojawia się dopiero, gdy jest co pokazać;
+- tego samego dwa razy (w zdaniu i w wierszu, w panelu i w menu);
+- danych, które ktoś zna (sprzedawcy na jego PV nie piszesz „Sprzedawca: Ty”).
+
+**Zaczepki pod tematykę (przykłady kierunku, pisz własne):**
+| Tematyka | Tickety | Panel klienta | Pierwszy wiersz statystyk |
+|---|---|---|---|
+| Kaska MC | **Brakuje Ci** __kaski__ na serwerze? A może **zalegają** Ci __itemki__, które chętnie **odkupimy**? | **Ciekawi Cię** ile __kaski__ już u nas **kupiłeś**? | Wydałeś u nas |
+| Gry | **Szukasz** __gierki__ taniej niż na Steam? A może **Twój klucz** __nie śmiga__? | **Ile poszło** już u nas na __gierki__? | Na gierki poszło |
+| Wymiana | **Masz PSC**, a potrzebujesz __BLIKA__? | **Ile kaski** już przez nas __przeleciało__? | Wymieniłeś u nas |
+| Boty / strony | **Chcesz zamówić** __bota__, **stronę** albo __grafikę__? | **Ciekawi Cię** ile __kaski__ poszło **u nas** na kod? | Wydałeś u nas |
+
+**Przed oddaniem:** wypisz wszystkie wiadomości z testu na atrapie posortowane po liczbie słów i przejdź od góry.
+Każdą za długą skracasz albo umiesz powiedzieć, czemu musi taka być.

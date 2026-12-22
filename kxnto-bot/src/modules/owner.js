@@ -27,18 +27,14 @@ async function sumy(guildId, od) {
 async function panelOwnera(guild) {
   const dzis = await sumy(guild.id, ui.poczatekDnia());
   const [dlug] = await Sale.aggregate([{ $match: { guildId: guild.id, settled: false } }, { $group: { _id: null, gr: { $sum: '$shopGr' } } }]);
-  const { pct, minGr } = await sellers.oplaty(guild.id);
-  const adr = await adresLtc(guild.id);
   return ui.panel({
     title: 'Panel Ownera',
     blocks: [
       [
-        ui.quote(`**Ciekawi Cię** ile __zarobiło studio__, a ile **sprzedawcy**? Albo chcesz **zmienić** ustawienia ${ui.marka()} bez __grzebania w kodzie__?`, e('crown')),
+        ui.quote('**Ciekawi Cię** ile dziś __zarobiło studio__ i **kto** ciągnie je do góry?', e('crown')),
         '',
-        ui.row('Dzisiaj', `${ui.code(zl_(dzis.n))} ${ui.code(ui.zl(dzis.obrot))}`),
+        ui.row('Dzisiaj', `${ui.code(ui.zl(dzis.obrot))} ${ui.code(zl_(dzis.n))}`),
         ui.row('Do Odebrania', ui.code(ui.zl(dlug?.gr || 0))),
-        ui.row('Opłata Sprzedawców', ui.code(`${pct}% (min. ${ui.zl(minGr)})`)),
-        ui.row('Adres LTC', ui.code(ltc.czyAdres(adr) ? `${adr.slice(0, 8)}…${adr.slice(-6)}` : 'Nie Ustawiony')),
         '',
         ui.cta('**Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!'),
       ].join('\n'),
@@ -61,45 +57,40 @@ async function panelOwnera(guild) {
 registry.register('owner', panelOwnera);
 
 async function zarobkiSprzedawcow(guild) {
-  const od30 = new Date(Date.now() - 30 * DZIEN);
   const lista = await Sale.aggregate([
     { $match: { guildId: guild.id } },
-    { $group: { _id: '$sellerId', n: { $sum: 1 }, zarobek: { $sum: '$profitGr' }, dlug: { $sum: { $cond: ['$settled', 0, '$shopGr'] } }, mies: { $sum: { $cond: [{ $gte: ['$createdAt', od30] }, '$profitGr', 0] } } } },
+    { $group: { _id: '$sellerId', n: { $sum: 1 }, zarobek: { $sum: '$profitGr' } } },
     { $sort: { zarobek: -1 } },
     { $limit: 12 },
   ]);
   if (!lista.length) return ODP('**Pusto!** Jeszcze nikt __nie oddał__ projektu.', 'info');
   const aktywni = new Set((await Seller.find({ guildId: guild.id, active: true }, { userId: 1 }).lean()).map((s) => s.userId));
-  const linie = lista.map((r, n) => `${ui.li(`${ui.code(`${n + 1}.`)} <@${r._id}>${aktywni.has(r._id) ? '' : ` ${ui.code('były')}`} - ${ui.code(ui.zl(r.zarobek))} ${ui.code(zl_(r.n))}`)}\n> -# ${ui.S('ㅤ')}30 dni: ${ui.code(ui.zl(r.mies))} . do zapłaty: ${ui.code(ui.zl(r.dlug))}`);
+  const linie = lista.map((r, n) => `${ui.li(`${ui.code(`${n + 1}.`)} <@${r._id}>${aktywni.has(r._id) ? '' : ` ${ui.code('były')}`} - ${ui.code(ui.zl(r.zarobek))} ${ui.code(zl_(r.n))}`)}`);
   return ui.panel({ title: 'Zarobki Sprzedawców', blocks: [linie.join('\n')], ephemeral: true, footer: 'Panel Ownera' });
 }
 
 async function zarobkiStudia(guild) {
   const okresy = [['Dzisiaj', ui.poczatekDnia()], ['7 Dni', new Date(Date.now() - 7 * DZIEN)], ['30 Dni', new Date(Date.now() - 30 * DZIEN)], ['Łącznie', null]];
-  const bloki = [];
+  const linie = [];
   for (const [nazwa, od] of okresy) {
     const s = await sumy(guild.id, od);
-    if (bloki.length) bloki.push('sep');
-    bloki.push([ui.sekcja(e('chart'), `${nazwa}:`), ui.row('Obrót', `${ui.code(ui.zl(s.obrot))} ${ui.code(zl_(s.n))}`), ui.row('Zarobek Sprzedawców', ui.code(ui.zl(s.zarobek))), ui.row('Opłaty Dla Studia', `${ui.code(ui.zl(s.oplata))} ${ui.code(`wpłacone ${ui.zl(s.wplacone)}`)}`), s.realizatorzy ? ui.row('Wypłaty Realizatorów', ui.code(ui.zl(s.realizatorzy))) : null].filter(Boolean).join('\n'));
+    linie.push(ui.row(nazwa, `${ui.code(ui.zl(s.oplata))} z ${ui.code(ui.zl(s.obrot))}`));
   }
-  return ui.panel({ title: 'Zarobki Studia', blocks: bloki, ephemeral: true, footer: 'Panel Ownera' });
+  return ui.panel({ title: 'Zarobki Studia', blocks: [[ui.quote('**Tyle** zostaje w __studiu__ z całego **obrotu**:', e('chart')), '', ...linie].join('\n')], ephemeral: true, footer: 'Panel Ownera' });
 }
 
 async function perUsluga(guild) {
-  const od30 = new Date(Date.now() - 30 * DZIEN);
   const lista = await Sale.aggregate([
     { $match: { guildId: guild.id } },
-    { $group: { _id: '$kind', n: { $sum: 1 }, obrot: { $sum: '$amountGr' }, oplata: { $sum: '$shopGr' }, mies: { $sum: { $cond: [{ $gte: ['$createdAt', od30] }, '$amountGr', 0] } } } },
+    { $group: { _id: '$kind', n: { $sum: 1 }, obrot: { $sum: '$amountGr' } } },
     { $sort: { obrot: -1 } },
   ]);
   if (!lista.length) return ODP('**Pusto!** Pierwsze zlecenie __dopiero przed nami__.', 'info');
-  const bloki = [];
-  lista.forEach((r, n) => {
+  const linie = lista.map((r) => {
     const t = config.tickets.types.find((x) => x.id === r._id);
-    if (n) bloki.push('sep');
-    bloki.push([ui.sekcja(e(t?.emoji || 'puzzle'), `${t?.label || 'Inne'}:`), ui.row('Obrót', `${ui.code(ui.zl(r.obrot))} ${ui.code(zl_(r.n))}`), ui.row('Ostatnie 30 Dni', ui.code(ui.zl(r.mies))), ui.row('Dla Studia', ui.code(ui.zl(r.oplata)))].join('\n'));
+    return ui.row(t?.label || 'Inne', `${ui.code(ui.zl(r.obrot))} ${ui.code(zl_(r.n))}`, e(t?.emoji || 'puzzle'));
   });
-  return ui.panel({ title: 'Zarobki Per Usługa', blocks: bloki, ephemeral: true, footer: 'Panel Ownera' });
+  return ui.panel({ title: 'Zarobki Per Usługa', blocks: [linie.join('\n')], ephemeral: true, footer: 'Panel Ownera' });
 }
 
 async function historiaWplat(guild) {
@@ -133,7 +124,7 @@ async function handle(i) {
     await Guild.updateOne({ guildId: i.guildId }, { ltcAddress: adr }, { upsert: true });
     await log(i.guild, 'finanse', 'Nowy Adres LTC', [ui.row('Adres', ui.code(adr)), ui.row('Ustawił', `<@${i.user.id}>`)], { user: i.user });
     registry.refreshSoon(i.guild, 'owner', 500);
-    return i.reply(ODP(`**Zapisane!** Sprzedawcy płacą teraz na ${ui.code(adr)}.`));
+    return i.reply(ODP(`**Zapisane!** Nowy adres: ${ui.code(adr)}`));
   }
   if (akcja === 'oplatyM') {
     const pct = Math.round(Number(ui.wartosc(i, 'pct').replace(',', '.').replace('%', '').trim() || NaN) * 10) / 10;
@@ -144,7 +135,7 @@ async function handle(i) {
     await log(i.guild, 'finanse', 'Nowe Opłaty Sprzedawców', [ui.row('Opłata', ui.code(`${pct}%`)), ui.row('Minimum', ui.code(ui.zl(minGr))), ui.row('Ustawił', `<@${i.user.id}>`)], { user: i.user });
     registry.refreshSoon(i.guild, 'owner', 500);
     registry.refreshSoon(i.guild, 'settlements', 500);
-    return i.reply(ODP(`**Zapisane!** Opłata ${ui.code(`${pct}%`)} zarobku, minimum ${ui.code(ui.zl(minGr))} - od __następnego__ zlecenia.`));
+    return i.reply(ODP(`**Zapisane!** Teraz jest ${ui.code(`${pct}%`)}, minimum ${ui.code(ui.zl(minGr))}.`));
   }
   if (akcja === 'stronaM') {
     const txt = ui.wartosc(i, 'url');
@@ -153,7 +144,7 @@ async function handle(i) {
     await Guild.updateOne({ guildId: i.guildId }, { siteUrl: url }, { upsert: true });
     registry.refreshSoon(i.guild, 'site', 500);
     await log(i.guild, 'ogolne', 'Nasza Strona', [ui.row('Adres', url || ui.code('Brak')), ui.row('Ustawił', `<@${i.user.id}>`)], { user: i.user });
-    return i.reply(ODP(url ? `**Zapisane!** Przycisk na ${ids.channelMention(i.guildId, 'site', '#nasza-strona')} prowadzi teraz na ${url}` : '**Zapisane!** Przycisk pokazuje teraz __Strona już niedługo!__'));
+    return i.reply(ODP(`**Zapisane!** ${url ? `Zerknij na ${ids.channelMention(i.guildId, 'site', '#nasza-strona')}!` : 'Strona __już niedługo__!'}`));
   }
   return null;
 }

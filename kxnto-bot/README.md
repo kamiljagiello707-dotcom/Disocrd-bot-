@@ -9,12 +9,12 @@ stopka `© 2026 kxnto™ × …`, separator `︲` po każdej emotce i Twoje **ni
 
 ### 🎫 Tickety
 - Kategorie: **Bot Discord, Strona WWW, Grafika, Inne Zlecenie, Potrzebuję Pomocy, Współpraca, Zgłoś Oszusta**. Każda ma swój formularz i swoją kategorię kanałów.
-- Przypięte **Podsumowanie Ticketa** z odpowiedziami z formularza, ceną, etapem i wpłatą. Odświeża się samo.
-- **Powiadomienia:** „Nikt z zespołu jeszcze się nie odezwał?” + `Powiadom Zespół` (po 5 min, potem raz na 30 min).
+- Przypięte **Podsumowanie Ticketa** z odpowiedziami z formularza i ceną (po wpłacie zmienia się w „Opłacone”). Odświeża się samo.
+- **Powiadomienia:** „Nikt jeszcze Ci nie odpisał?” + `Powiadom Zespół` (po 5 min, potem raz na 30 min).
 - **🔒 Kłódka po przejęciu:** kanał zmienia się z `🤖 • nick` na `🔒 • nick`, a pisać mogą tylko klient, osoba, która przejęła ticket, dodane osoby i administracja. Odprzejmij = kłódka znika.
-- **Zlecenie:** Ustaw Cenę → Wyślij Dane Do Płatności → klient klika `Zapłaciłem!` → sprzedawca potwierdza → etapy z paskiem (Wycena ➜ Czeka Na Wpłatę ➜ W Realizacji ➜ Poprawki ➜ Gotowe).
+- **Zlecenie:** Ustaw Cenę → Wyślij Dane Do Płatności → klient klika `Zapłaciłem!` → sprzedawca potwierdza → `Zrealizowano`.
 - **Transkrypt HTML** na `#transkrypty` i na PV klienta.
-- Cisza klienta: przypomnienie po 12 h i 24 h, zamknięcie po 48 h. Zlecenia w realizacji się nie zamykają.
+- Cisza klienta: przypomnienie po 12 h i 24 h, zamknięcie po 48 h. Opłacone zlecenia się nie zamykają.
 
 ### ✅ System LC
 - Po „Zrealizowano” klient dostaje gotowy wzór: `+rep @sprzedawca Bot Discord [150.00 PLN] [BLIK]`.
@@ -25,12 +25,12 @@ stopka `© 2026 kxnto™ × …`, separator `︲` po każdej emotce i Twoje **ni
 | Kanał | Co tam jest |
 |---|---|
 | `#weryfikacja` | przycisk + proste działanie (anty-boty, konta młodsze niż 3 dni nie wejdą) |
-| `#powitalnia` | który to członek, kto zaprosił, wiek konta |
+| `#powitalnia` | który to członek i kto zaprosił |
 | `#regulamin` | skrót + pełne zasady pod przyciskiem |
 | `#nasza-strona` | przycisk do strony (adres ustawiasz w Panelu Ownera) |
 | `#wybierz-pinga` | 6 rang do wyboru z menu |
 | `#portfolio` | karty projektów ze zdjęciami, przeglądanie po kategoriach, `Chcę Podobny Projekt` otwiera ticket |
-| `#panel-klienta` | statystyki, trwające zlecenia z etapem, historia, topka |
+| `#panel-klienta` | statystyki, historia, topka |
 | `#opinie` | tylko klienci: 3 oceny + treść, karta z awatarem |
 | `#konkursy` | dołącz / wypisz się jednym kliknięciem, losowanie o czasie |
 | `#zaproszenia`, `#topka-zaproszeń` | liczą się same, bez świeżych kont i wyjść, rangi za 5 / 15 / 30 |

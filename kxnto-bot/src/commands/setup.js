@@ -16,7 +16,7 @@ module.exports = {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const w = await setup(interaction.guild, { panele: interaction.options.getBoolean('panele') ?? true });
     await interaction.editReply(
-      ui.forEdit(ui.notice(`**Gotowe!** Nowe role: ${ui.code(w.role)} • nowe kanały: ${ui.code(w.kanaly)} • panele: ${ui.code(w.panele)}. Odpalisz drugi raz - __nic się nie zdubluje__! Przesuń rolę bota __najwyżej__, żeby mógł ustawiać nicki sprzedawców.`, 'ok', 'Setup')),
+      ui.forEdit(ui.notice(`**Gotowe!** Role ${ui.code(w.role)} . kanały ${ui.code(w.kanaly)} . panele ${ui.code(w.panele)}\n**Przesuń** jeszcze rolę bota na __samą górę__!`, 'ok', 'Setup')),
     );
     return log(interaction.guild, 'ogolne', 'Setup', [ui.row('Kto', `<@${interaction.user.id}>`), ui.row('Utworzono', ui.code(`${w.role} ról . ${w.kanaly} kanałów . ${w.panele} paneli`))]);
   },

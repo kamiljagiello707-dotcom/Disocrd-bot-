@@ -180,7 +180,7 @@ Cała reszta idzie dalej:
 ### 5.2 Co jest „najważniejszym info” (ściąga)
 | Panel | Środkowy cytat z danymi | Dopiero po kliknięciu |
 |---|---|---|
-| Panel Klienta | — | Wydałeś U Nas • Zamówienia • Ranga • Historia • Topka |
+| Panel Klienta | — | Statystyki = 3 wiersze (Wydałeś U Nas • Twoja Ranga • Brakuje Ci) • Historia • Topka |
 | Tickety | — | formularz |
 | Cennik | — | karty produktów, ceny, wyszukiwarka |
 | Zaproszenia | — | moje, topka, nagrody, kto mnie zaprosił |
@@ -316,7 +316,7 @@ Wiersze danych tylko w wyjątkach z 5.0 (jako środkowy cytat).
 |---|---|
 | Zdanie | **max 12 słów** |
 | Panel publiczny | 2 cytaty: zaczepka (1–2 zdania) + „Wybierz…” (1 zdanie) • treść ≤ 220 znaków • wiersze tylko w wyjątkach z 5.0 |
-| Odpowiedź prywatna (dane) | mały nagłówek + wiersze • max 1 zdanie |
+| Odpowiedź prywatna (dane) | mały nagłówek + **3–5 wierszy**, tylko to, o co ktoś kliknął • max 1 zdanie |
 | Potwierdzenie / błąd | **1 zdanie**, max 10 słów |
 | Opis opcji menu | 2–5 słów |
 | Przycisk | max 4 słowa (poza głównym przyciskiem panelu) |
@@ -344,7 +344,11 @@ Wiersze danych tylko w wyjątkach z 5.0 (jako środkowy cytat).
   - tłumaczenie, jak działa bot;
   - lista opcji z menu w treści;
   - powtarzanie tytułu panelu;
-  - „pomyślnie”, „zostało zapisane w naszym systemie”.
+  - „pomyślnie”, „zostało zapisane w naszym systemie”;
+  - etapy, paski postępu, „Czeka Na…”, „W Trakcie”;
+  - procenty, minimalne opłaty, kursy, kody techniczne – człowiek widzi gotową kwotę;
+  - puste wiersze (`Brak`, `Nie Ustawiony`) – wiersz jest dopiero, gdy jest co pokazać;
+  - to samo dwa razy (w zdaniu i w wierszu) albo dane, które ktoś już zna.
 
 ### 6.5 Jak pisać zdanie
 - **Pogrubiasz** 2–3 rzeczy w zdaniu: czasownik i to, na co ma paść wzrok.
@@ -489,7 +493,7 @@ Dolne zdanie = placeholder menu albo tekst przycisku.
       - ban przy wejściu;
       - blokada ticketów.
     - **Zgłoś oszusta:** zgłoszenie → ticket → **Przyjmij** / **Odrzuć**.
-17. **Middleman:** progi prowizji, kalkulator, druga strona w tickecie, etapy z paskiem, log.
+17. **Middleman:** progi prowizji, kalkulator, druga strona w tickecie, log.
 18. **Rekrutacja:**
     - **Panel:** otwarte stanowiska w pigułkach.
     - **Podanie:** ticket z głosowaniem.

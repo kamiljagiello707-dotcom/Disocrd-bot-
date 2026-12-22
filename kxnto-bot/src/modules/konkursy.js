@@ -18,10 +18,9 @@ function karta(k) {
   const koniec = k.status === 'ended';
   const dane = [
     ui.row('Nagroda', ui.code(k.prize)),
-    ui.row('Zwycięzców', ui.code(k.winners)),
-    ui.row('Uczestników', ui.code(k.entrants.length)),
-    ui.row(koniec ? 'Zakończony' : 'Koniec', `${ui.ts(k.endAt)} ${ui.code(ui.dzienPL(k.endAt))}`),
-    ui.row('Organizator', `<@${k.createdBy}>`),
+    koniec ? null : ui.row('Zwycięzców', ui.code(k.winners)),
+    ui.row('Bierze Udział', ui.code(ui.odm(k.entrants.length, 'osoba', 'osoby', 'osób'))),
+    koniec ? null : ui.row('Koniec', ui.ts(k.endAt)),
     koniec ? ui.row('Zwycięzcy', k.winnerIds.length ? k.winnerIds.map((id) => `<@${id}>`).join(' ') : ui.code('Brak')) : null,
   ]
     .filter(Boolean)
@@ -30,11 +29,11 @@ function karta(k) {
     title: koniec ? 'Konkurs Zakończony' : 'Konkurs',
     blocks: [
       [
-        ui.quote(koniec ? '**Konkurs zakończony!** Dzięki, że __wbiliście__ - **kolejny** już niedługo!' : '**Wbijaj** do konkursu jednym __kliknięciem__ - im więcej osób, tym **większa zabawa**!', e('party')),
+        ui.quote(koniec ? '**Mamy to!** Dzięki, że __wbiliście__!' : '**Chcesz** to __zgarnąć__? Wystarczy **jeden klik**!', e('party')),
         '',
         dane,
         '',
-        ui.cta(koniec ? `**Wygrałeś?** Odbierz nagrodę na __tickecie__ **Potrzebuję Pomocy**!` : '**Kliknij** przycisk __**poniżej**__, żeby dołączyć - kliknij **jeszcze raz**, żeby się wypisać!'),
+        ui.cta(koniec ? '**Wygrałeś?** Odbierz nagrodę na __tickecie__!' : '**Kliknij** przycisk __**poniżej**__ i **bierz udział**!'),
       ].join('\n'),
     ],
     rows: koniec ? [] : [ui.buttons(ui.button(`ks:dolacz:${k.code}`, 'Dołącz Do Konkursu', e('party')), ui.button(`ks:info:${k.code}`, 'Moje Szanse', e('chart')))],
@@ -107,7 +106,7 @@ async function nagrodz(guild, k, zwyciezcy) {
     const user = await guild.client.users.fetch(id).catch(() => null);
     if (user)
       await user
-        .send(ui.panel({ title: 'Wygrałeś Konkurs', small: true, blocks: [[ui.quote(`**Gratulacje!** Wygrałeś __${k.prize}__ w konkursie na ${ui.marka()}!`, e('party')), '', ui.row('Kod Konkursu', ui.code(k.code)), '', ui.cta(`**Odbierz** nagrodę na ${ids.channelMention(guild.id, 'tickets', '#tickety')} - wybierz __Potrzebuję Pomocy__ i podaj kod!`)].join('\n')], footer: 'Konkurs' }))
+        .send(ui.panel({ title: 'Wygrałeś Konkurs', small: true, blocks: [[ui.quote(`**Gratulacje!** Wygrałeś __${k.prize}__ w konkursie na ${ui.marka()}!`, e('party')), '', ui.row('Kod Konkursu', ui.code(k.code)), '', ui.cta(`**Podaj kod** na ${ids.channelMention(guild.id, 'tickets', '#tickety')} i odbierz __nagrodę__!`)].join('\n')], footer: 'Konkurs' }))
         .catch(() => {});
   }
 }

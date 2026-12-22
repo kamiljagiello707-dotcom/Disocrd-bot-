@@ -23,7 +23,7 @@ async function panelOpinii() {
   const tx = config.texts.reviews;
   return ui.panel({
     title: tx.title,
-    blocks: [[ui.quote(tx.lines[0], e('review')), ui.quote(tx.lines[1], e('heart')), '', ui.cta(tx.lines[2])].join('\n')],
+    blocks: [[ui.quote(tx.body, e('review')), '', ui.cta(tx.cta)].join('\n')],
     rows: ui.stack(ui.button('op:wystaw', tx.button, e('pencil'))),
     banner: 'opinie',
     footer: 'Wystaw Opinię',
@@ -45,10 +45,10 @@ function kartaOpinii(r, user) {
         text: [
           ui.row('Twórca Opinii', `<@${r.userId}>`, e('user')),
           ui.row('Treść', ui.code(r.text), e('pencil')),
-          ui.row('Co możemy poprawić', ui.code(r.improve || 'Brak'), e('info')),
+          r.improve ? ui.row('Co możemy poprawić', ui.code(r.improve), e('info')) : null,
           '',
           ...KARTA_OCENY.map((o) => ui.row(o.label, ui.code(ui.stars(r.ratings[o.id])), e(o.ikona))),
-        ].join('\n'),
+        ].filter((x) => x !== null).join('\n'),
         thumbnail: user?.displayAvatarURL?.({ size: 256 }) || undefined,
       },
     ],
@@ -97,7 +97,7 @@ async function handle(i) {
     sticky.poWiadomosci(ch, 'reviews', 1500);
     await liczniki.odswiez(i.guild, 'reviews');
     await log(i.guild, 'ogolne', `Opinia #${number}`, [ui.row('Osoba', kto(i.user)), ...OCENY.map((o) => ui.row(o.label, ui.code(ui.stars(ratings[o.id])))), ui.row('Wiadomość', msg.url)], { user: i.user });
-    return i.editReply(ui.forEdit(ui.notice(`**Dzięki wielkie** za __opinię__! To dla nas **serio dużo** znaczy. Wisi tutaj ${msg.url}`, 'ok', 'Opinie')));
+    return i.editReply(ui.forEdit(ui.notice('**Dzięki wielkie** za __opinię__! To dla nas **serio dużo** znaczy.', 'ok', 'Opinie')));
   }
   return null;
 }

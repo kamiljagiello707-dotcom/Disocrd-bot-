@@ -26,7 +26,6 @@ const schema = new Schema(
     baseGr: grosze(), // cena wpisana przez sprzedawcę (bez prowizji metody płatności)
     priceGr: grosze(), // do zapłaty (cena + prowizja metody płatności)
     paidAt: { type: Date, default: null }, // sprzedawca potwierdził wpłatę
-    stage: { type: Number, default: 0, min: 0 }, // etap zlecenia – numer z config.tickets.stages
     // 🔒 kłódka po przejęciu
     locked: { type: Boolean, default: false },
     realizedAt: { type: Date, default: null },

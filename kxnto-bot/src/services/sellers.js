@@ -150,7 +150,7 @@ async function zapiszSprzedaz(guild, userId, t, { proofs = [] } = {}) {
   registry.refreshSoon(guild, 'owner');
   if (s && suma >= s.limitGr && member)
     await member
-      .send(ui.panel({ title: 'Limit Osiągnięty', small: true, blocks: [ui.quote(`**Twój limit** na ${ui.marka()} jest __pełny__: ${ui.code(`${ui.zl(suma)} / ${ui.zl(s.limitGr)}`)}.`, e('warn')), ui.cta(`**Rozlicz się** na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')} - do tego czasu nie przejmiesz nowego zlecenia.`)], footer: 'Rozliczenia' }))
+      .send(ui.panel({ title: 'Limit Osiągnięty', small: true, blocks: [ui.quote(`**Twój limit** na ${ui.marka()} jest __pełny__: ${ui.code(`${ui.zl(suma)} / ${ui.zl(s.limitGr)}`)}.`, e('warn')), ui.cta(`**Rozlicz się** na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')} i lecimy __dalej__!`)], footer: 'Rozliczenia' }))
       .catch(() => {});
   return sale;
 }
@@ -177,7 +177,7 @@ async function rozlicz(guild, sellerId, { byId, method = 'Ręcznie', txid = null
     byId && byId !== sellerId ? ui.row('Rozliczył', `<@${byId}>`, e('shield')) : null,
   ];
   await log(guild, 'finanse', 'Opłata Zapłacona', blok, { user: member?.user });
-  if (member) await member.send(ui.panel({ title: 'Rozliczono', small: true, blocks: [ui.quote(`**Dzięki!** Opłata zapłacona - Twój limit na ${ui.marka()} jest znowu __pusty__. **Lecimy dalej**!`, e('ok')), blok.filter(Boolean).join('\n')], footer: 'Rozliczenia' })).catch(() => {});
+  if (member) await member.send(ui.panel({ title: 'Rozliczono', small: true, blocks: [ui.quote(`**Rozliczone!** ${ui.code(ui.zl(shopGr))} wpłynęło - __lecimy dalej__!`, e('ok'))], footer: 'Rozliczenia' })).catch(() => {});
   const registry = require('../panels/registry.js');
   registry.refreshSoon(guild, 'settlements', 1000);
   registry.refreshSoon(guild, 'admin');
@@ -196,7 +196,7 @@ async function guildMemberUpdate(stary, nowy) {
   if (nowy.nickname === nick) return null;
   await wymus(nowy, s);
   await nowy
-    .send(ui.panel({ title: 'Nick Sprzedawcy', small: true, blocks: [ui.quote(`Hola hola! Nicku z **limitem** nie zmienisz __sam__ - wrócił do ${ui.code(nick)}.`, e('warn')), ui.cta('Chcesz inny nick albo wyższy limit? **Napisz** do __administracji__!')], footer: 'Panel Sprzedawcy' }))
+    .send(ui.panel({ title: 'Nick Sprzedawcy', small: true, blocks: [ui.quote('Hola hola! Nick z **limitem** zmienia tylko __administracja__.', e('warn'))], footer: 'Panel Sprzedawcy' }))
     .catch(() => {});
   return log(nowy.guild, 'ogolne', 'Próba Zmiany Nicku', [ui.row('Sprzedawca', kto(nowy.user)), ui.row('Próbował', ui.code(nowy.nickname || '(brak)')), ui.row('Przywrócono', ui.code(nick))], { user: nowy.user });
 }

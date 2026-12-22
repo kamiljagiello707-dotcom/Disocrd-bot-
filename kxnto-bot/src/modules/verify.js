@@ -34,7 +34,7 @@ async function zweryfikuj(i) {
   if (!i.member?.roles) return i.reply(ui.notice('**Nie widzę Cię** na serwerze - wbij __jeszcze raz__ i spróbuj ponownie!', 'err'));
   await i.member.roles.add(rola, 'Weryfikacja');
   proby.delete(i.user.id);
-  await i.reply(ui.notice(`**Gotowe!** Jesteś __zweryfikowany__ - zerknij na ${ids.channelMention(i.guildId, 'portfolio', '#portfolio')} i **opisz nam** swój pomysł na tickecie!`, 'ok', 'Weryfikacja'));
+  await i.reply(ui.notice(`**Gotowe!** Jesteś __zweryfikowany__ - zerknij na ${ids.channelMention(i.guildId, 'portfolio', '#portfolio')}!`, 'ok', 'Weryfikacja'));
   return log(i.guild, 'ogolne', 'Weryfikacja', [ui.row('Osoba', kto(i.user)), ui.row('Konto Założone', ui.ts(i.user.createdTimestamp / 1000))], { user: i.user });
 }
 

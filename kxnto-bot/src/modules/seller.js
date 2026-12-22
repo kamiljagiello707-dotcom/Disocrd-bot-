@@ -7,7 +7,7 @@ const registry = require('../panels/registry.js');
 const sellers = require('../services/sellers.js');
 const paydata = require('../services/paydata.js');
 const urlopy = require('./urlopy.js');
-const { Seller, Sale, LegitCheck, Ticket } = require('../db/models');
+const { Sale, Ticket } = require('../db/models');
 
 const { e } = ui;
 
@@ -18,11 +18,11 @@ async function panelSprzedawcy() {
     blocks: [[ui.quote(tx.body, e('person')), '', ui.cta(tx.cta)].join('\n')],
     rows: [
       ui.select('sp:opt', tx.placeholder, [
-        { label: 'DANE PŁATNOŚCI', value: 'dane', emoji: e('card'), description: 'Zarządzaj swoimi danymi do płatności' },
-        { label: 'STATYSTYKI', value: 'staty', emoji: e('chart'), description: 'Sprawdź swoje statystyki sprzedawcy' },
-        { label: 'MOJE ZLECENIA', value: 'zlecenia', emoji: e('rocket'), description: 'Zobacz zlecenia, które teraz robisz' },
-        { label: 'SPRAWDŹ URLOP', value: 'urlop', emoji: e('calendar'), description: 'Ile dni urlopu zostało w tym miesiącu' },
-        { label: 'ZGŁOŚ URLOP', value: 'zglos', emoji: e('plus'), description: 'Wyślij wniosek o urlop sprzedawcy' },
+        { label: 'DANE PŁATNOŚCI', value: 'dane', emoji: e('card'), description: 'Gdzie klient ma płacić?' },
+        { label: 'STATYSTYKI', value: 'staty', emoji: e('chart'), description: 'Sprawdź ile zarobiłeś!' },
+        { label: 'MOJE ZLECENIA', value: 'zlecenia', emoji: e('rocket'), description: 'Zobacz co teraz robisz!' },
+        { label: 'SPRAWDŹ URLOP', value: 'urlop', emoji: e('calendar'), description: 'Zobacz ile dni zostało!' },
+        { label: 'ZGŁOŚ URLOP', value: 'zglos', emoji: e('plus'), description: 'Weź sobie wolne!' },
       ]),
     ],
     banner: 'sprzedawcy',
@@ -36,7 +36,7 @@ async function widokDanych(guildId, userId) {
   const d = await paydata.pobierz(guildId, userId);
   return ui.panel({
     title: 'Dane Płatności',
-    blocks: [[ui.quote('**Te dane** bot wklei klientowi, gdy na tickecie klikniesz __Wyślij Dane Do Płatności__!', e('card')), '', paydata.wiersze(d), '', ui.cta('**Kliknij** przycisk __**poniżej**__, żeby je zmienić!')].join('\n')],
+    blocks: [[ui.quote('**Gdzie** klient ma Ci __zapłacić__?', e('card')), '', paydata.wiersze(d)].join('\n')],
     rows: [ui.buttons(ui.button('sp:dane', paydata.zapisane(d).length ? 'Zmień Dane' : 'Uzupełnij Dane', e('pencil')))],
     ephemeral: true,
     footer: 'Panel Sprzedawcy',
@@ -45,15 +45,12 @@ async function widokDanych(guildId, userId) {
 
 // statystyki sprzedawcy (też dla administracji)
 async function staty(guild, userId) {
-  const s = await Seller.findOne({ guildId: guild.id, userId }).lean();
-  const { shopGr, doZaplatyGr, ile } = await sellers.saldo(guild.id, userId);
+  const { doZaplatyGr, ile } = await sellers.saldo(guild.id, userId);
   const od30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const [w] = await Sale.aggregate([
     { $match: { guildId: guild.id, sellerId: userId } },
     { $group: { _id: null, n: { $sum: 1 }, obrot: { $sum: '$amountGr' }, zarobek: { $sum: '$profitGr' }, mies: { $sum: { $cond: [{ $gte: ['$createdAt', od30] }, '$profitGr', 0] } } } },
   ]);
-  const lc = await LegitCheck.countDocuments({ guildId: guild.id, sellerId: userId });
-  const warny = await require('./team.js').warny(guild.id, userId);
   const member = await guild.members.fetch(userId).catch(() => null);
   return ui.panel({
     title: 'Statystyki Sprzedawcy',
@@ -61,21 +58,14 @@ async function staty(guild, userId) {
       {
         text: [
           ui.row('Sprzedawca', `<@${userId}>`),
-          ui.row('Zrobione Zlecenia', ui.code(ui.odm(w?.n || 0, 'zlecenie', 'zlecenia', 'zleceń'))),
-          ui.row('Zarobiłeś __łącznie__', ui.code(ui.zl(w?.zarobek || 0))),
+          ui.row('Zarobek __łącznie__', ui.code(ui.zl(w?.zarobek || 0))),
           ui.row('Ostatnie 30 Dni', ui.code(ui.zl(w?.mies || 0))),
-          ui.row('Legit Checki', ui.code(lc)),
-          ui.row('Ostrzeżenia', ui.code(`${warny.length}/${config.team.warnLimit}`)),
+          ui.row('Zrobione Zlecenia', ui.code(w?.n || 0)),
+          ui.row('Do Zapłaty', ui.code(ui.zl(doZaplatyGr))),
         ].join('\n'),
         thumbnail: member?.displayAvatarURL({ size: 256 }),
       },
-      'sep',
-      [
-        ui.row('Limit', s?.active ? `${ui.code(ui.zl(s.limitGr))} ${ui.code(ui.pasek(shopGr / s.limitGr))}` : ui.code('Bez Limitu')),
-        ui.row('Do Zapłaty', `${ui.code(ui.zl(doZaplatyGr))}${ile ? ` ${ui.code(`za ${ui.odm(ile, 'zlecenie', 'zlecenia', 'zleceń')}`)}` : ''}`),
-        ui.row('Opłata Studia', ui.code(`${await sellers.procentDla(guild, userId)}% zarobku`)),
-      ].join('\n'),
-      ile ? ui.cta(`**Rozlicz się** na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')} - LTC albo __zwykłym przelewem__!`) : null,
+      ile ? ui.cta(`**Rozlicz się** na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')}!`) : null,
     ].filter(Boolean),
     ephemeral: true,
     footer: 'Panel Sprzedawcy',
@@ -84,10 +74,10 @@ async function staty(guild, userId) {
 
 // zlecenia, które sprzedawca ma teraz przejęte
 async function mojeZlecenia(guild, userId) {
-  const { ZLECENIA, etapTxt } = require('./tickets.js');
+  const { ZLECENIA } = require('./tickets.js');
   const lista = await Ticket.find({ guildId: guild.id, claimedBy: userId, status: 'open', type: { $in: ZLECENIA } }).sort({ createdAt: 1 }).limit(12).lean();
   if (!lista.length) return ui.notice('**Pusto!** Przejmij wolny __ticket ze zleceniem__ i **odpalaj edytor**!', 'info', 'Moje Zlecenia');
-  const linie = lista.map((t) => ui.li(`<#${t.channelId}> **${ui.tnij(ui.clean(t.product), 40)}** ${t.realizedAt ? ui.code('Czeka Na LC') : etapTxt(t.stage)} ${ui.code(t.priceGr ? ui.zl(t.priceGr) : 'bez wyceny')}`));
+  const linie = lista.map((t) => ui.li(`<#${t.channelId}> **${ui.tnij(ui.clean(t.product), 40)}** ${ui.code(t.realizedAt ? 'Czeka Na LC' : t.priceGr ? ui.zl(t.priceGr) : 'Bez Ceny')}`));
   return ui.panel({ title: 'Moje Zlecenia', blocks: [linie.join('\n')], ephemeral: true, footer: 'Panel Sprzedawcy' });
 }
 
@@ -103,7 +93,7 @@ async function handle(i) {
     const dane = paydata.zOkienka(i);
     await paydata.zapisz(i.guildId, i.user.id, dane);
     const ilosc = paydata.zapisane(dane).length;
-    return i.reply(ui.notice(ilosc ? `**Zapisane!** Masz ustawione ${ui.code(ui.odm(ilosc, 'metodę', 'metody', 'metod'))} - na tickecie wyślesz je __jednym kliknięciem__.` : '**Wyczyszczone** - nie masz teraz zapisanych __żadnych__ danych.', 'ok', 'Dane Płatności'));
+    return i.reply(ui.notice(ilosc ? '**Zapisane!** Teraz klient wie, __gdzie płacić__.' : '**Wyczyszczone!** Nie masz teraz __żadnych__ danych.', 'ok', 'Dane Płatności'));
   }
   if (akcja !== 'opt') return null;
   const v = i.values[0];

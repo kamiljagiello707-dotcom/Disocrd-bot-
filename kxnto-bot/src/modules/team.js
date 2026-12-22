@@ -17,13 +17,15 @@ const ODP = (tresc, typ = 'ok') => ui.notice(tresc, typ, 'Zespół');
 
 // ───────────── KARTY NA #ZMIANY ─────────────
 // zmiana(guild, { tytul, staffId, osoba (GuildMember|User), wiersze: [[etykieta, wartość, ikona]] , pv: 'tekst na PV' })
-async function zmiana(guild, { tytul, staffId, osoba, etykieta = 'Sprzedawca', wiersze = [], pv }) {
+// pvWiersze = co widzi sama osoba na PV (bez „Staff” i „Sprzedawca” – wie, że chodzi o nią)
+async function zmiana(guild, { tytul, staffId, osoba, etykieta = 'Sprzedawca', wiersze = [], pv, pvWiersze = wiersze }) {
   const user = osoba.user || osoba;
-  const linie = [ui.row('Staff', staffId ? `<@${staffId}>` : ui.code('Automat'), e('person')), ui.row(etykieta, `<@${user.id}>`, e('person')), ...wiersze.filter(Boolean).map(([l, w, ikona]) => ui.row(l, w, e(ikona || 'arrow')))];
+  const dane = (lista) => lista.filter(Boolean).map(([l, w, ikona]) => ui.row(l, w, e(ikona || 'arrow')));
+  const linie = [ui.row('Staff', staffId ? `<@${staffId}>` : ui.code('Automat'), e('person')), ui.row(etykieta, `<@${user.id}>`, e('person')), ...dane(wiersze)];
   const id = ids.channelId(guild.id, 'changes');
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
   if (ch) await ch.send(ui.panel({ title: tytul, blocks: [linie.join('\n')], footer: 'Zmiany' })).catch((err) => console.error('⚠️ Zmiany:', err.message));
-  if (pv) await user.send(ui.panel({ title: tytul, small: true, blocks: [ui.quote(pv, e('info')), linie.join('\n')], footer: 'Zespół' })).catch(() => {});
+  if (pv) await user.send(ui.panel({ title: tytul, small: true, blocks: [ui.quote(pv, e('info')), dane(pvWiersze).join('\n')].filter(Boolean), footer: 'Zespół' })).catch(() => {});
   await log(guild, 'team', tytul, [ui.row('Osoba', kto(user)), ...linie.filter((_, n) => n !== 1)], { user });
 }
 const POWOD_W = (powod) => (powod ? ['Powód', ui.code(powod), 'pencil'] : null);
@@ -69,8 +71,8 @@ async function wyrzuc(guild, userId, { byId, powod }) {
   await zmiana(guild, {
     tytul: bylSprzedawca ? 'Wyrzucenie Sprzedawcy' : 'Wyrzucenie Z Zespołu',
     staffId: byId, osoba: user, etykieta: bylSprzedawca ? 'Sprzedawca' : 'Osoba',
-    wiersze: [POWOD_W(powod), doZaplatyGr ? ['Nierozliczona Opłata', ui.code(ui.zl(doZaplatyGr)), 'money'] : null],
-    pv: `**Kończymy współpracę** w ${ui.marka()}. Dzięki za __wspólny kod__!${doZaplatyGr ? ` Została jeszcze **opłata** do rozliczenia: ${ui.code(ui.zl(doZaplatyGr))}.` : ''}`,
+    wiersze: [POWOD_W(powod), doZaplatyGr ? ['Do Oddania', ui.code(ui.zl(doZaplatyGr)), 'money'] : null],
+    pv: `**Kończymy współpracę** w ${ui.marka()}. Dzięki za __wspólny kod__!`,
   });
   registry.refreshSoon(guild, 'settlements');
   registry.refreshSoon(guild, 'admin');
@@ -85,7 +87,7 @@ async function ostrzez(guild, member, byId, powod) {
   await zmiana(guild, {
     tytul: 'Ostrzeżenie', staffId: byId, osoba: member, etykieta: ids.maRole(member, TM.sellerRanks) ? 'Sprzedawca' : 'Osoba',
     wiersze: [POWOD_W(powod), ['Ostrzeżenia', ui.code(`${n}/${TM.warnLimit}`), 'warn']],
-    pv: `**Dostałeś ostrzeżenie** w ${ui.marka()}! Przy ${ui.code(`${TM.warnLimit}/${TM.warnLimit}`)} __kończymy współpracę__, a to zniknie samo za ${ui.odm(TM.warnDays, 'dzień', 'dni', 'dni')}.`,
+    pv: `**Dostałeś ostrzeżenie** w ${ui.marka()}!`,
   });
   const wylot = n >= TM.warnLimit ? await wyrzuc(guild, member.id, { byId, powod: `${n} warny` }) : null;
   return { n, wylot };
@@ -95,7 +97,7 @@ async function zdejmijWarna(guild, id, byId) {
   if (!w) return null;
   const user = await guild.client.users.fetch(w.userId).catch(() => null);
   const n = (await warny(guild.id, w.userId)).length;
-  if (user) await zmiana(guild, { tytul: 'Zdjęte Ostrzeżenie', staffId: byId, osoba: user, wiersze: [POWOD_W(w.reason), ['Ostrzeżenia', ui.code(`${n}/${TM.warnLimit}`), 'warn']], pv: `**Dobra robota!** Jedno ostrzeżenie w ${ui.marka()} __zniknęło__ z Twojego konta.` });
+  if (user) await zmiana(guild, { tytul: 'Zdjęte Ostrzeżenie', staffId: byId, osoba: user, wiersze: [POWOD_W(w.reason), ['Ostrzeżenia', ui.code(`${n}/${TM.warnLimit}`), 'warn']], pv: `**Dobra robota!** Jedno ostrzeżenie w ${ui.marka()} __mniej__!` });
   return w;
 }
 async function widokWarnow(guild) {
@@ -124,8 +126,8 @@ const OPCJE = [
 async function widok() {
   return ui.panel({
     title: 'Zespół',
-    blocks: [[ui.quote(`**Awans**, __ostrzeżenie__ czy **koniec współpracy**? Bot sam ogarnie rangi i **limit**, a karta wleci na zmiany!`, e('users')), '', ui.cta('**Wybierz** opcję __**poniżej**__!')].join('\n')],
-    rows: [ui.select('tm:opt', 'Wybierz opcję, a zajmiemy się tym...', OPCJE.map((o) => ({ ...o, emoji: e(o.emoji) })))],
+    blocks: [[ui.quote('**Awans**, __ostrzeżenie__ czy **koniec współpracy**?', e('users')), '', ui.cta('**Wybierz** opcję __**poniżej**__!')].join('\n')],
+    rows: [ui.select('tm:opt', 'Wybierz opcję z menu...', OPCJE.map((o) => ({ ...o, emoji: e(o.emoji) })))],
     ephemeral: true,
     footer: 'Zespół',
   });
@@ -136,9 +138,9 @@ async function sklad(guild) {
   for (const k of [...TM.ladder].reverse().concat(TM.extra)) {
     const rola = guild.roles.cache.get(ids.roleId(guild.id, k));
     const lista = rola ? [...rola.members.values()].slice(0, 15) : [];
-    bloki.push(ui.row(`${nazwaRangi(k)} (${lista.length})`, lista.length ? lista.map((m) => `<@${m.id}>`).join(' ') : ui.code('Brak'), e(TM.extra.includes(k) ? 'handshake' : 'crown')));
+    if (lista.length) bloki.push(ui.row(nazwaRangi(k), lista.map((m) => `<@${m.id}>`).join(' '), e(TM.extra.includes(k) ? 'handshake' : 'crown')));
   }
-  return ui.panel({ title: 'Skład Zespołu', blocks: [bloki.join('\n')], ephemeral: true, footer: 'Zespół' });
+  return ui.panel({ title: 'Skład Zespołu', blocks: [bloki.join('\n') || ui.quote('**Pusto!** Nikogo tu jeszcze __nie ma__.', e('users'))], ephemeral: true, footer: 'Zespół' });
 }
 
 // ───────────── OKIENKA ─────────────
@@ -190,13 +192,13 @@ async function handle(i) {
     if (poziom(member) < 0) return i.reply(ODP(`<@${uid}> **nie jest** w zespole - zwykłe ostrzeżenie dasz komendą __/warn__.`, 'err'));
     await i.deferReply({ flags: ui.EPH });
     const { n, wylot } = await ostrzez(i.guild, member, i.user.id, powod);
-    return i.editReply(ui.forEdit(ODP(`**Ostrzeżenie dla** <@${uid}>: ${ui.code(`${n}/${TM.warnLimit}`)}.${wylot ? ' To był limit - osoba __wyleciała__ z zespołu.' : ''}`)));
+    return i.editReply(ui.forEdit(ODP(`**Ostrzeżenie dla** <@${uid}>: ${ui.code(`${n}/${TM.warnLimit}`)}.${wylot ? ' **Limit!** Osoba __wyleciała__ z zespołu.' : ''}`)));
   }
   if (a1 === 'wyrzuc') {
     await i.deferReply({ flags: ui.EPH });
     const r = await wyrzuc(i.guild, uid, { byId: i.user.id, powod });
     if (!r) return i.editReply(ui.forEdit(ODP(`<@${uid}> **nie jest** w zespole.`, 'err')));
-    return i.editReply(ui.forEdit(ODP(`**Wyrzucono** <@${uid}> z zespołu.${r.doZaplatyGr ? ` Nierozliczona opłata ${ui.code(ui.zl(r.doZaplatyGr))} zostaje w __rozliczeniach__.` : ''}`)));
+    return i.editReply(ui.forEdit(ODP(`**Wyrzucono** <@${uid}> z zespołu.${r.doZaplatyGr ? ` Zostało do oddania ${ui.code(ui.zl(r.doZaplatyGr))}.` : ''}`)));
   }
 
   // zmiany rang
@@ -237,7 +239,7 @@ async function handle(i) {
   await poZmianie(i.guild, member, i.user.id);
   const zespolowa = [...TM.ladder, ...TM.extra].includes(klucz);
   const wiersze = [['Ranga', ui.code(nazwa), 'medal'], POWOD_W(powod)];
-  if (zespolowa) await zmiana(i.guild, { tytul: a1 === 'nadaj' ? 'Nowa Ranga' : 'Zabrana Ranga', staffId: i.user.id, osoba: member, etykieta: 'Osoba', wiersze, pv: a1 === 'nadaj' ? `**Witaj** na pokładzie! Masz nową rangę **${nazwa}** w ${ui.marka()}.` : `Ranga **${nazwa}** w ${ui.marka()} została __zabrana__.` });
+  if (zespolowa) await zmiana(i.guild, { tytul: a1 === 'nadaj' ? 'Nowa Ranga' : 'Zabrana Ranga', staffId: i.user.id, osoba: member, etykieta: 'Osoba', wiersze, pvWiersze: wiersze.slice(1), pv: a1 === 'nadaj' ? `**Witaj** na pokładzie! Masz nową rangę **${nazwa}** w ${ui.marka()}.` : `Ranga **${nazwa}** w ${ui.marka()} została __zabrana__.` });
   else await log(i.guild, 'team', a1 === 'nadaj' ? 'Nadana Ranga' : 'Zabrana Ranga', [ui.row('Osoba', kto(member.user)), ui.row('Ranga', ui.code(nazwa)), ui.row('Kto', `<@${i.user.id}>`)], { user: member.user });
   return i.editReply(ui.forEdit(ODP(a1 === 'nadaj' ? `**Nadano** <@${uid}> rangę ${ui.code(nazwa)}.` : `**Zabrano** <@${uid}> rangę ${ui.code(nazwa)}.`)));
 }

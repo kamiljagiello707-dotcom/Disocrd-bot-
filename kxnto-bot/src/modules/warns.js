@@ -25,9 +25,9 @@ async function dodaj(guild, user, modId, reason) {
     if (prog.action === 'kick' && member.kickable) kara = await member.kick(`${liczba} ostrzeżeń`).then(() => 'Wyrzucenie').catch(() => 'Nie udało się');
     if (prog.action === 'ban' && member.bannable) kara = await member.ban({ reason: `${liczba} ostrzeżeń` }).then(() => 'Ban').catch(() => 'Nie udało się');
   }
-  const blok = [ui.row('Powód', ui.code(reason)), ui.row('Ostrzeżenia', ui.code(`${liczba} aktywne`)), ui.row('Kara', ui.code(kara)), ui.row('Wygasa', ui.ts(warn.expiresAt))];
-  await user.send(ui.panel({ title: 'Ostrzeżenie', small: true, blocks: [ui.quote(`**Dostałeś ostrzeżenie** na ${ui.marka()}! __Trzymaj się regulaminu__, a będzie git.`, e('warn')), blok.join('\n')], footer: 'Ostrzeżenia' })).catch(() => {});
-  await log(guild, 'kary', 'Nowe Ostrzeżenie', [ui.row('Osoba', kto(user)), ui.row('Dał', `<@${modId}>`), ...blok], { user });
+  const blok = [ui.row('Powód', ui.code(reason)), ui.row('Masz Już', ui.code(ui.odm(liczba, 'ostrzeżenie', 'ostrzeżenia', 'ostrzeżeń'))), kara === 'Brak' ? null : ui.row('Kara', ui.code(kara))].filter(Boolean);
+  await user.send(ui.panel({ title: 'Ostrzeżenie', small: true, blocks: [ui.quote(`**Dostałeś ostrzeżenie** na ${ui.marka()}! Trzymaj się __regulaminu__!`, e('warn')), blok.join('\n')], footer: 'Ostrzeżenia' })).catch(() => {});
+  await log(guild, 'kary', 'Nowe Ostrzeżenie', [ui.row('Osoba', kto(user)), ui.row('Dał', `<@${modId}>`), ...blok, ui.row('Wygasa', ui.ts(warn.expiresAt))], { user });
   return { warn, liczba, kara };
 }
 
@@ -66,7 +66,7 @@ async function handle(i) {
     const u = i.fields.getSelectedUsers('osoba')?.first();
     if (!u || u.bot) return i.reply(ui.notice('Wybierz **osobę** (nie bota)!', 'err'));
     const { liczba, kara } = await dodaj(i.guild, u, i.user.id, ui.wartosc(i, 'powod'));
-    return i.reply(ui.notice(`**Ostrzeżenie dla** <@${u.id}> - aktywne: ${ui.code(liczba)}, kara: ${ui.code(kara)}.`, 'ok', 'Ostrzeżenie'));
+    return i.reply(ui.notice(`**Ostrzeżenie dla** <@${u.id}> ${kara === 'Brak' ? '!' : ` - ${ui.code(kara)}!`}`, 'ok', 'Ostrzeżenie'));
   }
   if (akcja === 'listaM') {
     const u = i.fields.getSelectedUsers('osoba')?.first();

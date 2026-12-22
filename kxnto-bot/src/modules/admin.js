@@ -8,11 +8,10 @@ const registry = require('../panels/registry.js');
 const sellers = require('../services/sellers.js');
 const team = require('./team.js');
 const pings = require('./pings.js');
-const { Seller, Sale, Ticket, LegitCheck, Guild, Blacklist, Warn, Wplata, Payout, Partnership, Urlop, Project, Review } = require('../db/models');
+const { Seller, Sale, Ticket, LegitCheck, Guild, Wplata, Payout, Partnership, Urlop, Review } = require('../db/models');
 const { log } = require('../logs.js');
 
 const { e } = ui;
-const S = config.sellers;
 const DZIEN = 24 * 60 * 60 * 1000;
 const ZLECENIA = config.tickets.types.filter((t) => t.order).map((t) => t.id);
 const zl_ = (n) => ui.odm(n, 'zlecenie', 'zlecenia', 'zleceń');
@@ -21,14 +20,11 @@ const ODP = (tresc, typ = 'ok') => ui.notice(tresc, typ, 'Panel Admina');
 // ───────────── PANEL ─────────────
 async function liczby(guildId) {
   const [obrot] = await Ticket.aggregate([{ $match: { guildId, type: { $in: ZLECENIA }, realizedAt: { $gte: ui.poczatekDnia() } } }, { $group: { _id: null, gr: { $sum: '$priceGr' }, n: { $sum: 1 } } }]);
-  const [saldo] = await Sale.aggregate([{ $match: { guildId, settled: false } }, { $group: { _id: '$sellerId', gr: { $sum: '$shopGr' } } }, { $group: { _id: null, shop: { $sum: '$gr' }, n: { $sum: 1 } } }]);
+  const [saldo] = await Sale.aggregate([{ $match: { guildId, settled: false } }, { $group: { _id: null, shop: { $sum: '$shopGr' } } }]);
   return {
-    lc: await LegitCheck.countDocuments({ guildId, day: ui.dzien() }),
     obrot: obrot?.gr || 0,
     zlecen: obrot?.n || 0,
     tickety: await Ticket.countDocuments({ guildId, status: 'open' }),
-    wolne: await Ticket.countDocuments({ guildId, status: 'open', claimedBy: null }),
-    dluznicy: saldo?.n || 0,
     doOddania: saldo?.shop || 0,
     wplaty: await Wplata.countDocuments({ guildId, status: 'pending' }),
     wyplaty: await Payout.countDocuments({ guildId, status: 'pending' }),
@@ -62,18 +58,18 @@ async function panelAdmina(guild) {
     title: 'Panel Admina',
     blocks: [
       [
-        ui.quote(`**Całe studio** w __jednym miejscu__! Sprawdź, co się dzieje w ${ui.marka()} i **ogarnij** to __kilkoma kliknięciami__!`, e('settings')),
+        ui.quote(`**Co dziś** ogarniamy w ${ui.marka()}?`, e('settings')),
         '',
-        ui.row('Dzisiaj', `${ui.code(zl_(l.zlecen))} ${ui.code(ui.zl(l.obrot))} ${ui.code(`${l.lc} LC`)}`),
-        ui.row('Otwarte Tickety', `${ui.code(l.tickety)}${l.wolne ? ` ${ui.code(`${l.wolne} nieprzejęte`)}` : ''}`),
-        ui.row('Do Rozliczenia', `${ui.code(ui.zl(l.doOddania))}${l.dluznicy ? ` ${ui.code(ui.odm(l.dluznicy, 'sprzedawca', 'sprzedawców', 'sprzedawców'))}` : ''}`),
-        ui.row('Czeka Na Decyzję', czeka.length ? czeka.join(' . ') : ui.code('Nic')),
-        ui.row('Zlecenia', ui.code(l.zamkniete ? 'Zamknięte' : 'Otwarte')),
+        ui.row('Dzisiaj', `${ui.code(ui.zl(l.obrot))} ${ui.code(zl_(l.zlecen))}`),
+        ui.row('Otwarte Tickety', ui.code(l.tickety)),
+        ui.row('Do Rozliczenia', ui.code(ui.zl(l.doOddania))),
+        czeka.length ? ui.row('Czeka Na Decyzję', czeka.join(' . ')) : null,
+        l.zamkniete ? ui.row('Zlecenia', ui.code('Zamknięte')) : null,
         '',
-        ui.cta('**Wybierz** opcję z menu __**poniżej**__ i **zajmiemy się tym**!'),
-      ].join('\n'),
+        ui.cta('**Wybierz** opcję z menu __**poniżej**__!'),
+      ].filter((x) => x !== null).join('\n'),
     ],
-    rows: [ui.select('ad:opt', 'Wybierz opcję, a zajmiemy się tym...', OPCJE.map((o) => ({ ...o, emoji: e(o.emoji) })))],
+    rows: [ui.select('ad:opt', 'Wybierz opcję z menu...', OPCJE.map((o) => ({ ...o, emoji: e(o.emoji) })))],
     banner: 'admin',
     footer: 'Panel Admina',
   });
@@ -87,10 +83,10 @@ async function dodajSprzedawce(guild, member, gr, byId) {
   await team.zmiana(guild, {
     tytul: nowy ? 'Nowy Sprzedawca' : 'Zmiana Limitu', staffId: byId, osoba: member,
     wiersze: [['Limit', ui.code(ui.zl(gr)), 'money']],
-    pv: nowy ? `**Witaj w zespole** ${ui.marka()}! Nick z limitem ustawia __bot__ - zajrzyj na ${ids.channelMention(guild.id, 'sellerPanel', '#panel-sprzedawcy')} i **uzupełnij dane płatności**.` : `**Zmienił się** Twój limit w ${ui.marka()}.`,
+    pv: nowy ? `**Witaj w zespole** ${ui.marka()}! **Uzupełnij** dane płatności na ${ids.channelMention(guild.id, 'sellerPanel', '#panel-sprzedawcy')}.` : `**Zmienił się** Twój limit w ${ui.marka()}.`,
   });
   registry.refreshSoon(guild, 'admin');
-  return `**${nowy ? 'Dodano' : 'Zaktualizowano'}** <@${member.id}> z limitem ${ui.code(ui.zl(gr))} - nick ${ui.code(sellers.nickDla(seller))}.${member.manageable ? '' : ' **Uwaga:** przesuń rolę bota __wyżej__, żeby mógł zmieniać nicki!'}`;
+  return `**${nowy ? 'Dodano' : 'Zaktualizowano'}** <@${member.id}> jako ${ui.code(sellers.nickDla(seller))}!${member.manageable ? '' : ' **Przesuń** rolę bota __wyżej__, bo nie zmienię mu nicku.'}`;
 }
 async function zmienLimit(guild, member, gr, byId) {
   const stary = await Seller.findOneAndUpdate({ guildId: guild.id, userId: member.id, active: true }, { limitGr: gr }).lean();
@@ -99,7 +95,7 @@ async function zmienLimit(guild, member, gr, byId) {
   await sellers.wymus(member, s);
   await team.zmiana(guild, { tytul: 'Zmiana Limitu', staffId: byId, osoba: member, wiersze: [['Limit', `${ui.code(ui.zl(stary.limitGr))} ${e('next')} ${ui.code(ui.zl(gr))}`, 'money']], pv: `**Zmienił się** Twój limit w ${ui.marka()}.` });
   registry.refreshSoon(guild, 'settlements');
-  return `**Limit** <@${member.id}>: ${ui.code(ui.zl(gr))} - nick ${ui.code(sellers.nickDla(s))}.`;
+  return `<@${member.id}> to teraz ${ui.code(sellers.nickDla(s))}!`;
 }
 
 async function widokSprzedawcow(guild) {
@@ -111,7 +107,7 @@ async function widokSprzedawcow(guild) {
   }
   return ui.panel({
     title: 'Sprzedawcy',
-    blocks: [[ui.quote(`**Dodaj** sprzedawcę i wpisz __limit__ - bot **sam** ustawi nick ${ui.code(ui.fill(S.nickFormat, { nick: 'nick', limit: config.team.defaultLimit, zostalo: config.team.defaultLimit }))} i go **przypilnuje**!`, e('users')), '', ...(linie.length ? linie : [ui.row('Sprzedawcy', ui.code('Brak'))])].join('\n')],
+    blocks: [[ui.quote(linie.length ? '**Kto** ile __wisi__ i jaki ma **limit**?' : '**Pusto!** Dodaj pierwszego __sprzedawcę__!', e('users')), ...(linie.length ? ['', ...linie] : [])].join('\n')],
     rows: [
       ui.buttons(ui.button('ad:sAdd', 'Dodaj', e('plus')), ui.button('ad:sLim', 'Limit', e('money')), ui.button('ad:sNick', 'Nick', e('pencil')), ui.button('ad:sPct', 'Procent', e('chart'))),
       ui.buttons(ui.button('ad:sDel', 'Wyrzuć Sprzedawcę', e('no'))),
@@ -133,9 +129,9 @@ async function widokRozliczen(guild) {
     title: 'Rozliczenia',
     blocks: [
       [
-        ui.quote(`**Sprzedawcy** płacą __sami__ na ${ids.channelMention(guild.id, 'settlements', '#rozliczenia')}. Ktoś zapłacił **do ręki**? Rozlicz go __ręcznie__!`, e('ltc')),
-        '',
-        ...(lista.length ? lista.map((r) => ui.li(`<@${r._id}> ${ui.code(ui.zl(sellers.zMinimum(r.shop, minGr)))} ${ui.code(zl_(r.n))}`)) : [ui.quote('**Czysto!** Nikt nic __nie wisi__.', e('ok'))]),
+        ...(lista.length
+          ? [ui.quote('**Ktoś zapłacił** do ręki? **Rozlicz go** __poniżej__!', e('money')), '', ...lista.map((r) => ui.li(`<@${r._id}> ${ui.code(ui.zl(sellers.zMinimum(r.shop, minGr)))}`))]
+          : [ui.quote(config.texts.settlements.empty, e('ok'))]),
       ].join('\n'),
     ],
     rows: lista.length ? [ui.select('ad:rozliczSel', 'Wybierz sprzedawcę, którego chcesz rozliczyć...', opcje)] : [],
@@ -151,13 +147,8 @@ async function widokWyplat(guild) {
   return ui.panel({
     title: 'Wypłaty Realizatorów',
     blocks: [
-      [
-        ui.quote(`**Prośby** o wypłatę klikasz na ${ids.channelMention(guild.id, 'payouts', '#wypłaty')} - realizator dostanie info __od razu__!`, e('dolar')),
-        '',
-        ...(czekaja.length ? czekaja.map((p) => ui.li(`<@${p.userId}> ${ui.code(ui.zl(p.amountGr))} ${ui.code(p.method)}${kanal && p.messageId ? ` https://discord.com/channels/${guild.id}/${kanal}/${p.messageId}` : ''}`)) : [ui.quote('**Nic nie czeka** na __przelew__.', e('ok'))]),
-      ].join('\n'),
-      'sep',
-      [ui.sekcja(e('handshake'), 'Niewypłacone:'), ...(salda.length ? salda.map((r) => ui.li(`<@${r._id}> ${ui.code(ui.zl(r.gr))} ${ui.code(ui.odm(r.n, 'partnerstwo', 'partnerstwa', 'partnerstw'))}`)) : [ui.li(ui.code('Brak'))])].join('\n'),
+      czekaja.length ? [ui.sekcja(e('dolar'), 'Czekają Na Przelew:'), ...czekaja.map((p) => ui.li(`<@${p.userId}> ${ui.code(ui.zl(p.amountGr))} ${ui.code(p.method)}${kanal && p.messageId ? ` https://discord.com/channels/${guild.id}/${kanal}/${p.messageId}` : ''}`))].join('\n') : ui.quote('**Nic nie czeka** na __przelew__.', e('ok')),
+      ...(salda.length ? ['sep', [ui.sekcja(e('handshake'), 'Uzbierane:'), ...salda.map((r) => ui.li(`<@${r._id}> ${ui.code(ui.zl(r.gr))}`))].join('\n')] : []),
     ],
     ephemeral: true,
     footer: 'Panel Admina',
@@ -167,9 +158,8 @@ async function widokWyplat(guild) {
 async function widokStatystyk(guild) {
   const guildId = guild.id;
   const wZakresie = async (od) => (await Ticket.aggregate([{ $match: { guildId, type: { $in: ZLECENIA }, realizedAt: od ? { $gte: od } : { $ne: null } } }, { $group: { _id: null, gr: { $sum: '$priceGr' }, n: { $sum: 1 } } }]))[0] || { gr: 0, n: 0 };
-  const okres = (x) => `${ui.code(zl_(x.n))} ${ui.code(ui.zl(x.gr))}`;
+  const okres = (x) => `${ui.code(ui.zl(x.gr))} ${ui.code(zl_(x.n))}`;
   const top = await Sale.aggregate([{ $match: { guildId } }, { $group: { _id: '$sellerId', gr: { $sum: '$amountGr' }, n: { $sum: 1 } } }, { $sort: { gr: -1 } }, { $limit: 3 }]);
-  const uslugi = await Ticket.aggregate([{ $match: { guildId, type: { $in: ZLECENIA }, realizedAt: { $ne: null } } }, { $group: { _id: '$type', n: { $sum: 1 }, gr: { $sum: '$priceGr' } } }, { $sort: { n: -1 } }]);
   const oceny = (await Review.aggregate([{ $match: { guildId } }, { $group: { _id: null, a: { $avg: { $avg: ['$ratings.czas', '$ratings.przebieg', '$ratings.jakosc'] } }, n: { $sum: 1 } } }]))[0];
   return ui.panel({
     title: 'Statystyki',
@@ -180,14 +170,9 @@ async function widokStatystyk(guild) {
         ui.row('Łącznie', okres(await wZakresie())),
         '',
         ui.row('Legit Checki', ui.code(await LegitCheck.countDocuments({ guildId }))),
-        ui.row('Opinie', oceny ? `${ui.code(oceny.n)} ${ui.code(`średnia ${oceny.a.toFixed(1)}/5`)}` : ui.code(0)),
-        ui.row('Portfolio / Partnerstwa', `${ui.code(await Project.countDocuments({ guildId }))} / ${ui.code(await Partnership.countDocuments({ guildId }))}`),
-        ui.row('Black Lista / Oszuści', `${ui.code(await Blacklist.countDocuments({ guildId, kind: 'blacklist' }))} / ${ui.code(await Blacklist.countDocuments({ guildId, kind: 'oszust' }))}`),
-        ui.row('Aktywne Ostrzeżenia', ui.code(await Warn.countDocuments({ guildId, kind: 'serwer', active: true }))),
+        ui.row('Opinie', oceny ? `${ui.code(oceny.n)} ${ui.code(`${oceny.a.toFixed(1)}/5`)}` : ui.code(0)),
       ].join('\n'),
-      'sep',
-      [ui.sekcja(e('puzzle'), 'Co Zamawiają:'), ...(uslugi.length ? uslugi.map((u) => ui.li(`**${config.tickets.types.find((t) => t.id === u._id)?.label || u._id}** ${okres(u)}`)) : [ui.li(ui.code('Brak'))])].join('\n'),
-      [ui.sekcja(e('crown'), 'Najlepsi Sprzedawcy:'), ...(top.length ? top.map((t, n) => ui.li(`${ui.code(`${n + 1}.`)} <@${t._id}> ${okres(t)}`)) : [ui.li(ui.code('Brak'))])].join('\n'),
+      ...(top.length ? ['sep', [ui.sekcja(e('crown'), 'Najlepsi Sprzedawcy:'), ...top.map((t, n) => ui.li(`${ui.code(`${n + 1}.`)} <@${t._id}> ${ui.code(ui.zl(t.gr))}`))].join('\n')] : []),
     ],
     ephemeral: true,
     footer: 'Panel Admina',
@@ -208,14 +193,14 @@ async function przelaczZlecenia(guild, byId) {
     await ch.send(
       ui.panel({
         title: 'Wolne Terminy',
-        blocks: [[ui.quote('**Mamy wolne terminy!** Twój __bot__, **strona** albo __grafika__ może ruszyć **już dziś**!', e('rocket')), '', ui.cta(`**Opisz** swój pomysł na ${ids.channelMention(guild.id, 'tickets', '#tickety')} - kto pierwszy, ten __lepszy__!`)].join('\n')],
+        blocks: [[ui.quote('**Mamy wolne terminy!** Twój __projekt__ może ruszyć **już dziś**!', e('rocket')), '', ui.cta(`**Opisz** swój pomysł na ${ids.channelMention(guild.id, 'tickets', '#tickety')} - kto pierwszy, ten __lepszy__!`)].join('\n')],
         banner: 'ogloszenia',
         footer: 'Wolne Terminy',
       }),
     );
     await pings.ping(ch, 'pingTerminy');
   }
-  return zamknij ? '**Zlecenia zamknięte!** Nowych ticketów ze zleceniem __nie da się__ otworzyć, pomoc działa dalej.' : `**Zlecenia otwarte!**${ch ? ` Info o wolnych terminach wleciało na <#${ch.id}>.` : ''}`;
+  return zamknij ? '**Zlecenia zamknięte!** Pomoc __działa dalej__.' : `**Zlecenia otwarte!**${ch ? ` Info wleciało na <#${ch.id}>.` : ''}`;
 }
 
 // ───────────── OKIENKA ─────────────
@@ -262,13 +247,12 @@ async function handle(i) {
         wypl: () => widokWyplat(i.guild),
         port: () => require('./portfolio.js').widokAdmina(i.guild),
         warn: () => {
-          const progi = config.warns.punish.map((p) => ui.row(ui.odm(p.at, 'Ostrzeżenie', 'Ostrzeżenia', 'Ostrzeżeń'), ui.code(p.action === 'timeout' ? `Przerwa ${p.minutes >= 60 ? `${p.minutes / 60} h` : `${p.minutes} min`}` : { kick: 'Wyrzucenie', ban: 'Ban' }[p.action])));
-          return ui.panel({ title: 'Ostrzeżenia', blocks: [[ui.quote('**Ktoś psuje** klimat na serwerze? Daj mu __ostrzeżenie__ - kary bot nadaje **sam**!', e('warn')), '', ...progi].join('\n')], rows: [ui.buttons(ui.button('ow:dodaj', 'Daj Ostrzeżenie', e('warn')), ui.button('ow:lista', 'Sprawdź Osobę', e('search')))], ephemeral: true, footer: 'Panel Admina' });
+          return ui.panel({ title: 'Ostrzeżenia', blocks: [ui.quote('**Ktoś psuje** klimat na serwerze? Daj mu __ostrzeżenie__!', e('warn'))], rows: [ui.buttons(ui.button('ow:dodaj', 'Daj Ostrzeżenie', e('warn')), ui.button('ow:lista', 'Sprawdź Osobę', e('search')))], ephemeral: true, footer: 'Panel Admina' });
         },
         bl: () =>
           ui.panel({
             title: 'Black Lista / Oszuści',
-            blocks: [[ui.quote(`**Dodaj** osobę na ${ids.channelMention(i.guildId, 'blacklist', '#blacklista')} albo ${ids.channelMention(i.guildId, 'scam', '#oszusci')} - najlepiej od razu ze __screenami__!`, e('ban')), '', ui.cta('**Kliknij** przycisk __**poniżej**__!')].join('\n')],
+            blocks: [ui.quote('**Kogo** wrzucamy na __listę__?', e('ban'))],
             rows: [ui.buttons(ui.button('ad:blAdd:blacklist', 'Dodaj Na Blacklistę', e('ban')), ui.button('ad:blAdd:oszust', 'Dodaj Oszusta', e('warn')), ui.button('ad:blDel', 'Zdejmij Z Listy', e('ok')))],
             ephemeral: true,
             footer: 'Panel Admina',
@@ -296,7 +280,7 @@ async function handle(i) {
       if (blad) return i.reply(ODP(blad, 'err'));
       await i.deferReply({ flags: ui.EPH });
       const r = await team.wyrzuc(i.guild, uid, { byId: i.user.id, powod: ui.wartosc(i, 'powod') });
-      return i.editReply(ui.forEdit(r ? ODP(`**Wyrzucono** <@${uid}> - rangi zabrane, nick __przywrócony__.${r.doZaplatyGr ? ` Do rozliczenia zostało ${ui.code(ui.zl(r.doZaplatyGr))}.` : ''}`) : ODP(`<@${uid}> **nie jest** sprzedawcą.`, 'err')));
+      return i.editReply(ui.forEdit(r ? ODP(`**Wyrzucono** <@${uid}>!${r.doZaplatyGr ? ` Zostało do oddania ${ui.code(ui.zl(r.doZaplatyGr))}.` : ''}`) : ODP(`<@${uid}> **nie jest** sprzedawcą.`, 'err')));
     }
     if (!member || member.user.bot) return i.reply(ODP('Wybierz **osobę z serwera** (nie bota)!', 'err'));
     if (akcja === 'sNickM') {
@@ -316,8 +300,8 @@ async function handle(i) {
       const ogolny = (await sellers.oplaty(i.guildId)).pct;
       const opis = (x) => (x === null || x === undefined ? `${ogolny}% (ogólny)` : `${x}%`);
       await i.deferReply({ flags: ui.EPH });
-      await team.zmiana(i.guild, { tytul: 'Zmiana Procentu', staffId: i.user.id, osoba: member, wiersze: [['Opłata Studia', `${ui.code(opis(stary.commission))} ${e('next')} ${ui.code(opis(pct))}`, 'chart']], pv: `**Zmieniła się** Twoja opłata w ${ui.marka()} - liczy się od __następnego__ zlecenia.` });
-      return i.editReply(ui.forEdit(ODP(`<@${uid}> oddaje teraz ${ui.code(opis(pct))} zarobku - od __następnego__ zlecenia.`)));
+      await team.zmiana(i.guild, { tytul: 'Zmiana Procentu', staffId: i.user.id, osoba: member, wiersze: [['Opłata Studia', `${ui.code(opis(stary.commission))} ${e('next')} ${ui.code(opis(pct))}`, 'chart']], pv: `**Zmieniła się** Twoja opłata w ${ui.marka()}.` });
+      return i.editReply(ui.forEdit(ODP(`<@${uid}> ma teraz ${ui.code(opis(pct))}!`)));
     }
     const gr = ui.grosze(ui.wartosc(i, 'limit'));
     if (!gr || gr < 100) return i.reply(ODP('Ups, coś tu nie gra - limit wpisz jak __40__ (min. 1 zł).', 'err'));

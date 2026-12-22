@@ -115,16 +115,16 @@ registry.register('inviteTop', panelTopki);
 async function widokMiejsce(guild, user) {
   const lista = await topka(guild.id, 0);
   const nr = lista.findIndex((r) => r._id === user.id);
-  if (nr < 0) return ui.notice('**Nie ma Cię** jeszcze w __topce__ - zaproś pierwszą osobę i **wskakuj**!', 'info', 'Twoje Miejsce');
+  if (nr < 0) return ui.notice('**Nie ma Cię** jeszcze w __topce__ - zaproś kogoś i **wskakuj**!', 'info', 'Twoje Miejsce');
   const wyzej = lista[nr - 1];
   return ui.panel({
     title: 'Twoje Miejsce',
     blocks: [
       {
         text: [
-          ui.row('Miejsce', `${ui.code(`${nr + 1}.`)} ${ui.code(`z ${lista.length}`)}`),
-          ui.row('Zaproszenia', ui.code(lista[nr].n)),
-          wyzej ? ui.row('Do Wyższego Miejsca', `brakuje ${ui.code(zapro(wyzej.n - lista[nr].n + 1))}`) : ui.row('Do Wyższego Miejsca', ui.code('Jesteś pierwszy!')),
+          ui.row('Twoje Miejsce', ui.code(`${nr + 1}.`)),
+          ui.row('Zaprosiłeś', ui.code(ui.odm(lista[nr].n, 'osobę', 'osoby', 'osób'))),
+          wyzej ? ui.row('Brakuje Ci', `${ui.code(ui.odm(wyzej.n - lista[nr].n + 1, 'osoby', 'osób', 'osób'))} do ${ui.code(`${nr}.`)} miejsca`) : ui.row('Brakuje Ci', ui.code('Nic - Jesteś Pierwszy!')),
         ].join('\n'),
         thumbnail: user.displayAvatarURL({ size: 256 }),
       },
@@ -142,13 +142,9 @@ async function widokMoje(guild, user) {
     blocks: [
       {
         text: [
-          ui.row('Osoba', `<@${user.id}>`),
-          ui.row('Zaproszenia', ui.code(s.razem)),
-          ui.row('Prawdziwe', ui.code(s.prawdziwe)),
-          ui.row('Fałszywe', ui.code(s.fake)),
-          ui.row('Wyszli', ui.code(s.wyszli)),
-          s.bonus ? ui.row('Bonus', ui.code(s.bonus)) : null,
-          nast ? ui.row('Do Następnej Rangi', `${ui.code(`${s.razem}/${nast.at}`)} ${ui.code(ui.pasek(s.razem / nast.at))}`) : ui.row('Rangi', ui.code('Wszystkie zdobyte!')),
+          ui.row('Zaprosiłeś', ui.code(ui.odm(s.razem, 'osobę', 'osoby', 'osób'))),
+          s.wyszli ? ui.row('Wyszło', ui.code(ui.odm(s.wyszli, 'osoba', 'osoby', 'osób'))) : null,
+          nast ? ui.row('Brakuje Ci', `${ui.code(ui.odm(nast.at - s.razem, 'osoby', 'osób', 'osób'))} do ${ids.roleId(guild.id, nast.role) ? `<@&${ids.roleId(guild.id, nast.role)}>` : 'rangi'}`) : ui.row('Brakuje Ci', ui.code('Nic - Masz Wszystko!')),
         ]
           .filter(Boolean)
           .join('\n'),
@@ -174,7 +170,7 @@ async function handle(i) {
   }
   if (v === 'kto') {
     const z = await InviteJoin.findOne({ guildId: i.guildId, userId: i.user.id }).lean();
-    const tekst = z?.inviterId ? `Zaprosił Cię <@${z.inviterId}> ${ui.code(z.code || '—')} ${ui.ts(z.createdAt)}` : z?.code ? `Wszedłeś przez ${ui.code(z.code)} (link serwera)` : 'Nie wiemy, kto Cię zaprosił - wszedłeś __zanim__ bot zaczął liczyć.';
+    const tekst = z?.inviterId ? `Zaprosił Cię <@${z.inviterId}> ${ui.code(z.code || '—')} ${ui.ts(z.createdAt)}` : z?.code ? `Wszedłeś przez ${ui.code(z.code)} (link serwera)` : '**Nie wiem**, kto Cię zaprosił - byłeś tu __przede mną__!';
     odp = ui.notice(tekst, 'info', 'Kto Mnie Zaprosił');
   }
   await i.reply(odp);

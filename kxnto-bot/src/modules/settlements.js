@@ -26,7 +26,8 @@ const ODP = (tresc, typ = 'ok', tytul = 'Rozliczenia') => ui.notice(tresc, typ, 
 // ───────────── PANEL (#rozliczenia) ─────────────
 const TYDZIEN = 7 * 24 * H;
 async function panelRozliczen(guild) {
-  const { pct, minGr } = await sellers.oplaty(guild.id);
+  const tx = config.texts.settlements;
+  const { minGr } = await sellers.oplaty(guild.id);
   const dlugi = new Map((await Sale.aggregate([{ $match: { guildId: guild.id, settled: false } }, { $group: { _id: '$sellerId', shop: { $sum: '$shopGr' } } }])).map((d) => [d._id, sellers.zMinimum(d.shop, minGr)]));
   const aktywni = (await Seller.find({ guildId: guild.id, active: true }).lean()).map((s) => s.userId);
   const zaplacone = new Map((await Settlement.aggregate([{ $match: { guildId: guild.id, createdAt: { $gte: new Date(Date.now() - TYDZIEN) } } }, { $group: { _id: '$sellerId', gr: { $sum: '$shopGr' } } }])).map((x) => [x._id, x.gr]));
@@ -38,12 +39,12 @@ async function panelRozliczen(guild) {
     title: config.texts.settlements.title,
     blocks: [
       [
-        `> ${ui.S(e('calendar'))}**Rozliczenia** sprzedawców`,
-        `> ${ui.S(e('info'))}Opłata: **${pct}%** zarobków, minimum ${ui.code(ui.zl(minGr))}`,
-        `> ${ui.S(e('money'))}**Łącznie do zapłaty:** ${ui.code(ui.zl(suma))}`,
+        ui.quote(tx.body, e('money')),
         '',
-        ...(linie.length ? linie : [ui.quote('**Nie mamy** jeszcze __sprzedawców__ - lista zapełni się sama!', e('users'))]),
-        lista.length > 25 ? ui.cta(`...i jeszcze ${ui.code(lista.length - 25)}`) : null,
+        ...(linie.length ? linie : [ui.quote(tx.empty, e('ok'))]),
+        suma ? ui.row('Razem', ui.code(ui.zl(suma)), e('chart')) : null,
+        '',
+        ui.cta(tx.cta),
       ]
         .filter((x) => x !== null)
         .join('\n'),
@@ -60,18 +61,13 @@ function widokPlatnosci(p) {
   return ui.panel({
     title: 'Zapłać LTC',
     blocks: [
-      ui.quote('**Przelej** dokładnie tę kwotę na __adres poniżej__, a potem kliknij **Podaj TXID**!', e('ltc')),
+      ui.quote('**Przelej** dokładnie tyle i __podaj TXID__!', e('ltc')),
       'sep',
       [
-        ui.row('Do Zapłaty', ui.code(ui.zl(p.amountGr))),
-        ui.row('Kwota LTC', ui.code(ltc.ltcTxt(p.litoshi))),
-        ui.row('Kurs', ui.code(`1 LTC = ${p.ratePln.toFixed(2)} PLN`)),
-        ui.row('Ważne Do', `${ui.ts(p.expiresAt, 't')} (${ui.ts(p.expiresAt)})`),
-        ui.row('Kod Płatności', ui.code(p.code)),
+        ui.row('Do Zapłaty', `${ui.code(ltc.ltcTxt(p.litoshi))} (${ui.code(ui.zl(p.amountGr))})`),
+        ui.row('Wygasa', ui.ts(p.expiresAt)),
       ].join('\n'),
       `${ui.sekcja(e('card'), 'Adres LTC:')}\n\`\`\`${p.address}\`\`\``,
-      'sep',
-      ui.cta(`Kwotę **zamroziliśmy** po kursie z __teraz__ - po ${C.paymentValidMin} min kliknij **Zapłać LTC** jeszcze raz.`),
     ],
     rows: ui.stack(ui.button('st:txid', 'Podaj TXID', e('search'))),
     ephemeral: true,
@@ -126,19 +122,16 @@ async function dm(guild, userId, tytul, tresc, typ = 'info') {
 }
 
 // ───────────── RĘCZNA WPŁATA (#rozliczenia → #rozliczenia-acc) ─────────────
-const STATUS_WPL = { pending: 'Czeka Na Akceptację', accepted: 'Zaakceptowana', rejected: 'Odrzucona' };
+const STATUS_WPL = { accepted: 'Zaakceptowana', rejected: 'Odrzucona' };
 
 async function kartaWplaty(guild, w) {
   const user = await guild.client.users.fetch(w.sellerId).catch(() => null);
   const tekst = [
     ui.row('Sprzedawca', `<@${w.sellerId}>`),
     ui.row('Metoda', ui.code(w.method)),
-    ui.row('Wpłacono', ui.code(ui.zl(w.amountGr))),
-    ui.row('Do Zapłaty', ui.code(ui.zl(w.debtGr))),
-    ui.row('Zlecenia', ui.code(w.saleIds.length)),
+    ui.row('Wpłacono', `${ui.code(ui.zl(w.amountGr))} z ${ui.code(ui.zl(w.debtGr))}`),
     w.note ? ui.row('Notatka', ui.code(w.note)) : null,
-    ui.row('Proof', w.proofs?.length ? proofy.linki(w.proofs) : ui.code('Brak')),
-    ui.row('Status', ui.code(STATUS_WPL[w.status])),
+    w.status === 'pending' ? null : ui.row('Status', ui.code(STATUS_WPL[w.status])),
     w.decidedBy ? ui.row('Decyzja', `<@${w.decidedBy}>`) : null,
     w.reason ? ui.row('Powód', ui.code(w.reason)) : null,
   ]
@@ -205,7 +198,7 @@ async function wyslanaWplata(i) {
   const msg = await acc.send(await kartaWplaty(i.guild, w));
   await Wplata.updateOne({ _id: w._id }, { channelId: acc.id, messageId: msg.id });
   await log(i.guild, 'finanse', 'Zgłoszona Wpłata', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Metoda', ui.code(metoda), e('money')), ui.row('Wpłacono', `${ui.code(ui.zl(amountGr))} z ${ui.code(ui.zl(debtGr))}`, e('card')), ui.row('Karta', msg.url, e('search'))], { user: i.user });
-  return i.editReply(ui.forEdit(ODP(`**Wysłane!** Wpłata ${ui.code(ui.zl(amountGr))} czeka na __akceptację__ - dostaniesz info na **PV**.`, 'ok', 'Zgłoś Wpłatę')));
+  return i.editReply(ui.forEdit(ODP('**Wysłane!** Dam znać na **PV**, jak __przejdzie__.', 'ok', 'Zgłoś Wpłatę')));
 }
 
 // decyzja administracji (atomowo – dwa kliknięcia nie rozliczą dwa razy)
@@ -298,25 +291,25 @@ async function handle(i) {
     try {
       tx = await ltc.transakcja(txid);
     } catch (err) {
-      if (err.brak) return i.editReply(ui.forEdit(ODP('**Nie ma** takiej transakcji w sieci __Litecoin__ - sprawdź TXID (świeży przelew może potrzebować __minuty__).', 'err', 'Podaj TXID')));
+      if (err.brak) return i.editReply(ui.forEdit(ODP('**Nie ma** takiej transakcji! Sprawdź TXID albo spróbuj __za minutę__.', 'err', 'Podaj TXID')));
       // blockchain chwilowo nie odpowiada → zapisujemy TXID, bot sprawdzi sam
       p.set({ txid, status: 'checking', checkedAt: new Date() });
       const ok = await p.save().catch((e2) => (e2.code === 11000 ? null : Promise.reject(e2)));
       if (!ok) return i.editReply(ui.forEdit(ODP(POWOD.uzyty, 'err', 'Podaj TXID')));
-      return i.editReply(ui.forEdit(ODP(`**Zapisałem** TXID! Blockchain chwilowo __nie odpowiada__ - sprawdzę sam co ${ui.code(`${C.recheckMin} min`)} i dam znać na **PV**.`, 'info', 'Podaj TXID')));
+      return i.editReply(ui.forEdit(ODP('**Mam to!** Sieć chwilowo __nie odpowiada__ - dam znać na **PV**.', 'info', 'Podaj TXID')));
     }
     const { wynik, wplynelo } = ocen(p, tx);
     if (wynik === 'ok') {
       const r = await zaplac(i.guild, p, tx, wplynelo);
       if (!r) return i.editReply(ui.forEdit(ODP(POWOD.uzyty, 'err', 'Podaj TXID')));
-      return i.editReply(ui.forEdit(ODP(`**Zapłacone!** Wpłynęło ${ui.code(ltc.ltcTxt(wplynelo))} - opłata ${ui.code(ui.zl(p.amountGr))} __rozliczona__, limit znowu **pusty**!`, 'ok', 'Podaj TXID')));
+      return i.editReply(ui.forEdit(ODP(`**Zapłacone!** ${ui.code(ui.zl(p.amountGr))} masz __z głowy__!`, 'ok', 'Podaj TXID')));
     }
     if (wynik === 'czeka') {
       p.set({ txid, status: 'checking', receivedLitoshi: wplynelo, confirmations: tx.confirmations, checkedAt: new Date() });
       const ok = await p.save().catch((e2) => (e2.code === 11000 ? null : Promise.reject(e2)));
       if (!ok) return i.editReply(ui.forEdit(ODP(POWOD.uzyty, 'err', 'Podaj TXID')));
       await log(i.guild, 'finanse', 'TXID Czeka Na Potwierdzenie', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('search'))], { user: i.user });
-      return i.editReply(ui.forEdit(ODP(`**Widzę przelew!** ${ui.code(ltc.ltcTxt(wplynelo))} czeka na __potwierdzenie sieci__ - bot sprawdzi sam i da znać na **PV**.`, 'info', 'Podaj TXID')));
+      return i.editReply(ui.forEdit(ODP('**Widzę przelew!** Dam znać na **PV**, jak __przejdzie__.', 'info', 'Podaj TXID')));
     }
     await log(i.guild, 'finanse', 'Odrzucony TXID', [ui.row('Sprzedawca', `<@${i.user.id}>`, e('person')), ui.row('Powód', ui.code(wynik), e('no')), ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')), ui.row('Oczekiwano', ui.code(ltc.ltcTxt(p.litoshi)), e('ltc')), ui.row('TXID', `[${ui.code(`${txid.slice(0, 10)}…`)}](${C.explorer}${txid})`, e('search'))], { user: i.user });
     return i.editReply(ui.forEdit(ODP(`${POWOD[wynik]}${wynik === 'malo' ? ` Wpłynęło ${ui.code(ltc.ltcTxt(wplynelo))} z ${ui.code(ltc.ltcTxt(p.litoshi))}.` : ''}`, 'err', 'Podaj TXID')));
@@ -348,7 +341,7 @@ async function tick(guild) {
       }
       const { wynik, wplynelo } = ocen(p, tx);
       if (wynik === 'ok') {
-        if (await zaplac(guild, p, tx, wplynelo)) await dm(guild, p.sellerId, 'Zapłacone', `**Przelew potwierdzony!** Opłata ${ui.code(ui.zl(p.amountGr))} __rozliczona__ - lecimy dalej!`, 'ok');
+        if (await zaplac(guild, p, tx, wplynelo)) await dm(guild, p.sellerId, 'Zapłacone', `**Przelew potwierdzony!** ${ui.code(ui.zl(p.amountGr))} masz __z głowy__!`, 'ok');
       } else if (wynik === 'czeka') {
         await LtcPayment.updateOne({ _id: p._id }, { confirmations: tx.confirmations, receivedLitoshi: wplynelo, checkedAt: new Date() });
       } else {

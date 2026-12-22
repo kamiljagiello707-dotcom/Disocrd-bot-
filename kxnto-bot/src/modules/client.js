@@ -1,6 +1,5 @@
-// 💙 kxnto™︲PANEL KLIENTA: zaczepka na górze, „Wybierz…” na dole, menu z 4 opcjami.
-// Twoje Statystyki (wydane złotówki, zlecenia, główna ranga, ile brakuje do kolejnej), Moje Zlecenia (etap projektu na żywo),
-// Historia Zamówień, Topka Klientów. Rangi za wydaną kaskę (config.clientRanks) nadają się same po każdym zrealizowanym zleceniu.
+// 💙 kxnto™︲PANEL KLIENTA: zaczepka na górze, „Wybierz…” na dole, menu z 3 opcjami.
+// Twoje Statystyki (3 linie: ile wydałeś, Twoja ranga, ile brakuje do kolejnej), Historia Zamówień, Topka Klientów. Rangi za wydaną kaskę (config.clientRanks) nadają się same po każdym zrealizowanym zleceniu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -21,7 +20,6 @@ async function panelKlienta() {
     rows: [
       ui.select('pk:opt', tx.placeholder, [
         { label: 'Twoje Statystyki', value: 'staty', emoji: e('chart') },
-        { label: 'Moje Zlecenia', value: 'zlecenia', emoji: e('rocket') },
         { label: 'Historia Zamówień', value: 'historia', emoji: e('scroll') },
         { label: 'Topka Klientów', value: 'topka', emoji: e('crown') },
       ]),
@@ -71,7 +69,7 @@ async function nadajRangi(guild, userId) {
   if (zmiany.length) {
     const nazwa = nazwaRangi(zmiany[zmiany.length - 1]);
     await member
-      .send(ui.panel({ title: 'Nowa Ranga', small: true, blocks: [ui.quote(`**Level up!** Wbiłeś rangę **${nazwa}** - wydałeś u nas już ${ui.code(ui.zl(gr))}. **Dzięki**, że jesteś __z nami__!`, e('rocket'))], footer: 'Panel Klienta' }))
+      .send(ui.panel({ title: 'Nowa Ranga', small: true, blocks: [ui.quote(`**Level up!** Wbiłeś rangę **${nazwa}** - **dzięki**, że jesteś __z nami__!`, e('rocket'))], footer: 'Panel Klienta' }))
       .catch(() => {});
     await log(guild, 'ogolne', 'Nowa Ranga Klienta', [ui.row('Klient', kto(member.user)), ui.row('Ranga', ui.code(nazwa)), ui.row('Wydane', ui.code(ui.zl(gr)))], { user: member.user });
   }
@@ -82,15 +80,12 @@ async function nadajRangi(guild, userId) {
 async function twojeStaty(i) {
   const { gr, n } = await wydane(i.guildId, i.user.id);
   const { obecna, nastepna } = rangaDla(gr);
+  const mojaRola = n && obecna && ids.roleId(i.guildId, obecna.key);
   const rolaNastepnej = nastepna && ids.roleId(i.guildId, nastepna.key);
   const linie = [
-    ui.row(`Wydałeś __u nas__ łącznie`, ui.code(ui.zl(gr))),
-    ui.row('Zrealizowane __zlecenia__', ui.code(ui.odm(n, 'zlecenie', 'zlecenia', 'zleceń'))),
-    '',
-    ui.row('Twoja główna ranga', n && obecna ? (ids.roleId(i.guildId, obecna.key) ? `<@&${ids.roleId(i.guildId, obecna.key)}>` : ui.code(nazwaRangi(obecna.key))) : ui.code('Brak - zamów pierwszy projekt!')),
-    nastepna
-      ? ui.row(`Do kolejnej rangi (${rolaNastepnej ? `<@&${rolaNastepnej}>` : nazwaRangi(nastepna.key)})`, `brakuje ${ui.code(ui.zl(nastepna.min * 100 - gr))}`)
-      : ui.row('Do kolejnej rangi', ui.code('Masz najwyższą rangę!')),
+    ui.row('Wydałeś __u nas__', ui.code(ui.zl(gr))),
+    ui.row('Twoja ranga', mojaRola ? `<@&${mojaRola}>` : ui.code(n && obecna ? nazwaRangi(obecna.key) : 'Jeszcze Brak')),
+    nastepna ? ui.row('Brakuje Ci', `${ui.code(ui.zl(nastepna.min * 100 - gr))} do ${rolaNastepnej ? `<@&${rolaNastepnej}>` : ui.code(nazwaRangi(nastepna.key))}`) : ui.row('Brakuje Ci', ui.code('Nic - Masz Najwyższą!')),
   ];
   return ui.panel({
     title: 'Twoje Statystyki',
@@ -101,30 +96,9 @@ async function twojeStaty(i) {
   });
 }
 
-// otwarte zlecenia klienta: etap z paskiem, cena, kto się tym zajmuje, link do ticketu
-async function mojeZlecenia(i) {
-  const { ZLECENIA, etapTxt, etapPasek } = require('./tickets.js');
-  const lista = await Ticket.find({ guildId: i.guildId, userId: i.user.id, status: 'open', type: { $in: ZLECENIA } }).sort({ createdAt: -1 }).limit(5).lean();
-  if (!lista.length) return ui.notice(`**Nic się** teraz nie __koduje__ - wbijaj na ${ids.channelMention(i.guildId, 'tickets', '#tickety')} i **opisz swój pomysł**!`, 'info', 'Moje Zlecenia');
-  const bloki = [];
-  lista.forEach((t, n) => {
-    if (n) bloki.push('sep');
-    bloki.push(
-      [
-        ui.sekcja(e('puzzle'), t.product || 'Zlecenie'),
-        ui.row('Etap', t.realizedAt ? ui.code('Zrealizowane - czeka na LC') : `${etapTxt(t.stage)} ${etapPasek(t.stage)}`),
-        ui.row('Do Zapłaty', t.priceGr ? `${ui.code(ui.zl(t.priceGr))}${t.paidAt ? ` ${ui.code('Opłacone')}` : ''}` : ui.code('Czeka Na Wycenę')),
-        ui.row('Zajmuje Się', t.claimedBy ? `<@${t.claimedBy}>` : ui.code('Jeszcze nikt')),
-        ui.row('Ticket', `<#${t.channelId}>`),
-      ].join('\n'),
-    );
-  });
-  return ui.panel({ title: 'Moje Zlecenia', blocks: bloki, ephemeral: true, footer: 'Moje Zlecenia' });
-}
-
 async function historia(i) {
   const lista = await Ticket.find({ ...ZREALIZOWANE(i.guildId), userId: i.user.id }).sort({ realizedAt: -1 }).limit(10).lean();
-  if (!lista.length) return ui.notice('**Pusto!** Nie masz jeszcze __żadnego__ zamówienia - wbijaj na **ticket** i opisz __swój projekt__!', 'info', 'Historia Zamówień');
+  if (!lista.length) return ui.notice('**Pusto!** Wbijaj na **ticket** i zamów __pierwszy projekt__!', 'info', 'Historia Zamówień');
   const linie = lista.map((t) => ui.li(`**${ui.tnij(t.product || 'Zlecenie', 60)}** - ${ui.code(ui.zl(t.priceGr))} ${ui.ts(t.realizedAt)}`));
   return ui.panel({ title: 'Historia Zamówień', blocks: [linie.join('\n')], ephemeral: true, footer: 'Historia Zamówień' });
 }
@@ -137,7 +111,7 @@ async function topka(i) {
   const blocks = [linie.join('\n')];
   if (moje < 0) {
     const { gr } = await wydane(i.guildId, i.user.id);
-    blocks.push('sep', ui.cta(gr ? `**Twoje wydatki:** ${ui.code(ui.zl(gr))} - jeszcze trochę i **wbijasz** do __topki__!` : '**Nie ma Cię** jeszcze w __topce__ - zamów projekt i **wbijaj**!'));
+    blocks.push('sep', ui.cta(gr ? `**Ty masz** ${ui.code(ui.zl(gr))} - __jeszcze trochę__!` : '**Nie ma Cię** jeszcze w __topce__!'));
   }
   return ui.panel({ title: 'Topka Klientów', blocks, ephemeral: true, mentions: { users: [] }, footer: 'Topka Klientów' });
 }
@@ -149,7 +123,6 @@ async function handle(i) {
   if (v === 'staty') await i.reply(await twojeStaty(i));
   else if (v === 'historia') await i.reply(await historia(i));
   else if (v === 'topka') await i.reply(await topka(i));
-  else if (v === 'zlecenia') await i.reply(await mojeZlecenia(i));
   return registry.reset(i, 'client');
 }
 

@@ -1,4 +1,4 @@
-// 💙 kxnto™︲POWITALNIA: karta powitalna z awatarem (który członek, kto zaprosił, wiek konta) + PV z krokami na start,
+// 💙 kxnto™︲POWITALNIA: karta powitalna z awatarem (który członek, kto zaprosił) + PV na start,
 // pożegnanie po wyjściu. Osoby z black listy nie dostają powitania (bot i tak ich nie wpuszcza).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -25,16 +25,15 @@ async function guildMemberAdd(member) {
         blocks: [
           {
             text: [
-              ui.quote(`**Hej** <@${member.id}>! Witamy na ${ui.marka()} - kodujemy **boty**, __strony__ i **grafiki**, które __robią robotę__!`, e('party')),
+              ui.quote(`**Hej** <@${member.id}>! Tu powstają **boty**, __strony__ i **grafiki**!`, e('party')),
               '',
               ui.row('Jesteś Naszym', ui.code(`${member.guild.memberCount}. członkiem`)),
-              ui.row('Zaprosił Cię', z?.inviterId ? `<@${z.inviterId}>` : ui.code(z?.code ? 'Link serwera' : 'Nieznane')),
-              ui.row('Konto Założone', ui.ts(member.user.createdTimestamp / 1000)),
-            ].join('\n'),
+              z?.inviterId ? ui.row('Zaprosił Cię', `<@${z.inviterId}>`) : null,
+            ].filter((x) => x !== null).join('\n'),
             thumbnail: member.user.displayAvatarURL({ size: 256 }),
           },
           'sep',
-          { text: ui.cta(`**Zweryfikuj się** na ${weryfikacja} i **sprawdź** nasz __regulamin__!`), button: ui.button('rg:czytaj', 'Sprawdź Regulamin', e('scroll')) },
+          { text: ui.cta(`**Zweryfikuj się** na ${weryfikacja} i wbijaj __dalej__!`), button: ui.button('rg:czytaj', 'Sprawdź Regulamin', e('scroll')) },
         ],
         banner: 'powitalnia',
         footer: 'Powitalnia',
@@ -50,11 +49,9 @@ async function guildMemberAdd(member) {
           small: true,
           blocks: [
             [
-              ui.quote(`**Siema!** Dzięki, że wbiłeś na ${ui.marka()}! Tak zaczniesz w __3 krokach__:`, e('party')),
+              ui.quote(`**Siema!** Dzięki, że wbiłeś na ${ui.marka()}! Masz pomysł na __projekt__?`, e('party')),
               '',
-              ui.li(`**Zweryfikuj się** na ${weryfikacja}`),
-              ui.li(`**Zerknij** na nasze projekty: ${ids.channelMention(member.guild.id, 'portfolio', '#portfolio')}`),
-              ui.li(`**Opisz pomysł** na ${ids.channelMention(member.guild.id, 'tickets', 'ticketach')} - resztę __zakodujemy my__!`),
+              ui.cta(`**Zweryfikuj się** na ${weryfikacja} i opisz go na ${ids.channelMention(member.guild.id, 'tickets', 'ticketach')}!`),
             ].join('\n'),
           ],
           footer: 'Powitalnia',

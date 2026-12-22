@@ -10,14 +10,15 @@ const { ScamReport, Ticket } = require('../db/models');
 const { log } = require('../logs.js');
 
 const { e } = ui;
-const STATUS = { open: 'Sprawdzamy', accepted: 'Przyjęte - dodany do oszustów', rejected: 'Odrzucone' };
+const STATUS = { accepted: 'Przyjęte - dodany do oszustów', rejected: 'Odrzucone' };
 
 tickets.rejestrujTyp('oszust', {
   title: 'Zgłoszenie Oszusta',
   bloki: async (t) => {
     const r = await ScamReport.findById(t.refId).lean();
     if (!r) return [];
-    return [[ui.sekcja(e('shield'), 'Status Zgłoszenia:'), ui.li(`**Status:** ${ui.code(STATUS[r.status])}`), r.proofs?.length ? ui.li(`**Dowody:** ${proofy.linki(r.proofs)}`) : null].filter(Boolean).join('\n')];
+    const wiersze = [r.proofs?.length ? ui.row('Dowody', proofy.linki(r.proofs), e('proof')) : null, r.status === 'open' ? null : ui.row('Status', ui.code(STATUS[r.status]), e('shield'))].filter(Boolean);
+    return wiersze.length ? [wiersze.join('\n')] : [];
   },
   przyciski: async (t) => {
     const r = await ScamReport.findById(t.refId).lean();
@@ -64,7 +65,6 @@ async function handle(i) {
           { label: 'Oszust', value: suspectId || kto },
           { label: 'Co się stało?', value: r.description },
           { label: 'Na Ile Oszukał', value: r.amountText || 'Nie podano' },
-          { label: 'Dowody', value: proofs.length ? ui.odm(proofs.length, 'plik', 'pliki', 'plików') : 'Dorzucę w tickecie' },
         ],
       }));
     } catch (err) {

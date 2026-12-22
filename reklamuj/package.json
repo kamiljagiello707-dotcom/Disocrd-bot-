@@ -1,0 +1,19 @@
+{
+  "name": "reklamuj-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reklamuj™ × Wybij Swój Serwer – bot Discord serwera z reklamami: cenniki, własne kanały klientów z pingami i datą końca, pojedyncze reklamy, tickety z powiadomieniami i transkryptem, legit checki, panel klienta, nasza kadra, opinie, powitalnia, zaproszenia z topką, weryfikacja, sprzedawcy z limitem w nicku, rozliczenia i panel admina. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

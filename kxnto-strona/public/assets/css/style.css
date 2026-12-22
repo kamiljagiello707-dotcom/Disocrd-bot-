@@ -754,7 +754,7 @@ textarea.wejscie { height: auto; min-height: 150px; padding: 14px 16px; resize: 
 .licznik-duzy small { display: block; font: 500 0.75rem var(--f-mono); color: var(--ciemny); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 8px; }
 .filtry { position: sticky; top: 76px; z-index: 20; padding: 14px 0; background: rgba(7, 7, 10, 0.82); backdrop-filter: blur(16px); border-bottom: 1px solid var(--linia); margin-bottom: 34px; transition: top 0.5s var(--ease); }
 .nav.ukryj ~ main .filtry { top: 0; }
-.filtry .kontener { display: grid; gap: 12px; }
+.filtry .kontener { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .filtry .rzad { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .filtry .zakladki { margin: 0; flex: 1; min-width: 0; }
 .szukaj { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
@@ -768,6 +768,7 @@ textarea.wejscie { height: auto; min-height: 150px; padding: 14px 16px; resize: 
 .przelacznik-tekst { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--linia); color: var(--szary); font-size: 0.88rem; cursor: pointer; user-select: none; }
 .przelacznik-tekst input { appearance: none; width: 34px; height: 20px; border-radius: 999px; background: var(--linia-2); position: relative; cursor: pointer; transition: background 0.3s; margin: 0; }
 .przelacznik-tekst input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.35s var(--ease); }
+.przelacznik-tekst i { font-style: normal; }
 .przelacznik-tekst input:checked { background: var(--akcent); }
 .przelacznik-tekst input:checked::after { transform: translateX(14px); }
 .pusto { padding: 80px 20px; text-align: center; border-radius: var(--r-duzy); box-shadow: inset 0 0 0 1px var(--linia); color: var(--szary); }
@@ -916,9 +917,12 @@ textarea.wejscie { height: auto; min-height: 150px; padding: 14px 16px; resize: 
   .wybrane-karta { padding: 22px; }
   .wybrane-karta h3 { font-size: 1.4rem; }
   .karuzela { aspect-ratio: 4 / 3; }
-  .filtry .rzad.narz { flex-wrap: nowrap; }
-  .szukaj { min-width: 0; }
-  .filtry .przelacznik-tekst span { display: none; }
+  .filtry { position: static; }
+  .szukaj { flex: 1 1 100%; min-width: 0; max-width: none; }
+  .filtry .sortuj { flex: 1; min-width: 0; }
+  .filtry .sortuj .select { width: 100%; }
+  .filtry .przelacznik-tekst { padding: 0 12px; }
+  .filtry .przelacznik-tekst i { display: none; }
   .lista-widok .karta-p { grid-template-columns: 100px minmax(0, 1fr); gap: 16px; }
   .lista-widok .karta-p .lead { display: none; }
   .toasty { left: 16px; right: 16px; }

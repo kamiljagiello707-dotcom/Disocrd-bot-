@@ -128,8 +128,8 @@ function render(d) {
       </div>
       <div class="rzad narz">
         <label class="szukaj">${ikona('search')}<span class="ukryte">Szukaj projektu</span><input class="wejscie" type="search" name="q" value="${esc(stan.q)}" maxlength="60" placeholder="Szukaj: nazwa, klient, technologia…" autocomplete="off"></label>
-        <label><span class="ukryte">Sortowanie</span><select class="select" name="sort">${SORTY.map(([k, n]) => `<option value="${k}"${stan.sort === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="przelacznik-tekst" title="Pokaż tylko projekty z modelem 3D"><input type="checkbox" name="model"${stan.model ? ' checked' : ''}><span>Tylko 3D</span></label>
+        <label class="sortuj"><span class="ukryte">Sortowanie</span><select class="select" name="sort">${SORTY.map(([k, n]) => `<option value="${k}"${stan.sort === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="przelacznik-tekst" title="Pokaż tylko projekty z modelem 3D"><input type="checkbox" name="model"${stan.model ? ' checked' : ''}><span><i>Tylko </i>3D</span></label>
         <div class="przelacznik" role="group" aria-label="Widok"><button type="button" data-widok="siatka" aria-label="Siatka"${stan.widok === 'siatka' ? ' class="on"' : ''}>${ikona('grid')}</button><button type="button" data-widok="lista" aria-label="Lista"${stan.widok === 'lista' ? ' class="on"' : ''}>${ikona('list')}</button></div>
       </div>
     </div>

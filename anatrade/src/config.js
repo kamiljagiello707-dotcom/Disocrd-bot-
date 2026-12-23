@@ -64,7 +64,7 @@ module.exports = {
     news: baner('ogloszenia'), promos: baner('promocja'), restock: baner('restock'), pings: baner('pingi'), payments: baner('metody'), kadra: baner('kadra'), legit: baner('czy-legit'), stats: baner('statystyki'),
     blacklist: baner('blacklista'), scam: baner('oszusci'), calc: baner('kalkulator'), skup: baner('skup'), client: baner('panel-klienta'), giveaway: baner('konkurs'), drop: baner('drop'), nagroda: baner('nagrody'),
     seller: baner('panel-sprzedawcy'), sellerRules: baner('regulamin-sprzedawcy'), payData: baner('dane-platnicze'), settlements: baner('rozliczenia'), percents: baner('procenty'),
-    admin: baner('panel-admina'), team: baner('zespol'), vacations: baner('urlopy'), tasks: baner('zadania'), warns: baner('ostrzezenia'), rekrutacja: baner('rekrutacja'), report: baner('raport'),
+    admin: baner('panel-admina'), vacations: baner('urlopy'), tasks: baner('zadania'), warns: baner('ostrzezenia'), rekrutacja: baner('rekrutacja'), report: baner('raport'),
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────

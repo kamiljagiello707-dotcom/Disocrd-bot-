@@ -7,6 +7,7 @@ const registry = require('../panels/registry.js');
 const sticky = require('../services/sticky.js');
 const team = require('./team.js');
 const { Warn } = require('../db/models');
+const { KARY } = require('../services/moderacja.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;

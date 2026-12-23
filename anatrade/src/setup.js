@@ -141,7 +141,7 @@ async function kanal(guild, { key, nazwa, stare = [], dawne = [], typ, parent, r
   const perms = uprawnienia(guild, typ, role, guild.client.user.id, extra);
   let ch = mapa[key] && (await guild.channels.fetch(mapa[key]).catch(() => null));
   if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && ([nazwa, ...stare].includes(c.name) || dawne.includes(bezLicznika(c.name))) && (rodzaj === ChannelType.GuildCategory || c.parentId === (parent || null)));
-  if (!ch && auto && mapa[key]) return null; // ktoś go usunął
+  if (!ch && auto && (mapa[key] || (!parent && rodzaj !== ChannelType.GuildCategory))) return null; // ktoś go usunął (albo całą jego kategorię)
   if (!ch) {
     ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: perms, reason: POWOD });
     if (rodzaj !== ChannelType.GuildCategory) wynik.kanaly += 1; // kategorii nie liczymy jako kanałów

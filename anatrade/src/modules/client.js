@@ -122,7 +122,7 @@ async function przeniesDane(guild, staryId, user) {
   const gid = guild.id;
   const [tickety] = await Promise.all([
     Ticket.updateMany({ guildId: gid, userId: staryId, status: 'closed' }, { userId: user.id, userTag: user.tag || user.username }),
-    LegitCheck.updateMany({ guildId: gid, userId: staryId, status: { $in: ['potwierdzony', 'minal'] } }, { userId: user.id }), // te, które czekają, potwierdza jeszcze stare konto
+    LegitCheck.updateMany({ guildId: gid, userId: staryId, status: { $nin: ['czeka', 'problem'] } }, { userId: user.id }), // te, które czekają, potwierdza jeszcze stare konto
     Review.updateMany({ guildId: gid, userId: staryId }, { userId: user.id }),
     Sale.updateMany({ guildId: gid, clientId: staryId }, { clientId: user.id }),
     InviteJoin.updateMany({ guildId: gid, inviterId: staryId }, { inviterId: user.id }),

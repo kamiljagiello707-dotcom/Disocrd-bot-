@@ -58,29 +58,33 @@ function poukladaj(lista, miejsce) {
   const nowa = lista.map((x) => (miejsce.has(x.id) ? kolejka[n++] : x));
   return nowa.some((x, i) => x !== lista[i]) ? nowa : null;
 }
-// Zapas, gdy Discord nie pozwala wysłać całej listy (są w niej role nad botem): same nasze role na jak najmniejszej liczbie pozycji.
-// Role na tej samej pozycji Discord układa po ID – starsza stoi wyżej – więc nowa pozycja jest potrzebna tylko tam, gdzie wyżej ma stać młodsza.
-function samoNasze(nasze, limit) {
+// Numery dla ról pod botem (od dołu, miejsca 1…wolne). Tych nad botem Discord nie pozwala ruszyć nawet o jedno oczko, a po dołożeniu nowej roli
+// potrafi zabraknąć miejsc. Role z tym samym numerem Discord układa po ID – starsza stoi wyżej – więc numerem dzielą się tylko pary, które i tak tak stoją.
+function pozycje(odDolu, wolne) {
+  let nadmiar = odDolu.length - wolne;
   let position = 1;
-  const wynik = [];
-  for (let n = nasze.length - 1; n >= 0; n -= 1) {
-    if (nasze[n + 1] && BigInt(nasze[n].id) > BigInt(nasze[n + 1].id)) position += 1;
-    wynik.push({ role: nasze[n].id, position });
-  }
-  return position < limit ? wynik : null; // null = nad naszymi rolami nie ma już miejsca pod rolą bota
+  const wynik = odDolu.map((r, n) => {
+    if (n && nadmiar > 0 && BigInt(r.id) < BigInt(odDolu[n - 1].id)) nadmiar -= 1;
+    else if (n) position += 1;
+    return { role: r.id, position };
+  });
+  return nadmiar > 0 ? null : wynik; // null = rola bota stoi za nisko
 }
 // nowe role Discord dokłada na sam dół, więc bez tego „Moderator” byłby pod „Klientem”
 async function ulozRole(guild, roles) {
   const moja = guild.members.me?.roles?.highest;
-  const lista = [...guild.roles.cache.values()].sort((a, b) => a.position - b.position); // od @everyone w górę
-  const doRuszenia = new Set(lista.filter((r) => r.position < (moja?.position ?? 0)).map((r) => r.id)); // wyżej niż bot – nie ruszy
-  const nowa = poukladaj(lista, new Map(config.roles.map((d, n) => [roles[d.key], -n]).filter(([id]) => doRuszenia.has(id))));
-  if (!nowa) return true;
-  const wyslij = (pozycje) => guild.roles.setPositions(pozycje).then(() => null, (e) => e);
-  let blad = await wyslij(nowa.map((r, position) => ({ role: r.id, position })));
-  const zapas = blad && samoNasze(config.roles.map((d) => guild.roles.cache.get(roles[d.key])).filter((r) => r && doRuszenia.has(r.id)), moja.rawPosition);
-  if (zapas) blad = await wyslij(zapas);
-  if (blad) console.error(`⚠️ Kolejność ról: ${blad.message} – przeciągnij rolę bota na samą górę listy ról i odpal /setup jeszcze raz.`);
+  const lista = [...guild.roles.cache.values()].filter((r) => r.id !== guild.id).sort((a, b) => a.position - b.position); // od dołu, bez @everyone
+  const podBotem = lista.filter((r) => r.position < (moja?.position ?? 0));
+  const wolno = new Set(podBotem.map((r) => r.id));
+  const nasze = config.roles.map((d) => roles[d.key]).filter((id) => guild.roles.cache.has(id));
+  const nowa = poukladaj(podBotem, new Map(nasze.map((id, n) => [id, -n]).filter(([id]) => wolno.has(id))));
+  let blad = nasze.every((id) => wolno.has(id)) ? null : 'nasze role stoją nad rolą bota'; // takich bot nie nada ani nie ułoży
+  if (nowa) {
+    // za mało miejsca pod botem → ostatnia próba: numery od nowa dla całej listy (Discord zwykle odmawia i wtedy trzeba przeciągnąć rolę bota)
+    const miejsca = pozycje(nowa, moja.rawPosition - 1) || [...nowa, ...lista.filter((r) => !wolno.has(r.id))].map((r, n) => ({ role: r.id, position: n + 1 }));
+    blad = await guild.roles.setPositions(miejsca).then(() => blad, (e) => e.message);
+  }
+  if (blad) console.error(`⚠️ Kolejność ról: ${blad} – przeciągnij rolę bota na samą górę listy ról i odpal /setup jeszcze raz.`);
   return !blad;
 }
 
@@ -237,4 +241,4 @@ async function aktualizuj(guild) {
   return true;
 }
 
-module.exports = { setup, aktualizuj, wTrakcie, uprawnienia, WERSJA };
+module.exports = { setup, aktualizuj, wTrakcie, uprawnienia, pozycje, WERSJA };

@@ -175,7 +175,7 @@ Skopiuj `.env.example` jako `.env` i wpisz:
    i rolę `Na Dyżurze`, zmienia nazwy swoich kanałów i ustawia nową ikonę. Podsumowanie wyśle na `#logi-serwera`.
 4. Role są w złej kolejności albo czegoś brakuje? Wpisz **`/setup`**.
 
-- **Zostaje:** ceny, własne cenniki, tickety, legit checki, opinie, zaproszenia, limity, długi, nagrody i Twoje własne kanały.
+- **Zostaje:** ceny, własne cenniki, tickety, legit checki, opinie, zaproszenia, limity, długi, nagrody oraz Twoje własne kanały i role (dokładnie tam, gdzie stoją).
 - **Zmienia się:** głosy z przycisków na starym `#czy-legit` zastępują prawdziwe reakcje, więc ten licznik startuje od nowa.
 - Kanały, które ktoś usunął, nie wracają same. Przywróci je `/setup`.
 

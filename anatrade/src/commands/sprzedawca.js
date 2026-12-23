@@ -20,7 +20,7 @@ module.exports = {
   async execute(i) {
     const sub = i.options.getSubcommand();
     const member = i.options.getMember('osoba');
-    const zakaz = sub === 'usun' ? team.mozna(i.member, member) : sellers.nieWolno(member);
+    const zakaz = sub === 'usun' ? team.mozna(i.member, member) : sellers.nieWolno(i.member, member);
     if (zakaz) return i.reply(ODP(zakaz, 'err'));
     await i.deferReply({ flags: ui.EPH });
     const limitGr = (i.options.getInteger('limit') || 0) * 100;

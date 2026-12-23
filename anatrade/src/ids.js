@@ -28,5 +28,7 @@ const isSeller = (member) => Boolean(member && (isAdmin(member) || maRole(member
 const isTeam = (member) => isStaff(member) || isSeller(member) || maRole(member, ['trial']);
 // ticket zamyka administracja i role z config.tickets.closeBy – klient i Członek nigdy
 const canClose = (member) => Boolean(member && (isAdmin(member) || maRole(member, config.tickets.closeBy || [])));
+// limitu, procentu i rozliczenia nikt nie ustawia sam sobie – poza właścicielem
+const swojeKonto = (member, userId) => Boolean(member && member.id === userId && !isOwner(member));
 
-module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, channelUrl, roleMention, maRole, isOwner, isBoss, isAdmin, isMod, isStaff, isSeller, isTeam, canClose };
+module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, channelUrl, roleMention, maRole, isOwner, isBoss, isAdmin, isMod, isStaff, isSeller, isTeam, canClose, swojeKonto };

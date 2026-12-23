@@ -52,13 +52,29 @@ function poukladaj(lista, miejsce) {
   const nowa = lista.map((x) => (miejsce.has(x.id) ? kolejka[n++] : x));
   return nowa.some((x, i) => x !== lista[i]) ? nowa : null;
 }
+// Zapas, gdy Discord nie pozwala wysłać całej listy (są w niej role nad botem): same nasze role na jak najmniejszej liczbie pozycji.
+// Role na tej samej pozycji Discord układa po ID – starsza stoi wyżej – więc nowa pozycja jest potrzebna tylko tam, gdzie wyżej ma stać młodsza.
+function samoNasze(nasze, limit) {
+  let position = 1;
+  const wynik = [];
+  for (let n = nasze.length - 1; n >= 0; n -= 1) {
+    if (nasze[n + 1] && BigInt(nasze[n].id) > BigInt(nasze[n + 1].id)) position += 1;
+    wynik.push({ role: nasze[n].id, position });
+  }
+  return position < limit ? wynik : null; // null = nad naszymi rolami nie ma już miejsca pod rolą bota
+}
 // nowe role Discord dokłada na sam dół, więc bez tego „Moderator” byłby pod „Klientem”
 async function ulozRole(guild, roles) {
-  const moja = guild.members.me?.roles?.highest?.position ?? 0;
+  const moja = guild.members.me?.roles?.highest;
   const lista = [...guild.roles.cache.values()].sort((a, b) => a.position - b.position); // od @everyone w górę
-  const doRuszenia = new Set(lista.filter((r) => r.position < moja).map((r) => r.id)); // wyżej niż bot – nie ruszy
+  const doRuszenia = new Set(lista.filter((r) => r.position < (moja?.position ?? 0)).map((r) => r.id)); // wyżej niż bot – nie ruszy
   const nowa = poukladaj(lista, new Map(config.roles.map((d, n) => [roles[d.key], -n]).filter(([id]) => doRuszenia.has(id))));
-  if (nowa) await guild.roles.setPositions(nowa.map((r, position) => ({ role: r.id, position }))).catch((e) => console.error('⚠️ Kolejność ról:', e.message));
+  if (!nowa) return;
+  const wyslij = (pozycje) => guild.roles.setPositions(pozycje).then(() => null, (e) => e);
+  let blad = await wyslij(nowa.map((r, position) => ({ role: r.id, position })));
+  const zapas = blad && samoNasze(config.roles.map((d) => guild.roles.cache.get(roles[d.key])).filter((r) => r && doRuszenia.has(r.id)), moja.rawPosition);
+  if (zapas) blad = await wyslij(zapas);
+  if (blad) console.error(`⚠️ Kolejność ról: ${blad.message} – przeciągnij rolę bota na samą górę listy ról i odpal /setup jeszcze raz.`);
 }
 
 // ───────────── UPRAWNIENIA ─────────────

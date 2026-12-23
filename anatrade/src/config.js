@@ -427,6 +427,7 @@ module.exports = {
       noClose: 'Ticket zamyka **tylko __administracja__**.',
       closed: '**Zamówienia** są chwilowo __wstrzymane__. Wpadnij **później**!',
       blacklisted: 'Jesteś na naszej **__blackliście__**.',
+      self: 'Na **swoim koncie** tego __nie zrobisz__.',
       cooldown: '**Wolniej!** Możesz znowu {when}.',
       notSetup: '**Brakuje** kanału - administrator musi wpisać __/setup__.',
     },

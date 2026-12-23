@@ -24,7 +24,7 @@ const poziom = (m) => {
 function mozna(ktoRobi, kogo) {
   if (!kogo) return 'Tej osoby **nie ma** na __serwerze__.';
   if (kogo.user.bot) return 'To jest **bot**.';
-  if (kogo.id === ktoRobi.id) return 'Na **swoim koncie** tego __nie zrobisz__.';
+  if (kogo.id === ktoRobi.id) return config.texts.errors.self;
   return ktoRobi.guild.ownerId === ktoRobi.id || poziom(kogo) > poziom(ktoRobi) ? null : 'Ta osoba ma **taką samą** albo __wyższą__ rangę.';
 }
 // czy ta osoba może dawać i zabierać tę rangę: tylko rangi niższe niż własna
@@ -78,6 +78,8 @@ async function handle(i) {
   if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));
   const t = await Ticket.findOne({ channelId: i.channelId, status: 'open', type: 'rekrutacja' });
   if (!t || t.closeAt || rozpatrywane.has(String(t._id))) return i.reply(ODP('To podanie jest już **rozpatrzone**.', 'err'));
+
+  if (akcja.startsWith('ok') && ids.swojeKonto(i.member, t.userId)) return i.reply(ODP(config.texts.errors.self, 'err'));
 
   if (akcja === 'ok') {
     const chce = t.answers.find((a) => a.label === 'Stanowisko')?.value;

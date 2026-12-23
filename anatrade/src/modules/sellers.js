@@ -9,7 +9,11 @@ const { Seller } = require('../db/models');
 
 const { e } = ui;
 // kogo nie da się dodać → powód albo null
-const nieWolno = (member) => (!member ? 'Tej osoby **nie ma** na __serwerze__.' : member.user.bot ? 'To jest **bot**.' : null);
+const nieWolno = (ktoRobi, member) => {
+  if (!member) return 'Tej osoby **nie ma** na __serwerze__.';
+  if (member.user.bot) return 'To jest **bot**.';
+  return ids.swojeKonto(ktoRobi, member.id) ? config.texts.errors.self : null;
+};
 // bot nie zmieni nicku właściciela serwera ani osoby, która ma rolę wyżej od niego
 const uwagaNick = (member, ok) => (ok ? '' : member.id === member.guild.ownerId ? ' **Nick** ustaw ręcznie - Discord nie pozwala zmieniać nicku __właściciela serwera__.' : ' **Przesuń** rolę bota wyżej, żeby mógł ustawić __nick__.');
 // „200” albo „200.50” (do okienek)

@@ -284,7 +284,10 @@ async function handle(i) {
   // karty na #wpłaty-sprzedawców – tylko administracja
   if (['ok', 'no', 'noM', 'ev'].includes(akcja)) {
     if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));
-    if (akcja === 'ok') return decyzja(i, kod, true);
+    if (akcja === 'ok') {
+      const w = await SettleRequest.findOne({ guildId: i.guildId, code: kod }, { sellerId: 1 }).lean();
+      return ids.swojeKonto(i.member, w?.sellerId) ? i.reply(ODP(config.texts.errors.self, 'err')) : decyzja(i, kod, true);
+    }
     if (akcja === 'noM') return decyzja(i, kod, false, ui.clean(ui.wartosc(i, 'reason')));
     if (akcja === 'no') return i.showModal(ui.modal(`st:noM:${kod}`, 'Odrzuć Wpłatę', [{ id: 'reason', label: 'Powód', placeholder: 'np. wpłata nie doszła', max: 200 }]));
     await i.deferReply({ flags: ui.EPH });

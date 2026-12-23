@@ -192,10 +192,10 @@ const zatrzymajAutomaty = () => {
 };
 async function onReady() {
   console.log(`✅ Zalogowano jako ${client.user.tag}`);
-  await pilnujSerwera();
   await syncAppEmojis(client);
   const serwery = await state.wczytajWszystkie();
   console.log(`✅ Ustawienia z bazy: ${serwery} ${serwery === 1 ? 'serwer' : 'serwerów'}`);
+  await pilnujSerwera(); // po wczytaniu ustawień – wtedy bot wie, na który kanał idzie log
   await rejestrujKomendy();
   for (const m of moduly) if (m.onReady) await m.onReady(client).catch((e) => console.error(`⚠️ Start (${m.name || m.prefix}):`, e.message));
   // panele przemalowują się same po restarcie; usunięte kanały znikają z bazy

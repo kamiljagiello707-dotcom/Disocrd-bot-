@@ -257,7 +257,7 @@ async function handle(i) {
     if (!(limitGr >= 100)) return i.reply(ODP(`**Limit** wpisz jako liczbę, np. ${ui.code(config.sellers.defaultLimit)}.`, 'err'));
     const uid = ui.osoby(i, 'user')[0];
     const member = uid && (await i.guild.members.fetch(uid).catch(() => null));
-    const zakaz = sprzedawcy.nieWolno(member);
+    const zakaz = sprzedawcy.nieWolno(i.member, member);
     if (zakaz) return i.reply(ODP(zakaz, 'err'));
     if (a1 !== 'lista') {
       await i.deferReply({ flags: ui.EPH });
@@ -268,6 +268,7 @@ async function handle(i) {
     await i.editReply(ui.forEdit(await widokSprzedawcow(i.guild)));
     return i.followUp(ODP(wynik));
   }
+  if (akcja.startsWith('s') && ids.swojeKonto(i.member, a2)) return i.reply(ODP(config.texts.errors.self, 'err'));
   if (akcja === 's' && a1 === 'settle') return i.update(ui.forEdit(await karta(i.guild, a2, true)));
   if (akcja === 's' && a1 === 'settleOk') {
     await i.deferUpdate();

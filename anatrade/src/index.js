@@ -100,7 +100,7 @@ async function onInteraction(interaction) {
     }
     if (interaction.isAutocomplete()) {
       const k = komendy.get(interaction.commandName);
-      return k?.autocomplete ? k.autocomplete(interaction) : interaction.respond([]);
+      return k?.autocomplete && !dostep.odmowa(k, interaction.member) ? k.autocomplete(interaction) : interaction.respond([]);
     }
     if (!interaction.customId) return null;
     const modul = MODULY[interaction.customId.split(':')[0]];

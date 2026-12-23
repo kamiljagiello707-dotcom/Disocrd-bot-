@@ -7,6 +7,7 @@ const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const sticky = require('../services/sticky.js');
 const proofy = require('../services/proofy.js');
+const { KARY, oznacz } = require('../services/moderacja.js');
 const { Blacklist } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
@@ -57,8 +58,7 @@ async function ukarz(guild, b) {
     console.error(`⚠️ ${LISTY[b.kind].nazwa}:`, err.message);
     return 'Bot nie ma uprawnień';
   };
-  if (akcja === 'ban') return member.ban({ reason: powod }).then(ok, blad);
-  if (akcja === 'kick') return member.kick(powod).then(ok, blad);
+  if (akcja === 'ban' || akcja === 'kick') return KARY[akcja].zrob(member, powod).then(ok, blad);
   if (akcja !== 'role') return KARA.nic;
   const rola = ids.roleId(guild.id, LISTY[b.kind].rola);
   const czlonek = ids.roleId(guild.id, 'member');
@@ -68,7 +68,10 @@ async function ukarz(guild, b) {
   return member.roles.add(rola, powod).then(ok, blad);
 }
 async function oddajDostep(guild, userId, kind) {
-  if (config.blacklist.onJoin === 'ban') return guild.bans.remove(userId, 'Zdjęcie z listy').catch(() => {});
+  if (config.blacklist.onJoin === 'ban') {
+    oznacz(userId);
+    return guild.bans.remove(userId, 'Zdjęcie z listy').catch(() => {});
+  }
   const member = await guild.members.fetch(userId).catch(() => null);
   const rola = ids.roleId(guild.id, LISTY[kind].rola);
   if (!member || !rola || !member.roles.cache.has(rola)) return null;

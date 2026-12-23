@@ -11,18 +11,25 @@ const MAX_PRZERWA = 28 * DZIEN; // tyle najdłużej pozwala Discord
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const dlugosc = (ms) => (ms % DZIEN === 0 ? ui.odm(ms / DZIEN, 'dzień', 'dni', 'dni') : ms % H === 0 ? `${ms / H} h` : `${Math.round(ms / MIN)} min`);
 
-const KARY = {
-  timeout: { tytul: 'Przerwa', opis: (ms) => `Przerwa ${dlugosc(ms)}`, moze: (m) => m.moderatable, zrob: (m, powod, ms) => m.timeout(ms, powod) },
-  kick: { tytul: 'Wyrzucenie', opis: () => 'Wyrzucenie', moze: (m) => m.kickable, zrob: (m, powod) => m.kick(powod) },
-  ban: { tytul: 'Ban', opis: () => 'Ban', moze: (m) => m.bannable, zrob: (m, powod) => m.ban({ reason: powod }) },
-};
-// bany z komend mają pełny log (kto i za co), więc zdarzenie Discorda nie loguje ich drugi raz
+// bany od bota (komenda, ostrzeżenia, blacklista) mają pełny log, więc zdarzenie Discorda nie loguje ich drugi raz
 const swoje = new Set();
 const oznacz = (userId) => {
   swoje.add(userId);
   setTimeout(() => swoje.delete(userId), 30000).unref?.();
 };
 const swojBan = (userId) => swoje.delete(userId);
+
+const KARY = {
+  timeout: { tytul: 'Przerwa', opis: (ms) => `Przerwa ${dlugosc(ms)}`, moze: (m) => m.moderatable, zrob: (m, powod, ms) => m.timeout(ms, powod) },
+  kick: { tytul: 'Wyrzucenie', opis: () => 'Wyrzucenie', moze: (m) => m.kickable, zrob: (m, powod) => m.kick(powod) },
+  ban: {
+    tytul: 'Ban', opis: () => 'Ban', moze: (m) => m.bannable,
+    zrob: (m, powod) => {
+      oznacz(m.id);
+      return m.ban({ reason: powod });
+    },
+  },
+};
 
 async function zKomendy(i, rodzaj) {
   const K = KARY[rodzaj];
@@ -62,4 +69,4 @@ async function odbanuj(i) {
   return i.editReply(ui.forEdit(ODP(`<@${user.id}> **nie ma** już __bana__.`)));
 }
 
-module.exports = { KARY, zKomendy, odbanuj, swojBan };
+module.exports = { KARY, zKomendy, odbanuj, swojBan, oznacz };

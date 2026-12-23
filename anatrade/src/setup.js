@@ -94,8 +94,8 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
       return [ukryty, ...czyta(['member']), ...zarzad, bot];
     case 'write': // zweryfikowani piszą
       return [ukryty, ...pisze(['member']), ...zarzad, bot];
-    case 'client': // piszą klienci i zespół, reszta czyta
-      return [ukryty, ...czyta(['member']), ...pisze([...KLIENCI, ...ZESPOL]), ...zarzad, bot];
+    case 'client': // piszą klienci i zespół, reszta czyta (kanał pokazuje sama ranga Członek, więc klient z blacklisty też go traci)
+      return [ukryty, ...czyta(['member']), ...dla(KLIENCI, PISZE, [...BEZ_PINGU, ...WATKI]), ...pisze(ZESPOL), ...zarzad, bot];
     case 'lc': // legit checki – piszą zweryfikowani (bot pilnuje wzoru), bez reakcji
       return [ukryty, ...dla(['member'], [...WIDZI, P.SendMessages, P.AttachFiles], [P.AddReactions, ...WATKI, ...BEZ_PINGU]), ...zarzad, bot];
     case 'seller': // sprzedawcy czytają

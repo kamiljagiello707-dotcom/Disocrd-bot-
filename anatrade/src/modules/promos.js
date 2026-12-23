@@ -110,15 +110,19 @@ async function dodaj(guild, { pct, target, zaMs = 0, trwaMs }, byId) {
 }
 
 // ───────────── PANEL ADMINA → PROMOCJE (i /promocja) ─────────────
-const nazwaCennika = async (guildId, key) => (key ? (await cennik.jeden(guildId, key))?.name || key : 'Wszystkie Cenniki');
+const ktoryCennik = async (guildId, key) => {
+  if (!key) return { name: 'Wszystkie Cenniki', icon: 'metki' };
+  const p = await cennik.jeden(guildId, key);
+  return { name: p?.name || key, icon: p?.icon || 'metki' };
+};
 async function widok(guild) {
   const lista = await Promo.find({ guildId: guild.id, status: { $ne: 'ended' } }).sort({ startAt: 1 }).limit(25).lean();
   const opcje = [];
   const linie = [];
   for (const p of lista) {
-    const nazwa = await nazwaCennika(guild.id, p.target);
-    opcje.push({ label: `${p.pct}% ${nazwa}`, value: p.code });
-    linie.push(ui.li(`${ui.code(`${p.pct}%`)} ${ui.code(nazwa)} - ${p.status === 'active' ? `koniec ${ui.ts(p.endAt)}` : `start ${ui.ts(p.startAt)}`}`));
+    const { name, icon } = await ktoryCennik(guild.id, p.target);
+    opcje.push({ label: `${p.pct}% ${name}`, value: p.code, emoji: e(icon) });
+    linie.push(ui.li(`${ui.code(`${p.pct}%`)} ${ui.code(name)} - ${p.status === 'active' ? `koniec ${ui.ts(p.endAt)}` : `start ${ui.ts(p.startAt)}`}`, e(icon)));
   }
   return ui.panel({
     title: 'Promocje',

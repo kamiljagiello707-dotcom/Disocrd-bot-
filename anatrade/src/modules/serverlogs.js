@@ -57,7 +57,7 @@ async function guildMemberUpdate(stary, nowy) {
     const zabrane = stary.roles.cache.filter((r) => !nowy.roles.cache.has(r.id));
     if (dodane.size || zabrane.size) await log(nowy.guild, 'serwer', 'Zmiana Ról', [osoba(nowy.user), dodane.size ? ui.row('Dodane', lista(dodane), e('plus')) : null, zabrane.size ? ui.row('Zabrane', lista(zabrane), e('minus')) : null], { user: nowy.user });
   }
-  if (L.nicks && stary.nickname !== nowy.nickname)
+  if (L.nicks && stary.nickname !== nowy.nickname && !(nowy.user.bot && wTrakcie(nowy.guild.id)))
     await log(nowy.guild, 'serwer', 'Zmiana Nicku', [osoba(nowy.user), stary.nickname ? ui.row('Przed', ui.code(stary.nickname), e('minus')) : null, nowy.nickname ? ui.row('Po', ui.code(nowy.nickname), e('plus')) : null], { user: nowy.user });
 }
 async function guildBanAdd(ban) {

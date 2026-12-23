@@ -25,12 +25,14 @@ const czyteId = (txt) => {
 };
 const naLiscie = (guildId, userId) => Blacklist.find({ guildId, userId }).lean();
 
-const panelListy = (klucz, ikona, ...przyciski) => async () => {
+// przyciski są funkcją: powstają przy wysyłaniu panelu, gdy bot ma już wgrane swoje emotki
+const panelListy = (klucz, ikona, przyciski) => async () => {
   const tx = config.texts[klucz];
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, ikona)], rows: [ui.buttons(...przyciski)], banner: klucz, footer: tx.title });
+  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, ikona)], rows: [ui.buttons(...przyciski())], banner: klucz, footer: tx.title });
 };
-registry.register('blacklist', panelListy('blacklist', 'lupa', ui.button('bl:check', 'Sprawdź Osobę', e('lupa'))));
-registry.register('scam', panelListy('scam', 'uwaga', ui.button('os:zglos', 'Zgłoś Oszusta', e('uwaga')), ui.button('bl:check', 'Sprawdź Osobę', e('lupa'))));
+const sprawdzOsobe = () => ui.button('bl:check', 'Sprawdź Osobę', e('lupa'));
+registry.register('blacklist', panelListy('blacklist', 'lupa', () => [sprawdzOsobe()]));
+registry.register('scam', panelListy('scam', 'uwaga', () => [ui.button('os:zglos', 'Zgłoś Oszusta', e('uwaga')), sprawdzOsobe()]));
 
 // ───────────── KARTA ─────────────
 const wiersze = (b) => [ui.row('Osoba', `<@${b.userId}> ${ui.code(b.tag || '—')}`, e('osoba')), ui.row('ID', ui.code(b.userId), e('hashtag')), ui.row('Powód', ui.code(b.reason), e('info')), ui.row('Na Liście Od', ui.ts(b.createdAt, 'f'), e('kalendarz'))];

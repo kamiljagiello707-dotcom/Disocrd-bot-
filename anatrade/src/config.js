@@ -148,8 +148,8 @@ module.exports = {
     { key: 'catChat', name: 'Rozmowy', type: 'write', channels: [
       { key: 'chat', emoji: '💬', name: 'czat', type: 'write' },
       { key: 'media', emoji: '📷', name: 'media', type: 'write' },
-      { key: 'voice1', emoji: '🔊', name: 'rozmowy 1', type: 'voice', voice: true },
-      { key: 'voice2', emoji: '🔊', name: 'rozmowy 2', type: 'voice', voice: true },
+      { key: 'voice1', emoji: '🎙️', name: 'rozmowy 1', type: 'voice', voice: true },
+      { key: 'voice2', emoji: '🎙️', name: 'rozmowy 2', type: 'voice', voice: true },
     ] },
     { key: 'catSeller', name: 'Sprzedawcy', type: 'seller', channels: [
       { key: 'sellerNews', emoji: '📢', name: 'ogłoszenia sprzedawców', type: 'seller' },
@@ -167,7 +167,7 @@ module.exports = {
       { key: 'vacations', emoji: '🌴', name: 'urlopy', type: 'team' },
       { key: 'warns', emoji: '⚠️', name: 'ostrzeżenia', type: 'team' },
       { key: 'teamChat', emoji: '💬', name: 'czat zespołu', type: 'teamWrite' },
-      { key: 'teamVoice', emoji: '🔊', name: 'narada zespołu', type: 'teamVoice', voice: true },
+      { key: 'teamVoice', emoji: '🎙️', name: 'narada zespołu', type: 'teamVoice', voice: true },
     ] },
     { key: 'catAdmin', name: 'Administracja', type: 'staff', channels: [
       { key: 'admNews', emoji: '📢', name: 'ogłoszenia adm', type: 'staff' },
@@ -175,7 +175,7 @@ module.exports = {
       { key: 'admChat', emoji: '💬', name: 'czat adm', type: 'staffWrite' },
       { key: 'settleAcc', emoji: '📥', name: 'wpłaty sprzedawców', type: 'admin' },
       { key: 'reports', emoji: '📈', name: 'raporty', type: 'admin' },
-      { key: 'admVoice', emoji: '🔊', name: 'narada adm', type: 'staffVoice', voice: true },
+      { key: 'admVoice', emoji: '🎙️', name: 'narada adm', type: 'staffVoice', voice: true },
     ] },
     { key: 'catOwner', name: 'Właściciel', type: 'owner', channels: [
       { key: 'ownerPanel', emoji: '👑', name: 'panel ownera', type: 'owner' },

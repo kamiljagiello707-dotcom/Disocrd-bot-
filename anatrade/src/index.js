@@ -271,4 +271,4 @@ function uruchom() {
 }
 if (require.main === module) uruchom(); // „node src/index.js”; hostingi z panelem startują przez index.js w głównym folderze
 
-module.exports = { uruchom, client, komendy, moduly, MODULY, onInteraction, onGuildCreate, zdarzenie, tick, onReady, start, zatrzymajAutomaty };
+module.exports = { uruchom, client, komendy, onInteraction, onGuildCreate, zdarzenie, tick, onReady, start, zatrzymajAutomaty };

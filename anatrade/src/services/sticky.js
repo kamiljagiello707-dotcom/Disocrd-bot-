@@ -29,4 +29,4 @@ function poWiadomosci(channel, klucz, ms = 4000) {
   czeka.set(id, t);
 }
 
-module.exports = { przyklej, poWiadomosci };
+module.exports = { poWiadomosci };

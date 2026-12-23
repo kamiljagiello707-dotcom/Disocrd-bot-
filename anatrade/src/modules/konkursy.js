@@ -213,4 +213,4 @@ async function tick(guild) {
   for (const k of lista) await zakoncz(guild, k.code).catch((err) => console.error('⚠️ Konkurs:', err.message));
 }
 
-module.exports = { name: 'konkursy', prefix: 'ks', handle, tick, start, zakoncz, losujNowa, widok, poStarcie, poLosowaniu };
+module.exports = { name: 'konkursy', prefix: 'ks', handle, tick, start, zakoncz, widok, poStarcie };

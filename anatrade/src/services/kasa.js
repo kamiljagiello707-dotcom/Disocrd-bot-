@@ -68,4 +68,4 @@ function krotka(n) {
 // „100 PLN”, „12.50 PLN” – jak na zdjęciu wzoru: pełne kwoty bez groszy
 const pln = (gr) => `${gr % 100 ? (gr / 100).toFixed(2) : gr / 100}${NBSP}${config.currency}`;
 
-module.exports = { progi, kursDla, zaGrosze, ileGroszy, wylicz, parsuj, liczba, pelna, krotka, pln };
+module.exports = { progi, wylicz, parsuj, liczba, pelna, krotka, pln };

@@ -887,5 +887,5 @@ async function onReady() {
 
 module.exports = {
   name: 'tickety', prefix: 'tk', handle, tick, onReady, events: { messageCreate, channelDelete },
-  rejestrujTyp, zalozZFormularza, pokazFormularz, podsumowanie, odswiezPodsumowanie, zaplanujZamkniecie, zamknij, dosylijDane, otwarte, zKanalu, obsluga, cudzy, mozeZamknac, kogoPingowac, prosbaOLc, zKomendy, ZAKUPY,
+  rejestrujTyp, zalozZFormularza, pokazFormularz, odswiezPodsumowanie, zaplanujZamkniecie, zamknij, dosylijDane, otwarte, zKanalu, obsluga, cudzy, kogoPingowac, prosbaOLc, zKomendy, ZAKUPY,
 };

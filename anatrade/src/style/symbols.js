@@ -49,4 +49,4 @@ const bezOgonkow = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u0
 // nick do nazwy kanału: małe litery, bez znaków specjalnych (podkreślnik i kropka zostają)
 const cleanNick = (nick) => bezOgonkow(nick).toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 24) || 'klient';
 
-module.exports = { SYM, stylizuj, kapitaliki, slowa, channelName, counterName, ticketChannelName, categoryName, roleName, brandText, bezOgonkow, cleanNick };
+module.exports = { SYM, kapitaliki, channelName, counterName, ticketChannelName, categoryName, roleName, brandText, bezOgonkow, cleanNick };

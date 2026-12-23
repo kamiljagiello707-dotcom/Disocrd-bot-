@@ -211,4 +211,4 @@ async function onReady(client) {
   }
 }
 
-module.exports = { saldo, nickDla, wymus, dodaj, usun, aktywny, blokadaLimitu, ponadLimit, zapiszSprzedaz, rozlicz, doOddania, udzial, udzialDla, guildMemberUpdate, onReady, czysty };
+module.exports = { saldo, nickDla, wymus, dodaj, usun, aktywny, blokadaLimitu, ponadLimit, zapiszSprzedaz, rozlicz, doOddania, udzial, guildMemberUpdate, onReady, czysty };

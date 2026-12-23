@@ -351,4 +351,4 @@ async function przypomnij(guild, teraz = new Date()) {
   return dlugi.size;
 }
 
-module.exports = { name: 'rozliczenia', prefix: 'st', handle, tick, start, ocen, adres, salda, suma, przypomnij };
+module.exports = { name: 'rozliczenia', prefix: 'st', handle, tick, start, ocen, adres, salda, suma };

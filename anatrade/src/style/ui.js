@@ -319,7 +319,7 @@ function osoby(interaction, id) {
 }
 
 module.exports = {
-  V2, EPH, KOLORY, e, S, ciasno, fill, clean, code, kwota, zl, calkowita, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
-  reakcja, text, divider, headerText, linia, quote, cta, row, li, sekcja, zaczepka, footerText, bannerOf,
+  V2, EPH, KOLORY, e, S, fill, clean, code, kwota, zl, calkowita, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
+  reakcja, text, divider, linia, quote, cta, row, li, sekcja, zaczepka, bannerOf,
   select, button, linkButton, buttons, stack, panel, notice, info, forEdit, modal, wartosc, pliki, osoby,
 };

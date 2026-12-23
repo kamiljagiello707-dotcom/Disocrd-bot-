@@ -44,4 +44,4 @@ async function zastosuj(guild, ch, t, chEmoji) {
   liczniki.zmien(ch, ticketChannelName(locked ? T.lockEmoji : chEmoji, nickKanalu(t.userTag)), locked ? 'Ticket przejęty' : 'Ticket otwarty');
 }
 
-module.exports = { OSOBA, BEZ_PINGU, uprawnienia, zastosuj, nickKanalu };
+module.exports = { BEZ_PINGU, uprawnienia, zastosuj, nickKanalu };

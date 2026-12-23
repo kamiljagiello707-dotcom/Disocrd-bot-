@@ -69,12 +69,13 @@ async function ulozRole(guild, roles) {
   const lista = [...guild.roles.cache.values()].sort((a, b) => a.position - b.position); // od @everyone w górę
   const doRuszenia = new Set(lista.filter((r) => r.position < (moja?.position ?? 0)).map((r) => r.id)); // wyżej niż bot – nie ruszy
   const nowa = poukladaj(lista, new Map(config.roles.map((d, n) => [roles[d.key], -n]).filter(([id]) => doRuszenia.has(id))));
-  if (!nowa) return;
+  if (!nowa) return true;
   const wyslij = (pozycje) => guild.roles.setPositions(pozycje).then(() => null, (e) => e);
   let blad = await wyslij(nowa.map((r, position) => ({ role: r.id, position })));
   const zapas = blad && samoNasze(config.roles.map((d) => guild.roles.cache.get(roles[d.key])).filter((r) => r && doRuszenia.has(r.id)), moja.rawPosition);
   if (zapas) blad = await wyslij(zapas);
   if (blad) console.error(`⚠️ Kolejność ról: ${blad.message} – przeciągnij rolę bota na samą górę listy ról i odpal /setup jeszcze raz.`);
+  return !blad;
 }
 
 // ───────────── UPRAWNIENIA ─────────────
@@ -172,7 +173,7 @@ async function wykonaj(guild, { panele = true } = {}) {
 
   for (const def of config.roles) await rola(guild, def, roles, wynik);
   await state.zapiszMapy(guild.id, { roles }); // zapis po rolach – jak coś padnie dalej, drugi /setup ich nie zdubluje
-  await ulozRole(guild, roles);
+  wynik.kolejnosc = await ulozRole(guild, roles); // false = Discord odmówił, bo rola bota stoi za nisko
 
   const liczniki = require('./services/liczniki.js');
   for (const kat of config.categories) {

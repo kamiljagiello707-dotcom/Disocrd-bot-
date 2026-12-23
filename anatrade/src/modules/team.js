@@ -130,4 +130,4 @@ async function handle(i) {
   }
 }
 
-module.exports = { name: 'zespół', prefix: 'tm', handle, ranga, poziom, nazwa, mozna, mozeDac, zmiana, dajRange, zabierzRange };
+module.exports = { name: 'zespół', prefix: 'tm', handle, ranga, nazwa, mozna, mozeDac, zmiana, dajRange, zabierzRange };

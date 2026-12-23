@@ -61,4 +61,4 @@ async function odswiez(guild, tylko) {
   }
 }
 
-module.exports = { zmien, odswiez, nazwa, wartosc, definicje };
+module.exports = { zmien, odswiez, nazwa, wartosc };

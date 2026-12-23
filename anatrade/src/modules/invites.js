@@ -205,4 +205,4 @@ async function onReady(client) {
   }
 }
 
-module.exports = { name: 'zaproszenia', prefix: 'iv', handle, onReady, events: { guildMemberAdd, guildMemberRemove, inviteCreate, inviteDelete }, widokMoje, bonus, liczba, ranking };
+module.exports = { name: 'zaproszenia', prefix: 'iv', handle, onReady, events: { guildMemberAdd, guildMemberRemove, inviteCreate, inviteDelete }, widokMoje, bonus, liczba };

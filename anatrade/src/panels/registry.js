@@ -82,4 +82,4 @@ function refreshSoon(guild, klucz, ms = 5000) {
   czeka.set(id, t);
 }
 
-module.exports = { register, registerPrefix, builder, sendPanel, refresh, refreshAll, refreshSoon, reset, builders };
+module.exports = { register, registerPrefix, builder, sendPanel, refresh, refreshAll, refreshSoon, reset };

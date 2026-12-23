@@ -90,4 +90,4 @@ async function transakcja(txid) {
 // ile litoshi ta transakcja wysłała na nasz adres
 const naAdres = (tx, adres) => tx.outputs.filter((o) => takiSam(o.address, adres)).reduce((a, o) => a + o.litoshi, 0);
 
-module.exports = { LITOSHI, czyAdres, czyTxid, kurs, naLitoshi, ltcTxt, transakcja, naAdres, takiSam };
+module.exports = { czyAdres, czyTxid, kurs, naLitoshi, ltcTxt, transakcja, naAdres };

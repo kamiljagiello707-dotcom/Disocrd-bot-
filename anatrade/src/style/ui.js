@@ -1,5 +1,6 @@
 // 🧨 Anatrade™︲system stylu: nagłówek w ramce, cytaty z ikonką „︲”, szare wezwanie, baner, stopka
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
+const { randomInt } = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const {
@@ -30,6 +31,7 @@ const twarda = (s) => (s.length <= 13 && /^[+\d][\d.,]*[x%]? \D+$/.test(s) ? s.r
 const code = (v) => `\`${twarda(clean(v)) || '—'}\``;
 const kwota = (n) => `${Number(n || 0).toFixed(2)} ${config.currency}`;
 const zl = (gr) => kwota(Number(gr || 0) / 100); // grosze (setne części waluty) → „25.00 PLN”
+const calkowita = (gr) => String(Math.round(Number(gr || 0) / 100)); // „200” (limit w nicku)
 const now = () => Math.floor(Date.now() / 1000);
 const ts = (unix, f = 'R') => `<t:${Math.floor(unix instanceof Date ? unix.getTime() / 1000 : unix)}:${f}>`;
 const tnij = (s, max) => (String(s ?? '').length > max ? `${String(s).slice(0, max - 1)}…` : String(s ?? ''));
@@ -48,19 +50,31 @@ const grosze = (txt) => {
   const m = KWOTA_RE.exec(String(txt ?? ''));
   return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : null;
 };
+// „24h”, „3d”, „90m”, „2d 12h” → milisekundy (sama liczba = godziny; null = zły zapis)
+const czas = (txt) => {
+  const t = String(txt || '').toLowerCase().replace(/\s+/g, '');
+  const MIN = 60 * 1000;
+  if (/^\d{1,5}$/.test(t)) return Number(t) * 60 * MIN || null;
+  const kawalki = [...t.matchAll(/(\d{1,5})(min|d|h|m)/g)];
+  const ms = kawalki.reduce((x, m) => x + Number(m[1]) * { d: 24 * 60, h: 60, m: 1, min: 1 }[m[2]] * MIN, 0);
+  return kawalki.map((m) => m[0]).join('') === t && ms > 0 ? ms : null;
+};
 // dzień w strefie serwera: „2026-12-15” (do bazy) i „15.12.2026” (do tekstu)
 const dzien = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: config.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const dataTxt = (d = new Date()) => new Intl.DateTimeFormat('pl-PL', { timeZone: config.timezone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+// „2026-12-24” → środek tego dnia i „2026-12-24” + n dni (bez godzin, więc zmiana czasu niczego nie przesunie)
+const naDate = (d) => new Date(`${d}T12:00:00Z`);
+const plusDni = (d, n) => new Date(naDate(d).getTime() + n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 // północ w strefie serwera
 const poczatekDnia = (d = new Date()) => {
   const utc = new Date(`${dzien(d)}T00:00:00Z`);
   const przesuniecie = new Date(utc.toLocaleString('en-US', { timeZone: config.timezone })) - new Date(utc.toLocaleString('en-US', { timeZone: 'UTC' }));
   return new Date(utc.getTime() - przesuniecie);
 };
-const losowyKod = (n = 10) => {
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  return Array.from({ length: n }, () => A[Math.floor(Math.random() * A.length)]).join('');
-};
+// kody bez znaków, które łatwo pomylić (0/O, 1/l): zwykły (tickety) i wielkimi literami (promocje, nagrody, klucze…)
+const losowy = (n, znaki) => Array.from({ length: n }, () => znaki[randomInt(znaki.length)]).join('');
+const losowyKod = (n = 10) => losowy(n, 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789');
+const kodDuzy = (n = 6) => losowy(n, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
 
 // zwykłe emoji w ramce `🔥` (poza kodem; własne <:x:id> zostają bez ramki)
 const EMOTKA = /(?:[0-9#*]️?⃣|[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?)(?:️|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*)+/gu;
@@ -305,7 +319,7 @@ function osoby(interaction, id) {
 }
 
 module.exports = {
-  V2, EPH, KOLORY, e, S, ciasno, fill, clean, code, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, dzien, dataTxt, poczatekDnia, losowyKod,
+  V2, EPH, KOLORY, e, S, ciasno, fill, clean, code, kwota, zl, calkowita, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
   reakcja, text, divider, headerText, linia, quote, cta, row, li, sekcja, zaczepka, footerText, bannerOf,
   select, button, linkButton, buttons, stack, panel, notice, info, forEdit, modal, wartosc, pliki, osoby,
 };

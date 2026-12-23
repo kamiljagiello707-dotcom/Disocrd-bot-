@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲tickety (zakup kaski, zakup CFG, pomoc)
+// 🧨 Anatrade™︲tickety (zakup kaski, zakup CFG, skup, odbiór nagrody, pomoc, zgłoszenia, rekrutacja)
 const { Schema, model } = require('mongoose');
 const { id, grosze } = require('./wspolne.js');
 
@@ -11,6 +11,7 @@ const schema = new Schema(
     userTag: { type: String, default: '' },
     type: { type: String, required: true, match: /^[a-z0-9_-]{2,20}$/ }, // id z config.tickets.types
     answers: [{ _id: false, label: String, value: String }],
+    refId: { type: String, default: '' }, // z czym jest powiązany (nagroda, zgłoszenie oszusta)
     status: { type: String, enum: ['open', 'closed'], default: 'open' },
     claimedBy: { type: String, default: null },
     members: [String], // dodane osoby
@@ -26,6 +27,9 @@ const schema = new Schema(
           kasa: { type: Number, default: 0, min: 0 }, // ile kaski dostaje klient
           nick: { type: String, default: '', maxlength: 32 }, // nick w grze
           items: [{ _id: false, name: String, priceGr: Number }], // pozycje z listy (CFG)
+          promoPct: { type: Number, default: 0, min: 0 }, // promocja z chwili zakupu
+          code: { type: String, default: '' }, // użyty kod rabatowy (wraca, gdy ticket zamknie się bez zakupu)
+          codePct: { type: Number, default: 0, min: 0 },
         },
         { _id: false },
       ),
@@ -35,6 +39,9 @@ const schema = new Schema(
     method: { type: String, default: '' },
     baseGr: grosze(), // cena z cennika (bez prowizji metody płatności)
     priceGr: grosze(), // do zapłaty (z prowizją metody płatności)
+    offerGr: grosze(), // skup: ile dajemy za itemy
+    offerMsgId: { type: String, default: null }, // skup: karta z wyceną (zawsze jedna, z aktualną kwotą)
+    acceptedAt: { type: Date, default: null }, // skup: klient przyjął wycenę
     payMsgId: { type: String, default: null }, // karta „Dane Do Płatności” (zawsze jedna, z aktualną kwotą)
     payField: { type: String, default: '' }, // które dane na niej są (blik, bank…)
     paidClaimAt: { type: Date, default: null }, // klient kliknął „Mam Zapłacone”

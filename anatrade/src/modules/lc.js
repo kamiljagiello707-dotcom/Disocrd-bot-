@@ -55,17 +55,12 @@ registry.register('lcInfo', async () =>
   }),
 );
 
-// ───────────── STATYSTYKI DNIA I REKORD ─────────────
-async function statyDnia(guildId, day) {
-  const [r] = await LegitCheck.aggregate([{ $match: { guildId, day } }, { $group: { _id: null, n: { $sum: 1 }, kwota: { $sum: '$amountGr' } } }]);
-  const [top] = await LegitCheck.aggregate([{ $match: { guildId, day, sellerId: { $ne: null } } }, { $group: { _id: '$sellerId', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 1 }]);
-  return { n: r?.n || 0, kwota: r?.kwota || 0, top: top || null };
-}
+// ───────────── REKORD DNIA ─────────────
 // po każdym LC: licznik w nazwie kanału i rekord dnia
 async function poLc(guild) {
   await liczniki.odswiez(guild, 'lc');
   const dzien = ui.dzien();
-  const { n } = await statyDnia(guild.id, dzien);
+  const n = await LegitCheck.countDocuments({ guildId: guild.id, day: dzien });
   const rek = (await Guild.findOne({ guildId: guild.id }, { records: 1 }).lean())?.records?.lc || { count: 0, day: '' };
   if (n <= rek.count) return;
   await Guild.updateOne({ guildId: guild.id }, { $set: { 'records.lc': { count: n, day: dzien } } });
@@ -167,30 +162,4 @@ async function autoLc(guild, t) {
   return lc;
 }
 
-// ───────────── PODSUMOWANIE DNIA (po północy, za wczoraj) ─────────────
-const minutaDnia = () => {
-  const p = new Intl.DateTimeFormat('en-GB', { timeZone: config.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-  return Number(p.find((x) => x.type === 'hour').value) * 60 + Number(p.find((x) => x.type === 'minute').value);
-};
-async function tick(guild) {
-  const dzis = ui.dzien();
-  const g = await Guild.findOne({ guildId: guild.id }, { dailySent: 1, records: 1 }).lean();
-  if (!g || g.dailySent === dzis || minutaDnia() < config.daily.hour * 60 + config.daily.minute) return;
-  await Guild.updateOne({ guildId: guild.id }, { dailySent: dzis });
-  if (!g.dailySent) return; // pierwszy start – bez podsumowania dnia, którego bot nie widział
-  const doKiedy = ui.poczatekDnia();
-  const odKiedy = ui.poczatekDnia(new Date(doKiedy.getTime() - 12 * 60 * 60 * 1000));
-  const s = await statyDnia(guild.id, ui.dzien(odKiedy));
-  const zamowienia = await Ticket.countDocuments({ guildId: guild.id, realizedAt: { $gte: odKiedy, $lt: doKiedy } });
-  const rek = g.records?.lc || {};
-  await log(guild, 'lc', 'Podsumowanie Dnia', [
-    ui.row('Dzień', ui.code(ui.dataTxt(odKiedy)), e('kalendarz')),
-    ui.row('Legit Checki', ui.code(s.n), e('legit')),
-    ui.row('Kwota', ui.code(ui.zl(s.kwota)), e('pieniadze')),
-    ui.row('Zrealizowane Zamówienia', ui.code(zamowienia), e('koszyk')),
-    s.top ? ui.row('Najlepszy Sprzedawca', `<@${s.top._id}> ${ui.code(lcTxt(s.top.n))}`, e('korona')) : null,
-    rek.count ? ui.row('Rekord', `${ui.code(lcTxt(rek.count))} ${ui.code(ui.dataTxt(new Date(`${rek.day}T12:00:00Z`)))}`, e('medal')) : null,
-  ]);
-}
-
-module.exports = { name: 'legit checki', tick, events: { messageCreate, messageDelete }, parsuj, wzorDla, autoLc, statyDnia, lcTxt };
+module.exports = { name: 'legit checki', events: { messageCreate, messageDelete }, parsuj, wzorDla, autoLc, lcTxt };

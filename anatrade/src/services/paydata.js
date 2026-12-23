@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲DANE DO PŁATNOŚCI: numer BLIK, konto, PayPal, PSC, LTC – każda osoba z obsługi ma swoje, zapisane w bazie.
+// 🧨 Anatrade™︲DANE PŁATNICZE: numer BLIK, konto, PayPal, PSC, LTC – każda osoba z zespołu ma swoje, zapisane w bazie.
 // Bot wkleja je na tickecie sam po „Przejmij Ticketa” (albo z Ustawień Ticketa), klient widzi tylko metodę, którą wybrał.
 const ui = require('../style/ui.js');
 const { PayData } = require('../db/models');
@@ -19,9 +19,10 @@ const pobierz = (guildId, userId) => PayData.findOne({ guildId, userId }).lean()
 const zapisane = (d) => (d ? POLA.filter((p) => d[p.id]) : []);
 const zapisz = (guildId, userId, dane) => PayData.findOneAndUpdate({ guildId, userId }, { $set: dane }, { upsert: true, new: true, runValidators: true });
 
-const okienko = (customId, d) => ui.modal(customId, 'Dane Do Płatności', POLA.map((p) => ({ id: p.id, label: p.label, placeholder: p.placeholder, value: d?.[p.id] || '', max: p.max, required: false })));
+const okienko = (customId, d) => ui.modal(customId, 'Dane Płatnicze', POLA.map((p) => ({ id: p.id, label: p.label, placeholder: p.placeholder, value: d?.[p.id] || '', max: p.max, required: false })));
 const zOkienka = (i) => Object.fromEntries(POLA.map((p) => [p.id, String(ui.wartosc(i, p.id) || '').replace(/[`\s]+/g, ' ').trim()]));
+const puste = () => Object.fromEntries(POLA.map((p) => [p.id, '']));
 // tylko uzupełnione metody (puste nic nie mówią)
 const wiersze = (d) => zapisane(d).map((p) => ui.row(p.nazwa, ui.code(d[p.id]), e(p.emoji))).join('\n');
 
-module.exports = { POLA, pole, dlaMetody, pobierz, zapisane, zapisz, okienko, zOkienka, wiersze };
+module.exports = { POLA, pole, dlaMetody, pobierz, zapisane, zapisz, okienko, zOkienka, puste, wiersze };

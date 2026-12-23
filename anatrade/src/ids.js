@@ -12,15 +12,21 @@ const roleMention = (guildId, klucz) => (roleId(guildId, klucz) ? `<@&${roleId(g
 const channelUrl = (guildId, klucz) => (channelId(guildId, klucz) ? `https://discord.com/channels/${guildId}/${channelId(guildId, klucz)}` : '');
 const maRole = (member, klucze) => klucze.map((k) => roleId(member?.guild?.id, k)).filter(Boolean).some((r) => member?.roles?.cache?.has(r));
 
-// właściciel = właściciel serwera albo rola „Właściciel”
+// właściciel = właściciel serwera albo rola „Właściciel” (tylko on zmienia procent i adres LTC)
 const isOwner = (member) => Boolean(member && (member.guild?.ownerId === member.id || maRole(member, ['owner'])));
-// administracja = właściciel, uprawnienie Administrator albo rola „Administrator”
-const isAdmin = (member) => Boolean(member && (isOwner(member) || member.permissions?.has?.('Administrator') || maRole(member, ['admin'])));
-// obsługa = administracja i support
-const isStaff = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['support'])));
+// zarząd = właściciel i współwłaściciel (Panel Ownera: cenniki i skład zespołu)
+const isBoss = (member) => Boolean(member && (isOwner(member) || maRole(member, ['coowner'])));
+// administracja = zarząd, uprawnienie Administrator albo rola „Administrator”
+const isAdmin = (member) => Boolean(member && (isBoss(member) || member.permissions?.has?.('Administrator') || maRole(member, ['admin'])));
+// moderacja = administracja i moderatorzy
+const isMod = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['mod'])));
+// obsługa = moderacja i support
+const isStaff = (member) => Boolean(member && (isMod(member) || maRole(member, ['support'])));
 // sprzedawca = wydaje kaskę na ticketach (administracja też może)
 const isSeller = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['seller'])));
-// zespół = obsługa albo sprzedawca (na takie osoby klienci wystawiają legit checki)
-const isTeam = (member) => isStaff(member) || isSeller(member);
+// zespół = obsługa, sprzedawca albo okres próbny (na takie osoby klienci wystawiają legit checki)
+const isTeam = (member) => isStaff(member) || isSeller(member) || maRole(member, ['trial']);
+// ticket zamyka administracja i role z config.tickets.closeBy – klient i Członek nigdy
+const canClose = (member) => Boolean(member && (isAdmin(member) || maRole(member, config.tickets.closeBy || [])));
 
-module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, channelUrl, roleMention, maRole, isOwner, isAdmin, isStaff, isSeller, isTeam };
+module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, channelUrl, roleMention, maRole, isOwner, isBoss, isAdmin, isMod, isStaff, isSeller, isTeam, canClose };

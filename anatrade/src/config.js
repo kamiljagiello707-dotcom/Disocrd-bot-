@@ -13,6 +13,8 @@ const IKONY = {
   ticket: '🎫', folder: '📁', hashtag: '#️⃣', czat: '💬', opinie: '📝', olowek: '✏️', kopiuj: '📋', link: '🔗', koszyk: '🛒',
   klodka: '🔒', otwarta: '🔓', weryfikacja: '✅', legit: '✅', ustawienia: '⚙️', odswiez: '🔄', przelacz: '🔀', kosz: '🗑️', dzwonek: '🔔',
   zegar: '🕐', kalendarz: '📅', statystyki: '📊', zaproszenie: '📬', topka: '🏆', nr1: '🥇', nr2: '🥈', nr3: '🥉', regulamin: '📜', pinezka: '📌',
+  portfel: '👛', paragon: '🧾', kadra: '🤝', procent: '💯', megafon: '📢', gazeta: '📰', lupa: '🔍', wykres: '📈', lista: '🗒️', klucz: '🔑', obraz: '🖼️', wyjscie: '🚪',
+  prezent: '🎁', kalkulator: '🧮', urlop: '🌴', zakaz: '🚫', paczka: '📦', mlotek: '🔨', zadanie: '☑️', konfetti: '🎉', worek: '💰',
   // ikonki trybów (cenniki) – pikselowe, bez ramki
   tryb_serce: '❤️', tryb_skrzynia: '📦', tryb_gwiazda: '⭐', tryb_wyspa: '🏝️', tryb_tron: '👑', tryb_donut: '🍩', tryb_cfg: '⚙️', tryb_moneta: '💰',
 };
@@ -39,6 +41,7 @@ module.exports = {
   token: env.TOKEN || env.DISCORD_TOKEN || '',
   guildId: env.GUILD_ID || '',
   mongoUri: env.MONGODB_URI || env.MONGO_URI || '',
+  // 🔒 GUILD_ID w .env = jedyny serwer tego bota. Ktoś doda go gdzie indziej? Bot od razu stamtąd wychodzi i daje znać na #logi-serwera.
 
   // ID kanałów / ról – puste = bierze z bazy (po /setup)
   ids: { channels: {}, categories: {}, roles: {} },
@@ -58,43 +61,121 @@ module.exports = {
   banners: {
     verify: baner('weryfikacja'), rules: baner('regulamin'), welcome: baner('powitalnia'), cennik: baner('cennik'), tickets: baner('tickety'), zakup: baner('zakup'), cfg: baner('cfg'), pomoc: baner('pomoc'), payment: baner('platnosc'),
     lc: baner('lc'), reviews: baner('opinie'), invites: baner('zaproszenia'), inviteTop: baner('topka'), owner: baner('panel'), transcript: baner('transkrypt'),
+    news: baner('ogloszenia'), promos: baner('promocja'), restock: baner('restock'), pings: baner('pingi'), payments: baner('metody'), kadra: baner('kadra'), legit: baner('czy-legit'), stats: baner('statystyki'),
+    blacklist: baner('blacklista'), scam: baner('oszusci'), calc: baner('kalkulator'), skup: baner('skup'), client: baner('panel-klienta'), giveaway: baner('konkurs'), drop: baner('drop'), nagroda: baner('nagrody'),
+    seller: baner('panel-sprzedawcy'), sellerRules: baner('regulamin-sprzedawcy'), payData: baner('dane-platnicze'), settlements: baner('rozliczenia'), percents: baner('procenty'),
+    admin: baner('panel-admina'), team: baner('zespol'), vacations: baner('urlopy'), tasks: baner('zadania'), warns: baner('ostrzezenia'), rekrutacja: baner('rekrutacja'), report: baner('raport'),
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
   status: ['🧨 {name} × {slogan}', '✅ Legit checki: {lc}', '🌟 Opinie: {reviews}', '👥 Osoby na serwerze: {members}'],
   statusEvery: 60,
 
-  // ───────────── ROLE (tworzy /setup) ─────────────
+  // ───────────── ROLE (tworzy /setup, od najwyższej) ─────────────
+  // team = zespół (widzi komendy ekipy) • mod = dodatkowo komendy moderacji (/ban, /kick, /przerwa…) – resztę praw i tak pilnuje bot
   roles: [
-    { key: 'owner', name: 'Właściciel', color: 0xffc21a, hoist: true },
-    { key: 'admin', name: 'Administrator', color: 0xff4d5e, hoist: true },
-    { key: 'support', name: 'Support', color: 0xff9aa5, hoist: true },
-    { key: 'seller', name: 'Sprzedawca', color: 0xe11d2e, hoist: true },
-    { key: 'client', name: 'Klient', color: 0xffd98a, hoist: true }, // bot daje ją sam po pierwszym zakupie
+    { key: 'owner', name: 'Właściciel', color: 0xffc21a, hoist: true, team: true, mod: true },
+    { key: 'coowner', name: 'Współwłaściciel', color: 0xffd45c, hoist: true, team: true, mod: true },
+    { key: 'admin', name: 'Administrator', color: 0xff4d5e, hoist: true, team: true, mod: true },
+    { key: 'mod', name: 'Moderator', color: 0xff7a85, hoist: true, team: true, mod: true },
+    { key: 'support', name: 'Support', color: 0xff9aa5, hoist: true, team: true },
+    { key: 'trial', name: 'Okres Próbny', color: 0xffc4ca, hoist: true, team: true },
+    { key: 'seller', name: 'Sprzedawca', color: 0xe11d2e, hoist: true, team: true },
+    { key: 'vacation', name: 'Urlop', color: 0x5eead4 }, // bot daje ją i zabiera sam (urlopy)
+    // rangi klientów za wydaną kwotę (config.clientRanks) – bot daje je sam po zamówieniu
+    { key: 'legend', name: 'Legenda', color: 0xa855f7, hoist: true },
+    { key: 'vip', name: 'VIP', color: 0xfacc15, hoist: true },
+    { key: 'regular', name: 'Stały Klient', color: 0xfb923c, hoist: true },
+    { key: 'client', name: 'Klient', color: 0xffd98a, hoist: true },
     { key: 'inv30', name: 'Zaproszenia 30+', color: 0xf59e0b },
     { key: 'inv15', name: 'Zaproszenia 15+', color: 0xfbbf24 },
     { key: 'inv5', name: 'Zaproszenia 5+', color: 0xfde68a },
     { key: 'member', name: 'Członek', color: 0x99aab5 },
+    // pingi – każdy wybiera sam na #wybierz-pingi
+    { key: 'pingNews', name: 'Ping Ogłoszenia', color: 0 },
+    { key: 'pingPromo', name: 'Ping Promocje', color: 0 },
+    { key: 'pingRestock', name: 'Ping Restock', color: 0 },
+    { key: 'pingGiveaway', name: 'Ping Konkursy', color: 0 },
+    { key: 'pingDrop', name: 'Ping Drop', color: 0 },
+    { key: 'blacklisted', name: 'Blacklista', color: 0x4b5563 },
+    { key: 'scammer', name: 'Oszust', color: 0x7f1d1d },
   ],
 
   // ───────────── KATEGORIE I KANAŁY (tworzy /setup) ─────────────
-  // typ: start = widzą wszyscy (bez pisania) • public = widzą zweryfikowani (bez pisania) • lc = zweryfikowani piszą (+rep)
-  //      owner = tylko właściciel • admin = administracja czyta
+  // typ: start = widzą wszyscy (bez pisania) • public = widzą zweryfikowani (bez pisania) • write = zweryfikowani piszą • lc = piszą +rep
+  //      client = piszą klienci • seller / sellerWrite = sprzedawcy czytają / piszą • team / teamWrite = cały zespół czyta / pisze
+  //      staff / staffWrite = administracja, moderatorzy i support czytają / piszą • mod = administracja i moderatorzy czytają
+  //      admin = administracja czyta • owner = tylko właściciele • voice, teamVoice, staffVoice = kanały głosowe dla członków, zespołu i obsługi
   categories: [
     { key: 'catStart', name: 'Start', type: 'start', channels: [
       { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'start' },
       { key: 'rules', emoji: '📋', name: 'regulamin', type: 'start' },
       { key: 'welcome', emoji: '👋', name: 'powitalnia', type: 'start' },
     ] },
+    { key: 'catInfo', name: 'Informacje', type: 'public', channels: [
+      { key: 'news', emoji: '📢', name: 'ogłoszenia', type: 'public' },
+      { key: 'promos', emoji: '🔥', name: 'promocje', type: 'public' },
+      { key: 'restock', emoji: '📦', name: 'restock', type: 'public' },
+      { key: 'pings', emoji: '🔔', name: 'wybierz pingi', type: 'public' },
+      { key: 'payMethods', emoji: '💳', name: 'metody płatności', type: 'public' },
+      { key: 'kadra', emoji: '👥', name: 'nasza kadra', type: 'public' },
+      { key: 'legit', emoji: '❓', name: 'czy legit', type: 'public', counter: 'legit' },
+      { key: 'stats', emoji: '📊', name: 'statystyki', type: 'public' },
+      { key: 'blacklist', emoji: '⛔', name: 'blacklista', type: 'public' },
+      { key: 'scam', emoji: '🚨', name: 'oszuści', type: 'public' },
+    ] },
     { key: 'catCennik', name: 'Cennik', type: 'public', channels: [] }, // kanały cenników robi bot – jeden na każdy tryb (config.cennik i Panel Ownera)
     { key: 'catShop', name: 'Sklep', type: 'public', channels: [
       { key: 'tickets', emoji: '🎫', name: 'stwórz ticket', type: 'public' },
       { key: 'lc', emoji: '✅', name: 'legit checks', type: 'lc', counter: 'lc' },
       { key: 'reviews', emoji: '🌟', name: 'opinie klientów', type: 'public', counter: 'reviews' },
+      { key: 'calc', emoji: '🧮', name: 'kalkulator', type: 'public' },
+      { key: 'buyback', emoji: '💰', name: 'sprzedaj itemy', type: 'public' },
+    ] },
+    { key: 'catClient', name: 'Strefa Klienta', type: 'public', channels: [
+      { key: 'clientPanel', emoji: '👤', name: 'panel klienta', type: 'public' },
+      { key: 'clientChat', emoji: '💎', name: 'czat klientów', type: 'client' },
+    ] },
+    { key: 'catFree', name: 'Darmowa Kaska', type: 'public', channels: [
+      { key: 'giveaways', emoji: '🎉', name: 'konkursy', type: 'public' },
+      { key: 'drop', emoji: '🎁', name: 'drop', type: 'public' },
+      { key: 'inviteRewards', emoji: '🏅', name: 'nagrody za zaproszenia', type: 'public' },
     ] },
     { key: 'catInvites', name: 'Zaproszenia', type: 'public', channels: [
       { key: 'invites', emoji: '📬', name: 'zaproszenia', type: 'public' },
       { key: 'inviteTop', emoji: '🏆', name: 'topka zaproszeń', type: 'public' },
+    ] },
+    { key: 'catChat', name: 'Rozmowy', type: 'write', channels: [
+      { key: 'chat', emoji: '💬', name: 'czat', type: 'write' },
+      { key: 'media', emoji: '📷', name: 'media', type: 'write' },
+      { key: 'voice1', emoji: '🔊', name: 'rozmowy 1', type: 'voice', voice: true },
+      { key: 'voice2', emoji: '🔊', name: 'rozmowy 2', type: 'voice', voice: true },
+    ] },
+    { key: 'catSeller', name: 'Sprzedawcy', type: 'seller', channels: [
+      { key: 'sellerNews', emoji: '📢', name: 'ogłoszenia sprzedawców', type: 'seller' },
+      { key: 'sellerRules', emoji: '📋', name: 'regulamin sprzedawcy', type: 'seller' },
+      { key: 'sellerPanel', emoji: '💼', name: 'panel sprzedawcy', type: 'seller' },
+      { key: 'payData', emoji: '💳', name: 'dane płatnicze', type: 'team' },
+      { key: 'settlements', emoji: '🧾', name: 'rozliczenia', type: 'seller' },
+      { key: 'percents', emoji: '💯', name: 'procenty i limity', type: 'seller' },
+      { key: 'sellerChat', emoji: '💬', name: 'czat sprzedawców', type: 'sellerWrite' },
+    ] },
+    { key: 'catTeam', name: 'Zespół', type: 'team', channels: [
+      { key: 'teamNews', emoji: '📣', name: 'ogłoszenia zespołu', type: 'team' },
+      { key: 'teamChanges', emoji: '🔁', name: 'zmiany w zespole', type: 'team' },
+      { key: 'tasks', emoji: '📌', name: 'zadania', type: 'team' },
+      { key: 'vacations', emoji: '🌴', name: 'urlopy', type: 'team' },
+      { key: 'warns', emoji: '⚠️', name: 'ostrzeżenia', type: 'team' },
+      { key: 'teamChat', emoji: '💬', name: 'czat zespołu', type: 'teamWrite' },
+      { key: 'teamVoice', emoji: '🔊', name: 'narada zespołu', type: 'teamVoice', voice: true },
+    ] },
+    { key: 'catAdmin', name: 'Administracja', type: 'staff', channels: [
+      { key: 'admNews', emoji: '📢', name: 'ogłoszenia adm', type: 'staff' },
+      { key: 'adminPanel', emoji: '⚙️', name: 'panel admina', type: 'admin' },
+      { key: 'admChat', emoji: '💬', name: 'czat adm', type: 'staffWrite' },
+      { key: 'settleAcc', emoji: '📥', name: 'wpłaty sprzedawców', type: 'admin' },
+      { key: 'reports', emoji: '📈', name: 'raporty', type: 'admin' },
+      { key: 'admVoice', emoji: '🔊', name: 'narada adm', type: 'staffVoice', voice: true },
     ] },
     { key: 'catOwner', name: 'Właściciel', type: 'owner', channels: [
       { key: 'ownerPanel', emoji: '👑', name: 'panel ownera', type: 'owner' },
@@ -106,16 +187,32 @@ module.exports = {
       { key: 'logTickets', emoji: '🎫', name: 'logi ticketów', type: 'admin' },
       { key: 'logLc', emoji: '✅', name: 'logi lc', type: 'admin' },
       { key: 'logInvites', emoji: '📬', name: 'logi zaproszeń', type: 'admin' },
+      { key: 'logMoney', emoji: '💵', name: 'logi finansów', type: 'admin' },
+      { key: 'logTeam', emoji: '👥', name: 'logi zespołu', type: 'admin' },
+      { key: 'logPunish', emoji: '🔨', name: 'logi kar', type: 'mod' },
+      { key: 'logRewards', emoji: '🎁', name: 'logi nagród', type: 'admin' },
+      { key: 'logMessages', emoji: '💬', name: 'logi wiadomości', type: 'mod' },
+      { key: 'logMembers', emoji: '🚪', name: 'logi wejść', type: 'mod' },
+      { key: 'logServer', emoji: '🛠️', name: 'logi serwera', type: 'admin' },
     ] },
   ],
-  // kategorie na tickety (każdy typ ma swoją) – tworzy /setup; roles = kto widzi tickety w tej kategorii (oprócz autora i właściciela)
+  // kategorie na tickety (każdy typ ma swoją) – tworzy /setup; roles = kto widzi tickety w tej kategorii (oprócz autora i właścicieli)
   ticketCategories: [
-    { key: 'tkOrder', name: 'Tickety · Kaska', roles: ['admin', 'support', 'seller'] },
-    { key: 'tkCfg', name: 'Tickety · CFG', roles: ['admin', 'support', 'seller'] },
-    { key: 'tkHelp', name: 'Tickety · Pomoc', roles: ['admin', 'support'] },
+    { key: 'tkOrder', name: 'Tickety · Kaska', roles: ['admin', 'mod', 'support', 'seller'] },
+    { key: 'tkCfg', name: 'Tickety · CFG', roles: ['admin', 'mod', 'support', 'seller'] },
+    { key: 'tkSkup', name: 'Tickety · Skup', roles: ['admin', 'mod', 'support', 'seller'] },
+    { key: 'tkReward', name: 'Tickety · Nagrody', roles: ['admin', 'mod', 'support', 'seller'] },
+    { key: 'tkHelp', name: 'Tickety · Pomoc', roles: ['admin', 'mod', 'support', 'trial'] },
+    { key: 'tkScam', name: 'Tickety · Zgłoszenia', roles: ['admin', 'mod'] },
+    { key: 'tkRecruit', name: 'Tickety · Rekrutacja', roles: ['admin'] },
   ],
   // jaki panel na jaki kanał (/setup i /panel)
-  panels: { verify: 'verify', rules: 'rules', tickets: 'tickets', lcInfo: 'lc', reviews: 'reviews', inviteTop: 'inviteTop', owner: 'ownerPanel' },
+  panels: {
+    verify: 'verify', rules: 'rules', pings: 'pings', payments: 'payMethods', kadra: 'kadra', legit: 'legit', stats: 'stats', blacklist: 'blacklist', scam: 'scam',
+    tickets: 'tickets', lcInfo: 'lc', reviews: 'reviews', calc: 'calc', skup: 'buyback', client: 'clientPanel', drop: 'drop', inviteRewards: 'inviteRewards', inviteTop: 'inviteTop',
+    sellerRules: 'sellerRules', seller: 'sellerPanel', payData: 'payData', settlements: 'settlements', percents: 'percents',
+    tasks: 'tasks', vacations: 'vacations', warns: 'warns', admin: 'adminPanel', owner: 'ownerPanel',
+  },
 
   // ───────────── CENNIKI ─────────────
   // To wartości startowe – przy pierwszym /setup lecą do bazy, a potem zmieniasz je na Discordzie: Panel Ownera → wybierz cennik.
@@ -164,16 +261,29 @@ module.exports = {
     autoLcH: 12, // po wydaniu kaski – po tylu h bez +rep bot sam wystawia Auto LC
     closeDelaySec: 5,
     proofRequired: false, // true = przy „Kaska Wydana” screen wpłaty jest obowiązkowy (trafia na #dowody)
+    // kto zamyka tickety (oprócz administratorów i właścicieli). Klient i Członek nigdy. Dopisz 'seller', jeśli sprzedawcy też mają zamykać.
+    closeBy: ['mod', 'support'],
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
     // own: true = formularz jest w osobnym module (zakup.js)
     // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select
     types: [
       { id: 'zakup', label: 'Zakup Kaski', emoji: 'pieniadze', chEmoji: '💸', category: 'tkOrder', banner: 'zakup', notify: ['seller'], order: true, own: true },
       { id: 'cfg', label: 'Zakup CFG', emoji: 'folder', chEmoji: '⚙️', category: 'tkCfg', banner: 'cfg', notify: ['seller'], order: true, own: true },
+      { id: 'skup', label: 'Sprzedaj Itemy', emoji: 'worek', chEmoji: '💰', category: 'tkSkup', banner: 'skup', notify: ['seller'], own: true },
+      { id: 'nagroda', label: 'Odbiór Nagrody', emoji: 'prezent', chEmoji: '🎁', category: 'tkReward', banner: 'nagroda', notify: ['seller'], own: true },
       { id: 'pomoc', label: 'Pomoc', emoji: 'support', chEmoji: '❓', category: 'tkHelp', banner: 'pomoc', notify: ['support'],
         questions: [
           { id: 'text', label: 'W Czym Możemy Pomóc?', short: 'Treść Pomocy', style: 'paragraph', placeholder: 'np. nie doszła mi kaska', max: 900 },
           { id: 'code', label: 'ID Ticketa (Opcjonalnie)', short: 'ID Ticketa Z Zakupu', placeholder: 'np. Kq7TzR2mWx', required: false, max: 20 },
+        ] },
+      { id: 'oszust', label: 'Zgłoś Oszusta', emoji: 'uwaga', chEmoji: '🚨', category: 'tkScam', banner: 'scam', notify: ['mod'], own: true },
+      { id: 'rekrutacja', label: 'Rekrutacja', emoji: 'kadra', chEmoji: '💼', category: 'tkRecruit', banner: 'rekrutacja', notify: ['admin'],
+        questions: [
+          { id: 'rola', label: 'Stanowisko', type: 'select', options: ['Sprzedawca', 'Support', 'Moderator'] },
+          { id: 'wiek', label: 'Wiek', placeholder: 'np. 17', max: 2 },
+          { id: 'czas', label: 'Ile Czasu Masz Dziennie?', short: 'Czas Dziennie', placeholder: 'np. 3-4 h, głównie wieczorem', max: 100 },
+          { id: 'exp', label: 'Doświadczenie', style: 'paragraph', placeholder: 'np. pół roku na serwerze z kaską, 80 legit checków', max: 700 },
+          { id: 'why', label: 'Dlaczego Ty?', short: 'O Sobie', style: 'paragraph', placeholder: 'np. szybko odpisuję i znam wszystkie tryby', max: 700 },
         ] },
     ],
   },
@@ -186,7 +296,8 @@ module.exports = {
     errorDeleteSec: 12, // po ilu s znika wiadomość o złym wzorze
     notifySeller: true, // sprzedawca dostaje PV przy każdym LC na siebie
   },
-  daily: { hour: 0, minute: 5 }, // o której wysłać podsumowanie poprzedniego dnia (na #logi-lc)
+  // raporty na #raporty: co noc podsumowanie wczoraj, a w wybrany dzień tygodnia (0 = niedziela, 1 = poniedziałek…) cały tydzień
+  daily: { hour: 0, minute: 5, weekDay: 1 },
 
   // ───────────── OPINIE ─────────────
   reviews: {
@@ -210,6 +321,91 @@ module.exports = {
     rewards: [{ at: 5, role: 'inv5' }, { at: 15, role: 'inv15' }, { at: 30, role: 'inv30' }], // rangi za zaproszenia – bot daje je sam
   },
 
+  // ───────────── RANGI KLIENTÓW (min = ile PLN trzeba wydać łącznie) – bot daje najwyższą zdobytą sam ─────────────
+  clientRanks: [
+    { key: 'client', min: 0 }, // po pierwszym zamówieniu
+    { key: 'regular', min: 100 },
+    { key: 'vip', min: 300 },
+    { key: 'legend', min: 1000 },
+  ],
+
+  // ───────────── ZESPÓŁ ─────────────
+  team: {
+    kadra: ['owner', 'coowner', 'admin', 'mod', 'support', 'trial', 'seller'], // kto jest na #nasza-kadra (od najwyższej rangi)
+    recruit: ['seller', 'support', 'mod', 'trial'], // rangi do wyboru przy „Przyjmij Do Zespołu”
+    manage: ['admin', 'mod', 'support', 'trial'], // rangi, które daje i zabiera /ranga (sprzedawcę dodaje /sprzedawca)
+  },
+  vacation: { daysPerMonth: 7, maxAheadDays: 60 }, // ile dni urlopu w miesiącu i na ile dni do przodu można go wpisać
+  // ostrzeżenia: ważne przez expireDays; punish = co bot robi sam po tylu ostrzeżeniach (osobom spoza zespołu)
+  warns: { expireDays: 30, punish: [{ at: 3, action: 'timeout', minutes: 60 }, { at: 5, action: 'timeout', minutes: 1440 }, { at: 7, action: 'kick' }] },
+
+  // ───────────── SPRZEDAWCY ─────────────
+  sellers: {
+    nickFormat: '{nick} [LIMIT {limit}]', // nick sprzedawcy – ustawia go i pilnuje bot
+    defaultLimit: 200, // podpowiedź przy dodawaniu (PLN)
+    sharePct: 90, // ile % z każdego zamówienia zostaje u sprzedawcy (reszta jest do oddania) – zmienisz to w Panelu Ownera
+    remindDay: 1, // przypomnienie o rozliczeniu: 0 = niedziela, 1 = poniedziałek…
+    remindHour: 18,
+    payMethods: ['BLIK', 'Przelew', 'PayPal', 'PSC'], // inne metody niż LTC (administracja sprawdza je ręcznie)
+  },
+  // ───────────── ROZLICZENIA LTC ─────────────
+  ltc: {
+    address: env.LTC_ADDRESS || '', // adres, na który sprzedawcy oddają Twoją część (.env albo Panel Ownera → Ustawienia)
+    minConfirmations: 1,
+    paymentValidMin: 30, // tyle minut trzyma się wyliczona kwota LTC
+    tolerancePct: 1, // różnica kursu, którą bot przepuszcza
+    recheckMin: 2, // co ile minut bot sam sprawdza transakcję
+    maxWaitH: 24,
+    blockcypherToken: env.BLOCKCYPHER_TOKEN || '', // opcjonalny
+    explorer: 'https://litecoinspace.org/tx/',
+  },
+
+  // ───────────── PINGI (kolejność = kolejność w menu) ─────────────
+  pings: [
+    { role: 'pingNews', label: 'Ogłoszenia', emoji: 'megafon' },
+    { role: 'pingPromo', label: 'Promocje', emoji: 'procent' },
+    { role: 'pingRestock', label: 'Restock', emoji: 'paczka' },
+    { role: 'pingGiveaway', label: 'Konkursy', emoji: 'konfetti' },
+    { role: 'pingDrop', label: 'Drop', emoji: 'prezent' },
+  ],
+
+  // ───────────── PROMOCJE I KODY RABATOWE ─────────────
+  // przy kasce % = więcej kaski za tę samą cenę, przy rzeczach z ceną (CFG) % = niższa cena
+  promos: { maxPct: 50, minMinutes: 10, maxDays: 30 },
+  codes: { maxPct: 50, prefix: 'ANA-' }, // prefix = początek osobistych kodów z dropa
+
+  // ───────────── KONKURSY ─────────────
+  giveaway: { maxWinners: 20, minMinutes: 5, maxDays: 30 },
+
+  // ───────────── DROP (chance = szansa w %) ─────────────
+  drop: {
+    cooldownH: 24,
+    minAccountDays: 7, // młodsze konta nie losują
+    codeValidH: 72, // tyle ważny jest kod wylosowany z dropa
+    rewards: [
+      { id: 'pusto', type: 'nic', label: 'Pusto', chance: 70 },
+      { id: 'kod5', type: 'kod', pct: 5, label: 'Kod Na 5%', chance: 18 },
+      { id: 'kod10', type: 'kod', pct: 10, label: 'Kod Na 10%', chance: 8 },
+      { id: 'kasa25', type: 'kasa', kasa: 25000, label: '25 000$', chance: 3 },
+      { id: 'kasa100', type: 'kasa', kasa: 100000, label: '100 000$', chance: 1 },
+    ],
+  },
+  // ───────────── NAGRODY ─────────────
+  rewards: { validDays: 14 }, // tyle dni nagroda czeka na odbiór (drop, konkurs, zaproszenia)
+  inviteRewards: [{ at: 5, kasa: 25000 }, { at: 15, kasa: 100000 }, { at: 30, kasa: 250000 }], // za ile zaproszeń ile kaski (każdy próg raz)
+
+  // ───────────── BLACKLISTA ─────────────
+  blacklist: { onJoin: 'role' }, // osoba z listy na serwerze: role = traci dostęp i dostaje rangę Blacklista • kick • ban • nic
+
+  // ───────────── LOGI SERWERA (false = wyłączone) ─────────────
+  serverLogs: { messages: true, members: true, roles: true, channels: true, bans: true, voice: true, nicks: true },
+
+  // ───────────── REGULAMIN SPRZEDAWCY ─────────────
+  sellerRules: [
+    { title: 'Zamówienia', icon: 'koszyk', lines: ['Sprzedajesz tylko na __ticketach__.', 'Najpierw __wpłata__, potem kaska.', 'Zrób __screen__ wydanej kaski.', 'Odpisuj w __kilka minut__.', 'Poproś o __legit checka__.'] },
+    { title: 'Rozliczenia', icon: 'paragon', lines: ['Rozliczasz się __co tydzień__.', 'Pełny limit = najpierw __rozliczenie__.', 'Cen __nie zmieniasz__ na własną rękę.', 'Handel poza serwerem = __koniec współpracy__.'] },
+  ],
+
   // ───────────── REGULAMIN (krótko: 3–6 słów na punkt) ─────────────
   rules: [
     { title: 'Serwer', icon: 'osoby', lines: ['Szanuj __innych__.', 'Bez __spamu__ i reklam.', 'Reklama na PV = __ban__.', 'Obowiązuje regulamin __Discorda__.'] },
@@ -225,6 +421,12 @@ module.exports = {
       noAdmin: 'To jest **tylko dla __administracji__**.',
       noOwner: 'To jest **tylko dla __właściciela__**.',
       noStaff: 'To jest **tylko dla __obsługi__**.',
+      noMod: 'To jest **tylko dla __moderacji__**.',
+      noSeller: 'To jest **tylko dla __sprzedawców__**.',
+      noTeam: 'To jest **tylko dla __naszego zespołu__**.',
+      noClose: 'Ticket zamyka **tylko __administracja__**.',
+      closed: '**Zamówienia** są chwilowo __wstrzymane__. Wpadnij **później**!',
+      blacklisted: 'Jesteś na naszej **__blackliście__**.',
       cooldown: '**Wolniej!** Możesz znowu {when}.',
       notSetup: '**Brakuje** kanału - administrator musi wpisać __/setup__.',
     },
@@ -260,6 +462,9 @@ module.exports = {
       list: '__Plik dostajesz__ na swoim **tickecie**.',
       soldOut: '**Chwilowo** brak __kaski__ na tym trybie.',
       soldOutList: '**Chwilowo** brak __pozycji__ do kupienia.',
+      // tylko w trakcie promocji (ceny wyżej są już przeliczone)
+      promo: '**Promocja** __+{pct}% kaski__, koniec {when}!',
+      promoList: '**Promocja** __-{pct}% ceny__, koniec {when}!',
     },
     tickets: {
       title: 'Stwórz Ticket',
@@ -285,6 +490,122 @@ module.exports = {
       body: '**Kurs** poszedł w __górę__? A może na którymś **trybie** __skończyła się kaska__?',
       cta: '**Wybierz** cennik, **który chcesz __zmienić__**, poniżej!',
       placeholder: 'Wybierz cennik, który chcesz zmienić...',
+    },
+    pings: {
+      title: 'Wybierz Pingi',
+      body: '**Nie chcesz** przegapić __restocku__, **konkursu** albo dobrej **__promocji__**?',
+      cta: '**Wybierz** pingi, **które chcesz __dostawać__**, poniżej!',
+      placeholder: 'Wybierz pingi, które chcesz dostawać...',
+    },
+    payments: {
+      title: 'Metody Płatności',
+      body: '**Płać** tak, jak Ci __wygodnie__! U nas **przyjmujemy**:',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **wybierz** swoją przy __zakupie__!',
+      button: 'Stwórz Ticket',
+    },
+    kadra: {
+      title: 'Nasza Kadra',
+      body: '**Ciekawi Cię**, kto wydaje Ci __kaskę__ i pilnuje tu **porządku**?',
+      cta: '**Wybierz** osobę, **którą chcesz __sprawdzić__**, poniżej!',
+      placeholder: 'Wybierz osobę, którą chcesz sprawdzić...',
+    },
+    legit: {
+      title: 'Czy Legit',
+      body: '**Kaska** od nas doszła bez __problemu__? **Powiedz** innym, że jesteśmy **__legit__**!',
+      cta: '**Kliknij** jeden z przycisków __**poniżej**__ i **zagłosuj**!',
+    },
+    stats: {
+      title: 'Statystyki',
+      body: '**Zobacz**, ile już __razem__ zrobiliśmy! **Liczby** nie __kłamią__!',
+    },
+    blacklist: {
+      title: 'Blacklista',
+      body: '**Nie wiesz**, czy ktoś jest __w porządku__? **Sprawdź** tę osobę, zanim jej **__zaufasz__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **wpisz** jej __ID__ albo **nick**!',
+    },
+    scam: {
+      title: 'Oszuści',
+      body: '**Ktoś** wziął Twoją __kaskę__ i **zniknął**? **Zgłoś** tę osobę, a ostrzeżemy **__wszystkich__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i dodaj **dowody**!',
+    },
+    calc: {
+      title: 'Kalkulator',
+      body: '**Ciekawi Cię**, ile __kaski__ wpadnie za Twoje **złotówki**? A może **ile zapłacisz** za __milion__?',
+      cta: '**Wybierz** tryb, **który Cię __interesuje__**, poniżej!',
+      placeholder: 'Wybierz tryb, który Cię interesuje...',
+    },
+    skup: {
+      title: 'Sprzedaj Itemy',
+      body: '**Zalegają Ci** __itemki__ albo kaska, z którą **nie masz** co zrobić? **Odkupimy** je za **__prawdziwe złotówki__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i napisz, **co masz**!',
+      button: 'Kliknij, aby sprzedać itemy!',
+    },
+    client: {
+      title: 'Panel Klienta',
+      body: '**Ciekawi Cię**, ile __złotówek__ poszło już u nas na **kaskę**? A może **chcesz zobaczyć** topkę **__najlepszych__** klientów?',
+      cta: '**Wybierz** opcję, **która Cię __interesuje__**, poniżej!',
+      placeholder: 'Wybierz opcję, która Cię interesuje...',
+    },
+    drop: {
+      title: 'Drop',
+      body: '**Raz dziennie** możesz zgarnąć __darmową kaskę__ albo **kod** na lepszy **__zakup__**. Czujesz **farta**?',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **losuj**!',
+    },
+    inviteRewards: {
+      title: 'Nagrody Za Zaproszenia',
+      body: '**Masz znajomych**, którzy też grają? **Zaproś ich** i odbierz __darmową kaskę__!',
+      cta: '**Kliknij** przycisk __**poniżej**__, gdy masz już **__komplet__**!',
+      button: 'Odbierz Nagrodę',
+    },
+    sellerRules: {
+      title: 'Regulamin Sprzedawcy',
+      body: '**Sprzedajesz** u nas __kaskę__? Te **zasady** pilnują, żeby **wszyscy** wyszli na tym **__dobrze__**!',
+      cta: '**Przeczytaj** je przed __pierwszym zamówieniem__!',
+      button: 'Kliknij, aby przeczytać regulamin!',
+    },
+    seller: {
+      title: 'Panel Sprzedawcy',
+      body: '**Ciekawi Cię**, ile już __zarabiasz__? A może **które** zamówienia czekają na **__Ciebie__**?',
+      cta: '**Wybierz** opcję, **która Cię __interesuje__**, poniżej!',
+      placeholder: 'Wybierz opcję, która Cię interesuje...',
+    },
+    payData: {
+      title: 'Dane Płatnicze',
+      body: '**Klient** ma dostać Twój numer __BLIK__ albo **konto** od razu, gdy **przejmiesz** jego **__ticket__**?',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **uzupełnij** swoje dane!',
+    },
+    settlements: {
+      title: 'Rozliczenia',
+      body: '**Masz** coś do __oddania__? **Rozlicz się** od razu, a Twój **limit** znowu będzie **__wolny__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **wybierz**, jak chcesz __zapłacić__!',
+      button: 'Kliknij, aby się rozliczyć!',
+      empty: '**Wszyscy** są teraz __na zero__!',
+    },
+    percents: {
+      title: 'Procenty I Limity',
+      body: '**Ile** z zamówienia zostaje u __Ciebie__, a **ile** oddajesz? Tu masz **__wszystko__** na świeżo!',
+    },
+    tasks: {
+      title: 'Zadania',
+      body: '**Masz** wolną chwilę? **Sprawdź**, co jest do __zrobienia__ na **serwerze**!',
+      cta: '**Kliknij** przycisk __**poniżej**__, a zobaczysz **__swoje zadania__**!',
+    },
+    vacations: {
+      title: 'Urlopy',
+      body: '**Potrzebujesz** kilku dni __wolnego__? **Daj znać** wcześniej, a ktoś **__Cię zastąpi__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **wpisz** swój termin!',
+      button: 'Weź Urlop',
+    },
+    warns: {
+      title: 'Ostrzeżenia',
+      body: '**Ktoś** z ekipy łamie __zasady__? Tutaj **widać**, za co lecą **__ostrzeżenia__**!',
+      cta: '**Kliknij** przycisk __**poniżej**__ i **sprawdź** swoje!',
+    },
+    admin: {
+      title: 'Panel Admina',
+      body: '**Co** dzisiaj __ogarniamy__? **Sprzedawcy**, ogłoszenia czy może **__promocja__**?',
+      cta: '**Wybierz** opcję, **której __potrzebujesz__**, poniżej!',
+      placeholder: 'Wybierz opcję, której potrzebujesz...',
     },
   },
 };

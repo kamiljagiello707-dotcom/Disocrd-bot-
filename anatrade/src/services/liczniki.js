@@ -12,11 +12,12 @@ const czeka = new Map(); // channelId → { nazwa, timer }
 
 const definicje = () => config.categories.flatMap((k) => k.channels).filter((c) => c.counter);
 
-// aktualna wartość licznika z bazy (config: counter: 'lc' | 'reviews')
+// aktualna wartość licznika z bazy (config: counter: 'lc' | 'reviews' | 'legit')
 async function wartosc(guildId, licznik) {
-  const { LegitCheck, Review } = require('../db/models');
+  const { LegitCheck, Review, LegitVote } = require('../db/models');
   if (licznik === 'lc') return LegitCheck.countDocuments({ guildId });
   if (licznik === 'reviews') return Review.countDocuments({ guildId });
+  if (licznik === 'legit') return LegitVote.countDocuments({ guildId, vote: 'tak' });
   return 0;
 }
 async function nazwa(guildId, def) {

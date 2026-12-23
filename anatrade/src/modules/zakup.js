@@ -1,11 +1,12 @@
 // 🧨 Anatrade™︲ZAKUPY: formularz kaski (tryb, ile, nick, płatność) i formularz rzeczy z ceną, np. CFG (pozycje, płatność).
-// Bot sam przelicza PLN ↔ kaska po kursie z cennika, pilnuje minimalnej kwoty i wpisuje gotowe zamówienie w ticket.
+// Bot sam przelicza PLN ↔ kaska po kursie z cennika (z promocją, jak trwa), odejmuje kod rabatowy, pilnuje minimalnej kwoty i wpisuje gotowe zamówienie w ticket.
 // Coś nie gra (np. za mała kwota)? Przycisk „Popraw” otwiera formularz z tym, co klient już wpisał – dane siedzą w przycisku, więc działa też po restarcie.
 const path = require('path');
 const { FileBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const kasa = require('../services/kasa.js');
+const kody = require('../services/kody.js');
 const cennik = require('./cennik.js');
 const tickets = require('./tickets.js');
 const { metoda, zProwizja } = require('./payments.js');
@@ -15,6 +16,18 @@ const { e } = ui;
 const NICK = 20; // najdłuższy nick w grze
 const metody = (wybrana) => ({ id: 'method', label: 'Metoda Płatności', type: 'select', placeholder: 'Wybierz metodę...', options: config.payments.map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji), default: p.id === wybrana })) });
 const wiersz = (label, value) => ({ label, value });
+const poleKodu = (value) => ({ id: 'code', label: 'Kod Rabatowy (Opcjonalnie)', placeholder: 'np. ANA-7KQ2XM', required: false, value, max: 20 });
+// kod na końcu, gdy cała reszta się zgadza → cena po kodzie + co zrobić, gdy ticket jednak nie powstanie; { stop } = zły kod
+async function zKodem(i, baseGr) {
+  const wpis = kody.zapis(ui.wartosc(i, 'code'));
+  if (!wpis) return { baseGr, zapis: {} };
+  const k = await kody.uzyj(i.guildId, i.user.id, wpis);
+  if (k.stop) return k;
+  return { baseGr: kody.poKodzie(baseGr, k.pct), zapis: { code: k.code, codePct: k.pct }, cofnij: () => kody.zwolnij(i.guildId, i.user.id, k.code) };
+}
+// ticket zamknięty bez zakupu → kod wraca do klienta
+const oddajKod = async (guild, t) => (t.order?.code && !t.realizedAt ? kody.zwolnij(guild.id, t.userId, t.order.code) : null);
+const wierszKodu = (t) => wiersz('Kod Rabatowy', t.order?.code && `${t.order.code} (-${t.order.codePct}%)`);
 
 // ───────────── KASKA ─────────────
 const tryby = (guildId) => cennik.dostepne(guildId, 'kurs');
@@ -26,6 +39,7 @@ async function pokazKase(i, pre = {}) {
       { id: 'amount', label: 'Ile Kupujesz? (PLN Albo Kaska)', placeholder: 'np. 50 PLN albo 500k$', value: pre.amount, max: 20 },
       { id: 'nick', label: 'Nick W Grze', placeholder: 'np. Steve', value: pre.nick, min: 2, max: NICK },
       metody(pre.method),
+      poleKodu(pre.code),
     ]),
   );
 }
@@ -53,19 +67,21 @@ async function przygotujKase(i) {
   const v = (id) => String(ui.wartosc(i, id) || '').trim();
   const [mode, method, amount] = [v('mode'), v('method'), v('amount')];
   const nick = ui.clean(v('nick')).slice(0, NICK);
-  const p = await cennik.jeden(i.guildId, mode);
+  const p = await cennik.aktualny(i.guildId, mode);
   if (p?.soldOut) return { stop: config.texts.cennik.soldOut };
   const w = policz(p, amount);
   if (w.stop) return { stop: p ? doPoprawy(w.stop, { mode, method, nick, amount }) : w.stop };
   const m = metoda(method);
   if (!m || nick.length < 2) return { stop: doPoprawy('**Uzupełnij** wszystkie __pola__.', { mode, method, nick, amount }) };
-  return { order: { priceKey: p.key, mode: p.name, kasa: w.kasa, nick }, product: w.product, method: m.id, baseGr: w.baseGr, priceGr: zProwizja(w.baseGr, m) };
+  const k = await zKodem(i, w.baseGr);
+  if (k.stop) return { stop: doPoprawy(k.stop, { mode, method, nick, amount }) };
+  return { order: { priceKey: p.key, mode: p.name, kasa: w.kasa, nick, promoPct: p.promo?.pct || 0, ...k.zapis }, product: w.product, method: m.id, baseGr: k.baseGr, priceGr: zProwizja(k.baseGr, m), cofnij: k.cofnij };
 }
 
 // ───────────── RZECZY Z CENĄ (CFG) ─────────────
 async function pozycje(guildId) {
   const listy = await cennik.dostepne(guildId, 'lista');
-  return listy.flatMap((p) => p.items.map((x) => ({ ...x, key: p.key, lista: p.name, icon: p.icon })));
+  return listy.flatMap((p) => p.items.map((x) => ({ ...x, key: p.key, lista: p.name, icon: p.icon, promoPct: p.promo?.pct || 0 })));
 }
 async function pokazListe(i) {
   const lista = await pozycje(i.guildId);
@@ -73,6 +89,7 @@ async function pokazListe(i) {
     ui.modal('zk:listaM', 'Zakup CFG', [
       { id: 'items', label: 'Co Kupujesz?', type: 'select', placeholder: 'Wybierz z listy...', maxValues: 4, options: lista.map((x) => ({ label: `${x.name} - ${ui.zl(x.priceGr)}`, value: `${x.key}|${x.name}`, emoji: e(x.icon) })) },
       metody(),
+      poleKodu(),
     ]),
   );
 }
@@ -83,8 +100,10 @@ async function przygotujListe(i) {
   if (!items.length || items.some((x) => !x)) return { stop: '**Cennik** właśnie się __zmienił__. Wybierz jeszcze raz.' };
   const m = metoda(ui.wartosc(i, 'method'));
   if (!m) return { stop: '**Wybierz** metodę __płatności__.' };
-  const baseGr = items.reduce((n, x) => n + x.priceGr, 0);
-  return { order: { priceKey: items[0].key, mode: items[0].lista, items: items.map((x) => ({ name: x.name, priceGr: x.priceGr })) }, product: ui.tnij(items.map((x) => x.name).join(', '), 200), method: m.id, baseGr, priceGr: zProwizja(baseGr, m) };
+  const k = await zKodem(i, items.reduce((n, x) => n + x.priceGr, 0));
+  if (k.stop) return k;
+  const order = { priceKey: items[0].key, mode: items[0].lista, items: items.map((x) => ({ name: x.name, priceGr: x.priceGr })), promoPct: Math.max(...items.map((x) => x.promoPct)), ...k.zapis };
+  return { order, product: ui.tnij(items.map((x) => x.name).join(', '), 200), method: m.id, baseGr: k.baseGr, priceGr: zProwizja(k.baseGr, m), cofnij: k.cofnij };
 }
 // pliki z okienka „Wyślij CFG” → ticket i PV klienta (kanał znika po zamknięciu, na PV zostają na zawsze)
 async function wyslijPliki(guild, ch, t, pliki) {
@@ -114,7 +133,8 @@ tickets.rejestrujTyp('zakup', {
   pokaz: pokazKase,
   policz,
   akcja: () => 'Kaska Wydana',
-  wiersze: (t) => [wiersz('Tryb', t.order?.mode), wiersz('Otrzymasz', kasa.pelna(t.order?.kasa)), wiersz('Nick W Grze', t.order?.nick), wiersz('Metoda Płatności', metoda(t.method)?.name || t.method)],
+  wiersze: (t) => [wiersz('Tryb', t.order?.mode), wiersz('Otrzymasz', kasa.pelna(t.order?.kasa)), wiersz('Nick W Grze', t.order?.nick), wierszKodu(t), wiersz('Metoda Płatności', metoda(t.method)?.name || t.method)],
+  poZamknieciu: oddajKod,
   wydaj: (t) => [ui.row('Do Wydania', ui.code(`${kasa.pelna(t.order?.kasa)} ${t.order?.mode}`), e('koszyk')), ui.row('Nick W Grze', ui.code(t.order?.nick), e('konto'))],
   // „525k$ Anarchia Lifesteal”, a gdy skrót byłby niedokładny – pełna kwota
   lc: (t) => {
@@ -130,7 +150,8 @@ tickets.rejestrujTyp('cfg', {
   plik: 'Pliki CFG (Opcjonalnie)',
   wyslijPliki,
   // jedna rzecz = sama nazwa (cena jest w „Do Zapłaty”), kilka = każda ze swoją ceną
-  wiersze: (t) => [...(t.order?.items?.length > 1 ? t.order.items.map((x) => wiersz(x.name, ui.zl(x.priceGr))) : [wiersz('Kupujesz', t.product)]), wiersz('Metoda Płatności', metoda(t.method)?.name || t.method)],
+  wiersze: (t) => [...(t.order?.items?.length > 1 ? t.order.items.map((x) => wiersz(x.name, ui.zl(x.priceGr))) : [wiersz('Kupujesz', t.product)]), wierszKodu(t), wiersz('Metoda Płatności', metoda(t.method)?.name || t.method)],
+  poZamknieciu: oddajKod,
   wydaj: (t) => [ui.row('Do Wydania', ui.code(t.product), e('koszyk'))],
   lc: (t) => t.product,
   zdanie: '**CFG** jest już u __Ciebie__, dzięki za **zakup**!',
@@ -139,6 +160,7 @@ tickets.rejestrujTyp('cfg', {
 async function handle(i) {
   const [, akcja, mode, method, nick, ...ile] = i.customId.split(':');
   if (akcja === 'fix') return tickets.pokazFormularz(i, 'zakup', { mode, method, nick, amount: ile.join(':') });
+  if (akcja === 'cfg') return tickets.pokazFormularz(i, 'cfg');
   if (akcja === 'kasaM') return tickets.zalozZFormularza(i, 'zakup', () => przygotujKase(i));
   if (akcja === 'listaM') return tickets.zalozZFormularza(i, 'cfg', () => przygotujListe(i));
   return null;

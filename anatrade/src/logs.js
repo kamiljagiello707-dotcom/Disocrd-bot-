@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲logi – każdy rodzaj na swój kanał (ogólne, tickety, LC, zaproszenia, dowody, transkrypty)
+// 🧨 Anatrade™︲logi – każdy rodzaj na swój kanał (tickety, LC, finanse, zespół, kary, nagrody, wiadomości, wejścia, serwer…)
 // Wygląd jak reszta bota: mały nagłówek, wiersze w cytacie, awatar osoby po prawej, czas w stopce. Bez banera i bez zdań.
 const { FileBuilder } = require('./lib.js');
 const ui = require('./style/ui.js');
@@ -6,9 +6,11 @@ const ids = require('./ids.js');
 
 const KANAL = {
   ogolne: 'logGeneral', tickety: 'logTickets', lc: 'logLc', zaproszenia: 'logInvites', proofy: 'proofs', transkrypty: 'transcripts',
+  finanse: 'logMoney', team: 'logTeam', kary: 'logPunish', nagrody: 'logRewards', wiadomosci: 'logMessages', wejscia: 'logMembers', serwer: 'logServer',
 };
 const STOPKA = {
   ogolne: 'Logi Ogólne', tickety: 'Logi Ticketów', lc: 'Logi LC', zaproszenia: 'Logi Zaproszeń', proofy: 'Dowody', transkrypty: 'Transkrypty',
+  finanse: 'Logi Finansów', team: 'Logi Zespołu', kary: 'Logi Kar', nagrody: 'Logi Nagród', wiadomosci: 'Logi Wiadomości', wejscia: 'Logi Wejść', serwer: 'Logi Serwera',
 };
 const MEDIA = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i;
 

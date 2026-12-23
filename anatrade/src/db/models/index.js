@@ -7,4 +7,7 @@ module.exports = {
   Counter: require('./Counter.js'),
   PayData: require('./PayData.js'),
   ...require('./Community.js'),
+  ...require('./Seller.js'),
+  ...require('./Rewards.js'),
+  ...require('./Team.js'),
 };

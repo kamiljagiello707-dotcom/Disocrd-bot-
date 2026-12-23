@@ -4,6 +4,7 @@ const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
+const blacklist = require('./blacklist.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -33,6 +34,7 @@ async function handle(i) {
     if (rola && i.member.roles.cache.has(rola)) return i.reply(ODP('**Masz już** dostęp do __serwera__.', 'info'));
     const od = i.user.createdTimestamp + (V.minAccountDays || 0) * DZIEN;
     if (od > Date.now()) return i.reply(ODP(`**Twoje konto** jest za młode. Wróć ${ui.ts(od / 1000)}.`, 'err'));
+    if (config.blacklist.onJoin !== 'nic' && (await blacklist.naLiscie(i.guildId, i.user.id)).length) return i.reply(ODP(config.texts.errors.blacklisted, 'err'));
     const przerwa = proby.get(i.user.id)?.until || 0;
     if (przerwa > Date.now()) return i.reply(ODP(ui.fill(config.texts.errors.cooldown, { when: ui.ts(przerwa / 1000) }), 'err'));
     if (!V.captcha) return zweryfikuj(i);

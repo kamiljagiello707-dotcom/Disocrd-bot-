@@ -15,7 +15,7 @@ const nickKanalu = (tag) => cleanNick(tag).replace(/\./g, '') || 'klient';
 
 // pełna lista uprawnień kanału: kategoria działu + klient + dodane osoby (+ blokada pisania, gdy ticket jest przejęty)
 function uprawnienia(guild, parent, { userId, members = [], claimedBy = null, locked = false }) {
-  const zawszePisza = new Set(['admin', 'owner'].map((k) => ids.roleId(guild.id, k)).filter(Boolean));
+  const zawszePisza = new Set(['admin', 'coowner', 'owner'].map((k) => ids.roleId(guild.id, k)).filter(Boolean));
   const perms = parent.permissionOverwrites.cache.map((o) => {
     const w = { id: o.id, type: o.type, allow: BigInt(o.allow.bitfield), deny: BigInt(o.deny.bitfield) };
     if (locked && o.type === 0 && o.id !== guild.id && !zawszePisza.has(o.id) && w.allow & P.SendMessages) {

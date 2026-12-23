@@ -1,5 +1,6 @@
 // 🧨 Anatrade™︲ZAPROSZENIA: bot widzi, kto kogo zaprosił (porównuje liczniki zaproszeń) i wysyła kartę na #zaproszenia.
-// Nowe konta i osoby, które wyszły, się nie liczą. Rangi za progi (config.invites.rewards) nadają i zabierają się same.
+// Nowe konta i osoby, które wyszły, się nie liczą. Rangi za progi (config.invites.rewards) nadają i zabierają się same,
+// a darmowa kaska za progi (config.inviteRewards) wpada do „Moje Nagrody”.
 // #topka-zaproszeń odświeża się na żywo.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -58,6 +59,7 @@ async function nagrody(guild, userId) {
   const member = userId && (await guild.members.fetch(userId).catch(() => null));
   if (!member) return;
   const { razem } = await liczba(guild.id, userId);
+  await require('./nagrody.js').zaProgi(guild, member.user, razem).catch((err) => console.error('⚠️ Nagroda za zaproszenia:', err.message));
   let nowa = null;
   for (const n of [...I.rewards].sort((a, b) => a.at - b.at)) {
     const rola = ids.roleId(guild.id, n.role);

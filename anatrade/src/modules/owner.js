@@ -1,11 +1,16 @@
-// 🧨 Anatrade™︲PANEL OWNERA (tylko właściciel): wybierasz cennik → wpisujesz nową cenę → gotowe.
+// 🧨 Anatrade™︲PANEL OWNERA (właściciel i współwłaściciel): wybierasz cennik → wpisujesz nową cenę → gotowe.
 // Cennik na kanale przemalowuje się sam, a nowe tickety liczą już po nowym kursie. Tu też dodajesz i usuwasz cenniki.
+// „Ustawienia” (ile % zostaje u sprzedawcy i adres LTC do rozliczeń) zmienia tylko właściciel.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const kasa = require('../services/kasa.js');
 const cennik = require('./cennik.js');
+const rozliczenia = require('./settlements.js');
+const sellers = require('../services/sellers.js');
+const ltc = require('../services/ltc.js');
+const { Guild } = require('../db/models');
 const { log } = require('../logs.js');
 
 const { e } = ui;
@@ -22,7 +27,7 @@ registry.register('owner', async (guild) => {
     blocks: [ui.zaczepka(tx, 'korona')],
     rows: [
       ui.select('ow:pick', tx.placeholder, cenniki.map((p) => ({ label: p.name, value: p.key, emoji: e(p.icon) }))),
-      ui.buttons(ui.button('ow:add', 'Dodaj Cennik', e('plus'), 'gray', cenniki.length >= C.max), ui.button('ow:del', 'Usuń Cennik', e('kosz'), 'gray', !cenniki.length), ui.button('pd:data', 'Dane Do Płatności', e('karta'))),
+      ui.buttons(ui.button('ow:add', 'Dodaj Cennik', e('plus'), 'gray', cenniki.length >= C.max), ui.button('ow:del', 'Usuń Cennik', e('kosz'), 'gray', !cenniki.length), ui.button('pd:data', 'Dane Płatnicze', e('karta')), ui.button('ow:set', 'Ustawienia', e('ustawienia'))),
     ],
     banner: 'owner',
     footer: 'Panel Ownera',
@@ -103,10 +108,44 @@ const nazwaKanalu = (p) => (p.channelId ? `<#${p.channelId}>` : ui.code(p.name))
 // ceny w jednej linii (logi)
 const opisCen = (p) => (p.kind === 'kurs' ? kasa.progi(p).map((x) => `${x.odGr ? `od ${kasa.pln(x.odGr)}: ` : ''}${kasa.pelna(x.kurs)}`).join(' / ') : p.items.map((x) => `${x.name} ${ui.zl(x.priceGr)}`).join(', '));
 
+// ───────────── ustawienia (tylko właściciel) ─────────────
+const PCT = (txt) => Math.round(Number(String(txt).replace(',', '.').replace('%', '').trim()) * 10) / 10;
+async function okienkoUstawien(i) {
+  const [share, adres] = await Promise.all([sellers.udzial(i.guildId), rozliczenia.adres(i.guildId)]);
+  return i.showModal(
+    ui.modal('ow:setM', 'Ustawienia', [
+      { id: 'share', label: 'Ile % Zostaje U Sprzedawcy?', description: 'Reszta z każdego zamówienia jest do oddania', placeholder: 'np. 90', value: share, max: 5 },
+      { id: 'ltc', label: 'Adres LTC Do Rozliczeń', description: 'Puste = adres z pliku .env', placeholder: 'np. ltc1q...', value: adres, required: false, max: 100 },
+    ]),
+  );
+}
+async function zapiszUstawienia(i) {
+  const share = PCT(ui.wartosc(i, 'share'));
+  const adres = String(ui.wartosc(i, 'ltc') || '').replace(/\s+/g, '');
+  if (!(share >= 0 && share <= 100)) return i.reply(ODP(`**Procent** wpisz jako liczbę od ${ui.code(0)} do ${ui.code(100)}.`, 'err'));
+  if (adres && !ltc.czyAdres(adres)) return i.reply(ODP('To **nie jest** adres __LTC__.', 'err'));
+  await i.deferReply({ flags: ui.EPH });
+  const [staryShare, staryAdres] = await Promise.all([sellers.udzial(i.guildId), rozliczenia.adres(i.guildId)]);
+  await Guild.updateOne({ guildId: i.guildId }, { sharePct: share, ltcAddress: adres }, { upsert: true });
+  const nowyAdres = await rozliczenia.adres(i.guildId); // puste pole = adres z .env (jak jest)
+  const zmiany = [
+    share !== staryShare ? ui.row('Procent Sprzedawcy', `${ui.code(`${staryShare}%`)} ➜ ${ui.code(`${share}%`)}`, e('procent')) : null,
+    nowyAdres !== staryAdres ? ui.row('Adres LTC', ui.code(nowyAdres || 'Wyłączony'), e('ltc')) : null,
+  ].filter(Boolean);
+  if (!zmiany.length) return i.editReply(ui.forEdit(ODP('**Nic** się nie __zmieniło__.', 'info')));
+  for (const k of ['percents', 'settlements']) registry.refreshSoon(i.guild, k);
+  await i.editReply(ui.forEdit(ODP('**Ustawienia** są już __zapisane__!')));
+  return log(i.guild, 'finanse', 'Zmiana Ustawień', [...zmiany, ui.row('Zmienia', `<@${i.user.id}>`, e('korona'))], { user: i.user });
+}
+
 // ───────────── obsługa ─────────────
 async function handle(i) {
   const [, akcja, arg] = i.customId.split(':');
-  if (!ids.isOwner(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
+  if (!ids.isBoss(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
+  if (akcja === 'set' || akcja === 'setM') {
+    if (!ids.isOwner(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
+    return akcja === 'set' ? okienkoUstawien(i) : zapiszUstawienia(i);
+  }
 
   if (akcja === 'pick') {
     const p = await cennik.jeden(i.guildId, i.values[0]);

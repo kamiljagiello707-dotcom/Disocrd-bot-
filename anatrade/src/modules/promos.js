@@ -59,7 +59,7 @@ async function karta(guild, p) {
 async function odswiezKarte(guild, p) {
   const ch = p.channelId && (await guild.channels.fetch(p.channelId).catch(() => null));
   const msg = ch && p.messageId && (await ch.messages.fetch(p.messageId).catch(() => null));
-  if (msg) await msg.edit(ui.forEdit(await karta(guild, p))).catch((err) => console.error('⚠️ Ogłoszenie promocji:', err.message));
+  if (msg) await ui.edytuj(msg, await karta(guild, p)).catch((err) => console.error('⚠️ Ogłoszenie promocji:', err.message));
 }
 const wierszeLogu = async (guild, p, byId) => {
   const { nazwa, zysk } = await opis(guild.id, p);

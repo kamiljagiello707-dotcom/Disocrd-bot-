@@ -166,7 +166,7 @@ async function lap(i, code) {
 async function odswiez(guild, k) {
   const ch = await guild.channels.fetch(k.channelId).catch(() => null);
   const msg = ch && k.messageId && (await ch.messages.fetch(k.messageId).catch(() => null));
-  if (msg) await msg.edit(ui.forEdit(karta(guild, k))).catch((err) => console.error('⚠️ Karta dropa:', err.message));
+  if (msg) await ui.edytuj(msg, karta(guild, k)).catch((err) => console.error('⚠️ Karta dropa:', err.message));
 }
 async function zakoncz(guild, id) {
   const k = await Giveaway.findOneAndUpdate({ _id: id, status: 'active' }, { status: 'ended', endAt: new Date() }, { new: true }).lean();

@@ -1,4 +1,8 @@
 // 💧 Anatrade™︲gdzie wiszą panele (MongoDB → guilds.panels) – wysyłka bez dublowania i odświeżanie po zmianach
+const fs = require('fs');
+const path = require('path');
+const { createHash } = require('crypto');
+const config = require('../config.js');
 const state = require('../state.js');
 const ui = require('../style/ui.js');
 
@@ -20,6 +24,15 @@ function builder(klucz) {
   const [p, ...reszta] = String(klucz).split(':');
   return reszta.length && prefiksy[p] ? (guild) => prefiksy[p](guild, reszta.join(':')) : null;
 }
+
+// odcisk banerów: podmieniony obrazek w assets/banery (albo inny plik w configu) → panele po starcie bota dostają go same
+const BANERY = path.join(__dirname, '..', '..', 'assets', 'banery');
+function odciskBanerow() {
+  const h = createHash('sha1').update(JSON.stringify(config.banners));
+  for (const f of fs.existsSync(BANERY) ? fs.readdirSync(BANERY).sort() : []) h.update(f).update(fs.readFileSync(path.join(BANERY, f)));
+  return h.digest('hex').slice(0, 12);
+}
+const zapamietajBanery = (guildId) => state.ustaw(guildId, 'settings', 'banners', odciskBanerow());
 
 // wyślij panel na kanał: jak już tam wisi – podmień treść, jak nie – wyślij nowy (stary z innego kanału usuń)
 async function sendPanel(channel, klucz) {
@@ -54,9 +67,10 @@ async function sprzatnij(guild) {
   }
 }
 
-// odśwież treść panelu na jednym serwerze (bez ponownego wysyłania banera);
+// odśwież treść panelu na jednym serwerze (bez ponownego wysyłania banera; zPlikami = razem z nim);
 // panel, którego kanału albo wiadomości już nie ma, znika z bazy (sprzątanie)
-async function refresh(guild, klucz) {
+// → true = odświeżony • false = nie ma czego odświeżać • null = nie wyszło, następnym razem
+async function refresh(guild, klucz, zPlikami = false) {
   const zapis = guild && state.get(guild.id).panels[klucz];
   if (!zapis || !builder(klucz)) return false;
   const ch = await guild.channels.fetch(zapis.channelId).catch((e) => (e.status === 404 || e.code === 10003 ? 'brak' : null));
@@ -66,18 +80,30 @@ async function refresh(guild, klucz) {
     console.log(`🧹 Panel ${klucz}: kanał albo wiadomość usunięte – wpis wyczyszczony (wyślij go znowu przez /setup).`);
     return false;
   }
-  if (!msg) return false; // chwilowy błąd Discorda – spróbujemy następnym razem
-  await msg.edit(ui.forEdit(await builder(klucz)(guild))).catch((e) => console.error(`⚠️ Panel ${klucz}:`, e.message));
-  return true;
+  if (!msg) return null; // chwilowy błąd Discorda
+  const payload = await builder(klucz)(guild);
+  return (zPlikami ? msg.edit({ ...payload, attachments: [] }) : ui.edytuj(msg, payload)).then(() => true, (e) => {
+    console.error(`⚠️ Panel ${klucz}:`, e.message);
+    return null;
+  });
 }
 
 // odśwież wszystkie panele (albo jeden klucz) na wszystkich serwerach, gdzie wiszą
 async function refreshAll(client, tylko) {
   let n = 0;
+  const odcisk = tylko ? null : odciskBanerow();
   for (const gid of state.guildIds()) {
     const guild = client.guilds.cache.get(gid) || (await client.guilds.fetch(gid).catch(() => null));
     if (!guild) continue;
-    for (const klucz of Object.keys(state.get(gid).panels)) if (!tylko || tylko === klucz) if (await refresh(guild, klucz).catch(() => false)) n += 1;
+    const klucze = Object.keys(state.get(gid).panels).filter((k) => !tylko || tylko === k);
+    const noweBanery = Boolean(odcisk && klucze.length && state.get(gid).settings.banners !== odcisk);
+    let wszystkie = true;
+    for (const klucz of klucze) {
+      const r = await refresh(guild, klucz, noweBanery).catch(() => null);
+      if (r) n += 1;
+      if (r === null) wszystkie = false;
+    }
+    if (noweBanery && wszystkie) await state.ustaw(gid, 'settings', 'banners', odcisk);
   }
   return n;
 }
@@ -85,7 +111,7 @@ async function refreshAll(client, tylko) {
 // po wyborze w menu panelu – przywróć panel, żeby placeholder wrócił i dało się wybrać tę samą opcję jeszcze raz
 async function reset(interaction, klucz) {
   if (!builder(klucz) || !interaction.message || interaction.message.flags?.has?.(64)) return;
-  await interaction.message.edit(ui.forEdit(await builder(klucz)(interaction.guild))).catch(() => {});
+  await ui.edytuj(interaction.message, await builder(klucz)(interaction.guild)).catch(() => {});
 }
 
 // odśwież za chwilę (kilka zmian pod rząd = jedna edycja wiadomości)
@@ -101,4 +127,4 @@ function refreshSoon(guild, klucz, ms = 5000) {
   czeka.set(id, t);
 }
 
-module.exports = { register, registerPrefix, builder, sendPanel, sprzatnij, refresh, refreshAll, refreshSoon, reset };
+module.exports = { register, registerPrefix, builder, sendPanel, sprzatnij, refresh, refreshAll, refreshSoon, reset, zapamietajBanery };

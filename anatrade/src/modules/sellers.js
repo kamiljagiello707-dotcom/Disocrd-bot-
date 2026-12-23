@@ -7,7 +7,6 @@ const uslugi = require('../services/sellers.js');
 const team = require('./team.js');
 const { Seller } = require('../db/models');
 
-const { e } = ui;
 // kogo nie da się dodać → powód albo null
 const nieWolno = (ktoRobi, member) => {
   if (!member) return 'Tej osoby **nie ma** na __serwerze__.';

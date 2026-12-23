@@ -244,7 +244,7 @@ async function okienkoWplaty(i) {
       { id: 'method', label: 'Metoda', type: 'select', placeholder: 'Wybierz metodę...', options: config.sellers.payMethods.map((m) => ({ label: m, value: m })) },
       { id: 'amount', label: `Kwota (${config.currency})`, value: (shopGr / 100).toFixed(2), max: 12 },
       { id: 'proof', label: 'Screen Wpłaty', type: 'file', maxValues: 5 },
-      { id: 'note', label: 'Dopisek (Opcjonalnie)', required: false, max: 200 },
+      { id: 'note', label: 'Dopisek (Opcjonalnie)', placeholder: 'np. przelew z konta Jan K.', required: false, max: 200 },
     ]),
   );
 }

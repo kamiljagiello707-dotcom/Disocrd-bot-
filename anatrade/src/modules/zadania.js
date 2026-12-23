@@ -110,7 +110,7 @@ async function widok(guild) {
 const okienko = () =>
   ui.modal('zd:newM', 'Nowe Zadanie', [
     { id: 'title', label: 'Co Jest Do Zrobienia?', placeholder: 'np. Wrzucić nowy regulamin', max: 100 },
-    { id: 'text', label: 'Szczegóły (Opcjonalnie)', style: 'paragraph', required: false, max: 1000 },
+    { id: 'text', label: 'Szczegóły (Opcjonalnie)', placeholder: 'np. co dokładnie zrobić i gdzie', style: 'paragraph', required: false, max: 1000 },
     { id: 'kto', label: 'Dla Kogo?', description: 'Puste = cały zespół', type: 'user', required: false, maxValues: 10 },
     { id: 'czas', label: 'Ile Czasu? (Opcjonalnie)', placeholder: 'np. 24h albo 3d', required: false, max: 12 },
   ]);

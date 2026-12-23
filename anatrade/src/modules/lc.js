@@ -75,8 +75,8 @@ async function wiadomosc(guild, channelId, messageId) {
 // zmienił się stan → karta na kanale i wiadomość na tickecie pokazują to samo
 async function odswiez(guild, lc) {
   const [pub, tk] = await Promise.all([wiadomosc(guild, lc.channelId, lc.messageId), wiadomosc(guild, lc.askChannelId, lc.askMessageId)]);
-  if (pub && lc.status !== 'usuniety') await pub.edit(ui.forEdit(karta(lc))).catch((err) => console.error('⚠️ Karta LC:', err.message));
-  if (tk) await tk.edit(ui.forEdit(prosba(lc))).catch(() => {});
+  if (pub && lc.status !== 'usuniety') await ui.edytuj(pub, karta(lc)).catch((err) => console.error('⚠️ Karta LC:', err.message));
+  if (tk) await ui.edytuj(tk, prosba(lc)).catch(() => {});
 }
 // otwarty ticket tego zakupu
 const ticketZ = (lc) => (lc.ticketCode ? Ticket.findOne({ guildId: lc.guildId, code: lc.ticketCode, status: 'open' }) : null);

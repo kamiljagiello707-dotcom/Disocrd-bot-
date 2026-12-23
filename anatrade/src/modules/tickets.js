@@ -217,7 +217,7 @@ async function odswiezPodsumowanie(guild, t, { nowyBaner = false } = {}) {
   const msg = ch && t.summaryId && (await ch.messages.fetch(t.summaryId).catch(() => null));
   if (!msg) return;
   const p = await podsumowanie(guild, t);
-  await msg.edit(nowyBaner ? { ...p, attachments: [] } : ui.forEdit(p)).catch((err) => console.error('⚠️ Podsumowanie ticketu:', err.message));
+  await (nowyBaner ? msg.edit({ ...p, attachments: [] }) : ui.edytuj(msg, p)).catch((err) => console.error('⚠️ Podsumowanie ticketu:', err.message));
 }
 
 // ───────────── POWIADOMIENIA „NIKT JESZCZE NIE ODPISAŁ?” ─────────────

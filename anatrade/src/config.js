@@ -14,7 +14,7 @@ const IKONY = {
   klodka: '🔒', otwarta: '🔓', weryfikacja: '✅', legit: '✅', gwarancja: '🛡️', ustawienia: '⚙️', odswiez: '🔄', przelacz: '🔀', kosz: '🗑️', dzwonek: '🔔',
   zegar: '🕐', klepsydra: '⏳', kalendarz: '📅', statystyki: '📊', zaproszenie: '📬', topka: '🏆', nr1: '🥇', nr2: '🥈', nr3: '🥉', regulamin: '📜', pinezka: '📌',
   portfel: '👛', paragon: '🧾', kadra: '🤝', procent: '💯', megafon: '📢', gazeta: '📰', lupa: '🔍', wykres: '📈', lista: '🗒️', klucz: '🔑', obraz: '🖼️', wyjscie: '🚪',
-  prezent: '🎁', kalkulator: '🧮', urlop: '🌴', zakaz: '🚫', paczka: '📦', mlotek: '🔨', zadanie: '☑️', konfetti: '🎉', worek: '💰', rakieta: '🚀', pomysl: '💡', kciuk: '👍', kciuk_dol: '👎',
+  prezent: '🎁', kalkulator: '🧮', urlop: '🌴', zakaz: '🚫', paczka: '📦', mlotek: '🔨', zadanie: '☑️', konfetti: '🎉', worek: '💰', pomysl: '💡', kciuk: '👍', kciuk_dol: '👎',
   // ikonki trybów (cenniki) – pikselowe, bez ramki
   tryb_serce: '❤️', tryb_skrzynia: '📦', tryb_gwiazda: '⭐', tryb_wyspa: '🏝️', tryb_tron: '👑', tryb_donut: '🍩', tryb_cfg: '⚙️', tryb_moneta: '💰',
 };
@@ -84,9 +84,9 @@ module.exports = {
     verify: baner('weryfikacja'), rules: baner('regulamin'), welcome: baner('powitalnia'), cennik: baner('cennik'), tickets: baner('tickety'), zakup: baner('zakup'), cfg: baner('cfg'), pomoc: baner('pomoc'), payment: baner('platnosc'),
     lc: baner('lc'), reviews: baner('opinie'), invites: baner('zaproszenia'), inviteTop: baner('topka'), owner: baner('panel'), transcript: baner('transkrypt'),
     news: baner('ogloszenia'), promos: baner('promocja'), restock: baner('restock'), pings: baner('pingi'), payments: baner('metody'), kadra: baner('kadra'), legit: baner('reakcje'), stats: baner('statystyki'),
-    blacklist: baner('blacklista'), scam: baner('oszusci'), calc: baner('kalkulator'), skup: baner('skup'), client: baner('panel-klienta'), giveaway: baner('konkurs'), drop: baner('losowanie'), quickDrop: baner('drop'), nagroda: baner('nagrody'),
+    blacklist: baner('blacklista'), scam: baner('oszusci'), calc: baner('kalkulator'), skup: baner('skup'), client: baner('panel-klienta'), giveaway: baner('konkurs'), drop: baner('losowanie'), quickDrop: baner('drop'), nagroda: baner('nagrody'), odbior: baner('nagroda'),
     seller: baner('panel-sprzedawcy'), sellerRules: baner('regulamin-sprzedawcy'), payData: baner('dane-platnicze'), settlements: baner('rozliczenia'), percents: baner('procenty'),
-    admin: baner('panel-admina'), vacations: baner('urlopy'), tasks: baner('zadania'), warns: baner('ostrzezenia'), rekrutacja: baner('rekrutacja'), changes: baner('zmiany'), ideas: baner('propozycje'), report: baner('raport'),
+    admin: baner('panel-admina'), vacations: baner('urlopy'), tasks: baner('zadania'), warns: baner('ostrzezenia'), rekrutacja: baner('rekrutacja'), ideas: baner('propozycje'), report: baner('raport'),
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
@@ -301,7 +301,7 @@ module.exports = {
       { id: 'zakup', label: 'Zakup Kaski', emoji: 'pieniadze', chEmoji: '💸', category: 'tkOrder', banner: 'zakup', notify: ['seller'], order: true, own: true },
       { id: 'cfg', label: 'Zakup CFG', emoji: 'folder', chEmoji: '⚙️', category: 'tkCfg', banner: 'cfg', notify: ['seller'], order: true, own: true },
       { id: 'skup', label: 'Sprzedaj Itemy', emoji: 'worek', chEmoji: '💰', category: 'tkSkup', banner: 'skup', notify: ['seller'], own: true },
-      { id: 'nagroda', label: 'Odbiór Nagrody', emoji: 'prezent', chEmoji: '🎁', category: 'tkReward', banner: 'nagroda', notify: ['seller'], own: true },
+      { id: 'nagroda', label: 'Odbiór Nagrody', emoji: 'prezent', chEmoji: '🎁', category: 'tkReward', banner: 'odbior', notify: ['seller'], own: true },
       { id: 'pomoc', label: 'Pomoc', emoji: 'support', chEmoji: '❓', category: 'tkHelp', banner: 'pomoc', notify: ['support'],
         questions: [
           { id: 'text', label: 'W Czym Możemy Pomóc?', short: 'Treść Pomocy', style: 'paragraph', placeholder: 'np. nie doszła mi kaska', max: 900 },
@@ -518,7 +518,7 @@ module.exports = {
     },
     rules: {
       title: 'Regulamin',
-      emoji: '📜',
+      emoji: '📋',
       body: '**Będąc** na __naszym serwerze__ **akceptujesz** cały nasz **__regulamin__**! **Zajrzyj** do niego przed __pierwszym zakupem__, żeby nie było **niespodzianek**.',
       cta: '**Wybierz** dział, **który chcesz __przeczytać__**, poniżej!',
       placeholder: 'Wybierz dział, który chcesz przeczytać...',

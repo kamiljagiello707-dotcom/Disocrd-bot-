@@ -215,6 +215,7 @@ async function wykonaj(guild, { panele = true, auto = false } = {}) {
       if (msg) wynik.panele += 1;
     }
     await state.ustaw(guild.id, 'settings', 'look', WERSJA);
+    await registry.zapamietajBanery(guild.id);
   }
   await require('./services/logo.js').ustaw(guild);
   return wynik;

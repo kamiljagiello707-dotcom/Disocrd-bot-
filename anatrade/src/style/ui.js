@@ -282,6 +282,8 @@ function info(linie, { title, color = config.color, mentions, footer: stopka = '
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
 // po deferReply wiadomość nie ma jeszcze plików – pasek z logo musi iść razem z treścią
 const forReply = (p) => ({ ...forEdit(p), files: p.files || [] });
+// edycja bez ponownego wysyłania banera; wiadomość nie ma tego pliku (baner ma już inną nazwę) → druga próba razem z nim
+const edytuj = (msg, p) => msg.edit(forEdit(p)).catch((err) => (p.files?.length ? msg.edit({ ...p, attachments: [] }) : Promise.reject(err)));
 
 // ───────────── formularze (okienka) ─────────────
 // pole: { id, label, placeholder, style:'paragraph', required, max, min, value, type:'select'|'file'|'user', options:[{label,value,emoji,description}], description }
@@ -357,5 +359,5 @@ function osoby(interaction, id) {
 module.exports = {
   V2, EPH, KOLORY, e, S, fill, clean, code, kwota, zl, calkowita, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
   reakcja, text, divider, linia, quote, cta, row, li, sekcja, zaczepka, bannerOf,
-  select, button, linkButton, buttons, stack, panel, staly, notice, info, forEdit, forReply, ustawNaglowki, modal, wartosc, pliki, osoby,
+  select, button, linkButton, buttons, stack, panel, staly, notice, info, forEdit, forReply, edytuj, ustawNaglowki, modal, wartosc, pliki, osoby,
 };

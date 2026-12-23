@@ -51,7 +51,7 @@ const kanal = (guild, k) => guild.channels.fetch(k.channelId).catch(() => null);
 async function odswiez(guild, k) {
   const ch = await kanal(guild, k);
   const msg = ch && k.messageId && (await ch.messages.fetch(k.messageId).catch(() => null));
-  if (msg) await msg.edit(ui.forEdit(karta(guild, k))).catch((err) => console.error('⚠️ Karta konkursu:', err.message));
+  if (msg) await ui.edytuj(msg, karta(guild, k)).catch((err) => console.error('⚠️ Karta konkursu:', err.message));
 }
 // kilka zapisów pod rząd = jedna edycja karty
 const czeka = new Set();

@@ -107,8 +107,9 @@ async function onInteraction(interaction) {
       return k?.autocomplete && !dostep.odmowa(k, interaction.member) ? k.autocomplete(interaction) : interaction.respond([]);
     }
     if (!interaction.customId) return null;
-    const modul = MODULY[interaction.customId.split(':')[0]];
-    return modul ? modul.handle(interaction) : null;
+    await MODULY[interaction.customId.split(':')[0]]?.handle(interaction);
+    // przycisk albo opcja z poprzedniej wersji bota – zamiast „Interakcja się nie powiodła”
+    return interaction.replied || interaction.deferred ? null : interaction.reply(ui.notice(config.texts.errors.old, 'info'));
   });
 }
 client.on(Events.InteractionCreate, (i) => onInteraction(i).catch(() => {}));

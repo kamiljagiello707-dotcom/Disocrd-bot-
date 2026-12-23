@@ -10,6 +10,7 @@ const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const liczniki = require('../services/liczniki.js');
 const proofy = require('../services/proofy.js');
+const klodka = require('../services/klodka.js');
 const ustawienia = require('../services/ustawienia.js');
 const { LegitCheck, Counter, Guild, Ticket } = require('../db/models');
 const { log } = require('../logs.js');
@@ -204,6 +205,7 @@ async function zglos(i, lc) {
   const proofs = await proofy.zapisz(i.guild, 'Zgłoszony Problem', wiersze, ui.pliki(i, 'dowody'), { user: i.user });
   if (proofs.length) await LegitCheck.updateOne({ _id: teraz._id }, { proofs });
   const kanal = await i.guild.channels.fetch(t.channelId).catch(() => null);
+  if (kanal && t.claimedBy) await klodka.zastosuj(i.guild, kanal, Object.assign(t, { problemAt: czas })); // przejęty ticket: od teraz pisze na nim też moderacja
   const kogo = [...new Set([t.claimedBy || teraz.sellerId].filter(Boolean))];
   const mod = ids.roleId(i.guildId, 'mod');
   await kanal
@@ -267,7 +269,7 @@ async function widokOczekujacych(i) {
   return ui.panel({
     title: 'Potwierdź Zakup',
     blocks: [ui.quote(TX.pick, e('legit'))],
-    rows: [ui.select('lc:pick', 'Wybierz zakup z listy...', lista.map((x) => ({ label: `${opis(x)} - ${ui.zl(x.amountGr)}`, value: String(x._id) })))],
+    rows: [ui.select('lc:pick', 'Wybierz zakup z listy...', lista.map((x) => ({ label: `${opis(x)} - ${ui.zl(x.amountGr)}`, value: String(x._id), plain: true })))],
     ephemeral: true,
     footer: 'Panel Klienta',
   });

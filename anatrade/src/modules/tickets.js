@@ -44,8 +44,8 @@ const typ = (id) => TYPY.get(id) || TYPY.get(T.fallback);
 const obsluga = (member, t) => ids.isAdmin(member) || ids.maRole(member, config.ticketCategories.find((k) => k.key === typ(t.type).category)?.roles || ['admin']);
 // kto może zamknąć: administracja i role z config.tickets.closeBy; własny ticket – tylko administracja
 const mozeZamknac = (member, t) => ids.canClose(member) && (member.id !== t.userId || ids.isAdmin(member));
-// ticket przejęty przez kogoś innego → klika tylko ta osoba i administracja
-const cudzy = (member, t) => Boolean(T.lockOnClaim && t.claimedBy && t.claimedBy !== member.id && !ids.isAdmin(member));
+// ticket przejęty przez kogoś innego → klika tylko ta osoba i administracja, a po wydaniu zamówienia też moderacja (zwrot, wyjaśnienie problemu)
+const cudzy = (member, t) => Boolean(T.lockOnClaim && t.claimedBy && t.claimedBy !== member.id && !ids.isAdmin(member) && !(t.realizedAt && ids.isMod(member)));
 // kogo pingować: przejęty → ta osoba, zamówienie → najpierw osoby na dyżurze, reszta → rola działu
 // wszyscy: true = cały dział (klient kliknął „Powiadom Zespół”, więc dyżur nie odpisał)
 function kogoPingowac(guild, t, { wszyscy = false } = {}) {

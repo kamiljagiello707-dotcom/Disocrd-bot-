@@ -1,5 +1,5 @@
 // 💧 Anatrade™︲🔒 PRZEJĘTY TICKET: po „Przejmij Ticketa” kanał zmienia nazwę na „🔒︲nick”, a pisać mogą tylko klient, osoba, która przejęła ticket,
-// dodane osoby i administracja – reszta obsługi dalej widzi ticket, ale nie pisze.
+// dodane osoby i administracja – reszta obsługi dalej widzi ticket, ale nie pisze. Klient zgłosił problem z zakupem → pisze też moderacja.
 // Uprawnienia zawsze liczymy od zera z kategorii + stanu ticketu w bazie, więc po restarcie, przekazaniu czy zmianie działu nic się nie rozjeżdża.
 const { PermissionFlagsBits: P } = require('../lib.js');
 const config = require('../config.js');
@@ -14,8 +14,8 @@ const PISANIE = P.SendMessages | P.SendMessagesInThreads | P.CreatePublicThreads
 const nickKanalu = (tag) => cleanNick(tag).replace(/\./g, '') || 'klient';
 
 // pełna lista uprawnień kanału: kategoria działu + klient + dodane osoby (+ blokada pisania, gdy ticket jest przejęty)
-function uprawnienia(guild, parent, { userId, members = [], claimedBy = null, locked = false }) {
-  const zawszePisza = new Set(['admin', 'coowner', 'owner'].map((k) => ids.roleId(guild.id, k)).filter(Boolean));
+function uprawnienia(guild, parent, { userId, members = [], claimedBy = null, locked = false, problem = false }) {
+  const zawszePisza = new Set(['admin', 'coowner', 'owner', ...(problem ? ['mod'] : [])].map((k) => ids.roleId(guild.id, k)).filter(Boolean));
   const perms = parent.permissionOverwrites.cache.map((o) => {
     const w = { id: o.id, type: o.type, allow: BigInt(o.allow.bitfield), deny: BigInt(o.deny.bitfield) };
     if (locked && o.type === 0 && o.id !== guild.id && !zawszePisza.has(o.id) && w.allow & P.SendMessages) {
@@ -36,7 +36,7 @@ async function zastosuj(guild, ch, t, chEmoji) {
   if (!parent) return;
   const locked = Boolean(T.lockOnClaim && t.claimedBy);
   await ch.permissionOverwrites
-    .set(uprawnienia(guild, parent, { userId: t.userId, members: t.members, claimedBy: t.claimedBy, locked }), locked ? 'Ticket przejęty' : 'Ticket otwarty')
+    .set(uprawnienia(guild, parent, { userId: t.userId, members: t.members, claimedBy: t.claimedBy, locked, problem: Boolean(t.problemAt) }), locked ? 'Ticket przejęty' : 'Ticket otwarty')
     .catch((err) => console.error('⚠️ Uprawnienia ticketu:', err.message));
   if (t.locked !== locked) await t.updateOne({ locked });
   t.locked = locked;

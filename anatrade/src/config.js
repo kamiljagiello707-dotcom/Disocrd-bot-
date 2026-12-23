@@ -59,11 +59,11 @@ module.exports = {
     'Legit Check': '🎖️', 'Potwierdź Zakup': '🎖️', 'Zakup Potwierdzony': '🎖️', 'Zgłoszony Problem': '⚠️', 'Sprawa Wyjaśniona': '✅', 'Legit Check Usunięty': '🗑️', 'Nowy Rekord': '🔥', 'Moje Zamówienia': '🧾', 'Twoje Statystyki': '📊', 'Statystyki Klienta': '📊', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀',
     'Przenieś Konto': '🔑', 'Konto Przeniesione': '🔑', Opinia: '🌟', Zaproszenia: '📬', 'Twoje Zaproszenia': '📬', 'Moje Nagrody': '🎁', 'Nowa Nagroda': '🎁', 'Co Można Trafić': '🎲', Trafione: '🎉', 'Kody Rabatowe': '🏷️',
     'Szybki Drop': '⚡', 'Drop Zakończony': '🏁', Konkurs: '🎉', Konkursy: '🎉', 'Konkurs Zakończony': '🏁', 'Wyniki Konkursu': '🏆', 'Nowa Osoba Wygrywa': '🏆', 'Wygrany Konkurs': '🏆', 'Moja Szansa': '🎲', Promocja: '🔥', Promocje: '🔥', 'Promocja Zakończona': '🏁', Restock: '📦',
-    Propozycja: '💡', 'Propozycja Przyjęta': '✅', 'Propozycja Odrzucona': '❌', 'Sprawdź Osobę': '🔍', 'Zgłoszenie Przyjęte': '✅', 'Zgłoszenie Odrzucone': '❌', 'Brak Dowodu': '⏰', Kary: '🔨', Przerwa: '⏳', Wyrzucenie: '🚪', Ban: '🔨', 'Zdjęty Ban': '🔓',
+    Propozycja: '💡', 'Propozycja Przyjęta': '✅', 'Propozycja Odrzucona': '❌', 'Sprawdź Osobę': '🔍', 'Zgłoszenie Przyjęte': '✅', 'Zgłoszenie Odrzucone': '❌', 'Brak Dowodu': '⏰', Dowody: '📸', Oszust: '🚨', Kary: '🔨', Przerwa: '⏳', Wyrzucenie: '🚪', Ban: '🔨', 'Zdjęty Ban': '🔓',
     Ticket: '🎫', 'Ticket Stworzony': '🎫', 'Ticket Przejęty': '🔒', 'Ticket Odprzejęty': '🔓', 'Ticket Zamknięty': '📁', 'Zamykanie Ticketa': '🔒', 'Ustawienia Ticketa': '⚙️', 'Klient Czeka': '⏰', Wezwanie: '📣', 'Dodana Osoba': '➕', 'Usunięta Osoba': '➖',
-    'Zmień Kategorię': '🔀', 'Zmiana Kategorii': '🔀', 'Dane Do Płatności': '💳', 'Wpłata Klienta': '💸', 'Wpłata Przyjęta': '✅', 'Wpłata Odrzucona': '❌', 'Nowa Cena': '🏷️', 'Nowa Ilość': '🏷️', Wycena: '🏷️', 'Za Mało': '🏷️', 'Twoje CFG': '⚙️', 'Do Wypłaty': '💰', Zwrot: '↩️',
+    'Zmień Kategorię': '🔀', 'Zmiana Kategorii': '🔀', 'Dane Do Płatności': '💳', 'Wpłata Klienta': '💸', 'Wpłata Przyjęta': '✅', 'Wpłata Odrzucona': '❌', 'Nowa Cena': '🏷️', 'Nowa Ilość': '🏷️', Wycena: '🏷️', 'Za Mało': '🏷️', 'Wycena Przyjęta': '✅', 'Wycena Odrzucona': '❌', 'Twoje CFG': '⚙️', 'Do Wypłaty': '💰', Zwrot: '↩️',
     Sprzedawca: '💼', Sprzedawcy: '💼', 'Nowy Sprzedawca': '💼', 'Wyrzucenie Sprzedawcy': '🚪', 'Koniec Współpracy': '🚪', Dyżur: '🟢', 'Zmiana Limitu': '💯', 'Limit Wykorzystany': '💯', 'Limit W Nicku': '✏️', 'Twoje Zamówienia': '🎫', 'Nierozliczone Sprzedaże': '🧾', 'Historia Rozliczeń': '🧾', 'Rozlicz Się': '🧾', Rozliczenie: '🧾',
-    'Wpłata Sprzedawcy': '📥', 'Płatność LTC': '🪙', Ostrzeżenie: '⚠️', 'Zdjęte Ostrzeżenie': '✅', 'Moje Zadania': '📌', 'Zadanie Zrobione': '✅', 'Moje Urlopy': '🌴', Urlop: '🌴', 'Wniosek O Urlop': '🌴', 'Urlop Przyjęty': '🌴', 'Urlop Odrzucony': '🌴', 'Urlop Anulowany': '🌴', 'Koniec Urlopu': '🌴',
+    'Wpłata Sprzedawcy': '📥', 'Screeny Wpłaty': '📸', 'Płatność LTC': '🪙', Ostrzeżenie: '⚠️', 'Zdjęte Ostrzeżenie': '✅', 'Moje Zadania': '📌', Zadanie: '📌', 'Zadanie Zrobione': '✅', 'Zadanie Anulowane': '❌', 'Moje Urlopy': '🌴', Urlop: '🌴', 'Wniosek O Urlop': '🌴', 'Urlop Przyjęty': '🌴', 'Urlop Odrzucony': '🌴', 'Urlop Anulowany': '🌴', 'Koniec Urlopu': '🌴',
     'Nowa Osoba W Zespole': '🤝', Awans: '🚀', Degradacja: '📉', 'Zabrana Ranga': '🚪', 'Podanie Przyjęte': '✅', 'Podanie Odrzucone': '❌', 'Dodaj Cennik': '➕', 'Usuń Cennik': '🗑️',
   },
 
@@ -507,6 +507,7 @@ module.exports = {
       self: 'Na **swoim koncie** tego __nie zrobisz__.',
       cooldown: '**Wolniej!** Możesz znowu {when}.',
       notSetup: '**Brakuje** kanału - administrator musi wpisać __/setup__.',
+      old: 'To jest już **nieaktualne**. Zajrzyj na __nowy panel__!',
     },
     verify: {
       title: 'Weryfikacja',

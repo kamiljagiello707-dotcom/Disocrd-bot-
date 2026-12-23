@@ -52,7 +52,8 @@ async function odmowa(i, p) {
   return od > Date.now() ? ui.fill(TX.wait, { when: ui.ts(od / 1000) }) : null;
 }
 
-tickets.rejestrujTyp('rekrutacja', { pokaz: (i, p) => i.showModal(ui.modal(`rk:form:${p.id}`, p.name, p.questions)) });
+// bez stanowiska = „Rekrutacja” wybrana w menu ticketów z poprzedniej wersji bota
+tickets.rejestrujTyp('rekrutacja', { pokaz: (i, p) => (p.id ? i.showModal(ui.modal(`rk:form:${p.id}`, p.name, p.questions)) : i.reply(ODP(config.texts.errors.old, 'info'))) });
 
 // ───────────── PANEL ADMINA → REKRUTACJA: zaznaczone = otwarte ─────────────
 function widokAdmina(guildId) {

@@ -1,11 +1,12 @@
-// 🧨 Anatrade™︲TICKETY: menu z kategoriami → formularz → kanał w kategorii działu → przypięte podsumowanie z awatarem i ping działu nad ramką
+// 💧 Anatrade™︲TICKETY: menu z kategoriami → formularz → kanał w kategorii działu → przypięte podsumowanie z awatarem i ping działu nad ramką
 // → Zamknij / Ustawienia / Przejmij (jeden pod drugim).
 // POWIADOMIENIA: nikt nie odpisał przez X min → „Nikt jeszcze nie odpisał?” z przyciskiem „Powiadom Zespół”.
 // 🔒 Po „Przejmij Ticketa” kanał dostaje kłódkę w nazwie, a pisać mogą tylko klient, osoba przejmująca, dodane osoby i administracja.
 // ZAMÓWIENIA (modules/zakup.js): po przejęciu bot sam wysyła dane do płatności → „Mam Zapłacone” → „Potwierdź Wpłatę” → „Kaska Wydana”.
 // Sprzedaż idzie do rozliczeń sprzedawcy (limit), a klient dostaje rangę za wydaną kwotę.
-// LC: po wydaniu klient dostaje gotowy wzór, a po +rep ticket zamyka się sam (bez +rep po X h leci Auto LC).
+// LC: po wydaniu bot wystawia kartę na #legit-checki; klient ją potwierdza (albo mija czas) i ticket zamyka się sam (modules/lc.js).
 // ZAMYKANIE: tylko administracja i role z config.tickets.closeBy – klient, Członek i sprzedawca nie zamkną ticketu przyciskiem.
+// ZWROT (Ustawienia Ticketa i /zwrot, moderacja): zakup przestaje się liczyć – znika ze sprzedaży, legit checków i rang klienta.
 // Zamknięcie: transkrypt HTML na #transkrypty i PV klienta. Wszystkie automaty liczą od dat w bazie, więc działają po restarcie.
 const { ChannelType, FileBuilder } = require('../lib.js');
 const config = require('../config.js');
@@ -19,10 +20,10 @@ const klodka = require('../services/klodka.js');
 const sellers = require('../services/sellers.js');
 const kody = require('../services/kody.js');
 const { ticketChannelName } = require('../style/symbols.js');
-const { Ticket, Guild } = require('../db/models');
+const { Ticket, Guild, Sale, LegitCheck } = require('../db/models');
 const { log, kto } = require('../logs.js');
 const { renderTranscript, fetchAllMessages } = require('../transcript.js');
-const { metoda, zProwizja } = require('./payments.js');
+const ustawienia = require('../services/ustawienia.js');
 
 const { e } = ui;
 const T = config.tickets;
@@ -34,7 +35,7 @@ const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 // publiczne z configu + rozszerzane przez moduły (zakup.js):
 //   sprawdz(i) → powód odmowy • pokaz(i, pre) → własne okienko
 //   zamówienia: wiersze(t) → dane w podsumowaniu • wydaj(t) → co oddać klientowi • policz(cennik, tekst) → nowa ilość
-//               akcja(t) → nazwa przycisku („Kaska Wydana”) • lc(t) → nazwa do wzoru LC • zdanie • plik + wyslijPliki
+//               akcja(t) → nazwa przycisku („Kaska Wydana”) • lcKarta(t) → produkt i ilość na karcie LC • zdanie • plik + wyslijPliki
 //   inne: wiersze(t) • przyciski(t) → dodatkowe przyciski w podsumowaniu (max 2) • poZamknieciu(guild, t) → sprzątanie (kod, nagroda…)
 const TYPY = new Map(T.types.map((t) => [t.id, { ...t }]));
 const rejestrujTyp = (id, def) => TYPY.set(id, { ...(TYPY.get(id) || {}), ...def, id });
@@ -45,10 +46,14 @@ const obsluga = (member, t) => ids.isAdmin(member) || ids.maRole(member, config.
 const mozeZamknac = (member, t) => ids.canClose(member) && (member.id !== t.userId || ids.isAdmin(member));
 // ticket przejęty przez kogoś innego → klika tylko ta osoba i administracja
 const cudzy = (member, t) => Boolean(T.lockOnClaim && t.claimedBy && t.claimedBy !== member.id && !ids.isAdmin(member));
-// kogo pingować: przejęty → ta osoba, reszta → rola działu
-function kogoPingowac(guild, t) {
+// kogo pingować: przejęty → ta osoba, zamówienie → najpierw osoby na dyżurze, reszta → rola działu
+// wszyscy: true = cały dział (klient kliknął „Powiadom Zespół”, więc dyżur nie odpisał)
+function kogoPingowac(guild, t, { wszyscy = false } = {}) {
   if (t.claimedBy) return { users: [t.claimedBy], roles: [] };
-  return { users: [], roles: (typ(t.type).notify || ['admin']).map((k) => ids.roleId(guild.id, k)).filter(Boolean) };
+  const dzial = typ(t.type).notify || ['admin'];
+  const dyzur = !wszyscy && dzial.includes('seller') && ids.roleId(guild.id, 'duty');
+  if (dyzur && guild.members.cache.some((m) => m.roles.cache.has(dyzur))) return { users: [], roles: [dyzur] };
+  return { users: [], roles: dzial.map((k) => ids.roleId(guild.id, k)).filter(Boolean) };
 }
 const pingTekst = ({ users, roles }) => [...roles.map((r) => `<@&${r}>`), ...users.map((u) => `<@${u}>`)].join(' ');
 const linkKanalu = (t) => `https://discord.com/channels/${t.guildId}/${t.channelId}`;
@@ -67,7 +72,7 @@ const zakladane = new Set(); // kto właśnie zakłada ticket (podwójne klikni�
 // ───────────── PANEL „STWÓRZ TICKET” ─────────────
 registry.register('tickets', async () => {
   const tx = config.texts.tickets;
-  return ui.panel({
+  return ui.staly({
     title: tx.title,
     blocks: [ui.zaczepka(tx, 'ticket')],
     rows: [ui.select('tk:type', tx.placeholder, T.types.filter((t) => !t.hidden).map((t) => ({ label: t.label, value: t.id, emoji: e(t.emoji) })))],
@@ -187,7 +192,7 @@ async function podsumowanie(guild, t, { ping = false } = {}) {
     ui.row('ID Ticketa', ui.code(t.code)),
     ui.row('Kategoria Ticketa', ui.code(ty.label)),
     ...(ty.wiersze ? ty.wiersze(t) : t.answers).filter((a) => a.value).map((a) => ui.row(etykieta(a.label), ui.code(ui.tnij(a.value, 600)))),
-    ty.order && t.priceGr ? ui.row(t.paidAt || t.realizedAt ? 'Opłacone' : 'Do Zapłaty', ui.code(ui.zl(t.priceGr))) : null, // po wpłacie zmienia się w „Opłacone”
+    ty.order && t.priceGr ? ui.row(t.refundedAt ? 'Zwrócone' : t.paidAt || t.realizedAt ? 'Opłacone' : 'Do Zapłaty', ui.code(ui.zl(t.priceGr))) : null, // po wpłacie zmienia się w „Opłacone”
     t.claimedBy ? ui.row('Zajmuje Się', `<@${t.claimedBy}>`) : null,
   ];
   const dodatkowe = (await ty.przyciski?.(t)) || [];
@@ -224,7 +229,7 @@ const powiadomienie = (wyslane = false) =>
 // klient czeka za długo → pokaż powiadomienie (jedno naraz)
 async function sprawdzCzekanie(guild, ticketId, ch) {
   const t = await Ticket.findOne({ _id: ticketId, status: 'open' });
-  if (!t || t.notifyMsgId || t.closeAt || t.realizedAt || !t.waitingSince) return;
+  if (!t || t.notifyMsgId || t.closeAt || (t.realizedAt && !t.problemAt) || !t.waitingSince) return;
   if (Date.now() - t.waitingSince.getTime() < (t.lastStaffAt ? T.notifyAgainMin : T.notifyAfterMin) * MIN) return;
   const kanal = ch || (await guild.channels.fetch(t.channelId).catch(() => null));
   if (!kanal) return;
@@ -270,7 +275,7 @@ function daneTranskryptu(t, ty) {
     t.claimedBy ? ui.row('Zajmuje Się', `<@${t.claimedBy}>`) : null,
     t.closeReason && !t.realizedAt ? ui.row('Powód', ui.code(t.closeReason)) : null, // po udanym zakupie powód jest oczywisty
   ];
-  const zakup = t.realizedAt && ty.order ? [ui.sekcja(e('koszyk'), 'Informacje O Transakcji:'), ui.row('Kupione', ui.code(t.product || ty.label)), ui.row('Wydano', ui.code(ui.zl(t.priceGr))), ui.row('Metoda Płatności', ui.code(metoda(t.method)?.name || t.method || '—'))] : null;
+  const zakup = t.realizedAt && ty.order ? [ui.sekcja(e('koszyk'), 'Informacje O Transakcji:'), ui.row('Kupione', ui.code(t.product || ty.label)), ui.row(t.refundedAt ? 'Zwrócone' : 'Wydano', ui.code(ui.zl(t.priceGr))), ui.row('Metoda Płatności', ui.code(ustawienia.nazwaMetody(t.method)))] : null;
   return [ticket.filter(Boolean).join('\n'), ...(zakup ? ['sep', zakup.join('\n')] : [])];
 }
 // PV klienta: 1 zdanie + kilka wierszy
@@ -280,7 +285,7 @@ const danePv = (t, ty) =>
     '',
     ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
     t.realizedAt && ty.order ? ui.row('Kupione', ui.code(t.product || ty.label), e('koszyk')) : null,
-    t.realizedAt && ty.order ? ui.row('Wydano', ui.code(ui.zl(t.priceGr)), e('pieniadze')) : null,
+    t.realizedAt && ty.order ? ui.row(t.refundedAt ? 'Zwrócone' : 'Wydano', ui.code(ui.zl(t.priceGr)), e(t.refundedAt ? 'zwrot' : 'pieniadze')) : null,
     t.closeReason && !t.realizedAt ? ui.row('Powód', ui.code(t.closeReason), e('info')) : null,
   ].filter((x) => x !== null).join('\n');
 
@@ -338,14 +343,23 @@ async function zamknij(guild, ticketId) {
 
 // ───────────── PŁATNOŚĆ ─────────────
 // dane pasujące do metody wybranej przez klienta podpisujemy jej nazwą z configu
-const metodaPola = (t, pole) => (pole.payments.includes(t.method) && metoda(t.method)) || { name: pole.nazwa, emoji: pole.emoji };
-const kartaPlatnosci = (t, pole, dane) =>
+const metodaPola = (t, pole) => (pole.payments.includes(t.method) && ustawienia.metoda(t.guildId, t.method)) || { name: pole.nazwa, emoji: pole.emoji };
+// co klient dostaje na karcie: instrukcja z configu (metoda z „how”, np. Kod BLIK) albo dane osoby z obsługi → { id, name, emoji, dane } albo null
+function danePlatnosci(t, d, id) {
+  const m = ustawienia.metoda(t.guildId, t.method);
+  if (m?.how && (!id || id === m.id)) return { id: m.id, name: m.name, emoji: m.emoji, dane: m.how };
+  const pole = id ? paydata.pole(id) : paydata.dlaMetody(t.method);
+  if (!pole || !d?.[pole.id]) return null;
+  const { name, emoji } = metodaPola(t, pole);
+  return { id: pole.id, name, emoji, dane: d[pole.id] };
+}
+const kartaPlatnosci = (t, p) =>
   ui.panel({
     title: 'Dane Do Płatności',
     blocks: [
       [
-        ui.row('Metoda', ui.code(metodaPola(t, pole).name), e(metodaPola(t, pole).emoji)),
-        ui.row('Dane', ui.code(dane), e('kopiuj')),
+        ui.row('Metoda', ui.code(p.name), e(p.emoji)),
+        ui.row('Dane', ui.code(p.dane), e('kopiuj')),
         t.priceGr ? ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze')) : null,
         '',
         ui.cta('**Kliknij** przycisk __**poniżej**__, gdy już **zapłacisz**!'),
@@ -359,14 +373,13 @@ const kartaPlatnosci = (t, pole, dane) =>
   });
 // dane osoby z obsługi pasujące do metody klienta → prosto na ticket (true = poszło)
 async function wyslijDane(ch, t, sellerId, poleId) {
-  const d = await paydata.pobierz(t.guildId, sellerId);
-  const pole = poleId ? paydata.pole(poleId) : paydata.dlaMetody(t.method);
-  if (!pole || !d?.[pole.id]) return false;
+  const p = danePlatnosci(t, await paydata.pobierz(t.guildId, sellerId), poleId);
+  if (!p) return false;
   const stara = t.payMsgId && (await ch.messages.fetch(t.payMsgId).catch(() => null));
-  const msg = await ch.send(kartaPlatnosci(t, pole, d[pole.id]));
+  const msg = await ch.send(kartaPlatnosci(t, p));
   if (stara) await stara.delete().catch(() => {}); // stara kwota nie może wisieć obok nowej
-  Object.assign(t, { paidClaimAt: null, payMsgId: msg.id, payField: pole.id });
-  await Ticket.updateOne({ _id: t._id }, { paidClaimAt: null, payMsgId: msg.id, payField: pole.id });
+  Object.assign(t, { paidClaimAt: null, payMsgId: msg.id, payField: p.id });
+  await Ticket.updateOne({ _id: t._id }, { paidClaimAt: null, payMsgId: msg.id, payField: p.id });
   return true;
 }
 // zmieniła się kwota: klient jeszcze nie płacił → nowa karta z danymi do płatności; bez danych → sama nowa kwota
@@ -389,27 +402,17 @@ const brakDanych = () =>
     footer: 'Dane Do Płatności',
   });
 
-// ───────────── PROŚBA O LEGIT CHECK ─────────────
-async function prosbaOLc(guild, ch, t, { wzor, zdanie }) {
-  const lcKanal = ids.channelMention(guild.id, 'lc', '#legit-check');
-  const bloki = [ui.quote(zdanie, e('tak')), 'sep', `${ui.sekcja(e('olowek'), 'Wzór Legit Checka:')}\n\`\`\`${wzor}\`\`\``, 'sep', ui.cta(`**Wyślij** ten wzór na ${lcKanal}, a ticket __sam się zamknie__!`)];
-  await ch.send(ui.panel({ title: 'Legit Check', blocks: bloki, banner: 'lc', footer: 'Legit Check', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
-  await ch.send({ content: wzor, allowedMentions: { parse: [] } }); // goły tekst – łatwo skopiować na telefonie
-  const user = await guild.client.users.fetch(t.userId).catch(() => null);
-  if (user) await user.send(ui.panel({ title: 'Legit Check', blocks: bloki, footer: 'Legit Check' })).catch(() => {});
-}
-
 // ───────────── KONIEC ZAMÓWIENIA („KASKA WYDANA”) ─────────────
 // sprzedawca = osoba, która zajmuje się ticketem (administracja może kliknąć za nią, ale LC zostaje u sprzedawcy)
 const sprzedawcaTicketu = (t, userId) => t.claimedBy || userId;
 const okienkoZakonczenia = (t) =>
   ui.modal('tk:doneM', nazwaAkcji(t), [
     { id: 'amount', label: `Kwota Od Klienta (${config.currency})`, placeholder: 'np. 50.00', value: t.priceGr ? (t.priceGr / 100).toFixed(2) : '', max: 12 },
-    { id: 'method', label: 'Metoda Płatności', type: 'select', options: config.payments.map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji), default: p.id === t.method })) },
+    { id: 'method', label: 'Metoda Płatności', type: 'select', options: ustawienia.metody(t.guildId).filter((p) => p.on || p.id === t.method).map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji), default: p.id === t.method })) },
     ...(typ(t.type).plik ? [{ id: 'file', label: typ(t.type).plik, type: 'file', required: false, maxValues: 5 }] : []),
     { id: 'proof', label: T.proofRequired ? 'Screen Wpłaty' : 'Screen Wpłaty (Opcjonalnie)', type: 'file', required: T.proofRequired === true, maxValues: 5 },
   ]);
-// wydane → pliki (CFG), dowód wpłaty, sprzedaż do rozliczeń, ranga klienta, prośba o LC z gotowym wzorem
+// wydane → pliki (CFG), dowód wpłaty, sprzedaż do rozliczeń, ranga klienta, karta legit check do potwierdzenia
 async function zakoncz(i, t, { priceGr, method, pliki, dlaKlienta }) {
   const guild = i.guild;
   const ty = typ(t.type);
@@ -424,17 +427,56 @@ async function zakoncz(i, t, { priceGr, method, pliki, dlaKlienta }) {
     await Ticket.updateOne({ _id: t._id }, { realizedAt: null, realizedBy: null }); // pliki nie poszły – można spróbować jeszcze raz
     throw err;
   }
-  t.set({ priceGr, method, realizedAt: new Date(), realizedBy: sellerId, lcDueAt: new Date(Date.now() + T.autoLcH * H), waitingSince: null });
+  t.set({ priceGr, method, realizedAt: new Date(), realizedBy: sellerId, waitingSince: null });
   await t.save();
   if (!t.claimedBy) await przejmij(i, t, i.user.id);
   const proofs = await proofy.zapisz(guild, 'Dowód Wpłaty', [ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ui.row('Sprzedawca', `<@${sellerId}>`, e('osoba')), ui.row('Klient', `<@${t.userId}>`, e('konto')), ui.row('Kupione', ui.code(t.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(priceGr)), e('pieniadze'))], pliki, { user: sprzedawca });
-  await sellers.zapiszSprzedaz(guild, sellerId, t, { proofs }).catch((err) => console.error('⚠️ Sprzedaż do rozliczeń:', err.message)); // klient i tak dostaje wzór LC
+  await sellers.zapiszSprzedaz(guild, sellerId, t, { proofs }).catch((err) => console.error('⚠️ Sprzedaż do rozliczeń:', err.message)); // klient i tak dostaje kartę LC
   await require('./client.js').nadajRangi(guild, t.userId);
-  await prosbaOLc(guild, i.channel, t, { wzor: require('./lc.js').wzorDla(sprzedawca.username, t, ty.lc?.(t)), zdanie: ty.zdanie });
-  await log(guild, 'tickety', 'Zamówienie Zakończone', [ui.row('Kupione', ui.code(t.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(metoda(method)?.name || method || '—'), e('karta')), ui.row('Sprzedawca', `<@${sellerId}>`, e('osoba')), ui.row('Klient', `<@${t.userId}>`, e('konto')), sellerId === i.user.id ? null : ui.row('Klika', `<@${i.user.id}>`, e('tarcza')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: sprzedawca });
+  await require('./lc.js').wystaw(guild, t);
+  await log(guild, 'tickety', 'Zamówienie Zakończone', [ui.row('Kupione', ui.code(t.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(method)), e('karta')), ui.row('Sprzedawca', `<@${sellerId}>`, e('osoba')), ui.row('Klient', `<@${t.userId}>`, e('konto')), sellerId === i.user.id ? null : ui.row('Klika', `<@${i.user.id}>`, e('tarcza')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: sprzedawca });
   await odswiezPodsumowanie(guild, t);
   return true;
 }
+
+// ───────────── ZWROT ─────────────
+// pieniądze oddaje osoba, która je dostała – bot cofa resztę: sprzedaż do rozliczenia, legit check, rangę za wydaną kwotę i statystyki
+// → false = to zamówienie jest już zwrócone
+async function zwrot(guild, t, { by, powod, pliki = [] }) {
+  const r = await Ticket.findOneAndUpdate({ _id: t._id, realizedAt: { $ne: null }, refundedAt: null }, { refundedAt: new Date(), refundedBy: by.id, lcDone: true, problemAt: null, waitingSince: null }, { new: true });
+  if (!r) return false;
+  const sprzedaz = await Sale.findOneAndDelete({ guildId: guild.id, ticketCode: r.code }).lean();
+  const karta = r.lcId && (await LegitCheck.findById(r.lcId));
+  if (karta) await require('./lc.js').usun(guild, karta, { byId: by.id, reason: `Zwrot: ${powod}` });
+  await require('./client.js').nadajRangi(guild, r.userId);
+  const wiersze = [ui.row('Zamówienie', ui.code(r.product), e('koszyk')), ui.row('Zwrócone', ui.code(ui.zl(r.priceGr)), e('zwrot')), ui.row('Powód', ui.code(powod), e('info'))];
+  const klient = await guild.client.users.fetch(r.userId).catch(() => null);
+  const proofs = await proofy.zapisz(guild, 'Dowód Zwrotu', [ui.row('Klient', `<@${r.userId}>`, e('osoba')), ...wiersze, ui.row('ID Ticketa', ui.code(r.code), e('ticket'))], pliki, { user: by });
+  const ch = r.status === 'open' && (await guild.channels.fetch(r.channelId).catch(() => null));
+  if (ch) {
+    await ch.send(ui.info(wiersze, { title: 'Zwrot', footer: 'Ticket', top: `<@${r.userId}>`, mentions: { users: [r.userId] } })).catch(() => {});
+    await odswiezPodsumowanie(guild, r);
+  }
+  await klient?.send(ui.panel({ title: 'Zwrot', small: true, blocks: [wiersze.join('\n')], rows: ch ? przejdz(r) : [], footer: 'Zwrot' })).catch(() => {});
+  for (const k of ['settlements', 'percents', 'admin', 'stats']) registry.refreshSoon(guild, k);
+  await log(guild, 'finanse', 'Zwrot', [
+    ui.row('Klient', klient ? kto(klient) : `<@${r.userId}>`, e('osoba')),
+    r.realizedBy ? ui.row('Sprzedawca', `<@${r.realizedBy}>`, e('support')) : null,
+    ...wiersze,
+    sprzedaz?.settled && sprzedaz.shopGr ? ui.row('Oddaj Sprzedawcy', `${ui.code(ui.zl(sprzedaz.shopGr))} (sprzedaż była już rozliczona)`, e('portfel')) : null,
+    proofs.length ? ui.row('Screen', proofy.linki(proofs), e('obraz')) : null,
+    ui.row('Zwraca', `<@${by.id}>`, e('tarcza')),
+    ui.row('ID Ticketa', ui.code(r.code), e('ticket')),
+  ], { user: klient, color: ui.KOLORY.err });
+  return true;
+}
+// czemu tego zamówienia nie da się zwrócić → tekst albo null
+const bezZwrotu = (t) => (!t || !typ(t.type).order ? 'To działa tylko przy **zamówieniach**.' : !t.realizedAt ? 'To zamówienie **nie było** jeszcze __wydane__ - po prostu zamknij ticket.' : t.refundedAt ? 'To zamówienie jest **już** __zwrócone__.' : null);
+const okienkoZwrotu = () =>
+  ui.modal('tk:refundM', 'Zwrot', [
+    { id: 'powod', label: 'Powód', placeholder: 'np. kaska nie doszła na konto', max: 200 },
+    { id: 'proof', label: 'Screen Zwrotu (Opcjonalnie)', type: 'file', required: false, maxValues: 5 },
+  ]);
 
 // ───────────── PRZEJMIJ / ODPRZEJMIJ ─────────────
 // → false = w międzyczasie ktoś był szybszy (dwa kliknięcia naraz nie zrobią dwóch opiekunów i dwóch danych do płatności)
@@ -475,7 +517,7 @@ async function zmienCene(i, t, gr) {
   if (!typ(t.type).order || t.realizedAt) return i.reply(ODP(nieDaSie(t), 'err'));
   if (!gr) return i.reply(ODP('Wpisz **cenę** jako liczbę, np. __50.00__.', 'err'));
   await i.deferReply({ flags: ui.EPH });
-  t.set({ baseGr: gr, priceGr: zProwizja(gr, metoda(t.method)) });
+  t.set({ baseGr: gr, priceGr: ustawienia.zProwizja(gr, ustawienia.metoda(i.guildId, t.method)) });
   await t.save();
   await odswiezPodsumowanie(i.guild, t);
   await nowaKwota(i.channel, t, sprzedawcaTicketu(t, i.user.id), 'Nowa Cena');
@@ -557,7 +599,7 @@ async function handle(i) {
     t.set({ teamPingedAt: new Date(), notifyDisabled: true });
     await t.save();
     await i.update(ui.forEdit(powiadomienie(true)));
-    const pingi = kogoPingowac(i.guild, t);
+    const pingi = kogoPingowac(i.guild, t, { wszyscy: true });
     const ping = pingTekst(pingi) && (await i.channel.send({ content: pingTekst(pingi), allowedMentions: pingi }).catch(() => null));
     if (ping) setTimeout(() => ping.delete().catch(() => {}), 5000).unref?.(); // ping robi swoje i znika
     for (const uid of pingi.users) {
@@ -580,7 +622,7 @@ async function handle(i) {
     await i.reply(ODP('**Dzięki!** Sprzedawca zaraz __sprawdzi__ wpłatę.'));
     const kogo = t.claimedBy;
     return i.channel.send(
-      ui.info([ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(metoda(t.method)?.name || '—'), e(metoda(t.method)?.emoji || 'karta')), '', ui.cta('**Kliknij** przycisk __**poniżej**__, gdy wpłata **dojdzie**!')], {
+      ui.info([ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(t.method)), e(ustawienia.metoda(t.guildId, t.method)?.emoji || 'karta')), '', ui.cta('**Kliknij** przycisk __**poniżej**__, gdy wpłata **dojdzie**!')], {
         title: 'Wpłata Klienta',
         rows: [ui.buttons(ui.button('tk:received', 'Potwierdź Wpłatę', e('tak'), 'green'))],
         footer: 'Płatność',
@@ -613,6 +655,7 @@ async function handle(i) {
       { label: 'Usuń Osobę', value: 'remove', emoji: e('minus') },
       { label: 'Przekaż Ticketa', value: 'transfer', emoji: e('przelacz') },
       ...(inneDzialy(t).length ? [{ label: 'Zmień Kategorię', value: 'category', emoji: e('folder') }] : []),
+      ...(!bezZwrotu(t) && ids.isMod(i.member) ? [{ label: 'Zwrot Dla Klienta', value: 'refund', emoji: e('zwrot') }] : []),
     ];
     return i.reply(
       ui.panel({
@@ -649,6 +692,7 @@ async function handle(i) {
         ),
       );
     }
+    if (v === 'refund') return bezZwrotu(t) ? ZMIEN(bezZwrotu(t)) : i.showModal(okienkoZwrotu());
     if (!ty.order || t.realizedAt) return ZMIEN(nieDaSie(t));
     if (v === 'amount' && ty.policz) return i.showModal(ui.modal('tk:amountM', 'Zmień Ilość', [{ id: 'amount', label: 'Ile Kupuje Klient? (PLN Albo Kaska)', placeholder: 'np. 100 PLN albo 1.2kk$', max: 20 }]));
     if (v === 'price') return i.showModal(ui.modal('tk:priceM', 'Zmień Cenę', [{ id: 'amount', label: `Nowa Cena (${config.currency})`, placeholder: 'np. 50.00', value: t.baseGr ? (t.baseGr / 100).toFixed(2) : '', max: 12 }]));
@@ -656,15 +700,17 @@ async function handle(i) {
     if (v === 'details') {
       const sellerId = sprzedawcaTicketu(t, i.user.id);
       const zapisane = paydata.zapisane(await paydata.pobierz(i.guildId, sellerId));
-      if (!zapisane.length && sellerId !== i.user.id) return ZMIEN(`<@${sellerId}> **nie ma** jeszcze zapisanych __danych do płatności__.`);
-      if (!zapisane.length) return i.update(ui.forEdit(brakDanych()));
+      const m = ustawienia.metoda(i.guildId, t.method);
+      if (!zapisane.length && !m?.how && sellerId !== i.user.id) return ZMIEN(`<@${sellerId}> **nie ma** jeszcze zapisanych __danych do płatności__.`);
+      if (!zapisane.length && !m?.how) return i.update(ui.forEdit(brakDanych()));
       const pasuje = paydata.dlaMetody(t.method);
+      const wybor = (nazwa, value, emoji, klienta) => ({ label: klienta ? `${nazwa} (Wybór Klienta)` : nazwa, value, emoji: e(emoji) });
       return i.update(
         ui.forEdit(
           ui.panel({
             title: 'Dane Do Płatności',
-            blocks: [ui.zaczepka({ body: `**Klient** chce zapłacić przez ${ui.code(metoda(t.method)?.name || '—')}.`, cta: '**Wybierz** dane z menu __**poniżej**__!' }, 'karta')],
-            rows: [ui.select('tk:details', 'Wybierz dane do płatności...', zapisane.map((p) => ({ label: p.id === pasuje?.id ? `${metodaPola(t, p).name} (Wybór Klienta)` : p.nazwa, value: p.id, emoji: e(metodaPola(t, p).emoji) })))],
+            blocks: [ui.zaczepka({ body: `**Klient** chce zapłacić przez ${ui.code(ustawienia.nazwaMetody(t.method))}.`, cta: '**Wybierz** dane z menu __**poniżej**__!' }, 'karta')],
+            rows: [ui.select('tk:details', 'Wybierz dane do płatności...', [...(m?.how ? [wybor(m.name, m.id, m.emoji, true)] : []), ...zapisane.filter((p) => !m?.how || p.id !== m.id).map((p) => wybor(metodaPola(t, p).name, p.id, metodaPola(t, p).emoji, p.id === pasuje?.id))])],
             ephemeral: true,
             footer: 'Ustawienia Ticketa',
           }),
@@ -694,7 +740,7 @@ async function handle(i) {
     t.paidAt = teraz;
     await schowajPowiadomienie(i.channel, t);
     await odswiezPodsumowanie(i.guild, t);
-    return log(i.guild, 'tickety', 'Wpłata Klienta', [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(metoda(t.method)?.name || '—'), e('karta')), ui.row('Przyjmuje', `<@${i.user.id}>`, e('tarcza')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: i.user });
+    return log(i.guild, 'tickety', 'Wpłata Klienta', [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(t.method)), e('karta')), ui.row('Przyjmuje', `<@${i.user.id}>`, e('tarcza')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: i.user });
   }
 
   if (akcja === 'member') return zmienOsoby(i, t, ui.osoby(i, 'user')[0], a1);
@@ -724,11 +770,19 @@ async function handle(i) {
     const baseGr = kody.poKodzie(w.baseGr, t.order.codePct);
     t.order.kasa = w.kasa;
     t.order.promoPct = p.promo?.pct || 0;
-    t.set({ product: w.product, baseGr, priceGr: zProwizja(baseGr, metoda(t.method)) });
+    t.set({ product: w.product, baseGr, priceGr: ustawienia.zProwizja(baseGr, ustawienia.metoda(i.guildId, t.method)) });
     await t.save();
     await odswiezPodsumowanie(i.guild, t);
     await nowaKwota(i.channel, t, sprzedawcaTicketu(t, i.user.id), 'Nowa Ilość');
     return i.editReply(ui.forEdit(ODP(`**Nowe zamówienie:** ${ui.code(t.product)}`)));
+  }
+
+  if (akcja === 'refundM') {
+    const stop = !ids.isMod(i.member) ? config.texts.errors.noMod : bezZwrotu(t);
+    if (stop) return i.reply(ODP(stop, 'err'));
+    await i.deferReply({ flags: ui.EPH });
+    const ok = await zwrot(i.guild, t, { by: i.user, powod: ui.clean(ui.wartosc(i, 'powod')), pliki: ui.pliki(i, 'proof') });
+    return i.editReply(ui.forEdit(ok ? ODP('**Zwrot** jest już __zapisany__.') : ODP(bezZwrotu({ ...t.toObject(), refundedAt: true }), 'err')));
   }
 
   if (akcja === 'priceM') return zmienCene(i, t, ui.grosze(ui.wartosc(i, 'amount')));
@@ -745,7 +799,7 @@ async function handle(i) {
     if (duzy) return i.reply(ODP(`**Plik** ${ui.code(ui.tnij(duzy.name, 60))} jest __za duży__ - mieści się ${ui.code(`${proofy.limitMb(i.guild)} MB`)}.`, 'err'));
     await i.deferReply({ flags: ui.EPH });
     const zrobione = await zakoncz(i, t, { priceGr: gr, method: metodaId, pliki, dlaKlienta });
-    return i.editReply(ui.forEdit(zrobione ? ODP('**Zrobione!** Klient dostał wzór __legit checka__.') : ODP(nieDaSie(t), 'err')));
+    return i.editReply(ui.forEdit(zrobione ? ODP('**Zrobione!** Karta czeka już na __potwierdzenie__ klienta.') : ODP(nieDaSie(t), 'err')));
   }
 
   if (akcja === 'move') {
@@ -789,6 +843,19 @@ async function zKomendy(i) {
   await i.deferReply({ flags: ui.EPH });
   const odp = await zmienOpiekuna(i, t, przejmuje);
   return i.editReply(ui.forEdit(odp || ODP(przejmuje ? '**Ticket** jest już __Twój__.' : '**Ticket** jest znowu __wolny__.')));
+}
+
+// /zwrot – także dla zamkniętych ticketów (ID ticketa jest na transkrypcie i w „Moich Zamówieniach” klienta na PV)
+async function zwrotZKomendy(i) {
+  const code = ui.clean(i.options.getString('id'));
+  const powod = ui.clean(i.options.getString('powod'));
+  const t = await Ticket.findOne({ guildId: i.guildId, code });
+  const stop = !t ? '**Nie ma** ticketa z takim __ID__.' : ids.swojeKonto(i.member, t.userId) ? config.texts.errors.self : bezZwrotu(t);
+  if (stop) return i.reply(ODP(stop, 'err'));
+  await i.deferReply({ flags: ui.EPH });
+  const plik = i.options.getAttachment('screen');
+  const ok = await zwrot(i.guild, t, { by: i.user, powod, pliki: plik ? [{ url: plik.url, name: plik.name, size: plik.size }] : [] });
+  return i.editReply(ui.forEdit(ok ? ODP(`**Zwrot** ${ui.code(ui.zl(t.priceGr))} dla <@${t.userId}> jest już __zapisany__.`) : ODP('To zamówienie jest **już** __zwrócone__.', 'err')));
 }
 
 // ───────────── WYSŁANY FORMULARZ → KANAŁ TICKETU ─────────────
@@ -844,9 +911,10 @@ async function tick(guild) {
         continue;
       }
       if (!ch) continue;
-      // kaska wydana, a klient nie wystawił LC → Auto LC i ticket się zamyka
-      if (t.realizedAt) {
-        if (!t.lcDone && t.lcDueAt && t.lcDueAt.getTime() <= teraz) await require('./lc.js').autoLc(guild, t);
+      // wydane: potwierdzenia pilnuje modules/lc.js; po nim (albo po zwrocie) ticket, który ktoś zostawił otwarty, zamyka się po ciszy z obu stron
+      if (t.realizedAt && !t.problemAt) {
+        const ostatnio = Math.max(t.lastUserAt?.getTime() || 0, t.lastStaffAt?.getTime() || 0, t.realizedAt.getTime());
+        if (t.lcDone && teraz - ostatnio >= T.autoCloseH * H) await zaplanujZamkniecie(guild, t, { reason: 'Wszystko załatwione' });
         continue;
       }
       await sprawdzCzekanie(guild, t._id, ch);
@@ -857,7 +925,7 @@ async function tick(guild) {
         await Ticket.updateOne({ _id: t._id }, { notifyDisabled: false });
       }
       // cisza klienta (zespół odpisał, klient nie) → przypomnienia → samo zamknięcie; opłacone zamówienie i przyjęta wycena czekają na sprzedawcę, nie na klienta
-      if (t.paidAt || t.paidClaimAt || t.acceptedAt || !t.lastStaffAt || t.lastStaffAt <= t.lastUserAt) continue;
+      if (t.problemAt || t.paidAt || t.paidClaimAt || t.acceptedAt || !t.lastStaffAt || t.lastStaffAt <= t.lastUserAt) continue;
       const cisza = teraz - t.lastStaffAt.getTime();
       // termin minął (także wtedy, gdy bot był wyłączony) → zamykamy; wcześniej jedno przypomnienie na każdy próg
       if (cisza >= T.autoCloseH * H) {
@@ -887,5 +955,5 @@ async function onReady() {
 
 module.exports = {
   name: 'tickety', prefix: 'tk', handle, tick, onReady, events: { messageCreate, channelDelete },
-  rejestrujTyp, zalozZFormularza, pokazFormularz, odswiezPodsumowanie, zaplanujZamkniecie, zamknij, dosylijDane, otwarte, zKanalu, obsluga, cudzy, kogoPingowac, prosbaOLc, zKomendy, ZAKUPY,
+  typ, rejestrujTyp, zalozZFormularza, pokazFormularz, utworz, odswiezPodsumowanie, zaplanujZamkniecie, zamknij, dosylijDane, otwarte, zKanalu, obsluga, cudzy, kogoPingowac, zKomendy, zwrotZKomendy, ZAKUPY,
 };

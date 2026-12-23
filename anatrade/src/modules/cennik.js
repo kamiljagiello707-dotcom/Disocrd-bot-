@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲CENNIKI: kanał + panel na każdy tryb, wygląd 1:1 jak na wzorze:
+// 💧 Anatrade™︲CENNIKI: kanał + panel na każdy tryb, wygląd 1:1 jak na wzorze:
 //   [Anatrade × CENNIK]  →  ❤️ ヽ Anarchia Lifesteal  →  „10 500$ - 1 PLN ➜ jeżeli mniej niż 100 PLN”  →  minimalna kwota  →  baner  →  stopka
 // Ceny siedzą w bazie i zmienia je właściciel w Panelu Ownera (modules/owner.js) – panel przemalowuje się sam, a tickety liczą po nowym kursie.
 // Promocja (modules/promos.js): cennik pokazuje od razu przeliczone ceny i kiedy się kończy, a po niej sam wraca do zwykłych.

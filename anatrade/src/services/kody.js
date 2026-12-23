@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲KODY RABATOWE: kod obniża cenę o X% (część sprzedawcy liczy się już od niższej ceny).
+// 💧 Anatrade™︲KODY RABATOWE: kod obniża cenę o X% (część sprzedawcy liczy się już od niższej ceny).
 // Jedna osoba = jedno użycie. Kody z dropa działają tylko dla osoby, która je wylosowała. Użycie jest atomowe – dwa kliknięcia naraz
 // nie zużyją kodu dwa razy, a ticket zamknięty bez zakupu oddaje kod (zwolnij).
 const config = require('../config.js');

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲KODY RABATOWE (Panel Admina → Kody Rabatowe i /kod): lista działających kodów, nowy kod i wyłączanie.
+// 💧 Anatrade™︲KODY RABATOWE (Panel Admina → Kody Rabatowe i /kod): lista działających kodów, nowy kod i wyłączanie.
 // Samo liczenie i używanie kodów siedzi w services/kody.js, a pole na kod jest w formularzu zakupu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');

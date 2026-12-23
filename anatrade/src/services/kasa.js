@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲liczenie kaski: kurs „X$ za 1 PLN” (mniejsze i większe kwoty), w obie strony – PLN → kaska i kaska → PLN.
+// 💧 Anatrade™︲liczenie kaski: kurs „X$ za 1 PLN” (mniejsze i większe kwoty), w obie strony – PLN → kaska i kaska → PLN.
 // Wszystko w groszach i liczbach całkowitych, więc nic się nie rozjeżdża przez ułamki.
 const config = require('../config.js');
 

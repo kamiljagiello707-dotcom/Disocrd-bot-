@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲LOGI SERWERA: usunięte i edytowane wiadomości, wejścia i wyjścia (z wiekiem konta), role i nicki, bany, kanały
+// 💧 Anatrade™︲LOGI SERWERA: usunięte i edytowane wiadomości, wejścia i wyjścia (z wiekiem konta), role i nicki, bany, kanały
 // i kanały głosowe. Każdy rodzaj można wyłączyć w config.serverLogs. Tickety i cenniki mają swoje logi, więc tu ich nie ma.
 const config = require('../config.js');
 const ui = require('../style/ui.js');

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲szybki test składni wszystkich plików w src/ (npm run check)
+// 💧 Anatrade™︲szybki test składni wszystkich plików w src/ (npm run check)
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');

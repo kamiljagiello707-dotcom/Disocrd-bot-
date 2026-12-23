@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲zespół i porządek: ostrzeżenia, urlopy, zadania, blacklista i zgłoszenia oszustów
+// 💧 Anatrade™︲zespół i porządek: ostrzeżenia, urlopy, zadania, blacklista i zgłoszenia oszustów
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 

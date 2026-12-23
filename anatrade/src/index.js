@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲start bota: .env → MongoDB → Discord. Moduły z folderu modules/ same się podpinają:
+// 💧 Anatrade™︲start bota: .env → MongoDB → Discord. Moduły z folderu modules/ same się podpinają:
 //   prefix + handle(i)  → przyciski, menu i okienka (customId „prefix:akcja:…”)
 //   events { messageCreate, guildMemberAdd, … } → zdarzenia Discorda
 //   tick(guild) → co minutę (powiadomienia, przypomnienia, auto-zamykanie, auto LC, raporty) – liczone od dat w bazie,
@@ -27,6 +27,9 @@ const { syncAppEmojis } = require('./emojis.js');
 const registry = require('./panels/registry.js');
 const liczniki = require('./services/liczniki.js');
 const dostep = require('./services/dostep.js');
+const ustawienia = require('./services/ustawienia.js');
+const logo = require('./services/logo.js');
+const { aktualizuj } = require('./setup.js');
 const { log } = require('./logs.js');
 
 // ───────────── moduły i komendy ─────────────
@@ -45,12 +48,13 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers, // powitalnia, weryfikacja, zaproszenia (uprzywilejowany – „Server Members Intent”)
     GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent, // legit checki i cisza w ticketach (uprzywilejowany – „Message Content Intent”)
+    GatewayIntentBits.MessageContent, // cisza w ticketach, transkrypty i logi wiadomości (uprzywilejowany – „Message Content Intent”)
+    GatewayIntentBits.GuildMessageReactions, // #zaznacz-reakcję
     GatewayIntentBits.GuildInvites, // kto kogo zaprosił
     GatewayIntentBits.GuildModeration, // logi: bany
     GatewayIntentBits.GuildVoiceStates, // logi: kanały głosowe
   ],
-  partials: [Partials.Message, Partials.User, Partials.GuildMember], // zdarzenia także dla starszych wiadomości i osób spoza pamięci
+  partials: [Partials.Message, Partials.User, Partials.GuildMember, Partials.Reaction], // zdarzenia także dla starszych wiadomości i osób spoza pamięci
 });
 
 // ───────────── 🔒 jeden serwer ─────────────
@@ -111,11 +115,11 @@ client.on(Events.InteractionCreate, (i) => onInteraction(i).catch(() => {}));
 
 // ───────────── zdarzenia → moduły ─────────────
 const ZDARZENIA = [
-  'messageCreate', 'messageUpdate', 'messageDelete', 'guildMemberAdd', 'guildMemberRemove', 'guildMemberUpdate', 'inviteCreate', 'inviteDelete',
+  'messageCreate', 'messageUpdate', 'messageDelete', 'messageReactionAdd', 'messageReactionRemove', 'guildMemberAdd', 'guildMemberRemove', 'guildMemberUpdate', 'inviteCreate', 'inviteDelete',
   'channelCreate', 'channelUpdate', 'channelDelete', 'roleCreate', 'roleDelete', 'guildBanAdd', 'guildBanRemove', 'voiceStateUpdate',
 ];
 async function zdarzenie(nazwa, ...args) {
-  if (!db.gotowa() || obcy(args[0]?.guild?.id || args[0]?.guildId)) return;
+  if (!db.gotowa() || obcy(args[0]?.guild?.id || args[0]?.guildId || args[0]?.message?.guildId)) return;
   for (const m of moduly) {
     const fn = m.events?.[nazwa];
     if (!fn) continue;
@@ -198,7 +202,14 @@ async function onReady() {
   await pilnujSerwera(); // po wczytaniu ustawień – wtedy bot wie, na który kanał idzie log
   await rejestrujKomendy();
   for (const m of moduly) if (m.onReady) await m.onReady(client).catch((e) => console.error(`⚠️ Start (${m.name || m.prefix}):`, e.message));
-  // panele przemalowują się same po restarcie; usunięte kanały znikają z bazy
+  // nowa wersja bota → serwer aktualizuje się sam (kanały, role, banery); tak samo panele po każdym restarcie, a usunięte kanały znikają z bazy
+  for (const gid of state.guildIds()) {
+    const g = !obcy(gid) && client.guilds.cache.get(gid);
+    if (!g) continue;
+    ui.ustawNaglowki(ustawienia.wez(gid, 'headerEmoji'));
+    if (await aktualizuj(g).catch((e) => console.error('⚠️ Aktualizacja serwera:', e.message))) continue;
+    if (Object.keys(state.get(gid).channels).length) await logo.ustaw(g).catch(() => {});
+  }
   const n = await registry.refreshAll(client);
   if (n) console.log(`✅ Odświeżono panele: ${n}`);
   for (const gid of state.guildIds()) if (!obcy(gid)) await liczniki.odswiez(client.guilds.cache.get(gid)).catch(() => {});
@@ -209,7 +220,7 @@ async function onReady() {
   startTimer = setTimeout(() => tick().catch(() => {}), 5000);
   startTimer.unref?.();
   rotacjaStatusu();
-  console.log(`🧨 ${config.name} gotowy! Na nowym serwerze wpisz /setup.`);
+  console.log(`💧 ${config.name} gotowy! Na nowym serwerze wpisz /setup.`);
 }
 client.once(Events.ClientReady, () => onReady().catch((e) => console.error('⚠️ Start:', e)));
 // bot dodany już po starcie: swój serwer → /setup działa bez restartu, obcy → bot od razu wychodzi

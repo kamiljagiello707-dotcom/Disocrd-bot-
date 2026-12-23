@@ -6,8 +6,7 @@ const ui = require('../style/ui.js');
 const registry = require('../panels/registry.js');
 const { podpowiedz, wybrane } = require('../services/podpowiedzi.js');
 
-const nazwa = (klucz) => config.texts[klucz === 'lcInfo' ? 'lc' : klucz]?.title || klucz;
-const LISTA = Object.keys(config.panels).map((k) => ({ name: nazwa(k), value: k }));
+const LISTA = Object.keys(config.panels).map((k) => ({ name: config.texts[k]?.title || k, value: k }));
 
 module.exports = {
   dostep: 'setup',

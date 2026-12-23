@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲KONKURSY (#konkursy): karta z przyciskiem „Biorę Udział” (drugi klik = wypisanie), licznik osób i koniec liczony od daty w bazie.
+// 💧 Anatrade™︲KONKURSY (#konkursy): karta z przyciskiem „Biorę Udział” (drugi klik = wypisanie), licznik osób i koniec liczony od daty w bazie.
 // Losowanie robi się samo, zwycięzcy dostają PV, a nagroda czeka w „Moje Nagrody” (odbiór na tickecie).
 // Panel Admina → Konkurs albo /konkurs: nowy, zakończ teraz, losuj nową osobę.
 const { randomInt } = require('crypto');

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲wszystkie modele w jednym miejscu
+// 💧 Anatrade™︲wszystkie modele w jednym miejscu
 module.exports = {
   Guild: require('./Guild.js'),
   Price: require('./Price.js'),

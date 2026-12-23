@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲PODPOWIEDZI w komendach: lista filtruje się w trakcie pisania (Discord pokazuje najwyżej 25 pozycji),
+// 💧 Anatrade™︲PODPOWIEDZI w komendach: lista filtruje się w trakcie pisania (Discord pokazuje najwyżej 25 pozycji),
 // a nazwa wpisana ręcznie, bez klikania w podpowiedź, też działa.
 const { bezOgonkow } = require('../style/symbols.js');
 const cennik = require('../modules/cennik.js');

@@ -1,14 +1,19 @@
-// 🧨 Anatrade™︲/setup – role, kategorie i kanały w stylu marki, uprawnienia, cenniki, kategorie ticketów, liczniki i panele.
+// 💧 Anatrade™︲/setup – role, kategorie i kanały w stylu marki, uprawnienia, cenniki, kategorie ticketów, liczniki i panele.
 // Wszystko ląduje w MongoDB (kolekcja guilds). Drugi /setup niczego nie dubluje: znajduje swoje rzeczy po ID z bazy
 // albo po nazwie i tylko poprawia uprawnienia, rodzica, nazwę i kolejność. Cudzych ról i kanałów nie rusza.
+// AKTUALIZACJA: po wgraniu nowej wersji bot przy starcie robi to sam (auto) – dokłada nowe kanały i role, zmienia dawne nazwy i przemalowuje panele.
+// Niczego przy tym nie wskrzesza: kanał albo rola, którą ktoś usunął, zostaje usunięta (wraca dopiero po ręcznym /setup).
 const { ChannelType, PermissionFlagsBits } = require('./lib.js');
 const config = require('./config.js');
 const state = require('./state.js');
-const { channelName, categoryName, roleName } = require('./style/symbols.js');
+const { SYM, channelName, categoryName, roleName } = require('./style/symbols.js');
 const registry = require('./panels/registry.js');
+const ui = require('./style/ui.js');
+const { log } = require('./logs.js');
 
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
+const WERSJA = 3; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -26,10 +31,11 @@ const ZESPOL = ['mod', 'support', 'trial', 'seller'];
 // Bot nie może dać uprawnienia, którego sam nie ma, więc wtedy je pomija.
 const prawaRoli = (guild, def) => [def.team ? P.PrioritySpeaker : null, def.mod ? P.ModerateMembers : null].filter((x) => x && guild.members.me?.permissions?.has?.(x) !== false);
 
-async function rola(guild, def, roles, wynik) {
+async function rola(guild, def, roles, wynik, auto) {
   const nazwa = roleName(def.name);
   const prawa = prawaRoli(guild, def);
   const ist = (roles[def.key] && (await guild.roles.fetch(roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => r.name === nazwa || r.name === def.name);
+  if (!ist && auto && roles[def.key]) return null; // ktoś ją usunął
   if (ist) {
     roles[def.key] = ist.id;
     if (ist.editable) {
@@ -97,8 +103,6 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
       return [ukryty, ...pisze(['member']), ...zarzad, bot];
     case 'client': // piszą klienci i zespół, reszta czyta (kanał pokazuje sama ranga Członek, więc klient z blacklisty też go traci)
       return [ukryty, ...czyta(['member']), ...dla(KLIENCI, PISZE, [...BEZ_PINGU, ...WATKI]), ...pisze(ZESPOL), ...zarzad, bot];
-    case 'lc': // legit checki – piszą zweryfikowani (bot pilnuje wzoru), bez reakcji
-      return [ukryty, ...dla(['member'], [...WIDZI, P.SendMessages, P.AttachFiles], [P.AddReactions, ...WATKI, ...BEZ_PINGU]), ...zarzad, bot];
     case 'seller': // sprzedawcy czytają
       return [ukryty, ...czyta(['seller']), ...zarzad, bot];
     case 'sellerWrite':
@@ -131,16 +135,22 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
 }
 
 // ───────────── KANAŁY ─────────────
-async function kanal(guild, { key, nazwa, stare = [], typ, parent, rodzaj = ChannelType.GuildText, extra }, mapa, wynik, role) {
+// stare = nazwy, pod którymi kanał też jest „nasz” • dawne = nazwy z poprzedniej wersji (taki kanał dostaje nową nazwę i nowe uprawnienia)
+const bezLicznika = (n) => String(n).split(SYM.link)[0];
+async function kanal(guild, { key, nazwa, stare = [], dawne = [], typ, parent, rodzaj = ChannelType.GuildText, extra }, mapa, wynik, role, auto) {
   const perms = uprawnienia(guild, typ, role, guild.client.user.id, extra);
   let ch = mapa[key] && (await guild.channels.fetch(mapa[key]).catch(() => null));
-  if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && [nazwa, ...stare].includes(c.name) && (rodzaj === ChannelType.GuildCategory || c.parentId === (parent || null)));
+  if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && ([nazwa, ...stare].includes(c.name) || dawne.includes(bezLicznika(c.name))) && (rodzaj === ChannelType.GuildCategory || c.parentId === (parent || null)));
+  if (!ch && auto && mapa[key]) return null; // ktoś go usunął
   if (!ch) {
     ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: perms, reason: POWOD });
     if (rodzaj !== ChannelType.GuildCategory) wynik.kanaly += 1; // kategorii nie liczymy jako kanałów
   } else {
-    if (parent && ch.parentId !== parent) await ch.setParent(parent, { lockPermissions: false }).catch(() => {});
-    await ch.permissionOverwrites.set(perms, POWOD).catch((e) => console.error(`⚠️ Uprawnienia ${key}:`, e.message));
+    const dawna = dawne.includes(bezLicznika(ch.name));
+    if (dawna) await ch.setName(nazwa, POWOD).catch((e) => console.error(`⚠️ Nazwa ${key}:`, e.message));
+    // sama aktualizacja nie rusza miejsca ani uprawnień kanałów, które ktoś ustawił po swojemu
+    if (!auto && parent && ch.parentId !== parent) await ch.setParent(parent, { lockPermissions: false }).catch(() => {});
+    if (!auto || dawna) await ch.permissionOverwrites.set(perms, POWOD).catch((e) => console.error(`⚠️ Uprawnienia ${key}:`, e.message));
   }
   mapa[key] = ch.id;
   return ch;
@@ -164,37 +174,39 @@ async function setup(guild, opcje) {
     trwa.set(guild.id, Date.now() + 15000);
   }
 }
-async function wykonaj(guild, { panele = true } = {}) {
+async function wykonaj(guild, { panele = true, auto = false } = {}) {
   const s = await state.wczytaj(guild.id); // świeże dane z bazy
   const roles = { ...s.roles };
   const categories = { ...s.categories };
   const channels = { ...s.channels };
   const wynik = { role: 0, kanaly: 0, panele: 0 };
 
-  for (const def of config.roles) await rola(guild, def, roles, wynik);
+  for (const def of config.roles) await rola(guild, def, roles, wynik, auto);
   await state.zapiszMapy(guild.id, { roles }); // zapis po rolach – jak coś padnie dalej, drugi /setup ich nie zdubluje
   wynik.kolejnosc = await ulozRole(guild, roles); // false = Discord odmówił, bo rola bota stoi za nisko
 
   const liczniki = require('./services/liczniki.js');
   for (const kat of config.categories) {
-    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.name), typ: kat.type, rodzaj: ChannelType.GuildCategory }, categories, wynik, roles);
+    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.name), typ: kat.type, rodzaj: ChannelType.GuildCategory }, categories, wynik, roles, auto);
     for (const c of kat.channels) {
       const nazwa = c.counter ? await liczniki.nazwa(guild.id, c) : channelName(c.emoji, c.name);
-      const ch = await kanal(guild, { key: c.key, nazwa, stare: [channelName(c.emoji, c.name)], typ: c.type, parent: k.id, rodzaj: c.voice ? ChannelType.GuildVoice : ChannelType.GuildText }, channels, wynik, roles);
-      if (c.counter && ch.name !== nazwa) await ch.setName(nazwa).catch(() => {});
+      const dawne = (c.was || []).map((n) => channelName(n.slice(0, n.indexOf(' ')), n.slice(n.indexOf(' ') + 1))); // „🎁 drop” → „🎁︲drop”
+      const ch = await kanal(guild, { key: c.key, nazwa, stare: [channelName(c.emoji, c.name)], dawne, typ: c.type, parent: k?.id, rodzaj: c.voice ? ChannelType.GuildVoice : ChannelType.GuildText }, channels, wynik, roles, auto);
+      if (ch && c.counter && ch.name !== nazwa) await ch.setName(nazwa).catch(() => {});
     }
   }
   for (const tk of config.ticketCategories)
-    await kanal(guild, { key: tk.key, nazwa: categoryName(tk.name), typ: 'ticket', rodzaj: ChannelType.GuildCategory, extra: tk.roles || ['admin'] }, categories, wynik, roles);
+    await kanal(guild, { key: tk.key, nazwa: categoryName(tk.name), typ: 'ticket', rodzaj: ChannelType.GuildCategory, extra: tk.roles || ['admin'] }, categories, wynik, roles, auto);
   await state.zapiszMapy(guild.id, { categories, channels });
   await ulozKategorie(guild, categories);
 
   const cennik = require('./modules/cennik.js');
-  wynik.kanaly += await cennik.zapewnij(guild); // cenniki startowe z config.js (tylko za pierwszym razem) i kanał na każdy z nich
+  if (!auto) wynik.kanaly += await cennik.zapewnij(guild); // cenniki startowe z config.js (tylko za pierwszym razem) i kanał na każdy z nich
 
   if (config.botNick && guild.members.me && guild.members.me.nickname !== config.botNick) await guild.members.me.setNickname(config.botNick).catch(() => {});
 
   if (panele) {
+    await registry.sprzatnij(guild);
     wynik.panele += await cennik.wyslijPanele(guild);
     for (const [klucz, kanalKlucz] of Object.entries(config.panels || {})) {
       const ch = channels[kanalKlucz] && (await guild.channels.fetch(channels[kanalKlucz]).catch(() => null));
@@ -202,8 +214,26 @@ async function wykonaj(guild, { panele = true } = {}) {
       const msg = await registry.sendPanel(ch, klucz).catch((e) => console.error(`⚠️ Panel ${klucz}:`, e.message));
       if (msg) wynik.panele += 1;
     }
+    await state.ustaw(guild.id, 'settings', 'look', WERSJA);
   }
+  await require('./services/logo.js').ustaw(guild);
   return wynik;
 }
 
-module.exports = { setup, wTrakcie, uprawnienia };
+// start bota po wgraniu nowej wersji: serwer z poprzednim wyglądem aktualizuje się sam (→ true = zrobione)
+async function aktualizuj(guild) {
+  const s = state.get(guild.id);
+  if (!Object.keys(s.channels).length || s.settings.look === WERSJA) return false;
+  console.log(`🔄 Nowa wersja bota – aktualizuję serwer ${guild.name}...`);
+  const w = await setup(guild, { auto: true });
+  console.log(`✅ Serwer zaktualizowany: nowe role ${w.role}, nowe kanały ${w.kanaly}, panele ${w.panele}`);
+  await log(guild, 'serwer', 'Aktualizacja Bota', [
+    ui.row('Nowe Kanały', ui.code(w.kanaly), ui.e('hashtag')),
+    ui.row('Nowe Role', ui.code(w.role), ui.e('korona')),
+    ui.row('Odświeżone Panele', ui.code(w.panele), ui.e('odswiez')),
+    w.kolejnosc ? null : ui.row('Do Zrobienia', 'przeciągnij rolę bota __na samą górę__ i wpisz `/setup`', ui.e('uwaga')),
+  ]);
+  return true;
+}
+
+module.exports = { setup, aktualizuj, wTrakcie, uprawnienia, WERSJA };

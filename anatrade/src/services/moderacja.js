@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲KARY (/przerwa, /kick, /ban, /unban i automatyczne po ostrzeżeniach): kto kogo może ruszyć, PV przed karą
+// 💧 Anatrade™︲KARY (/przerwa, /kick, /ban, /unban i automatyczne po ostrzeżeniach): kto kogo może ruszyć, PV przed karą
 // (po wyrzuceniu z serwera bot już by nie napisał), sama kara i log.
 const ui = require('../style/ui.js');
 const { log, kto } = require('../logs.js');

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲OGŁOSZENIA (Panel Admina → Dodaj Ogłoszenie i /ogloszenie): jedno okienko, cztery kanały (klienci, zespół, administracja,
+// 💧 Anatrade™︲OGŁOSZENIA (Panel Admina → Dodaj Ogłoszenie i /ogloszenie): jedno okienko, cztery kanały (klienci, zespół, administracja,
 // sprzedawcy), ping do wyboru i do 4 zdjęć. Zdjęcia bot wgrywa od nowa, więc nie znikną.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -42,6 +42,7 @@ async function wyslij(i) {
   const role = ping === 'role' ? cel.role.map((k) => ids.roleId(i.guildId, k)).filter(Boolean) : [];
   const p = ui.panel({
     title: tytul,
+    zapas: '📢',
     blocks: [akapity(tresc), zdjecia.length ? { gallery: zdjecia.map((f) => `attachment://${f.name}`) } : null],
     banner: zdjecia.length ? null : 'news',
     footer: cel.label,

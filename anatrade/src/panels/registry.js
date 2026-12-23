@@ -1,9 +1,17 @@
-// 🧨 Anatrade™︲gdzie wiszą panele (MongoDB → guilds.panels) – wysyłka bez dublowania i odświeżanie po zmianach
+// 💧 Anatrade™︲gdzie wiszą panele (MongoDB → guilds.panels) – wysyłka bez dublowania i odświeżanie po zmianach
 const state = require('../state.js');
 const ui = require('../style/ui.js');
 
 const builders = {}; // klucz → async (guild) => payload  (rejestrują je moduły)
-const register = (klucz, build) => (builders[klucz] = build);
+const poWyslaniu = {}; // klucz → async (msg) => … (np. reakcje pod panelem)
+function register(klucz, build, po) {
+  builders[klucz] = build;
+  if (po) poWyslaniu[klucz] = po;
+}
+const dokoncz = async (klucz, msg) => {
+  await poWyslaniu[klucz]?.(msg).catch((e) => console.error(`⚠️ Panel ${klucz}:`, e.message));
+  return msg;
+};
 // panele z kluczem „prefix:coś” (np. „cennik:tronmc” – jeden panel na tryb): jeden builder na cały prefix
 const prefiksy = {}; // prefix → async (guild, reszta) => payload
 const registerPrefix = (prefix, build) => (prefiksy[prefix] = build);
@@ -22,7 +30,7 @@ async function sendPanel(channel, klucz) {
     const stara = await channel.messages.fetch(zapis.messageId).catch(() => null);
     if (stara) {
       await stara.edit({ ...payload, attachments: [] });
-      return stara;
+      return dokoncz(klucz, stara);
     }
   } else if (zapis) {
     // panel przeniesiony na inny kanał – stara wiadomość znika, żeby nie było dwóch
@@ -32,7 +40,18 @@ async function sendPanel(channel, klucz) {
   }
   const msg = await channel.send(payload);
   await state.ustaw(guildId, 'panels', klucz, { channelId: channel.id, messageId: msg.id });
-  return msg;
+  return dokoncz(klucz, msg);
+}
+
+// panel, którego nie ma już w bocie (np. stary wzór +rep na kanale LC) – znika z kanału i z bazy
+async function sprzatnij(guild) {
+  for (const [klucz, zapis] of Object.entries(state.get(guild.id).panels)) {
+    if (builder(klucz)) continue;
+    const ch = await guild.channels.fetch(zapis.channelId).catch(() => null);
+    const msg = ch && (await ch.messages.fetch(zapis.messageId).catch(() => null));
+    if (msg) await msg.delete().catch(() => {});
+    await state.usun(guild.id, 'panels', klucz);
+  }
 }
 
 // odśwież treść panelu na jednym serwerze (bez ponownego wysyłania banera);
@@ -82,4 +101,4 @@ function refreshSoon(guild, klucz, ms = 5000) {
   czeka.set(id, t);
 }
 
-module.exports = { register, registerPrefix, builder, sendPanel, refresh, refreshAll, refreshSoon, reset };
+module.exports = { register, registerPrefix, builder, sendPanel, sprzatnij, refresh, refreshAll, refreshSoon, reset };

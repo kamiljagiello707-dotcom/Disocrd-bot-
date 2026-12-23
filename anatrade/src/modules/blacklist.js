@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲BLACKLISTA I OSZUŚCI: /blacklista i /oszust → karta na #blacklista / #oszuści (kto, za co, od kiedy, dowody).
+// 💧 Anatrade™︲BLACKLISTA I OSZUŚCI: /blacklista i /oszust → karta na #blacklista / #oszuści (kto, za co, od kiedy, dowody).
 // Osoba z listy traci rangę Członek i dostaje „Blacklista” albo „Oszust” (config.blacklist.onJoin) – także wtedy, gdy wejdzie jeszcze raz.
 // Zdjęcie z listy oddaje dostęp. „Sprawdź Osobę” działa po ID albo nicku, panel zawsze wraca na dół kanału.
 const config = require('../config.js');
@@ -28,7 +28,7 @@ const naLiscie = (guildId, userId) => Blacklist.find({ guildId, userId }).lean()
 // przyciski są funkcją: powstają przy wysyłaniu panelu, gdy bot ma już wgrane swoje emotki
 const panelListy = (klucz, ikona, przyciski) => async () => {
   const tx = config.texts[klucz];
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, ikona)], rows: [ui.buttons(...przyciski())], banner: klucz, footer: tx.title });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, ikona)], rows: [ui.buttons(...przyciski())], banner: klucz, footer: tx.title });
 };
 const sprawdzOsobe = () => ui.button('bl:check', 'Sprawdź Osobę', e('lupa'));
 registry.register('blacklist', panelListy('blacklist', 'lupa', () => [sprawdzOsobe()]));

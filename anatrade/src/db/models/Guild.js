@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲ustawienia serwera: role, kategorie, kanały, panele, rozliczenia i rekordy
+// 💧 Anatrade™︲ustawienia serwera: role, kategorie, kanały, panele, rozliczenia i rekordy
 const { Schema, model } = require('mongoose');
 
 const schema = new Schema(
@@ -8,6 +8,7 @@ const schema = new Schema(
     categories: { type: Map, of: String, default: {} },
     channels: { type: Map, of: String, default: {} },
     panels: { type: Map, of: new Schema({ channelId: String, messageId: String }, { _id: false }), default: {} },
+    settings: { type: Map, of: Schema.Types.Mixed, default: {} }, // opcje z Panelu Ownera i Panelu Admina (services/ustawienia.js)
     cennikSeeded: { type: Boolean, default: false }, // cenniki z config.js wpisane do bazy (robi się to raz)
     records: { lc: { count: { type: Number, default: 0 }, day: { type: String, default: '' } } }, // rekord LC w jeden dzień
     dailySent: { type: String, default: '' }, // YYYY-MM-DD ostatniego podsumowania dnia

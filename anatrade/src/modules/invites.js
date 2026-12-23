@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲ZAPROSZENIA: bot widzi, kto kogo zaprosił (porównuje liczniki zaproszeń) i wysyła kartę na #zaproszenia.
+// 💧 Anatrade™︲ZAPROSZENIA: bot widzi, kto kogo zaprosił (porównuje liczniki zaproszeń) i wysyła kartę na #zaproszenia.
 // Nowe konta i osoby, które wyszły, się nie liczą. Rangi za progi (config.invites.rewards) nadają i zabierają się same,
 // a darmowa kaska za progi (config.inviteRewards) wpada do „Moje Nagrody”.
 // #topka-zaproszeń odświeża się na żywo.
@@ -79,7 +79,7 @@ async function nagrody(guild, userId) {
 registry.register('inviteTop', async (guild) => {
   const tx = config.texts.inviteTop;
   const linie = (await ranking(guild.id)).map((r, n) => ui.li(`<@${r._id}> - ${ui.code(zapro(r.n))}`, n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`)));
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'topka', ...linie)], rows: [ui.buttons(ui.button('iv:moje', tx.button, e('statystyki')))], banner: 'inviteTop', footer: 'Topka Zaproszeń' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'topka', ...linie)], rows: [ui.buttons(ui.button('iv:moje', tx.button, e('statystyki')))], banner: 'inviteTop', footer: 'Topka Zaproszeń' });
 });
 
 // prywatnie: ile zaproszeń, które miejsce, ile do kolejnej rangi

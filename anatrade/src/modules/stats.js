@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲STATYSTYKI (#statystyki i /statystyki): żywe liczby całego sklepu. Panel odświeża się sam co 10 min, gdy coś się zmieniło.
+// 💧 Anatrade™︲STATYSTYKI (#statystyki i /statystyki): żywe liczby całego sklepu. Panel odświeża się sam co 10 min, gdy coś się zmieniło.
 // Wiersz pojawia się dopiero, gdy jest co pokazać (na nowym serwerze nie wiszą zera).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -12,7 +12,7 @@ async function wiersze(guild) {
   const guildId = guild.id;
   const [[z], lc, [op]] = await Promise.all([
     Ticket.aggregate([{ $match: zakonczone(guildId) }, { $group: { _id: null, n: { $sum: 1 }, kasa: { $sum: '$order.kasa' }, osoby: { $addToSet: '$userId' } } }]),
-    LegitCheck.countDocuments({ guildId }),
+    LegitCheck.countDocuments({ guildId, ...LegitCheck.LICZY }),
     Review.aggregate([{ $match: { guildId } }, { $group: { _id: null, n: { $sum: 1 }, a: { $avg: { $avg: ['$ratings.quality', '$ratings.time', '$ratings.process'] } } } }]),
   ]);
   return [
@@ -26,7 +26,7 @@ async function wiersze(guild) {
 }
 registry.register('stats', async (guild) => {
   const tx = config.texts.stats;
-  return ui.panel({ title: tx.title, blocks: [{ text: ui.zaczepka(tx, 'statystyki', ...(await wiersze(guild))), thumbnail: guild.iconURL?.({ size: 256 }) || undefined }], banner: 'stats', footer: 'Statystyki' });
+  return ui.staly({ title: tx.title, blocks: [{ text: ui.zaczepka(tx, 'statystyki', ...(await wiersze(guild))), thumbnail: guild.iconURL?.({ size: 256 }) || undefined }], banner: 'stats', footer: 'Statystyki' });
 });
 // to samo prywatnie (/statystyki)
 const widok = async (guild) => ui.panel({ title: 'Statystyki', blocks: [{ text: (await wiersze(guild)).join('\n'), thumbnail: guild.iconURL?.({ size: 256 }) || undefined }], ephemeral: true });

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲🔒 PRZEJĘTY TICKET: po „Przejmij Ticketa” kanał zmienia nazwę na „🔒︲nick”, a pisać mogą tylko klient, osoba, która przejęła ticket,
+// 💧 Anatrade™︲🔒 PRZEJĘTY TICKET: po „Przejmij Ticketa” kanał zmienia nazwę na „🔒︲nick”, a pisać mogą tylko klient, osoba, która przejęła ticket,
 // dodane osoby i administracja – reszta obsługi dalej widzi ticket, ale nie pisze.
 // Uprawnienia zawsze liczymy od zera z kategorii + stanu ticketu w bazie, więc po restarcie, przekazaniu czy zmianie działu nic się nie rozjeżdża.
 const { PermissionFlagsBits: P } = require('../lib.js');

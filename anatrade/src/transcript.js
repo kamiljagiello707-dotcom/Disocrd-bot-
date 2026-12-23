@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲transkrypt HTML ticketu – wygląda jak Discord (awatary, kolory ról, wzmianki, linki, zdjęcia), ciemny motyw w kolorze marki.
+// 💧 Anatrade™︲transkrypt HTML ticketu – wygląda jak Discord (awatary, kolory ról, wzmianki, linki, zdjęcia), ciemny motyw w kolorze marki.
 // Zdjęcia z rozmowy są zapisane W PLIKU (linki Discorda wygasają po dobie), a nasze banery pomijamy – transkrypt jest lekki i czytelny.
 const path = require('path');
 const config = require('./config.js');

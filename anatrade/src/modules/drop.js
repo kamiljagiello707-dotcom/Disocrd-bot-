@@ -1,5 +1,5 @@
-// 🧨 Anatrade™︲DROP (#drop): raz na dobę losowanie – kod rabatowy, kaska albo pusto (szanse w config.drop.rewards).
-// Kod działa tylko na koncie, które go trafiło, a kaska czeka w „Moje Nagrody”.
+// 💧 Anatrade™︲WYLOSUJ ZNIŻKĘ (#wylosuj-zniżkę): raz na dobę losowanie – kod rabatowy, kaska albo pusto (szanse w config.drop.rewards).
+// Kod działa tylko na koncie, które go trafiło, a kaska czeka w Panelu Klienta → Moje Nagrody. Pod przyciskiem stoi żywy licznik losujących.
 // SZYBKI DROP (Panel Admina albo /drop): karta z pingiem „Drop”, wygrywają pierwsze osoby, które klikną.
 const { randomInt } = require('crypto');
 const config = require('../config.js');
@@ -19,16 +19,17 @@ const G = config.giveaway;
 const MIN = 60 * 1000;
 const H = 60 * MIN;
 const DROP = { kind: 'drop' };
+const TX = config.texts.drop;
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 
-registry.register('drop', async () => {
-  const tx = config.texts.drop;
-  return ui.panel({
-    title: tx.title,
-    blocks: [ui.zaczepka(tx, 'prezent')],
-    rows: [ui.buttons(ui.button('dr:los', 'Losuj', e('konfetti')), ui.button('dr:moje', 'Moje Nagrody', e('prezent')), ui.button('dr:lista', 'Co Można Trafić', e('lista')))],
+registry.register('drop', async (guild) => {
+  const osoby = (await DropRoll.distinct('userId', { guildId: guild.id })).length;
+  return ui.staly({
+    title: TX.title,
+    blocks: [ui.zaczepka({ body: ui.fill(TX.body, { h: D.cooldownH }), cta: TX.cta }, 'prezent')],
+    rows: ui.stack(ui.button('dr:los', TX.button, e('prezent')), osoby ? ui.button('dr:ile', ui.fill(TX.count, { n: ui.odm(osoby, 'osoba', 'osoby', 'osób') }), e('osoby'), 'gray', true) : null),
     banner: 'drop',
-    footer: 'Drop',
+    footer: TX.title,
   });
 });
 
@@ -41,7 +42,9 @@ function wylosuj() {
 }
 const wierszNagrody = (label) => ui.row('Nagroda', ui.code(label), e('prezent'));
 const WYDAJ = {
-  nic: async (i, w, kiedy) => ({ odp: ODP(`**Tym razem** __pusto__. Następne losowanie ${ui.ts(kiedy)}!`, 'info', 'Drop') }),
+  nic: async (i, w, kiedy) => ({
+    odp: ui.panel({ title: TX.title, blocks: [ui.quote(`**Tym razem** __pusto__. Następne losowanie ${ui.ts(kiedy)}!`, e('znizka'))], rows: [ui.buttons(ui.button('dr:lista', 'Co Można Trafić', e('lista')))], ephemeral: true }),
+  }),
   kod: async (i, w) => {
     const k = await kody.osobisty(i.guildId, i.user.id, w.pct, D.codeValidH);
     const url = ids.channelUrl(i.guildId, 'tickets');
@@ -52,7 +55,7 @@ const WYDAJ = {
         blocks: [ui.zaczepka({ body: `**Mamy to!** Trafia do Ciebie **kod** na __-${w.pct}%__!`, cta: '**Wpisz** go przy najbliższym __zakupie__!' }, 'konfetti', ui.row('Kod', ui.code(k.code), e('procent')), ui.row('Ważny Do', ui.ts(k.expiresAt, 'f'), e('zegar')))],
         rows: url ? [ui.buttons(ui.linkButton(url, 'Stwórz Ticket', e('ticket')))] : [],
         ephemeral: true,
-        footer: 'Drop',
+        footer: TX.title,
       }),
     };
   },
@@ -67,7 +70,7 @@ const trafione = (label, r) =>
     blocks: [[ui.quote('**Mamy to!** Trafia do Ciebie __nagroda__!', e('konfetti')), '', wierszNagrody(label), ui.row('Odbierz Do', ui.ts(r.expiresAt, 'f'), e('zegar'))].join('\n')],
     rows: [ui.buttons(ui.button('ng:odbierz', 'Odbierz Nagrodę', e('ticket')))],
     ephemeral: true,
-    footer: 'Drop',
+    footer: 'Moje Nagrody',
   });
 const kanalDropa = (guild) => {
   const id = ids.channelId(guild.id, 'drop');
@@ -78,23 +81,24 @@ async function losuj(i) {
   const klucz = `${i.guildId}:${i.user.id}`;
   if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return i.reply(ODP(config.texts.errors.blacklisted, 'err'));
   const odKiedy = i.user.createdTimestamp + D.minAccountDays * 24 * H;
-  if (odKiedy > Date.now()) return i.reply(ODP(`**Twoje konto** jest jeszcze za __nowe__. Wpadnij ${ui.ts(odKiedy / 1000)}!`, 'err', 'Drop'));
-  if (losuja.has(klucz)) return i.reply(ODP('**Spokojnie**, już __losujemy__!', 'info', 'Drop'));
+  if (odKiedy > Date.now()) return i.reply(ODP(`**Twoje konto** jest jeszcze za __nowe__. Wpadnij ${ui.ts(odKiedy / 1000)}!`, 'err', TX.title));
+  if (losuja.has(klucz)) return i.reply(ODP('**Spokojnie**, już __losujemy__!', 'info', TX.title));
   losuja.add(klucz);
   try {
     const ost = await DropRoll.findOne({ guildId: i.guildId, userId: i.user.id }).sort({ createdAt: -1 }).lean();
     const znowu = ost && ost.createdAt.getTime() + D.cooldownH * H;
-    if (znowu > Date.now()) return await i.reply(ODP(`**Dzisiaj** już było __losowanie__. Następne ${ui.ts(znowu / 1000)}!`, 'info', 'Drop'));
+    if (znowu > Date.now()) return await i.reply(ODP(`**Dzisiaj** już było __losowanie__. Następne ${ui.ts(znowu / 1000)}!`, 'info', TX.title));
     await i.deferReply({ flags: ui.EPH });
     const w = wylosuj();
     const { odp, ref = '', publicznie } = await WYDAJ[w.type](i, w, (Date.now() + D.cooldownH * H) / 1000);
     await DropRoll.create({ guildId: i.guildId, userId: i.user.id, rewardId: w.id, label: w.label, type: w.type, ref });
     await i.editReply(ui.forEdit(odp));
+    registry.refreshSoon(i.guild, 'drop', 2000); // licznik pod przyciskiem
     if (w.type === 'nic') return null;
-    await log(i.guild, 'nagrody', 'Drop', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Trafione', ui.code(w.label), e('prezent')), ui.row('Kod', ui.code(ref), e('hashtag'))], { user: i.user });
+    await log(i.guild, 'nagrody', 'Trafione', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Trafione', ui.code(w.label), e('prezent')), ui.row('Kod', ui.code(ref), e('hashtag'))], { user: i.user });
     const ch = publicznie && (await kanalDropa(i.guild));
     if (!ch) return null;
-    await ch.send(ui.info([ui.quote(`<@${i.user.id}> **trafia** z dropa __${w.label}__!`, e('konfetti'))], { title: 'Trafione', footer: 'Drop' })).catch(() => {});
+    await ch.send(ui.info([ui.quote(`<@${i.user.id}> **trafia** __${w.label}__!`, e('konfetti'))], { title: 'Trafione', footer: TX.title })).catch(() => {});
     return sticky.poWiadomosci(ch, 'drop');
   } finally {
     losuja.delete(klucz);
@@ -118,7 +122,7 @@ function karta(guild, k) {
       ),
     ],
     rows: koniec ? [] : [ui.buttons(ui.button(`dr:lap:${k.code}`, 'Zgarniam!', e('prezent')))],
-    banner: 'drop',
+    banner: 'quickDrop',
     footer: `Drop ${k.code}`,
     ...(koniec ? {} : naGore(guild.id, 'pingDrop')),
   });
@@ -151,10 +155,10 @@ async function lap(i, code) {
   const trwa = { guildId: i.guildId, code, ...DROP, status: 'active', endAt: { $gt: new Date() } };
   // jedno zapytanie = nikt nie zgarnie dwa razy i nie wejdzie więcej osób, niż jest nagród
   const k = await Giveaway.findOneAndUpdate({ ...trwa, winnerIds: { $ne: i.user.id }, $expr: { $lt: [{ $size: '$winnerIds' }, '$winners'] } }, { $push: { winnerIds: i.user.id } }, { new: true }).lean();
-  if (!k) return i.reply((await Giveaway.exists({ ...trwa, winnerIds: i.user.id })) ? ODP('Ta nagroda jest **już** __Twoja__.', 'info', 'Drop') : ODP('**Za późno!** Wszystko już się __rozeszło__.', 'info', 'Drop'));
+  if (!k) return i.reply((await Giveaway.exists({ ...trwa, winnerIds: i.user.id })) ? ODP('Ta nagroda jest **już** __Twoja__.', 'info', 'Szybki Drop') : ODP('**Za późno!** Wszystko już się __rozeszło__.', 'info', 'Szybki Drop'));
   await i.deferReply({ flags: ui.EPH });
   const r = await nagrody.daj(i.guild, { userId: i.user.id, source: 'drop', label: k.prize, kasa: k.kasa, ref: `drop:${k.code}` });
-  await i.editReply(ui.forEdit(r ? trafione(k.prize, r) : ODP('Ta nagroda jest **już** __Twoja__.', 'info', 'Drop')));
+  await i.editReply(ui.forEdit(r ? trafione(k.prize, r) : ODP('Ta nagroda jest **już** __Twoja__.', 'info', 'Szybki Drop')));
   await log(i.guild, 'nagrody', 'Szybki Drop - Zgarnięty', [ui.row('Osoba', kto(i.user), e('osoba')), wierszNagrody(k.prize)], { user: i.user });
   if (k.winnerIds.length >= k.winners) return zakoncz(i.guild, k._id);
   return odswiez(i.guild, k);
@@ -181,8 +185,7 @@ const poRzucie = (w) => (w.stop ? ODP(w.stop, 'err') : ODP(`**Drop** jest już n
 async function handle(i) {
   const [, akcja, code] = i.customId.split(':');
   if (akcja === 'los') return losuj(i);
-  if (akcja === 'moje') return i.reply(await nagrody.widokMoje(i));
-  if (akcja === 'lista') return i.reply(ui.panel({ title: 'Co Można Trafić', blocks: [D.rewards.filter((r) => r.type !== 'nic').map((r) => ui.li(`**${r.label}**`, e(r.type === 'kod' ? 'procent' : 'worek'))).join('\n')], ephemeral: true, footer: 'Drop' }));
+  if (akcja === 'lista') return i.reply(ui.panel({ title: 'Co Można Trafić', blocks: [D.rewards.filter((r) => r.type !== 'nic').map((r) => ui.li(`**${r.label}**`, e(r.type === 'kod' ? 'procent' : 'worek'))).join('\n')], ephemeral: true, footer: TX.title }));
   if (akcja === 'lap') return lap(i, code);
   if (akcja === 'newM') {
     if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));

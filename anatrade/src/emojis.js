@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲czerwone emotki: przy starcie bot wgrywa folder emotki/ jako swoje emotki aplikacji
+// 💧 Anatrade™︲czerwone emotki: przy starcie bot wgrywa folder emotki/ jako swoje emotki aplikacji
 // (działają wtedy na każdym serwerze) i podmienia nimi zwykłe emoji z config.emojis.
 const fs = require('fs');
 const path = require('path');

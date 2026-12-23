@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲tickety (zakup kaski, zakup CFG, skup, odbiór nagrody, pomoc, zgłoszenia, rekrutacja)
+// 💧 Anatrade™︲tickety (zakup kaski, zakup CFG, skup, odbiór nagrody, pomoc, zgłoszenia, rekrutacja)
 const { Schema, model } = require('mongoose');
 const { id, grosze } = require('./wspolne.js');
 
@@ -49,8 +49,12 @@ const schema = new Schema(
     locked: { type: Boolean, default: false }, // 🔒 po przejęciu
     realizedAt: { type: Date, default: null },
     realizedBy: { type: String, default: null },
-    lcDone: { type: Boolean, default: false },
-    lcDueAt: { type: Date, default: null },
+    lcDone: { type: Boolean, default: false }, // klient potwierdził albo minął czas – ticket się zamyka
+    lcDueAt: { type: Date, default: null }, // do kiedy klient może potwierdzić zakup
+    lcId: { type: String, default: null }, // karta legit check tego zakupu
+    problemAt: { type: Date, default: null }, // klient kliknął „Coś Nie Gra” – ticket czeka na wyjaśnienie
+    refundedAt: { type: Date, default: null }, // zwrot: zakup przestaje się liczyć
+    refundedBy: { type: String, default: null },
     // powiadomienia i cisza
     lastUserAt: { type: Date, default: Date.now },
     lastStaffAt: { type: Date, default: null },

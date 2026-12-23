@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲sprzedawcy z limitem (nick „Colaq [LIMIT 200]” – pilnuje go bot), sprzedaże do rozliczeń i wpłaty
+// 💧 Anatrade™︲sprzedawcy z limitem (nick „Colaq [LIMIT 200]” – pilnuje go bot), sprzedaże do rozliczeń i wpłaty
 const { Schema, model } = require('mongoose');
 const { id, grosze } = require('./wspolne.js');
 
@@ -14,6 +14,7 @@ const seller = new Schema(
     active: { type: Boolean, default: true },
     share: { type: Number, default: null, min: 0, max: 100 }, // ile % sprzedaży zostaje u tej osoby (null = ogólne z Ustawień)
     addedBy: id(false),
+    dutyUntil: { type: Date, default: null }, // dyżur (Panel Sprzedawcy) – do kiedy
   },
   { timestamps: true },
 );

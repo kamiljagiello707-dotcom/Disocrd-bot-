@@ -1,10 +1,10 @@
-// 🧨 Anatrade™︲ustawienia serwera (role, kanały, panele) – źródło prawdy to MongoDB (kolekcja guilds),
+// 💧 Anatrade™︲ustawienia serwera (role, kanały, panele, opcje z Panelu Ownera) – źródło prawdy to MongoDB (kolekcja guilds),
 // a w pamięci trzymamy tylko kopię do szybkiego odczytu. Każdy zapis idzie NAJPIERW do bazy, potem do kopii.
 const { Guild } = require('./db/models');
 
-const GDZIE = ['roles', 'categories', 'channels', 'panels'];
-const pusty = () => ({ roles: {}, categories: {}, channels: {}, panels: {} });
-const cache = new Map(); // guildId → { roles, categories, channels, panels }
+const GDZIE = ['roles', 'categories', 'channels', 'panels', 'settings'];
+const pusty = () => ({ roles: {}, categories: {}, channels: {}, panels: {}, settings: {} });
+const cache = new Map(); // guildId → { roles, categories, channels, panels, settings }
 
 // .lean() oddaje pola Map jako zwykłe obiekty – kopiujemy, żeby nikt nie zmienił cache przez przypadek
 const zDokumentu = (doc) => {

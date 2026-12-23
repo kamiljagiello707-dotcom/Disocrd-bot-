@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲KALKULATOR (#kalkulator i /kalkulator): tryb → złotówki albo kaska → ile płacisz i ile dostajesz (po aktualnym kursie, z promocją).
+// 💧 Anatrade™︲KALKULATOR (#kalkulator i /kalkulator): tryb → złotówki albo kaska → ile płacisz i ile dostajesz (po aktualnym kursie, z promocją).
 // „Wszystkie Tryby” pokazuje to samo na każdym trybie naraz. „Kup Teraz” otwiera formularz zakupu z gotowym trybem i kwotą.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -14,7 +14,7 @@ registry.register('calc', async (guild) => {
   const tx = config.texts.calc;
   const lista = (await cennik.lista(guild.id, { kind: 'kurs' })).filter((p) => p.tiers.length).slice(0, 24);
   const opcje = lista.map((p) => ({ label: p.name, value: p.key, emoji: e(p.icon) }));
-  return ui.panel({
+  return ui.staly({
     title: tx.title,
     blocks: [ui.zaczepka(tx, 'kalkulator')],
     rows: [ui.select('kl:tryb', tx.placeholder, lista.length > 1 ? [{ label: 'Wszystkie Tryby', value: WSZYSTKIE, emoji: e('metki') }, ...opcje] : opcje)],

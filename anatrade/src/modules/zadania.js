@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲ZADANIA (#zadania): administracja dodaje zadanie dla wybranych osób albo całego zespołu (Panel Admina → Zadania i /zadanie),
+// 💧 Anatrade™︲ZADANIA (#zadania): administracja dodaje zadanie dla wybranych osób albo całego zespołu (Panel Admina → Zadania i /zadanie),
 // ekipa klika „Zrobione”. Przed terminem bot przypomina na PV. „Moje Zadania” pokazuje, co jest do zrobienia.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -18,7 +18,7 @@ const moje = (guildId, userId) => Task.find({ guildId, status: 'open', $or: [{ u
 
 registry.register('tasks', async () => {
   const tx = config.texts.tasks;
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'zadanie')], rows: [ui.buttons(ui.button('zd:moje', 'Moje Zadania', e('zadanie')))], banner: 'tasks', footer: 'Zadania' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'zadanie')], rows: [ui.buttons(ui.button('zd:moje', 'Moje Zadania', e('zadanie')))], banner: 'tasks', footer: 'Zadania' });
 });
 
 // ───────────── KARTA ─────────────

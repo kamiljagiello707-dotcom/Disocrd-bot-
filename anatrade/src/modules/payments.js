@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲PŁATNOŚCI: metody z configu na #metody-płatności (prowizja dolicza się sama do „Do Zapłaty”)
+// 💧 Anatrade™︲PŁATNOŚCI: włączone metody na #metody-płatności (Panel Ownera → Metody Płatności; prowizja dolicza się sama do „Do Zapłaty”)
 // i DANE PŁATNICZE zespołu (#dane-płatnicze, /dane): numer BLIK, konto, PayPal, PSC, LTC – każda osoba ma swoje.
 // Bot sam wysyła je klientowi na tickecie, gdy tylko ktoś go przejmie (klient widzi tylko metodę, którą wybrał).
 const { MessageFlags } = require('../lib.js');
@@ -7,20 +7,19 @@ const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const paydata = require('../services/paydata.js');
+const ustawienia = require('../services/ustawienia.js');
 const { log } = require('../logs.js');
 
 const { e } = ui;
-const metoda = (id) => config.payments.find((p) => p.id === id || p.name.toLowerCase() === String(id ?? '').toLowerCase());
-// kwota z prowizją (w górę do grosza)
-const zProwizja = (gr, m) => Math.ceil(gr * (1 + (m?.fee || 0) / 100));
+const procent = (fee) => `${String(fee).replace('.', ',')}% Prowizji`;
 
 // ───────────── #metody-płatności ─────────────
 registry.register('payments', async (guild) => {
   const tx = config.texts.payments;
   const url = ids.channelUrl(guild.id, 'tickets');
-  return ui.panel({
+  return ui.staly({
     title: tx.title,
-    blocks: [ui.zaczepka(tx, 'portfel', ...config.payments.map((p) => ui.row(p.name, ui.code(p.fee ? `${p.fee}% Prowizji` : 'Bez Prowizji'), e(p.emoji))))],
+    blocks: [ui.zaczepka(tx, 'portfel', ...ustawienia.wlaczone(guild.id).map((p) => ui.li(`**${p.name}** - ${ui.code(procent(p.fee))}`, e(p.emoji))))],
     rows: url ? [ui.buttons(ui.linkButton(url, tx.button, e('ticket')))] : [],
     banner: 'payments',
     footer: tx.title,
@@ -30,7 +29,7 @@ registry.register('payments', async (guild) => {
 // ───────────── #dane-płatnicze ─────────────
 registry.register('payData', async () => {
   const tx = config.texts.payData;
-  return ui.panel({
+  return ui.staly({
     title: tx.title,
     blocks: [ui.zaczepka(tx, 'karta')],
     rows: [ui.buttons(ui.button('pd:data', 'Dodaj Albo Zmień Dane', e('olowek')), ui.button('pd:view', 'Twoje Dane', e('lupa')))],
@@ -73,4 +72,4 @@ async function handle(i) {
   return require('./tickets.js').dosylijDane(i); // uzupełnione dopiero na tickecie → klient dostaje je od razu
 }
 
-module.exports = { name: 'płatności', prefix: 'pd', handle, metoda, zProwizja, widokDanych };
+module.exports = { name: 'płatności', prefix: 'pd', handle, widokDanych };

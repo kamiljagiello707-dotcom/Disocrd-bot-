@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲KTO UŻYWA KOMEND: pole „dostep” w pliku komendy (brak = każdy). Discord chowa komendę przed resztą (prawo),
+// 💧 Anatrade™︲KTO UŻYWA KOMEND: pole „dostep” w pliku komendy (brak = każdy). Discord chowa komendę przed resztą (prawo),
 // a bot i tak sprawdza każde użycie (ma) – nawet gdy ktoś przestawi widoczność komend w ustawieniach serwera.
 const { PermissionFlagsBits: P } = require('../lib.js');
 const ids = require('../ids.js');

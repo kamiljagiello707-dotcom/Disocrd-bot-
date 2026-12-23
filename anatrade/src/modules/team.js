@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲ZESPÓŁ: karty zmian na #zmiany-w-zespole, kto kogo może ruszyć, rangi (/ranga) i rekrutacja
+// 💧 Anatrade™︲ZESPÓŁ: karty zmian na #zmiany-w-ekipie, kto kogo może ruszyć, rangi (/ranga) i rekrutacja
 // (na tickecie „Rekrutacja”: „Przyjmij Do Zespołu” z wyborem rangi i limitu albo „Odrzuć Podanie”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -30,18 +30,20 @@ function mozna(ktoRobi, kogo) {
 // czy ta osoba może dawać i zabierać tę rangę: tylko rangi niższe niż własna
 const mozeDac = (ktoRobi, klucz) => ktoRobi.guild.ownerId === ktoRobi.id || RANGI.indexOf(klucz) > poziom(ktoRobi);
 
-// ───────────── KARTA ZMIANY: #zmiany-w-zespole + PV + log ─────────────
-// wiersze: [[etykieta, wartość, ikona]] • pv: false = bez PV, tablica = inne wiersze na PV
-async function zmiana(guild, { tytul, byId, osoba, wiersze = [], pv = wiersze }) {
-  const user = osoba.user || osoba;
-  const dane = (lista) => lista.filter(Boolean).map(([l, w, ikona]) => ui.row(l, w, e(ikona || 'strzalki')));
-  const podpis = byId ? ui.row('Zatwierdza', `<@${byId}>`, e('korona')) : null;
+// ───────────── KARTA ZMIANY: #zmiany-w-ekipie + PV + log ─────────────
+// wiersze: [[etykieta, wartość, ikona]] • kogo = etykieta osoby („Sprzedawca” albo „Osoba”) • pv: tablica = inne wiersze na PV
+const dane = (lista) => lista.filter(Boolean).map(([l, w, ikona]) => ui.row(l, w, e(ikona || 'strzalki')));
+async function karta(guild, { tytul, byId, osoba, kogo = 'Osoba', wiersze = [] }) {
   const id = ids.channelId(guild.id, 'teamChanges');
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
-  const karta = { text: [ui.row('Osoba', `<@${user.id}>`, e('osoba')), ...dane(wiersze), podpis].filter(Boolean).join('\n'), thumbnail: user.displayAvatarURL?.({ size: 256 }) };
-  if (ch) await ch.send(ui.panel({ title: tytul, blocks: [karta], footer: 'Zespół' })).catch((err) => console.error('⚠️ Zmiany w zespole:', err.message));
-  if (pv && dane(pv).length) await user.send(ui.panel({ title: tytul, small: true, blocks: [dane(pv).join('\n')], footer: 'Zespół' })).catch(() => {});
-  await log(guild, 'team', tytul, [ui.row('Osoba', kto(user), e('osoba')), ...dane(wiersze), podpis || ui.row('Zatwierdza', ui.code('System'), e('korona'))], { user });
+  const linie = [byId ? ui.row('Staff', `<@${byId}>`, e('tarcza')) : null, ui.row(kogo, `<@${osoba.id}>`, e('osoba')), ...dane(wiersze)].filter(Boolean);
+  await ch?.send(ui.panel({ title: tytul, blocks: [linie.join('\n')], footer: 'Zmiany W Ekipie' })).catch((err) => console.error('⚠️ Zmiany w ekipie:', err.message));
+}
+async function zmiana(guild, { tytul, byId, osoba, kogo = 'Osoba', wiersze = [], pv = wiersze }) {
+  const user = osoba.user || osoba;
+  await karta(guild, { tytul, byId, osoba: user, kogo, wiersze });
+  if (dane(pv).length) await user.send(ui.panel({ title: tytul, small: true, blocks: [dane(pv).join('\n')], footer: 'Zespół' })).catch(() => {});
+  await log(guild, 'team', tytul, [ui.row(kogo, kto(user), e('osoba')), ...dane(wiersze), ui.row('Zatwierdza', byId ? `<@${byId}>` : ui.code('System'), e('korona'))], { user });
 }
 
 // ranga w zespole: dajemy nową i zdejmujemy starą z tej samej listy (awans i degradacja jednym ruchem) → tekst odpowiedzi
@@ -64,9 +66,8 @@ async function zabierzRange(guild, member, klucz, byId, powod) {
   return { tekst: `<@${member.id}> **nie ma** już rangi ${ui.code(nazwa(klucz))}.` };
 }
 
-// ───────────── REKRUTACJA ─────────────
+// ───────────── REKRUTACJA: decyzja na tickecie (panel i formularze są w recruit.js) ─────────────
 tickets.rejestrujTyp('rekrutacja', {
-  sprawdz: async (i) => (ids.isTeam(i.member) && !ids.isAdmin(i.member) ? '**Jesteś już** w naszym __zespole__.' : null),
   // po decyzji ticket czeka tylko na zamknięcie, więc przyciski znikają
   przyciski: async (t) => (t.closeAt ? [] : [ui.button('tm:ok', 'Przyjmij Do Zespołu', e('kadra')), ui.button('tm:no', 'Odrzuć Podanie', e('wyjscie'))]),
 });
@@ -83,10 +84,11 @@ async function handle(i) {
 
   if (akcja === 'ok') {
     const chce = t.answers.find((a) => a.label === 'Stanowisko')?.value;
+    const rola = config.recruit.positions.find((p) => p.name === chce)?.role;
     return i.showModal(
       ui.modal('tm:okM', 'Przyjmij Do Zespołu', [
-        { id: 'rola', label: 'Ranga', type: 'select', placeholder: 'Wybierz rangę...', options: config.team.recruit.map((k) => ({ label: nazwa(k), value: k, default: nazwa(k) === chce })) },
-        { id: 'limit', label: `Limit Sprzedawcy (${config.currency})`, placeholder: `np. ${config.sellers.defaultLimit}`, required: false, max: 10 },
+        { id: 'rola', label: 'Ranga', type: 'select', placeholder: 'Wybierz rangę...', options: config.team.recruit.map((k) => ({ label: nazwa(k), value: k, default: k === rola })) },
+        { id: 'limit', label: `Limit (${config.currency}, Tylko Sprzedawca)`, placeholder: `np. ${config.sellers.defaultLimit}`, required: false, max: 10 },
       ]),
     );
   }
@@ -130,4 +132,4 @@ async function handle(i) {
   }
 }
 
-module.exports = { name: 'zespół', prefix: 'tm', handle, ranga, nazwa, mozna, mozeDac, zmiana, dajRange, zabierzRange };
+module.exports = { name: 'zespół', prefix: 'tm', handle, ranga, nazwa, mozna, mozeDac, karta, zmiana, dajRange, zabierzRange };

@@ -1,5 +1,6 @@
-// 🧨 Anatrade™︲PANEL ADMINA: żywe liczby (dzisiaj, tickety, ile do oddania, wpłaty do sprawdzenia) + jedno menu:
-// sprzedawcy i rozliczenia, ogłoszenia, promocje, kody, restock, konkursy, szybki drop, nagrody, zadania, wstrzymanie zamówień i statystyki.
+// 💧 Anatrade™︲PANEL ADMINA: żywe liczby (dzisiaj, tickety, problemy z zakupem, ile do oddania, wpłaty do sprawdzenia, propozycje) + jedno menu:
+// sprzedawcy i rozliczenia, ogłoszenia, promocje, kody, restock, konkursy, szybki drop, nagrody, zadania, rekrutacja, propozycje,
+// wstrzymanie zamówień i statystyki.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -9,7 +10,7 @@ const sprzedawcy = require('./sellers.js');
 const rozliczenia = require('./settlements.js');
 const team = require('./team.js');
 const { ZAKUPY } = require('./tickets.js');
-const { Seller, Sale, Ticket, LegitCheck, Guild, SettleRequest, Review } = require('../db/models');
+const { Seller, Sale, Ticket, LegitCheck, Guild, SettleRequest, Review, Idea } = require('../db/models');
 const { log } = require('../logs.js');
 
 const { e } = ui;
@@ -18,22 +19,24 @@ const NA_STRONIE = 15; // sprzedawców na jednej stronie listy
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 
 // ───────────── PANEL ─────────────
-const obrot = async (guildId, od) => (await Ticket.aggregate([{ $match: { guildId, type: { $in: ZAKUPY }, realizedAt: od ? { $gte: od } : { $ne: null } } }, { $group: { _id: null, gr: { $sum: '$priceGr' }, n: { $sum: 1 } } }]))[0] || { gr: 0, n: 0 };
+const obrot = async (guildId, od) => (await Ticket.aggregate([{ $match: { guildId, type: { $in: ZAKUPY }, realizedAt: od ? { $gte: od } : { $ne: null }, refundedAt: null } }, { $group: { _id: null, gr: { $sum: '$priceGr' }, n: { $sum: 1 } } }]))[0] || { gr: 0, n: 0 };
 const obrotTxt = (x) => `${ui.code(ui.zl(x.gr))} (${ui.odm(x.n, 'zamówienie', 'zamówienia', 'zamówień')})`;
 
 registry.register('admin', async (guild) => {
   const tx = config.texts.admin;
   const guildId = guild.id;
-  const [dzis, tickety, wplaty, dlugi, g] = await Promise.all([
+  const [dzis, tickety, problemy, wplaty, pomysly, dlugi, g] = await Promise.all([
     obrot(guildId, ui.poczatekDnia()),
     Ticket.countDocuments({ guildId, status: 'open' }),
+    LegitCheck.countDocuments({ guildId, status: 'problem' }),
     SettleRequest.countDocuments({ guildId, status: 'pending' }),
+    Idea.countDocuments({ guildId, status: 'open' }),
     rozliczenia.salda(guildId),
     Guild.findOne({ guildId }, { ordersClosed: 1 }).lean(),
   ]);
   const stop = Boolean(g?.ordersClosed);
   const doOddania = rozliczenia.suma(dlugi);
-  return ui.panel({
+  return ui.staly({
     title: tx.title,
     blocks: [
       ui.zaczepka(
@@ -41,8 +44,10 @@ registry.register('admin', async (guild) => {
         'ustawienia',
         dzis.n ? ui.row('Dzisiaj', obrotTxt(dzis), e('pieniadze')) : null,
         tickety ? ui.row('Otwarte Tickety', ui.code(tickety), e('ticket')) : null,
+        problemy ? ui.row('Zgłoszone Problemy', ui.code(problemy), e('uwaga')) : null,
         doOddania ? ui.row('Do Oddania', ui.code(ui.zl(doOddania)), e('portfel')) : null,
         wplaty ? ui.row('Wpłaty Do Sprawdzenia', `${ui.code(wplaty)} ${ids.channelMention(guildId, 'settleAcc')}`, e('paragon')) : null,
+        pomysly ? ui.row('Nowe Propozycje', ui.code(pomysly), e('pomysl')) : null,
         stop ? ui.row('Zamówienia', ui.code('Wstrzymane'), e('klodka')) : null,
       ),
     ],
@@ -58,6 +63,8 @@ registry.register('admin', async (guild) => {
         { label: 'Szybki Drop', value: 'drop', emoji: e('worek') },
         { label: 'Daj Nagrodę', value: 'reward', emoji: e('prezent') },
         { label: 'Zadania', value: 'tasks', emoji: e('zadanie') },
+        { label: 'Rekrutacja', value: 'recruit', emoji: e('partner') },
+        { label: 'Propozycje', value: 'ideas', emoji: e('pomysl') },
         { label: stop ? 'Wznów Zamówienia' : 'Wstrzymaj Zamówienia', value: 'pause', emoji: e(stop ? 'otwarta' : 'klodka') },
         { label: 'Statystyki', value: 'stats', emoji: e('statystyki') },
       ]),
@@ -184,7 +191,7 @@ async function widokStatystyk(guild) {
     obrot(guildId, od(30)),
     obrot(guildId),
     Ticket.aggregate([{ $match: { guildId, type: 'skup', realizedAt: { $ne: null } } }, { $group: { _id: null, gr: { $sum: '$offerGr' }, n: { $sum: 1 } } }]),
-    LegitCheck.countDocuments({ guildId }),
+    LegitCheck.countDocuments({ guildId, ...LegitCheck.LICZY }),
     Review.aggregate([{ $match: { guildId } }, { $group: { _id: null, a: { $avg: { $avg: ['$ratings.quality', '$ratings.time', '$ratings.process'] } }, n: { $sum: 1 } } }]),
     Sale.aggregate([{ $match: { guildId } }, { $group: { _id: '$sellerId', gr: { $sum: '$amountGr' }, n: { $sum: 1 } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 3 }]),
   ]);
@@ -222,6 +229,8 @@ const WIDOKI = {
   codes: (i) => require('./rabaty.js').widok(i.guildId),
   giveaways: (i) => require('./konkursy.js').widok(i.guild),
   tasks: (i) => require('./zadania.js').widok(i.guild),
+  recruit: (i) => require('./recruit.js').widokAdmina(i.guildId),
+  ideas: (i) => require('./ideas.js').widokAdmina(i.guildId),
   pause: (i) => przelaczZamowienia(i),
   stats: (i) => widokStatystyk(i.guild),
 };

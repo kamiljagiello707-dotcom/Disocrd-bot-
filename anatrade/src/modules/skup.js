@@ -1,6 +1,6 @@
-// 🧨 Anatrade™︲SPRZEDAJ ITEMY (#sprzedaj-itemy): odkupujemy itemki i kaskę od graczy.
+// 💧 Anatrade™︲SPRZEDAJ ITEMY (#sprzedaj-itemy): odkupujemy itemki i kaskę od graczy.
 // Ticket „Sprzedaj Itemy” → sprzedawca klika „Wyceń” → klient przyjmuje i podaje, gdzie wysłać pieniądze → „Wypłacone” (screen)
-// → wzór legit checka → po +rep ticket zamyka się sam. Każdy skup jest w #logi-finansów.
+// → karta legit check, którą klient potwierdza → ticket zamyka się sam. Każdy skup jest w #logi-finansów.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -8,7 +8,7 @@ const registry = require('../panels/registry.js');
 const cennik = require('./cennik.js');
 const tickets = require('./tickets.js');
 const proofy = require('../services/proofy.js');
-const { metoda } = require('./payments.js');
+const ustawienia = require('../services/ustawienia.js');
 const { Ticket } = require('../db/models');
 const { log } = require('../logs.js');
 
@@ -18,7 +18,7 @@ const INNY = 'Inny Tryb';
 
 registry.register('skup', async () => {
   const tx = config.texts.skup;
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'worek')], rows: [ui.buttons(ui.button('sk:start', tx.button, e('worek')))], banner: 'skup', footer: 'Sprzedaj Itemy' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'worek')], rows: [ui.buttons(ui.button('sk:start', tx.button, e('worek')))], banner: 'skup', footer: 'Sprzedaj Itemy' });
 });
 
 // ───────────── FORMULARZ ─────────────
@@ -30,14 +30,14 @@ async function pokaz(i) {
       { id: 'co', label: 'Co Sprzedajesz?', style: 'paragraph', placeholder: 'np. 2 mln kaski, 3x elytra, set z netherite', max: 700 },
       { id: 'ile', label: `Ile Chcesz? (${config.currency}, Opcjonalnie)`, placeholder: 'np. 40', required: false, max: 12 },
       { id: 'nick', label: 'Nick W Grze', placeholder: 'np. Steve', min: 2, max: 20 },
-      { id: 'method', label: 'Jak Wypłacić Pieniądze?', type: 'select', placeholder: 'Wybierz metodę...', options: config.payments.map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji) })) },
+      { id: 'method', label: 'Jak Wypłacić Pieniądze?', type: 'select', placeholder: 'Wybierz metodę...', options: ustawienia.wlaczone(i.guildId).map((p) => ({ label: p.name, value: p.id, emoji: e(p.emoji) })) },
     ]),
   );
 }
 const zFormularza = (i) =>
   tickets.zalozZFormularza(i, 'skup', async () => {
     const v = (id) => String(ui.wartosc(i, id) || '').trim();
-    const m = metoda(v('method'));
+    const m = ustawienia.metoda(i.guildId, v('method'));
     const ileGr = v('ile') ? ui.grosze(v('ile')) : 0;
     if (ileGr === null) return { stop: '**Kwotę** wpisz jako liczbę, np. __40__.' };
     if (!m || !v('co')) return { stop: '**Uzupełnij** wszystkie __pola__.' };
@@ -45,7 +45,10 @@ const zFormularza = (i) =>
     return { answers: answers.filter(Boolean), method: m.id };
   });
 tickets.rejestrujTyp('skup', {
+  sprawdz: async (i) => (ustawienia.wlaczone(i.guildId).length ? null : config.texts.errors.closed),
   pokaz,
+  lcKarta: () => ({ product: 'Skup Itemów', kind: 'skup' }),
+  zdanie: '**Pieniądze** są już u __Ciebie__, dzięki za **zaufanie**!',
   wiersze: (t) => [...t.answers, { label: t.realizedAt ? 'Wypłacone' : 'Nasza Wycena', value: t.offerGr ? ui.zl(t.offerGr) : '' }],
   przyciski: async (t) => (t.realizedAt ? [] : [ui.button('sk:offer', t.offerGr ? 'Zmień Wycenę' : 'Wyceń', e('cena')), t.acceptedAt ? ui.button('sk:paid', 'Wypłacone', e('pieniadze')) : null].filter(Boolean)),
 });
@@ -54,7 +57,7 @@ tickets.rejestrujTyp('skup', {
 const kartaWyceny = (t, stan = '') =>
   ui.panel({
     title: stan || 'Wycena',
-    blocks: [[ui.row('Dajemy', ui.code(ui.zl(t.offerGr)), e('pieniadze')), ui.row('Wypłata', ui.code(metoda(t.method)?.name || '—'), e(metoda(t.method)?.emoji || 'karta')), ...(stan ? [] : ['', ui.cta('**Pasuje?** Kliknij przycisk __**poniżej**__!')])].join('\n')],
+    blocks: [[ui.row('Dajemy', ui.code(ui.zl(t.offerGr)), e('pieniadze')), ui.row('Wypłata', ui.code(ustawienia.nazwaMetody(t.method)), e(ustawienia.metoda(t.guildId, t.method)?.emoji || 'karta')), ...(stan ? [] : ['', ui.cta('**Pasuje?** Kliknij przycisk __**poniżej**__!')])].join('\n')],
     rows: stan ? [] : [ui.buttons(ui.button('sk:yes', 'Biorę', e('tak')), ui.button('sk:no', 'Za Mało', e('nie')))],
     footer: 'Sprzedaj Itemy',
     ...(stan ? {} : { top: `<@${t.userId}>`, mentions: { users: [t.userId] } }),
@@ -82,13 +85,13 @@ async function wyplac(i, t, pliki) {
   const r = await Ticket.updateOne({ _id: t._id, realizedAt: null }, { realizedAt: teraz, realizedBy: sellerId });
   if (!r.modifiedCount) return false;
   const co = t.answers.find((a) => a.label === 'Sprzedaje')?.value || '';
-  t.set({ realizedAt: teraz, realizedBy: sellerId, priceGr: t.offerGr, product: 'Sprzedaż Itemów', lcDueAt: new Date(teraz.getTime() + config.tickets.autoLcH * 60 * 60 * 1000), waitingSince: null });
+  t.set({ realizedAt: teraz, realizedBy: sellerId, priceGr: t.offerGr, product: 'Sprzedaż Itemów', waitingSince: null });
   await t.save();
   const sprzedawca = (await i.client.users.fetch(sellerId).catch(() => null)) || i.user;
-  const wiersze = [ui.row('Klient', `<@${t.userId}>`, e('konto')), ui.row('Kupione Od Klienta', ui.code(ui.tnij(co, 300)), e('worek')), ui.row('Wypłacone', ui.code(ui.zl(t.offerGr)), e('pieniadze')), ui.row('Metoda', ui.code(metoda(t.method)?.name || '—'), e('karta')), ui.row('Wypłaca', `<@${sellerId}>`, e('osoba')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))];
+  const wiersze = [ui.row('Klient', `<@${t.userId}>`, e('konto')), ui.row('Kupione Od Klienta', ui.code(ui.tnij(co, 300)), e('worek')), ui.row('Wypłacone', ui.code(ui.zl(t.offerGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(t.method)), e('karta')), ui.row('Wypłaca', `<@${sellerId}>`, e('osoba')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))];
   const proofs = await proofy.zapisz(i.guild, 'Dowód Wypłaty', wiersze, pliki, { user: sprzedawca });
   await log(i.guild, 'finanse', 'Skup Itemów', [...wiersze, proofs.length ? ui.row('Dowód', proofy.linki(proofs), e('obraz')) : null], { user: sprzedawca });
-  await tickets.prosbaOLc(i.guild, i.channel, t, { wzor: require('./lc.js').wzorDla(sprzedawca.username, t), zdanie: '**Pieniądze** są już u __Ciebie__, dzięki za **zaufanie**!' });
+  await require('./lc.js').wystaw(i.guild, t);
   await tickets.odswiezPodsumowanie(i.guild, t);
   return true;
 }
@@ -116,7 +119,7 @@ async function handle(i) {
     if (msg) await msg.edit(ui.forEdit(kartaWyceny(t, przyjete ? 'Wycena Przyjęta' : 'Wycena Odrzucona'))).catch(() => {});
     await i.channel.send(
       przyjete
-        ? ui.info([ui.row('Do Wypłaty', ui.code(ui.zl(t.offerGr)), e('pieniadze')), ui.row('Metoda', ui.code(metoda(t.method)?.name || '—'), e('karta')), ui.row('Dane', ui.code(ui.wartosc(i, 'dane')), e('kopiuj')), '', ui.cta('**Odbierz** itemy w grze, a po __wypłacie__ kliknij przycisk **poniżej**!')], { title: 'Do Wypłaty', rows: [ui.buttons(ui.button('sk:paid', 'Wypłacone', e('pieniadze')))], footer: 'Sprzedaj Itemy', ...pingi(i.guild, t) })
+        ? ui.info([ui.row('Do Wypłaty', ui.code(ui.zl(t.offerGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(t.method)), e('karta')), ui.row('Dane', ui.code(ui.wartosc(i, 'dane')), e('kopiuj')), '', ui.cta('**Odbierz** itemy w grze, a po __wypłacie__ kliknij przycisk **poniżej**!')], { title: 'Do Wypłaty', rows: [ui.buttons(ui.button('sk:paid', 'Wypłacone', e('pieniadze')))], footer: 'Sprzedaj Itemy', ...pingi(i.guild, t) })
         : ui.info([ui.quote('**Klient** chce __więcej__. Dogadajcie się i **wyślij** nową wycenę!', e('cena'))], { title: 'Za Mało', footer: 'Sprzedaj Itemy', ...pingi(i.guild, t) }),
     );
     return tickets.odswiezPodsumowanie(i.guild, await Ticket.findById(t._id));
@@ -138,7 +141,7 @@ async function handle(i) {
     if (akcja === 'paid') return i.showModal(ui.modal('sk:paidM', 'Wypłacone', [{ id: 'proof', label: 'Screen Przelewu (Opcjonalnie)', type: 'file', required: false, maxValues: 5 }]));
     await i.deferReply({ flags: ui.EPH });
     const ok = await wyplac(i, t, ui.pliki(i, 'proof'));
-    return i.editReply(ui.forEdit(ok ? ODP('**Zrobione!** Klient dostał wzór __legit checka__.') : ODP('Ta wypłata jest **już zrobiona**.', 'info')));
+    return i.editReply(ui.forEdit(ok ? ODP('**Zrobione!** Karta czeka już na __potwierdzenie__ klienta.') : ODP('Ta wypłata jest **już zrobiona**.', 'info')));
   }
   return null;
 }

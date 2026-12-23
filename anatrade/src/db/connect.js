@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲połączenie z MongoDB (Mongoose): ponawianie przy starcie, logi zerwania/powrotu, indeksy, zamykanie
+// 💧 Anatrade™︲połączenie z MongoDB (Mongoose): ponawianie przy starcie, logi zerwania/powrotu, indeksy, zamykanie
 const mongoose = require('mongoose');
 
 mongoose.set('strictQuery', true); // filtr z polem spoza schematu = błąd zamiast cichego „znajdź wszystko”

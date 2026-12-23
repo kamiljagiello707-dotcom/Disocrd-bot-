@@ -1,11 +1,14 @@
-// 🧨 Anatrade™︲OSTRZEŻENIA: /ostrzezenie → PV do osoby i log. Każde znika samo po config.warns.expireDays dniach.
-// Osoby z serwera: progi z configu karzą same (np. 3 = przerwa 1 h, 7 = wyrzucenie). Zespół: karta na #ostrzeżenia, bez automatycznych kar.
+// 💧 Anatrade™︲OSTRZEŻENIA: /ostrzezenie → PV do osoby i log. Każde znika samo po config.warns.expireDays dniach.
+// Osoby z serwera: progi z configu karzą same (np. 3 = przerwa 1 h, 7 = wyrzucenie). Zespół: karta na #zmiany-w-ekipie,
+// a sprzedawca po config.sellers.maxWarns ostrzeżeniach („3/3”) sam traci rangę i limit („Wyrzucenie Sprzedawcy”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const sticky = require('../services/sticky.js');
 const team = require('./team.js');
+const sprzedawcy = require('./sellers.js');
+const uslugi = require('../services/sellers.js');
 const { Warn } = require('../db/models');
 const { KARY } = require('../services/moderacja.js');
 const { log, kto } = require('../logs.js');
@@ -19,35 +22,33 @@ const aktywne = (guildId, userId) => Warn.find({ guildId, userId, active: true, 
 
 registry.register('warns', async () => {
   const tx = config.texts.warns;
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'uwaga')], rows: [ui.buttons(ui.button('wr:moje', 'Moje Ostrzeżenia', e('uwaga')))], banner: 'warns', footer: 'Ostrzeżenia' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'uwaga')], rows: [ui.buttons(ui.button('wr:moje', 'Moje Ostrzeżenia', e('uwaga')))], banner: 'warns', footer: 'Ostrzeżenia' });
 });
-
-// karta na #ostrzeżenia (tylko osoby z zespołu)
-async function naKanal(guild, tytul, user, wiersze) {
-  const id = ids.channelId(guild.id, 'warns');
-  const ch = id && (await guild.channels.fetch(id).catch(() => null));
-  if (!ch) return;
-  await ch.send(ui.panel({ title: tytul, blocks: [{ text: [ui.row('Osoba', `<@${user.id}>`, e('osoba')), ...wiersze].filter(Boolean).join('\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }], footer: 'Ostrzeżenia' })).catch((err) => console.error('⚠️ Karta ostrzeżenia:', err.message));
-  sticky.poWiadomosci(ch, 'warns');
-}
 
 // → { liczba, kara } (kara = co bot zrobił sam, null = nic)
 async function dodaj(guild, member, modId, reason) {
   const { user } = member;
   const zespol = ids.isTeam(member);
+  const sprzedaje = zespol && (await uslugi.aktywny(guild.id, user.id));
+  const max = sprzedaje ? config.sellers.maxWarns : 0;
   const w = await Warn.create({ guildId: guild.id, userId: user.id, modId, kind: zespol ? 'zespol' : 'serwer', reason, expiresAt: new Date(Date.now() + W.expireDays * DZIEN) });
   const liczba = (await aktywne(guild.id, user.id)).length;
   const prog = zespol ? null : W.punish.find((p) => p.at === liczba);
   const kara = prog && KARY[prog.action];
   const ms = (prog?.minutes || 0) * 60 * 1000;
   const da = kara?.moze(member);
-  const wiersze = [ui.row('Powód', ui.code(reason), e('info')), ui.row('Łącznie', ui.code(ostrzezen(liczba)), e('uwaga')), ui.row('Ważne Do', ui.ts(w.expiresAt, 'D'), e('zegar'))];
+  const ile = ui.code(max ? `${liczba}/${max}` : liczba);
+  const wiersze = [ui.row('Powód', ui.code(reason), e('olowek')), ui.row('Ostrzeżenia', ile, e('uwaga')), ui.row('Ważne Do', ui.ts(w.expiresAt, 'D'), e('zegar'))];
   const wierszKary = kara ? ui.row('Kara', ui.code(kara.opis(ms)), e('mlotek')) : null;
   // PV przed karą – po wyrzuceniu z serwera bot już by nie napisał
   await user.send(ui.panel({ title: 'Ostrzeżenie', small: true, blocks: [[...wiersze, da ? wierszKary : null].filter(Boolean).join('\n')], footer: 'Ostrzeżenia' })).catch(() => {});
   const ok = da && (await kara.zrob(member, `${ostrzezen(liczba)}: ${reason}`.slice(0, 500), ms).then(() => true, () => false));
-  if (zespol) await naKanal(guild, 'Ostrzeżenie', user, [...wiersze, ui.row('Daje', `<@${modId}>`, e('korona'))]);
+  if (zespol) await team.karta(guild, { tytul: 'Ostrzeżenie', byId: modId, osoba: user, kogo: sprzedaje ? 'Sprzedawca' : 'Osoba', wiersze: [['Powód', ui.code(reason), 'olowek'], ['Ostrzeżenia', ile, 'uwaga']] });
   await log(guild, 'kary', 'Nowe Ostrzeżenie', [ui.row('Osoba', kto(user), e('osoba')), ...wiersze, wierszKary, kara && !ok ? ui.row('Uwaga', ui.code('Bot nie ma uprawnień do tej kary'), e('uwaga')) : null, ui.row('Daje', `<@${modId}>`, e('korona'))], { user, color: ui.KOLORY.err });
+  if (max && liczba >= max) {
+    await sprzedawcy.usun(guild, user.id, { byId: modId, powod: ostrzezen(liczba) });
+    return { liczba, kara: 'Koniec współpracy' };
+  }
   return { liczba, kara: ok ? kara.opis(ms) : null };
 }
 
@@ -79,7 +80,7 @@ async function handle(i) {
     const powod = ui.row('Za Co Było', ui.code(w.reason), e('info'));
     if (user) {
       await user.send(ui.panel({ title: 'Zdjęte Ostrzeżenie', small: true, blocks: [powod], footer: 'Ostrzeżenia' })).catch(() => {});
-      if (w.kind === 'zespol') await naKanal(i.guild, 'Zdjęte Ostrzeżenie', user, [powod, ui.row('Zdejmuje', `<@${i.user.id}>`, e('korona'))]);
+      if (w.kind === 'zespol') await team.karta(i.guild, { tytul: 'Zdjęte Ostrzeżenie', byId: i.user.id, osoba: user, kogo: (await uslugi.aktywny(i.guildId, user.id)) ? 'Sprzedawca' : 'Osoba', wiersze: [['Za Co Było', ui.code(w.reason), 'olowek']] });
     }
     await log(i.guild, 'kary', 'Zdjęte Ostrzeżenie', [ui.row('Osoba', user ? kto(user) : `<@${w.userId}>`, e('osoba')), powod, ui.row('Zdejmuje', `<@${i.user.id}>`, e('korona'))], { user, color: ui.KOLORY.ok });
     return i.followUp(ODP('**Ostrzeżenie** jest już __zdjęte__.'));

@@ -1,8 +1,9 @@
-// 🧨 Anatrade™︲liczniki w nazwach kanałów („✅︲lεgιt·chεcks➜142”).
+// 💧 Anatrade™︲liczniki w nazwach kanałów („✅︲lεgιt·chεcks➜142”).
 // Discord pozwala zmienić nazwę kanału max 2 razy na 10 min – dlatego zmiany idą przez kolejkę:
 // zapamiętujemy tylko NAJNOWSZĄ nazwę, a zmiana leci, gdy limit na to pozwala (nic się nie gubi i nic nie blokuje bota).
 const config = require('../config.js');
 const ids = require('../ids.js');
+const state = require('../state.js');
 const { counterName } = require('../style/symbols.js');
 
 const LIMIT = 2;
@@ -15,9 +16,10 @@ const definicje = () => config.categories.flatMap((k) => k.channels).filter((c) 
 // aktualna wartość licznika z bazy (config: counter: 'lc' | 'reviews' | 'legit')
 async function wartosc(guildId, licznik) {
   const { LegitCheck, Review, LegitVote } = require('../db/models');
-  if (licznik === 'lc') return LegitCheck.countDocuments({ guildId });
+  if (licznik === 'lc') return LegitCheck.countDocuments({ guildId, ...LegitCheck.LICZY });
   if (licznik === 'reviews') return Review.countDocuments({ guildId });
-  if (licznik === 'legit') return LegitVote.countDocuments({ guildId, vote: 'tak' });
+  // tyle samo, ile Discord pokazuje przy reakcji ✔ (razem z reakcją bota)
+  if (licznik === 'legit') return (await LegitVote.countDocuments({ guildId, vote: 'tak' })) + (state.get(guildId).panels.legit ? 1 : 0);
   return 0;
 }
 async function nazwa(guildId, def) {

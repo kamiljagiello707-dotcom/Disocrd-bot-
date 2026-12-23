@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲cenniki: jeden wpis = jeden kanał z cennikiem. Startowe z config.js, potem zmieniane w Panelu Ownera.
+// 💧 Anatrade™︲cenniki: jeden wpis = jeden kanał z cennikiem. Startowe z config.js, potem zmieniane w Panelu Ownera.
 const { Schema, model } = require('mongoose');
 const { id, grosze, calkowita } = require('./wspolne.js');
 

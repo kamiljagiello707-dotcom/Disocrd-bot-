@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲system stylu: nagłówek w ramce, cytaty z ikonką „︲”, szare wezwanie, baner, stopka
+// 💧 Anatrade™︲system stylu: nagłówek w ramce, cytaty z ikonką „︲”, szare wezwanie, baner, stopka
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
 const fs = require('fs');
@@ -9,7 +9,7 @@ const {
   ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, FileUploadBuilder, UserSelectMenuBuilder,
 } = require('../lib.js');
 const config = require('../config.js');
-const { SYM, brandText, kapitaliki } = require('./symbols.js');
+const { SYM, brandText, naglowek } = require('./symbols.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const V2 = MessageFlags.IsComponentsV2;
@@ -101,13 +101,25 @@ const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
-// nagłówek (małe kapitaliki): duży „# ```🧨︲ᴀɴᴀᴛʀᴀᴅᴇ™  ×  ɴᴏᴡᴀ  ᴏsᴏʙᴀ```” (panele) albo mały „```🧨︲ᴀɴᴀᴛʀᴀᴅᴇ™  ×  ᴜᴡᴀɢᴀ```” (odpowiedzi prywatne)
-function headerText(title, small = false) {
-  const t = kapitaliki(String(title ?? '').replace(/`/g, 'ˋ').trim().split(/\s+/).join('  '));
-  const marka = `${kapitaliki(config.brandHeader)}${SYM.tm}`;
-  if (small) return `\`\`\`${S(config.brandEmoji)}${marka}  ${SYM.times}  ${t}\`\`\``;
+// emotka w nagłówku pasuje do panelu (config.headerEmojis i texts.*.emoji), a czego tam nie ma – dostaje emotkę sklepu.
+// tryb 'sklep' (config albo Panel Ownera → Ustawienia) = wszędzie emotka sklepu
+const PASUJE = new Map([
+  ...config.tickets.types.map((t) => [t.label, t.chEmoji]),
+  ...Object.entries(config.headerEmojis || {}),
+  ...Object.values(config.texts).filter((t) => t.title && t.emoji).map((t) => [t.title, t.emoji]),
+].map(([t, em]) => [String(t).toLowerCase(), em]));
+let trybNaglowka = config.headerEmoji;
+const ustawNaglowki = (tryb) => (trybNaglowka = tryb === 'sklep' ? 'sklep' : 'panel');
+// zapas = emotka, gdy tytułu nie ma na liście (logi: emotka kanału)
+const emotkaNaglowka = (title, zapas) => (trybNaglowka === 'sklep' ? null : PASUJE.get(String(title ?? '').trim().toLowerCase().replace(/ #\d+$/, '')) || zapas) || config.brandEmoji; // „Legit Check #12” = „Legit Check”
+// nagłówek: duży „# ```🎫︲Anɑtrɑdε™  ×  Stwórz  Tιckεt```” (panele) albo mały „```⚠️︲Anɑtrɑdε™  ×  Uwɑgɑ```” (krótkie odpowiedzi)
+// (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
+function headerText(title, small = false, { emoji, zapas, indent = config.headerIndent ?? 20 } = {}) {
+  const t = naglowek(String(title ?? '').replace(/`/g, 'ˋ').trim().split(/\s+/).join('  '));
+  const linia1 = `${S(emoji || emotkaNaglowka(title, zapas))}${naglowek(config.brandHeader)}${SYM.tm}  ${SYM.times}  ${t}`;
+  if (small) return `\`\`\`${linia1}\`\`\``;
   // wcięcie przed emotką: na telefonie 1. linia zostaje pusta, w 2. jest marka, w 3. tytuł
-  return `# \`\`\`${' '.repeat(config.headerIndent ?? 20)}${S(config.brandEmoji)}${marka}  ${SYM.times}  ${t}\`\`\``;
+  return `# \`\`\`${' '.repeat(indent)}${linia1}\`\`\``;
 }
 
 // linia w cytacie: > ikonka︲tekst
@@ -156,9 +168,9 @@ function opcja(o, max = 100) {
   if (o.default) opt.default = true;
   return opt;
 }
-// menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „🧨︲Wybierz…”
+// menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „💡︲Wybierz…”
 function select(customId, placeholder, opcje, { min, max, disabled } = {}) {
-  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(`${S(config.brandEmoji)}${String(placeholder).replace(SEP_RE, SYM.sep)}`, 150));
+  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(`${S(config.menuEmoji)}${String(placeholder).replace(SEP_RE, SYM.sep)}`, 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
   m.addOptions(lista.length ? lista : [{ label: etykieta('Pusto', 100), value: 'none' }]);
   if (min !== undefined) m.setMinValues(min);
@@ -183,18 +195,27 @@ const buttons = (...lista) => new ActionRowBuilder().addComponents(...lista.filt
 // przyciski jeden pod drugim – każdy w swoim rzędzie
 const stack = (...lista) => lista.filter(Boolean).map((b) => new ActionRowBuilder().addComponents(b));
 
+// te same klocki, ale wprost w wiadomości (bez ramki z kolorowym paskiem)
+const bezRamki = (out) => {
+  const dodaj = (...x) => out.push(...x.flat());
+  return { addTextDisplayComponents: dodaj, addSeparatorComponents: dodaj, addMediaGalleryComponents: dodaj, addSectionComponents: dodaj, addActionRowComponents: dodaj };
+};
+
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
 //         { gallery: [url…] } (zdjęcia, np. dowody), 'sep' (linia)
 // top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • small: mały nagłówek (odpowiedzi prywatne) • after: pod ramką (np. plik transkryptu)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, after = [] }) {
-  const naglowek = headerText(title, small ?? ephemeral);
-  const stopka = tekst(footerText(nazwaStopki || title));
+// strip: cienki pasek z logo na samej górze • frame: false = bez ramki i kolorowego paska (restock)
+// title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu) • emoji: emotka w nagłówku, gdy ma być inna niż z configu (zapas = tylko wtedy, gdy w configu jej nie ma)
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, after = [], strip = false, frame = true, emoji, zapas }) {
+  const pasek = strip ? bannerOf('strip') : null;
+  const glowa = title === null ? '' : headerText(title, small ?? (ephemeral && !strip), { emoji, zapas, ...(ephemeral ? { indent: 0 } : {}) });
+  const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
   const teksty = klocki.filter((b) => b.text !== undefined);
   for (const b of teksty) b.text = tekst(b.text);
-  let nadmiar = naglowek.length + stopka.length + (top?.length || 0) + teksty.reduce((n, b) => n + b.text.length, 0) - (MAX_TEKSTU - 20);
+  let nadmiar = glowa.length + stopka.length + (top?.length || 0) + teksty.reduce((n, b) => n + b.text.length, 0) - (MAX_TEKSTU - 20);
   while (nadmiar > 0 && teksty.length) {
     const b = teksty.reduce((a, x) => (x.text.length > a.text.length ? x : a));
     const przed = b.text.length;
@@ -205,9 +226,17 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
 
   const out = [];
   if (top) out.push(wyswietl(top));
-  const c = new ContainerBuilder().setAccentColor(color);
-  c.addTextDisplayComponents(wyswietl(naglowek));
-  c.addSeparatorComponents(divider());
+  const c = frame ? new ContainerBuilder().setAccentColor(color) : bezRamki(out);
+  const files = [];
+  if (pasek) {
+    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(pasek.url)));
+    c.addSeparatorComponents(divider());
+    if (pasek.file) files.push(pasek.file);
+  }
+  if (glowa) {
+    c.addTextDisplayComponents(wyswietl(glowa));
+    if (frame) c.addSeparatorComponents(divider());
+  }
   for (const b of klocki) {
     if (b === 'sep') c.addSeparatorComponents(divider());
     else if (b.row) c.addActionRowComponents(b.row);
@@ -217,10 +246,9 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     else if (b.button) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(wyswietl(b.text)).setButtonAccessory(b.button));
     else c.addTextDisplayComponents(wyswietl(b.text));
   }
-  const files = [];
   const wiersze = rows.flat().filter(Boolean);
   if (wiersze.length) {
-    c.addSeparatorComponents(divider());
+    if (frame) c.addSeparatorComponents(divider());
     for (const r of wiersze.slice(0, 5)) c.addActionRowComponents(r);
   }
   const b = ephemeral ? null : bannerOf(banner);
@@ -229,11 +257,17 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(b.url)));
     if (b.file) files.push(b.file);
   }
-  c.addSeparatorComponents(divider());
-  c.addTextDisplayComponents(wyswietl(stopka));
-  out.push(c, ...after);
+  if (stopka) {
+    if (frame) c.addSeparatorComponents(divider());
+    c.addTextDisplayComponents(wyswietl(stopka));
+  }
+  if (frame) out.push(c);
+  out.push(...after);
   return { components: out, files, flags: ephemeral ? EPH : V2, allowedMentions: mentions || { parse: [] } };
 }
+
+// stały panel na kanale: na górze cienki pasek z logo (config.strip: false = bez niego)
+const staly = (p) => panel({ strip: config.strip !== false, ...p });
 
 // odpowiedź prywatna w tym samym stylu: mały nagłówek + jedna/dwie linie + stopka
 const TYTULY = { ok: 'Gotowe', err: 'Uwaga', info: 'Informacja' };
@@ -246,6 +280,8 @@ function info(linie, { title, color = config.color, mentions, footer: stopka = '
   return panel({ title: title || stopka, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner, small: false });
 }
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
+// po deferReply wiadomość nie ma jeszcze plików – pasek z logo musi iść razem z treścią
+const forReply = (p) => ({ ...forEdit(p), files: p.files || [] });
 
 // ───────────── formularze (okienka) ─────────────
 // pole: { id, label, placeholder, style:'paragraph', required, max, min, value, type:'select'|'file'|'user', options:[{label,value,emoji,description}], description }
@@ -321,5 +357,5 @@ function osoby(interaction, id) {
 module.exports = {
   V2, EPH, KOLORY, e, S, fill, clean, code, kwota, zl, calkowita, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
   reakcja, text, divider, linia, quote, cta, row, li, sekcja, zaczepka, bannerOf,
-  select, button, linkButton, buttons, stack, panel, notice, info, forEdit, modal, wartosc, pliki, osoby,
+  select, button, linkButton, buttons, stack, panel, staly, notice, info, forEdit, forReply, ustawNaglowki, modal, wartosc, pliki, osoby,
 };

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲PROMOCJE: przy kasce % = więcej kaski za tę samą cenę, przy rzeczach z ceną (CFG) % = niższa cena.
+// 💧 Anatrade™︲PROMOCJE: przy kasce % = więcej kaski za tę samą cenę, przy rzeczach z ceną (CFG) % = niższa cena.
 // Start: cenniki, kalkulator i nowe tickety liczą od razu po nowemu, a na #promocje leci ogłoszenie z pingiem. Koniec: wszystko wraca samo,
 // a ogłoszenie zmienia się na „Promocja Zakończona”. Start i koniec liczą się od dat w bazie, więc działają też po restarcie.
 const config = require('../config.js');

@@ -12,6 +12,6 @@ module.exports = {
     const moje = user.id === i.user.id;
     if (!moje && !ids.isTeam(i.member)) return i.reply(ui.notice(config.texts.errors.noTeam, 'err'));
     await i.deferReply({ flags: ui.EPH });
-    return i.editReply(ui.forEdit(await client.kartaStatystyk(i.guild, user, moje ? undefined : 'Statystyki Klienta')));
+    return i.editReply(ui.forReply(await client.kartaStatystyk(i.guild, user, moje ? undefined : 'Statystyki Klienta')));
   },
 };

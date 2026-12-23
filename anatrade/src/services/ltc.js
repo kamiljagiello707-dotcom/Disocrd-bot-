@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲LITECOIN: kurs LTC → config.currency (CoinGecko, zapas: Coinbase) i sprawdzanie transakcji po TXID w blockchainie
+// 💧 Anatrade™︲LITECOIN: kurs LTC → config.currency (CoinGecko, zapas: Coinbase) i sprawdzanie transakcji po TXID w blockchainie
 // (BlockCypher, zapas: litecoinspace.org). Bez kluczy API – opcjonalny BLOCKCYPHER_TOKEN w .env daje większe limity.
 const config = require('../config.js');
 

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲ZGŁOŚ OSZUSTA (#oszuści i menu ticketów): okienko (kto, co się stało, na ile, dowody) → ticket „Zgłoszenie”, który widzi
+// 💧 Anatrade™︲ZGŁOŚ OSZUSTA (#oszuści i menu ticketów): okienko (kto, co się stało, na ile, dowody) → ticket „Zgłoszenie”, który widzi
 // tylko moderacja → „Przyjmij Zgłoszenie” (karta na #oszuści z tymi samymi dowodami + ranga Oszust) albo „Odrzuć”. Odpowiedź idzie na PV.
 const config = require('../config.js');
 const ui = require('../style/ui.js');

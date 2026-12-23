@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲RAPORTY (#raporty): co noc podsumowanie wczoraj, a w wybrany dzień (config.daily.weekDay) całego tygodnia.
+// 💧 Anatrade™︲RAPORTY (#raporty): co noc podsumowanie wczoraj, a w wybrany dzień (config.daily.weekDay) całego tygodnia.
 // Data ostatniego raportu siedzi w bazie: restart niczego nie dubluje, a raport, który wypadł przy wyłączonym bocie, leci zaraz po starcie.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -15,9 +15,9 @@ const D = config.daily;
 async function wiersze(guildId, od, doKiedy) {
   const czas = { $gte: od, $lt: doKiedy };
   const [[z], [skup], lc, opinie, [top]] = await Promise.all([
-    Ticket.aggregate([{ $match: { guildId, type: { $in: ZAKUPY }, realizedAt: czas } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$priceGr' }, kasa: { $sum: '$order.kasa' } } }]),
+    Ticket.aggregate([{ $match: { guildId, type: { $in: ZAKUPY }, realizedAt: czas, refundedAt: null } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$priceGr' }, kasa: { $sum: '$order.kasa' } } }]),
     Ticket.aggregate([{ $match: { guildId, type: 'skup', realizedAt: czas } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$offerGr' } } }]),
-    LegitCheck.countDocuments({ guildId, createdAt: czas }),
+    LegitCheck.countDocuments({ guildId, createdAt: czas, ...LegitCheck.LICZY }),
     Review.countDocuments({ guildId, createdAt: czas }),
     Sale.aggregate([{ $match: { guildId, createdAt: czas } }, { $group: { _id: '$sellerId', gr: { $sum: '$amountGr' } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 1 }]),
   ]);

@@ -1,12 +1,14 @@
-// 🧨 Anatrade™︲sprzedawcy z limitem: nick „Colaq [LIMIT 200]” ustawia bot i pilnuje go – sprzedawca nie zmieni go sam.
+// 💧 Anatrade™︲sprzedawcy z limitem: nick „Colaq [LIMIT 200]” ustawia bot i pilnuje go – sprzedawca nie zmieni go sam.
 // Limit = największe zamówienie u tej osoby (chroni klienta) i zarazem najwięcej, ile może mieć do oddania (chroni właściciela):
 // pełny limit → sprzedawca nie przejmie nowego zamówienia, dopóki się nie rozliczy.
-// Z każdej sprzedaży u sprzedawcy zostaje X% (Panel Ownera → Ustawienia, osobno dla każdej osoby na jej karcie), reszta jest do oddania.
+// Z każdej sprzedaży u sprzedawcy zostaje X% (Panel Ownera → Ustawienia, osobno dla każdej osoby na jej karcie), reszta jest do oddania
+// (nie mniej niż „Najmniejsza Opłata” z Panelu Ownera). Dyżur: rola „Na Dyżurze” – te osoby bot pinguje przy nowych zamówieniach najpierw.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const { Seller, Sale, Settlement, Guild } = require('../db/models');
 const { log, kto } = require('../logs.js');
+const ustawienia = require('./ustawienia.js');
 
 const S = config.sellers;
 const { e } = ui;
@@ -30,10 +32,12 @@ async function udzialDla(guild, userId) {
 // ile z ceny jest do oddania właścicielowi
 const doOddania = (cenaGr, share) => Math.round((Number(cenaGr || 0) * (100 - Number(share || 0))) / 100);
 
+// najmniejsza opłata za rozliczenie (Panel Ownera → Ustawienia): mały dług rośnie do niej, brak długu to dalej 0
+const zMinimum = (guildId, gr) => (gr > 0 ? Math.max(gr, ustawienia.wez(guildId, 'minFeeGr') || 0) : 0);
 // shopGr = do oddania • obrotGr = z ilu zł • ile = z ilu sprzedaży (tylko nierozliczone)
 async function saldo(guildId, userId) {
   const [r] = await Sale.aggregate([{ $match: { guildId, sellerId: userId, settled: false } }, { $group: { _id: null, shop: { $sum: '$shopGr' }, obrot: { $sum: '$amountGr' }, n: { $sum: 1 } } }]);
-  return { shopGr: r?.shop || 0, obrotGr: r?.obrot || 0, ile: r?.n || 0 };
+  return { shopGr: zMinimum(guildId, r?.shop || 0), obrotGr: r?.obrot || 0, ile: r?.n || 0 };
 }
 
 // nick wg wzoru – max 32 znaki (Discord), w razie czego skracamy samą nazwę
@@ -62,8 +66,30 @@ async function wymus(member, s) {
       return false;
     });
 }
+// ───────────── DYŻUR ─────────────
+// do = kiedy dyżur się kończy (null = koniec teraz) → rola i data w bazie idą razem, więc po restarcie dalej się zgadza
+async function dyzur(guild, member, doKiedy) {
+  await Seller.updateOne({ guildId: guild.id, userId: member.id }, { dutyUntil: doKiedy });
+  const rola = ids.roleId(guild.id, 'duty');
+  if (!rola) return false;
+  const ma = member.roles.cache.has(rola);
+  if (doKiedy && !ma) await member.roles.add(rola, 'Dyżur').catch(() => {});
+  if (!doKiedy && ma) await member.roles.remove(rola, 'Koniec dyżuru').catch(() => {});
+  if (doKiedy || ma) registry().refreshSoon(guild, 'seller', 1000);
+  return true;
+}
+const naDyzurze = async (guildId) => (await Seller.find({ guildId, active: true, dutyUntil: { $gt: new Date() } }, { userId: 1 }).sort({ dutyUntil: 1 }).lean()).map((s) => s.userId);
+// co minutę: skończone dyżury zdejmują rolę
+async function tick(guild) {
+  for (const s of await Seller.find({ guildId: guild.id, dutyUntil: { $ne: null, $lte: new Date() } }, { userId: 1 }).lean()) {
+    const member = await guild.members.fetch(s.userId).catch(() => null);
+    if (member) await dyzur(guild, member, null);
+    else await Seller.updateOne({ guildId: guild.id, userId: s.userId }, { dutyUntil: null });
+  }
+}
+
 const odswiezPanele = (guild) => {
-  for (const k of ['settlements', 'percents', 'kadra', 'admin']) registry().refreshSoon(guild, k);
+  for (const k of ['settlements', 'percents', 'admin']) registry().refreshSoon(guild, k);
 };
 
 async function dodaj(guild, member, limitGr, byId) {
@@ -90,6 +116,7 @@ async function usun(guild, userId) {
   if (member) {
     const rola = ids.roleId(guild.id, 'seller');
     if (rola && member.roles.cache.has(rola)) await member.roles.remove(rola, 'Sprzedawca usunięty').catch(() => {});
+    await dyzur(guild, member, null);
     if (member.manageable) await member.setNickname(s.originalNick || null, 'Sprzedawca usunięty').catch(() => {});
   }
   odswiezPanele(guild);
@@ -131,7 +158,7 @@ async function zapiszSprzedaz(guild, userId, t, { proofs = [] } = {}) {
   });
   if (!sale) return null;
   const { shopGr: suma } = await saldo(guild.id, userId);
-  const metoda = config.payments.find((p) => p.id === t.method)?.name || t.method;
+  const metoda = t.method && ustawienia.nazwaMetody(t.method);
   await log(
     guild,
     'finanse',
@@ -148,7 +175,7 @@ async function zapiszSprzedaz(guild, userId, t, { proofs = [] } = {}) {
     ],
     { user: member?.user },
   );
-  for (const k of ['settlements', 'percents', 'admin', 'kadra', 'stats']) registry().refreshSoon(guild, k, 3000);
+  for (const k of ['settlements', 'percents', 'admin', 'stats']) registry().refreshSoon(guild, k, 3000);
   if (s && suma >= s.limitGr && member)
     await member
       .send(ui.panel({ title: 'Limit Wykorzystany', small: true, blocks: [[ui.row('Do Oddania', ui.code(ui.zl(suma)), e('portfel')), ui.row('Rozlicz Się', ids.channelMention(guild.id, 'settlements', '#rozliczenia'), e('paragon'))].join('\n')], footer: 'Rozliczenia' }))
@@ -157,12 +184,13 @@ async function zapiszSprzedaz(guild, userId, t, { proofs = [] } = {}) {
 }
 
 // rozliczenie: nierozliczone sprzedaże sprzedawcy → jedno rozliczenie (ręcznie przez administrację albo LTC z TXID)
-async function rozlicz(guild, sellerId, { byId, method = 'Ręcznie', txid = null, saleIds = null, extra = [] } = {}) {
+// kwotaGr = ile ta osoba miała oddać w chwili wpłaty (puste = liczymy teraz)
+async function rozlicz(guild, sellerId, { byId, method = 'Ręcznie', txid = null, saleIds = null, extra = [], kwotaGr } = {}) {
   const filtr = { guildId: guild.id, sellerId, settled: false, ...(saleIds ? { _id: { $in: saleIds } } : {}) };
   const sprzedaze = await Sale.find(filtr).lean();
   if (!sprzedaze.length) return null;
   const amountGr = sprzedaze.reduce((a, x) => a + x.amountGr, 0);
-  const shopGr = sprzedaze.reduce((a, x) => a + x.shopGr, 0);
+  const shopGr = kwotaGr ?? zMinimum(guild.id, sprzedaze.reduce((a, x) => a + x.shopGr, 0));
   const st = await Settlement.create({ guildId: guild.id, sellerId, amountGr, shopGr, count: sprzedaze.length, byId: byId || sellerId, method, txid });
   await Sale.updateMany({ _id: { $in: sprzedaze.map((x) => x._id) }, settled: false }, { settled: true, settlementId: String(st._id) });
   const member = await guild.members.fetch(sellerId).catch(() => null);
@@ -211,4 +239,4 @@ async function onReady(client) {
   }
 }
 
-module.exports = { saldo, nickDla, wymus, dodaj, usun, aktywny, blokadaLimitu, ponadLimit, zapiszSprzedaz, rozlicz, doOddania, udzial, guildMemberUpdate, onReady, czysty };
+module.exports = { saldo, zMinimum, dyzur, naDyzurze, tick, nickDla, wymus, dodaj, usun, aktywny, blokadaLimitu, ponadLimit, zapiszSprzedaz, rozlicz, doOddania, udzial, guildMemberUpdate, onReady, czysty };

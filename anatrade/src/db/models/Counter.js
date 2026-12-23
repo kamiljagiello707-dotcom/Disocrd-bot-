@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲liczniki (kolejny numer LC i opinii) – $inc jest atomowy, więc dwie naraz nie dostaną tego samego numeru
+// 💧 Anatrade™︲liczniki (kolejny numer LC i opinii) – $inc jest atomowy, więc dwie naraz nie dostaną tego samego numeru
 const { Schema, model } = require('mongoose');
 
 const counterSchema = new Schema(

@@ -1,6 +1,7 @@
-// 🧨 Anatrade™︲PANEL OWNERA (właściciel i współwłaściciel): wybierasz cennik → wpisujesz nową cenę → gotowe.
+// 💧 Anatrade™︲PANEL OWNERA (właściciel i współwłaściciel): wybierasz cennik → wpisujesz nową cenę → gotowe.
 // Cennik na kanale przemalowuje się sam, a nowe tickety liczą już po nowym kursie. Tu też dodajesz i usuwasz cenniki.
-// „Ustawienia” (ile % zostaje u sprzedawcy i adres LTC do rozliczeń) zmienia tylko właściciel.
+// „Metody Płatności” = które są włączone i z jaką prowizją. „Ustawienia” (procent sprzedawcy, najmniejsza opłata, adres LTC,
+// czas na potwierdzenie zakupu, emotki w nagłówkach) zmienia tylko właściciel.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -10,6 +11,7 @@ const cennik = require('./cennik.js');
 const rozliczenia = require('./settlements.js');
 const sellers = require('../services/sellers.js');
 const ltc = require('../services/ltc.js');
+const ustawienia = require('../services/ustawienia.js');
 const { Guild } = require('../db/models');
 const { log } = require('../logs.js');
 
@@ -18,16 +20,19 @@ const C = config.cennik;
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 const BRAK = '**Tego cennika** już __nie ma__.';
 const LUZEM = 25; // tyle pozycji mieści menu w formularzu zakupu
+const MAX_GODZIN = 168; // najdłuższy czas na potwierdzenie zakupu
+const MAX_PROWIZJA = 50; // %
 
 registry.register('owner', async (guild) => {
   const tx = config.texts.owner;
   const cenniki = await cennik.lista(guild.id);
-  return ui.panel({
+  return ui.staly({
     title: tx.title,
     blocks: [ui.zaczepka(tx, 'korona')],
     rows: [
       ui.select('ow:pick', tx.placeholder, cenniki.map((p) => ({ label: p.name, value: p.key, emoji: e(p.icon) }))),
-      ui.buttons(ui.button('ow:add', 'Dodaj Cennik', e('plus'), 'gray', cenniki.length >= C.max), ui.button('ow:del', 'Usuń Cennik', e('kosz'), 'gray', !cenniki.length), ui.button('pd:data', 'Dane Płatnicze', e('karta')), ui.button('ow:set', 'Ustawienia', e('ustawienia'))),
+      ui.buttons(ui.button('ow:add', 'Dodaj Cennik', e('plus'), 'gray', cenniki.length >= C.max), ui.button('ow:del', 'Usuń Cennik', e('kosz'), 'gray', !cenniki.length)),
+      ui.buttons(ui.button('ow:pay', 'Metody Płatności', e('portfel')), ui.button('pd:data', 'Dane Płatnicze', e('karta')), ui.button('ow:set', 'Ustawienia', e('ustawienia'))),
     ],
     banner: 'owner',
     footer: 'Panel Ownera',
@@ -108,34 +113,95 @@ const nazwaKanalu = (p) => (p.channelId ? `<#${p.channelId}>` : ui.code(p.name))
 // ceny w jednej linii (logi)
 const opisCen = (p) => (p.kind === 'kurs' ? kasa.progi(p).map((x) => `${x.odGr ? `od ${kasa.pln(x.odGr)}: ` : ''}${kasa.pelna(x.kurs)}`).join(' / ') : p.items.map((x) => `${x.name} ${ui.zl(x.priceGr)}`).join(', '));
 
-// ───────────── ustawienia (tylko właściciel) ─────────────
+// ───────────── metody płatności ─────────────
 const PCT = (txt) => Math.round(Number(String(txt).replace(',', '.').replace('%', '').trim()) * 10) / 10;
+const pct = (n) => ui.code(`${String(n).replace('.', ',')}%`);
+function widokMetod(guildId) {
+  const metody = ustawienia.metody(guildId);
+  return ui.panel({
+    title: 'Metody Płatności',
+    blocks: [metody.map((m) => ui.li(`**${m.name}** - ${m.on ? `prowizja ${pct(m.fee)}` : 'wyłączona'}`, e(m.on ? 'tak' : 'nie'))).join('\n')],
+    rows: [ui.select('ow:payPick', 'Wybierz metodę, którą chcesz zmienić...', metody.map((m) => ({ label: m.name, value: m.id, emoji: e(m.emoji) })))],
+    ephemeral: true,
+    footer: 'Panel Ownera',
+  });
+}
+const okienkoMetody = (m) =>
+  ui.modal(`ow:payM:${m.id}`, m.name, [
+    { id: 'status', label: 'Status', type: 'select', options: [{ label: 'Włączona', value: 'on', emoji: e('tak'), default: m.on }, { label: 'Wyłączona', value: 'off', emoji: e('nie'), default: !m.on }] },
+    { id: 'fee', label: 'Prowizja (%)', description: 'Dolicza się sama do kwoty, którą płaci klient', placeholder: 'np. 0 albo 5', value: String(m.fee), required: false, max: 5 },
+  ]);
+async function zapiszMetode(i, id) {
+  const m = ustawienia.metoda(i.guildId, id);
+  if (!m) return i.reply(ODP('**Tej metody** już __nie ma__.', 'err'));
+  const on = ui.wartosc(i, 'status') !== 'off';
+  const fee = PCT(ui.wartosc(i, 'fee') || 0);
+  if (!(fee >= 0 && fee <= MAX_PROWIZJA)) return i.reply(ODP(`**Prowizję** wpisz jako liczbę od ${ui.code(0)} do ${ui.code(MAX_PROWIZJA)}.`, 'err'));
+  if (!on && !ustawienia.wlaczone(i.guildId).some((x) => x.id !== id)) return i.reply(ODP('**Chociaż jedna** metoda musi zostać __włączona__.', 'err'));
+  if (i.isFromMessage?.()) await i.deferUpdate();
+  else await i.deferReply({ flags: ui.EPH });
+  await ustawienia.ustaw(i.guildId, 'pay', { ...ustawienia.wez(i.guildId, 'pay'), [id]: { on, fee } });
+  await i.editReply(ui.forEdit(widokMetod(i.guildId)));
+  if (m.on === on && m.fee === fee) return null;
+  registry.refreshSoon(i.guild, 'payments', 1000);
+  return log(i.guild, 'finanse', 'Zmiana Metody Płatności', [
+    ui.row('Metoda', ui.code(m.name), e(m.emoji)),
+    m.on === on ? null : ui.row('Status', ui.code(on ? 'Włączona' : 'Wyłączona'), e(on ? 'tak' : 'nie')),
+    m.fee === fee ? null : ui.row('Prowizja', `${pct(m.fee)} ➜ ${pct(fee)}`, e('procent')),
+    ui.row('Zmienia', `<@${i.user.id}>`, e('korona')),
+  ], { user: i.user });
+}
+
+// ───────────── ustawienia (tylko właściciel) ─────────────
+const NAGLOWKI = [{ label: 'Pasujące Do Panelu', value: 'panel', emoji: '🎫' }, { label: `Wszędzie ${config.brandEmoji}`, value: 'sklep', emoji: config.brandEmoji }];
+async function teraz(guildId) {
+  const [share, adres] = await Promise.all([sellers.udzial(guildId), rozliczenia.adres(guildId)]);
+  return { share, adres, minGr: ustawienia.wez(guildId, 'minFeeGr'), godziny: ustawienia.wez(guildId, 'lcHours'), naglowki: ustawienia.wez(guildId, 'headerEmoji') };
+}
 async function okienkoUstawien(i) {
-  const [share, adres] = await Promise.all([sellers.udzial(i.guildId), rozliczenia.adres(i.guildId)]);
+  const t = await teraz(i.guildId);
   return i.showModal(
     ui.modal('ow:setM', 'Ustawienia', [
-      { id: 'share', label: 'Ile % Zostaje U Sprzedawcy?', description: 'Reszta z każdego zamówienia jest do oddania', placeholder: 'np. 90', value: share, max: 5 },
-      { id: 'ltc', label: 'Adres LTC Do Rozliczeń', description: 'Puste = adres z pliku .env', placeholder: 'np. ltc1q...', value: adres, required: false, max: 100 },
+      { id: 'share', label: 'Ile % Zostaje U Sprzedawcy?', description: 'Reszta z każdego zamówienia jest do oddania', placeholder: 'np. 90', value: t.share, max: 5 },
+      { id: 'fee', label: 'Najmniejsza Opłata Przy Rozliczeniu (PLN)', description: '0 = sprzedawca oddaje dokładnie tyle, ile wychodzi', placeholder: 'np. 5', value: plnTxt(t.minGr) || '0', required: false, max: 8 },
+      { id: 'ltc', label: 'Adres LTC Do Rozliczeń', description: 'Puste = adres z pliku .env', placeholder: 'np. ltc1q...', value: t.adres, required: false, max: 100 },
+      { id: 'hours', label: 'Ile Godzin Na Potwierdzenie Zakupu?', description: 'Potem zakup jest bez gwarancji', placeholder: 'np. 24', value: t.godziny, max: 3 },
+      { id: 'header', label: 'Emotki W Nagłówkach', type: 'select', options: NAGLOWKI.map((x) => ({ ...x, default: x.value === t.naglowki })) },
     ]),
   );
 }
 async function zapiszUstawienia(i) {
   const share = PCT(ui.wartosc(i, 'share'));
   const adres = String(ui.wartosc(i, 'ltc') || '').replace(/\s+/g, '');
-  if (!(share >= 0 && share <= 100)) return i.reply(ODP(`**Procent** wpisz jako liczbę od ${ui.code(0)} do ${ui.code(100)}.`, 'err'));
-  if (adres && !ltc.czyAdres(adres)) return i.reply(ODP('To **nie jest** adres __LTC__.', 'err'));
+  const minGr = ui.grosze(ui.wartosc(i, 'fee') || '0');
+  const godziny = Number(ui.wartosc(i, 'hours'));
+  const naglowki = ui.wartosc(i, 'header') === 'sklep' ? 'sklep' : 'panel';
+  const zle = !(share >= 0 && share <= 100) ? `**Procent** wpisz jako liczbę od ${ui.code(0)} do ${ui.code(100)}.`
+    : minGr === null ? '**Najmniejszą opłatę** wpisz jako liczbę, np. __5__.'
+    : adres && !ltc.czyAdres(adres) ? 'To **nie jest** adres __LTC__.'
+    : !(Number.isInteger(godziny) && godziny >= 1 && godziny <= MAX_GODZIN) ? `**Czas** na potwierdzenie wpisz w godzinach, od ${ui.code(1)} do ${ui.code(MAX_GODZIN)}.`
+    : null;
+  if (zle) return i.reply(ODP(zle, 'err'));
   await i.deferReply({ flags: ui.EPH });
-  const [staryShare, staryAdres] = await Promise.all([sellers.udzial(i.guildId), rozliczenia.adres(i.guildId)]);
+  const przed = await teraz(i.guildId);
   await Guild.updateOne({ guildId: i.guildId }, { sharePct: share, ltcAddress: adres }, { upsert: true });
-  const nowyAdres = await rozliczenia.adres(i.guildId); // puste pole = adres z .env (jak jest)
+  for (const [klucz, nowa, stara] of [['minFeeGr', minGr, przed.minGr], ['lcHours', godziny, przed.godziny], ['headerEmoji', naglowki, przed.naglowki]]) if (nowa !== stara) await ustawienia.ustaw(i.guildId, klucz, nowa);
+  const po = await teraz(i.guildId); // puste pole LTC = adres z .env (jak jest)
   const zmiany = [
-    share !== staryShare ? ui.row('Procent Sprzedawcy', `${ui.code(`${staryShare}%`)} ➜ ${ui.code(`${share}%`)}`, e('procent')) : null,
-    nowyAdres !== staryAdres ? ui.row('Adres LTC', ui.code(nowyAdres || 'Wyłączony'), e('ltc')) : null,
+    po.share !== przed.share ? ui.row('Procent Sprzedawcy', `${pct(przed.share)} ➜ ${pct(po.share)}`, e('procent')) : null,
+    po.minGr !== przed.minGr ? ui.row('Najmniejsza Opłata', `${ui.code(ui.zl(przed.minGr))} ➜ ${ui.code(ui.zl(po.minGr))}`, e('paragon')) : null,
+    po.adres !== przed.adres ? ui.row('Adres LTC', ui.code(po.adres || 'Wyłączony'), e('ltc')) : null,
+    po.godziny !== przed.godziny ? ui.row('Czas Na Potwierdzenie', `${ui.code(`${przed.godziny} h`)} ➜ ${ui.code(`${po.godziny} h`)}`, e('zegar')) : null,
+    po.naglowki !== przed.naglowki ? ui.row('Emotki W Nagłówkach', ui.code(po.naglowki === 'sklep' ? `Wszędzie ${config.brandEmoji}` : 'Pasujące Do Panelu'), e('obraz')) : null,
   ].filter(Boolean);
   if (!zmiany.length) return i.editReply(ui.forEdit(ODP('**Nic** się nie __zmieniło__.', 'info')));
-  for (const k of ['percents', 'settlements']) registry.refreshSoon(i.guild, k);
+  for (const k of ['percents', 'settlements', 'admin']) registry.refreshSoon(i.guild, k);
+  if (po.naglowki !== przed.naglowki) ui.ustawNaglowki(po.naglowki);
   await i.editReply(ui.forEdit(ODP('**Ustawienia** są już __zapisane__!')));
-  return log(i.guild, 'finanse', 'Zmiana Ustawień', [...zmiany, ui.row('Zmienia', `<@${i.user.id}>`, e('korona'))], { user: i.user });
+  await log(i.guild, 'finanse', 'Zmiana Ustawień', [...zmiany, ui.row('Zmienia', `<@${i.user.id}>`, e('korona'))], { user: i.user });
+  // nowe emotki w nagłówkach – bot przemalowuje po kolei wszystkie panele
+  if (po.naglowki !== przed.naglowki) await registry.refreshAll(i.client);
+  return null;
 }
 
 // ───────────── obsługa ─────────────
@@ -146,6 +212,12 @@ async function handle(i) {
     if (!ids.isOwner(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
     return akcja === 'set' ? okienkoUstawien(i) : zapiszUstawienia(i);
   }
+  if (akcja === 'pay') return i.reply(widokMetod(i.guildId));
+  if (akcja === 'payPick') {
+    const m = ustawienia.metoda(i.guildId, i.values[0]);
+    return m ? i.showModal(okienkoMetody(m)) : i.reply(ODP('**Tej metody** już __nie ma__.', 'err'));
+  }
+  if (akcja === 'payM') return zapiszMetode(i, arg);
 
   if (akcja === 'pick') {
     const p = await cennik.jeden(i.guildId, i.values[0]);

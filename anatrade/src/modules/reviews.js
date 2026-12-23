@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲OPINIE: panel „Wystaw Opinię” zawsze na dole kanału → okienko (treść, co poprawić, 3 oceny) → karta z awatarem,
+// 💧 Anatrade™︲OPINIE: panel „Wystaw Opinię” zawsze na dole kanału → okienko (treść, co poprawić, 3 oceny) → karta z awatarem,
 // reakcja i licznik w nazwie kanału. Tylko klienci (ranga Klient albo zrealizowane zamówienie), 1 opinia na X h.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -21,7 +21,7 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
 registry.register('reviews', async () => {
   const tx = config.texts.reviews;
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'opinie')], rows: [ui.buttons(ui.button('rv:new', tx.button, e('olowek')))], banner: 'reviews', footer: 'Opinie' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'opinie')], rows: [ui.buttons(ui.button('rv:new', tx.button, e('olowek')))], banner: 'reviews', footer: 'Opinie' });
 });
 
 const karta = (r, user) =>

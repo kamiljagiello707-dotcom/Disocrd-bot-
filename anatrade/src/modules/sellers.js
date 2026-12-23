@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲SPRZEDAWCY: dodanie, zmiana limitu i koniec współpracy – jedna droga dla Panelu Admina, rekrutacji i /sprzedawca.
+// 💧 Anatrade™︲SPRZEDAWCY: dodanie, zmiana limitu i koniec współpracy – jedna droga dla Panelu Admina, rekrutacji i /sprzedawca.
 // Limit widać w nicku („Colaq [LIMIT 200]”) – ustawia go i pilnuje services/sellers.js.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -24,7 +24,7 @@ async function zmienLimit(guild, member, limitGr, byId) {
   if (!stary) return null;
   const s = { ...stary, limitGr };
   const nickOk = await uslugi.wymus(member, s);
-  if (stary.limitGr !== limitGr) await team.zmiana(guild, { tytul: 'Zmiana Limitu', byId, osoba: member, wiersze: [['Limit', `${ui.code(ui.zl(stary.limitGr))} ➜ ${ui.code(ui.zl(limitGr))}`, 'portfel']] });
+  if (stary.limitGr !== limitGr) await team.zmiana(guild, { tytul: 'Zmiana Limitu', byId, osoba: member, kogo: 'Sprzedawca', wiersze: [['Limit', `${ui.code(ui.zl(stary.limitGr))} ➜ ${ui.code(ui.zl(limitGr))}`, 'portfel']] });
   for (const k of ['admin', 'percents']) require('../panels/registry.js').refreshSoon(guild, k);
   return `<@${member.id}> ma teraz limit ${ui.code(ui.zl(limitGr))}.${uwagaNick(member, nickOk)}`;
 }
@@ -33,15 +33,15 @@ async function dodaj(guild, member, limitGr, byId) {
   if (await uslugi.aktywny(guild.id, member.id)) return zmienLimit(guild, member, limitGr, byId);
   const { nickOk } = await uslugi.dodaj(guild, member, limitGr, byId);
   const limit = ['Limit', ui.code(ui.zl(limitGr)), 'portfel'];
-  await team.zmiana(guild, { tytul: 'Nowy Sprzedawca', byId, osoba: member, wiersze: [limit], pv: [limit, ['Dodaj Swoje Dane', ids.channelMention(guild.id, 'payData', '#dane-płatnicze'), 'karta']] });
+  await team.zmiana(guild, { tytul: 'Nowy Sprzedawca', byId, osoba: member, kogo: 'Sprzedawca', wiersze: [limit], pv: [limit, ['Dodaj Swoje Dane', ids.channelMention(guild.id, 'payData', '#dane-płatnicze'), 'karta']] });
   return `<@${member.id}> sprzedaje z limitem ${ui.code(ui.zl(limitGr))}.${uwagaNick(member, nickOk)}`;
 }
 
-async function usun(guild, userId, { byId, powod } = {}) {
+async function usun(guild, userId, { byId, powod, tytul = 'Wyrzucenie Sprzedawcy' } = {}) {
   const { shopGr } = await uslugi.saldo(guild.id, userId);
   if (!(await uslugi.usun(guild, userId))) return null;
   const user = (await guild.client.users.fetch(userId).catch(() => null)) || { id: userId, send: async () => null };
-  await team.zmiana(guild, { tytul: 'Sprzedawca Usunięty', byId, osoba: user, wiersze: [powod ? ['Powód', ui.code(powod), 'info'] : null, shopGr ? ['Do Oddania', ui.code(ui.zl(shopGr)), 'portfel'] : null] });
+  await team.zmiana(guild, { tytul, byId, osoba: user, kogo: 'Sprzedawca', wiersze: [powod ? ['Powód', ui.code(powod), 'olowek'] : null, shopGr ? ['Do Oddania', ui.code(ui.zl(shopGr)), 'portfel'] : null] });
   return `<@${userId}> **nie jest** już __sprzedawcą__.${shopGr ? ` Zostało do oddania ${ui.code(ui.zl(shopGr))}.` : ''}`;
 }
 
@@ -54,7 +54,7 @@ const okienko = (customId, { userId, limitGr } = {}) =>
 
 // sprzedawca wyszedł z serwera → traci limit (karta pokaże, ile zostało do oddania)
 async function guildMemberRemove(member) {
-  if (await uslugi.aktywny(member.guild.id, member.id)) await usun(member.guild, member.id, { powod: 'Wyjście z serwera' });
+  if (await uslugi.aktywny(member.guild.id, member.id)) await usun(member.guild, member.id, { powod: 'Wyjście z serwera', tytul: 'Koniec Współpracy' });
 }
 
-module.exports = { name: 'sprzedawcy', onReady: uslugi.onReady, events: { guildMemberUpdate: uslugi.guildMemberUpdate, guildMemberRemove }, nieWolno, dodaj, zmienLimit, usun, okienko, kwotaPole, uwagaNick };
+module.exports = { name: 'sprzedawcy', onReady: uslugi.onReady, tick: uslugi.tick, events: { guildMemberUpdate: uslugi.guildMemberUpdate, guildMemberRemove }, nieWolno, dodaj, zmienLimit, usun, okienko, kwotaPole, uwagaNick };

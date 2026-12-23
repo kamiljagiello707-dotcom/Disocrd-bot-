@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲DOWODY: pliki z okienek (screeny wpłat) bot wgrywa na #dowody.
+// 💧 Anatrade™︲DOWODY: pliki z okienek (screeny wpłat) bot wgrywa na #dowody.
 // Linki do plików z Discorda po czasie wygasają, więc w bazie trzymamy link do WIADOMOŚCI na #dowody,
 // a „Pokaż Screeny” pobiera ją na nowo i pokazuje świeże pliki.
 const ui = require('../style/ui.js');

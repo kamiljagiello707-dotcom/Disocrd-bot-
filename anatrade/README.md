@@ -1,4 +1,4 @@
-# 🧨 Anatrade™ – bot Discord pod sklep z kaską MC
+# 💧 Anatrade™ – bot Discord pod sklep z kaską MC
 
 Cenniki na każdy tryb, tickety z gotową kwotą, panele dla klientów, sprzedawców i administracji, rozliczenia w LTC,
 promocje, drop, konkursy, blacklista i logi wszystkiego. Dane siedzą w **MongoDB**.

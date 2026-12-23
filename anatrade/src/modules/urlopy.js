@@ -1,5 +1,5 @@
-// 🧨 Anatrade™︲URLOPY (#urlopy i /urlop): „Weź Urlop” (od, do, powód) → wniosek na kanale z „Przyjmij” / „Odrzuć” dla administracji
-// → ranga „Urlop” od pierwszego do ostatniego dnia (bot sam ją daje i zabiera, także po restarcie) + karta na #zmiany-w-zespole.
+// 💧 Anatrade™︲URLOPY (#urlopy i /urlop): „Weź Urlop” (od, do, powód) → wniosek na kanale z „Przyjmij” / „Odrzuć” dla administracji
+// → ranga „Urlop” od pierwszego do ostatniego dnia (bot sam ją daje i zabiera, także po restarcie) + karta na #zmiany-w-ekipie.
 // Limit dni liczy się osobno dla każdego miesiąca (config.vacation.daysPerMonth).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -7,6 +7,7 @@ const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const sticky = require('../services/sticky.js');
 const team = require('./team.js');
+const sellers = require('../services/sellers.js');
 const { Vacation } = require('../db/models');
 const { log } = require('../logs.js');
 
@@ -19,7 +20,7 @@ const TRWAJA = { $in: ['pending', 'accepted'] };
 
 registry.register('vacations', async () => {
   const tx = config.texts.vacations;
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'urlop')], rows: [ui.buttons(ui.button('ur:new', tx.button, e('urlop')), ui.button('ur:moje', 'Moje Urlopy', e('kalendarz')))], banner: 'vacations', footer: 'Urlopy' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'urlop')], rows: [ui.buttons(ui.button('ur:new', tx.button, e('urlop')), ui.button('ur:moje', 'Moje Urlopy', e('kalendarz')))], banner: 'vacations', footer: 'Urlopy' });
 });
 
 // ───────────── DATY („2026-12-24”, liczone bez godzin – zmiana czasu niczego nie psuje) ─────────────
@@ -195,7 +196,9 @@ async function tick(guild) {
   const rola = ids.roleId(guild.id, 'vacation');
   const ustaw = async (userId, daj) => {
     const m = rola && (await guild.members.fetch(userId).catch(() => null));
-    if (m) await (daj ? m.roles.add(rola, 'Urlop') : m.roles.remove(rola, 'Koniec urlopu')).catch((err) => console.error('⚠️ Ranga Urlop:', err.message));
+    if (!m) return;
+    await (daj ? m.roles.add(rola, 'Urlop') : m.roles.remove(rola, 'Koniec urlopu')).catch((err) => console.error('⚠️ Ranga Urlop:', err.message));
+    if (daj && ids.maRole(m, ['duty'])) await sellers.dyzur(guild, m, null); // na urlopie nie ma dyżuru
   };
   for (const u of await Vacation.find({ guildId: guild.id, status: 'accepted', done: false, active: false, from: { $lte: dzis }, to: { $gte: dzis } })) {
     await ustaw(u.userId, true);

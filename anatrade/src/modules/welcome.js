@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲POWITALNIA: karta „Nowa Osoba” z awatarem, przypomnienie o regulaminie z przyciskiem obok i licznik osób w wyszarzonym przycisku.
+// 💧 Anatrade™︲POWITALNIA: karta „Nowa Osoba” z awatarem, przypomnienie o regulaminie z przyciskiem obok i licznik osób w wyszarzonym przycisku.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');

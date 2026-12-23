@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲WERYFIKACJA: przycisk → okienko z prostym działaniem (anty-boty) → ranga Członek.
+// 💧 Anatrade™︲WERYFIKACJA: przycisk → okienko z prostym działaniem (anty-boty) → ranga Członek.
 // Za młode konta (np. < 3 dni) nie przejdą. Za dużo błędów = chwila przerwy.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -15,7 +15,7 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
 registry.register('verify', async () => {
   const tx = config.texts.verify;
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'weryfikacja')], rows: [ui.buttons(ui.button('vf:start', tx.button, e('weryfikacja')))], banner: 'verify', footer: 'Weryfikacja' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'weryfikacja')], rows: [ui.buttons(ui.button('vf:start', tx.button, e('weryfikacja')))], banner: 'verify', footer: 'Weryfikacja' });
 });
 
 async function zweryfikuj(i) {

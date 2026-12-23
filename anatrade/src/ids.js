@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲ID kanałów, kategorii i ról: najpierw config.js (ids), a jak puste – to, co /setup zapisał w bazie. Tu też „kto jest kim”.
+// 💧 Anatrade™︲ID kanałów, kategorii i ról: najpierw config.js (ids), a jak puste – to, co /setup zapisał w bazie. Tu też „kto jest kim”.
 const config = require('./config.js');
 const state = require('./state.js');
 

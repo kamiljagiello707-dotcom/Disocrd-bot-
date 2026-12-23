@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲dane do płatności osoby, która wydaje kaskę – bot wkleja je na tickecie sam, zaraz po przejęciu
+// 💧 Anatrade™︲dane do płatności osoby, która wydaje kaskę – bot wkleja je na tickecie sam, zaraz po przejęciu
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 
@@ -10,7 +10,7 @@ const schema = new Schema(
     bank: { type: String, default: '', maxlength: 160 },
     paypal: { type: String, default: '', maxlength: 100 },
     psc: { type: String, default: '', maxlength: 160 },
-    ltc: { type: String, default: '', maxlength: 100 },
+    ltc: { type: String, default: '', maxlength: 160 },
   },
   { timestamps: true },
 );

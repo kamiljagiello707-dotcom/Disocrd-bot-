@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲panele „przyklejone” – po każdej nowej wiadomości na kanale wracają na sam dół
+// 💧 Anatrade™︲panele „przyklejone” – po każdej nowej wiadomości na kanale wracają na sam dół
 // (np. wzór LC pod legit checkami). Kilka wiadomości pod rząd = jedno przeklejenie.
 const state = require('../state.js');
 const registry = require('../panels/registry.js');

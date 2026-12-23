@@ -1,71 +1,79 @@
-// 🧨 Anatrade™︲NASZA KADRA: menu z nickami zespołu (od najwyższej rangi) → prywatna karta osoby z awatarem.
-// Lista bierze się z ról (config.team.kadra) i odświeża się sama, gdy ktoś dostanie albo straci rangę.
+// 💧 Anatrade™︲NASZA KADRA: przycisk na panelu → prywatne menu z nickami zespołu (od najwyższej rangi) → karta osoby:
+// ile legitek, ile kasy przyjęła i jej ostatnie 5 legitek. Lista bierze się z ról (config.team.kadra), więc jest zawsze aktualna.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const { Seller, Sale, LegitCheck } = require('../db/models');
 const { czysty } = require('../services/sellers.js');
+const lc = require('./lc.js');
 const { ranga, nazwa } = require('./team.js');
 
 const { e } = ui;
+const TX = config.texts.kadra;
 const RANGI = config.team.kadra;
+const OSTATNIE = 5;
 const lista = (guild) =>
   [...guild.members.cache.values()]
     .filter((m) => !m.user.bot && ranga(m))
     .sort((a, b) => RANGI.indexOf(ranga(a)) - RANGI.indexOf(ranga(b)) || a.displayName.localeCompare(b.displayName, 'pl'))
     .slice(0, 25);
 
-registry.register('kadra', async (guild) => {
-  const tx = config.texts.kadra;
-  return ui.panel({
-    title: tx.title,
-    blocks: [ui.zaczepka(tx, 'kadra')],
-    rows: [ui.select('kd:os', tx.placeholder, lista(guild).map((m) => ({ label: czysty(m.displayName), value: m.id, plain: true })))],
-    banner: 'kadra',
-    footer: 'Nasza Kadra',
-  });
-});
+registry.register('kadra', async () => ui.staly({ title: TX.title, blocks: [ui.zaczepka(TX, 'kadra')], rows: [ui.buttons(ui.button('kd:lista', TX.button, e('osoba')))], banner: 'kadra', footer: TX.title }));
 
-async function karta(i, userId) {
-  const member = await i.guild.members.fetch(userId).catch(() => null);
+// samo „Wybierz…” z menu, bez ramki i nagłówka
+const wybor = (guild) =>
+  ui.panel({
+    title: null,
+    footer: false,
+    frame: false,
+    blocks: [ui.quote(TX.pick)],
+    rows: [ui.select('kd:os', TX.placeholder, lista(guild).map((m) => ({ label: czysty(m.displayName), value: m.id, plain: true })))],
+    ephemeral: true,
+  });
+
+async function karta(guild, userId) {
+  const member = await guild.members.fetch(userId).catch(() => null);
   const klucz = member && ranga(member);
   if (!klucz) return ui.notice('Tej osoby **nie ma już** w __naszym zespole__.', 'err');
-  const [s, sprzedane, lc] = await Promise.all([
-    Seller.findOne({ guildId: i.guildId, userId, active: true }).lean(),
-    Sale.countDocuments({ guildId: i.guildId, sellerId: userId }),
-    LegitCheck.countDocuments({ guildId: i.guildId, sellerId: userId }),
+  const moje = { guildId: guild.id, sellerId: userId };
+  const [s, [kasa], ile, ostatnie] = await Promise.all([
+    Seller.findOne({ guildId: guild.id, userId, active: true }).lean(),
+    Sale.aggregate([{ $match: moje }, { $group: { _id: null, gr: { $sum: '$amountGr' } } }]),
+    LegitCheck.countDocuments({ ...moje, ...lc.LICZY }),
+    LegitCheck.find({ ...moje, ...lc.LICZY }).sort({ createdAt: -1 }).limit(OSTATNIE).lean(),
   ]);
   const linie = [
-    ui.row('Osoba', `<@${userId}>`, e('osoba')),
-    ui.row('Ranga', ids.roleMention(i.guildId, klucz) || ui.code(nazwa(klucz)), e('korona')),
-    // zamówienia i LC tylko u osób, które sprzedają
-    s || sprzedane ? ui.row('Zrealizowane Zamówienia', ui.code(sprzedane), e('koszyk')) : null,
-    s || lc ? ui.row('Legit Checki', ui.code(lc), e('legit')) : null,
-    s ? ui.row('W Zespole', ui.ts(s.createdAt), e('kalendarz')) : null,
-    ids.maRole(member, ['vacation']) ? ui.row('Teraz', ids.roleMention(i.guildId, 'vacation'), e('urlop')) : null,
+    ui.row(s ? 'Sprzedawca' : 'Osoba', `<@${userId}>`),
+    ui.row('Ranga', ids.roleMention(guild.id, klucz) || ui.code(nazwa(klucz))),
+    // legitki i kasa tylko u osób, które sprzedają
+    s || ile ? ui.row('Ilość Legitek', ui.code(ui.odm(ile, 'Legitka', 'Legitki', 'Legitek'))) : null,
+    s || kasa ? ui.row('Kasa Przyjęta', ui.code(ui.zl(kasa?.gr))) : null,
+    ids.maRole(member, ['vacation']) ? ui.row('Teraz', ids.roleMention(guild.id, 'vacation'), e('urlop')) : ids.maRole(member, ['duty']) ? ui.row('Teraz', ids.roleMention(guild.id, 'duty'), e('online')) : null,
   ];
-  return ui.panel({ title: 'Nasza Kadra', blocks: [{ text: linie.filter(Boolean).join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) }], ephemeral: true });
+  const wpis = (x, n) => `> -# **${n + 1}.** +rep <@${userId}> ${/^\d/.test(lc.opis(x)) || lc.opis(x).startsWith('x') ? '' : 'x1 '}${ui.tnij(ui.clean(lc.opis(x)), 80)} [${ui.zl(x.amountGr)}]${x.method ? ` [${ui.clean(x.method)}]` : ''}`;
+  return ui.panel({
+    title: TX.title,
+    blocks: [
+      { text: linie.filter(Boolean).join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) },
+      ...(ostatnie.length ? ['sep', [ui.quote(`**${ostatnie.length === OSTATNIE ? `Ostatnie ${OSTATNIE} Legitek` : 'Ostatnie Legitki'}:**`), ...ostatnie.map(wpis)].join('\n')] : []),
+    ],
+    strip: true,
+    ephemeral: true,
+    footer: TX.title,
+  });
 }
 
 async function handle(i) {
+  if (i.customId === 'kd:lista') return i.reply(lista(i.guild).length ? wybor(i.guild) : ui.notice('**Nikogo** tu jeszcze __nie ma__.', 'info'));
   if (i.customId !== 'kd:os') return null;
-  await i.reply(await karta(i, i.values[0]));
-  return registry.reset(i, 'kadra');
+  await i.deferReply({ flags: ui.EPH });
+  return i.editReply(ui.forReply(await karta(i.guild, i.values[0])));
 }
 
-// zmiana ról albo nicku kogoś z zespołu → lista w menu odświeża się sama
-async function guildMemberUpdate(stary, nowy) {
-  const byl = !stary.partial && ranga(stary);
-  const jest = ranga(nowy);
-  if (stary.partial ? jest : byl !== jest || (jest && stary.displayName !== nowy.displayName)) registry.refreshSoon(nowy.guild, 'kadra');
-}
-async function guildMemberRemove(member) {
-  if (ranga(member)) registry.refreshSoon(member.guild, 'kadra');
-}
 // start: bot musi znać wszystkie osoby z rangami (Discord sam z siebie podaje tylko aktywne)
 async function onReady(client) {
   for (const guild of client.guilds.cache.values()) await guild.members.fetch().catch((err) => console.error('⚠️ Lista osób:', err.message));
 }
 
-module.exports = { name: 'nasza kadra', prefix: 'kd', handle, onReady, events: { guildMemberUpdate, guildMemberRemove } };
+module.exports = { name: 'nasza kadra', prefix: 'kd', handle, onReady };

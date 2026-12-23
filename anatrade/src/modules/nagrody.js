@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲NAGRODY: wszystko, co ktoś wygra (drop, konkurs, zaproszenia, prezent od administracji), czeka w „Moje Nagrody”.
+// 💧 Anatrade™︲NAGRODY: wszystko, co ktoś wygra (drop, konkurs, zaproszenia, prezent od administracji), czeka w „Moje Nagrody”.
 // Odbiór na tickecie „Odbiór Nagrody” (tryb i nick w grze) → „Nagroda Wydana” → ticket zamyka się sam.
 // Ticket zamknięty bez wydania = nagroda wraca do właściciela i można ją odebrać jeszcze raz.
 const config = require('../config.js');
@@ -131,7 +131,7 @@ async function wydana(i) {
 registry.register('inviteRewards', async () => {
   const tx = config.texts.inviteRewards;
   const progi = PROGI.map((p) => ui.row(`Za ${p.at} ${ui.forma(p.at, 'Zaproszenie', 'Zaproszenia', 'Zaproszeń')}`, ui.code(kasa.pelna(p.kasa)), e('zaproszenie')));
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'prezent', ...progi)], rows: [ui.buttons(ui.button('ng:zapro', tx.button, e('prezent')))], banner: 'nagroda', footer: 'Nagrody Za Zaproszenia' });
+  return ui.staly({ title: tx.title, blocks: [ui.zaczepka(tx, 'prezent', ...progi)], rows: [ui.buttons(ui.button('ng:zapro', tx.button, e('prezent')))], banner: 'nagroda', footer: 'Nagrody Za Zaproszenia' });
 });
 // osiągnięty próg → nagroda wpada sama (każdy próg raz) i leci PV
 async function zaProgi(guild, user, razem, pv = true) {

@@ -1,4 +1,4 @@
-// 🧨 Anatrade™︲wspólne walidatory pól
+// 💧 Anatrade™︲wspólne walidatory pól
 const SNOWFLAKE = /^\d{17,20}$/;
 const calkowita = { validator: Number.isInteger, message: '{PATH} musi być liczbą całkowitą (grosze)' };
 const id = (required = true) => ({ type: String, required, match: SNOWFLAKE });

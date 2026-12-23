@@ -1,6 +1,7 @@
-// 🧨 Anatrade™︲logi – każdy rodzaj na swój kanał (tickety, LC, finanse, zespół, kary, nagrody, wiadomości, wejścia, serwer…)
+// 💧 Anatrade™︲logi – każdy rodzaj na swój kanał (tickety, LC, finanse, zespół, kary, nagrody, wiadomości, wejścia, serwer…)
 // Wygląd jak reszta bota: mały nagłówek, wiersze w cytacie, awatar osoby po prawej, czas w stopce. Bez banera i bez zdań.
 const { FileBuilder } = require('./lib.js');
+const config = require('./config.js');
 const ui = require('./style/ui.js');
 const ids = require('./ids.js');
 
@@ -13,6 +14,8 @@ const STOPKA = {
   finanse: 'Logi Finansów', team: 'Logi Zespołu', kary: 'Logi Kar', nagrody: 'Logi Nagród', wiadomosci: 'Logi Wiadomości', wejscia: 'Logi Wejść', serwer: 'Logi Serwera',
 };
 const MEDIA = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i;
+// emotka w nagłówku loga, którego tytułu nie ma w config.headerEmojis = emotka jego kanału
+const EMOTKA = Object.fromEntries(config.categories.flatMap((c) => c.channels).map((k) => [k.key, k.emoji]));
 
 // log(guild, 'tickety', 'Ticket Zamknięty', [linie], { user, files, color, rows, footer })
 async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows, footer } = {}) {
@@ -28,6 +31,7 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows,
     const media = files.filter((f) => MEDIA.test(f.name));
     const p = ui.panel({
       title: tytul,
+      zapas: EMOTKA[klucz],
       small: true,
       blocks: [avatar ? { text: tresc, thumbnail: avatar } : tresc, media.length ? { gallery: media.map((f) => `attachment://${f.name}`) } : null].filter(Boolean),
       after: files.filter((f) => !MEDIA.test(f.name)).map((f) => new FileBuilder().setURL(`attachment://${f.name}`)),

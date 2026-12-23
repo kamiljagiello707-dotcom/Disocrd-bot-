@@ -58,14 +58,20 @@ function liczba(txt) {
 
 // „525 000$” (cała kwota, spacje co 3 cyfry)
 const pelna = (n) => `${String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP)}$`;
-// „525k$”, „1.05kk$” (LC i krótkie podglądy)
+// „525k$”, „1.05kk$” (krótkie podglądy, w dół do dwóch miejsc)
 function krotka(n) {
   const v = Math.floor(Number(n) || 0);
   const x = (dziel) => String(Math.floor((v / dziel) * 100) / 100);
   if (v >= 1e6) return `${x(1e6)}kk$`;
   return v >= 1e3 ? `${x(1e3)}k$` : `${v}$`;
 }
+// karta legit check: krótko, ale zawsze dokładnie – „367.5k$”, „1.875kk$”, a gdy się nie da, „1 234 567$”
+function dokladna(n) {
+  const v = Math.floor(Number(n) || 0);
+  if (v >= 1e6 && v % 1e3 === 0) return `${v / 1e6}kk$`;
+  return v >= 1e3 && v < 1e6 && v % 100 === 0 ? `${v / 1e3}k$` : pelna(v).replace(/\u00a0/g, ' ');
+}
 // „100 PLN”, „12.50 PLN” – jak na zdjęciu wzoru: pełne kwoty bez groszy
 const pln = (gr) => `${gr % 100 ? (gr / 100).toFixed(2) : gr / 100}${NBSP}${config.currency}`;
 
-module.exports = { progi, wylicz, parsuj, liczba, pelna, krotka, pln };
+module.exports = { progi, wylicz, parsuj, liczba, pelna, krotka, dokladna, pln };

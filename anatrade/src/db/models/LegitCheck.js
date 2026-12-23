@@ -12,7 +12,7 @@ const schema = new Schema(
     // czeka → potwierdzony / minal (czas minął, bez gwarancji) / problem (klient zgłosił, że coś nie gra – nie liczy się do licznika)
     status: { type: String, enum: ['czeka', 'potwierdzony', 'minal', 'problem'], default: 'potwierdzony' },
     kind: { type: String, enum: ['zakup', 'skup'], default: 'zakup' }, // skup = to klient sprzedawał
-    qty: { type: String, default: '', maxlength: 60 }, // „525 000$” albo „2”
+    qty: { type: String, default: '', maxlength: 60 }, // „525k$” albo „2”
     expiresAt: { type: Date, default: null }, // do kiedy można potwierdzić
     remindedAt: { type: Date, default: null },
     decidedAt: { type: Date, default: null },

@@ -130,11 +130,6 @@ async function wyslijPliki(guild, ch, t, pliki) {
 // ───────────── podpięcie do ticketów ─────────────
 // wiersze(t) → dane zamówienia w podsumowaniu • wydaj(t) → co sprzedawca ma oddać • lcKarta(t) → produkt i ilość na karcie legit check
 const brakMetod = (guildId) => (ustawienia.wlaczone(guildId).length ? null : config.texts.errors.closed);
-// „525k$”, a gdy skrót byłby niedokładny – pełna kwota
-const ilosc = (kwota) => {
-  const krotko = kasa.krotka(kwota);
-  return kasa.parsuj(krotko)?.kasa === kwota ? krotko : kasa.pelna(kwota).replace(/\u00a0/g, ' ');
-};
 tickets.rejestrujTyp('zakup', {
   sprawdz: async (i) => brakMetod(i.guildId) || ((await tryby(i.guildId)).length ? null : '**Chwilowo** brak __kaski__ na wszystkich trybach.'),
   pokaz: pokazKase,
@@ -143,7 +138,7 @@ tickets.rejestrujTyp('zakup', {
   wiersze: (t) => [wiersz('Tryb', t.order?.mode), wiersz('Otrzymasz', kasa.pelna(t.order?.kasa)), wiersz('Nick W Grze', t.order?.nick), wierszKodu(t), wiersz('Metoda Płatności', ustawienia.nazwaMetody(t.method))],
   poZamknieciu: oddajKod,
   wydaj: (t) => [ui.row('Do Wydania', ui.code(`${kasa.pelna(t.order?.kasa)} ${t.order?.mode}`), e('koszyk')), ui.row('Nick W Grze', ui.code(t.order?.nick), e('konto'))],
-  lcKarta: (t) => ({ product: t.order?.mode || t.product, qty: t.order?.kasa ? ilosc(t.order.kasa) : '' }),
+  lcKarta: (t) => ({ product: t.order?.mode || t.product, qty: t.order?.kasa ? kasa.dokladna(t.order.kasa) : '' }),
   zdanie: '**Kaska** jest już u __Ciebie__, dzięki za **zakup**!',
 });
 tickets.rejestrujTyp('cfg', {

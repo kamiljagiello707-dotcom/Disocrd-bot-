@@ -143,4 +143,4 @@ npm run preview      # podgląd wszystkich paneli do docs/podglad/ (wymaga Playw
 
 `STANDALONE=1 npm test` uruchamia te same testy na bazie bez replica set, czyli bez transakcji.
 
-Gotowy podgląd paneli jest w `docs/podglad/`, oryginalne zlecenie w `docs/SPECYFIKACJA.md`, a prompt do kontynuacji pracy w nowej rozmowie z Claude w `PRZEKAZANIE.md`.
+Gotowy podgląd paneli jest w `docs/podglad/`, oryginalne zlecenie w `docs/SPECYFIKACJA.md`, prompt do kontynuacji pracy w nowej rozmowie z Claude w `PRZEKAZANIE.md`, a uniwersalny prompt do robienia nowych botów w `PROMPT-BOTY.md`.

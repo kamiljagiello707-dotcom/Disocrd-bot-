@@ -130,3 +130,17 @@ deploy-commands.js
 ```
 
 **Nowy moduł:** dodaj plik w `systems/`, komendę w `commands/` i obsługę przycisków w `buttons/` z nowym prefiksem. Bot wczyta je sam.
+
+---
+
+## ✦ Testy i podgląd
+
+```bash
+npm test             # kontrole statyczne + 3 zestawy testów na MongoDB w pamięci i atrapie Discorda
+npm run test:boot    # start prawdziwego src/index.js z bazą w pamięci i fałszywym tokenem
+npm run preview      # podgląd wszystkich paneli do docs/podglad/ (wymaga Playwright + Chromium)
+```
+
+`STANDALONE=1 npm test` uruchamia te same testy na bazie bez replica set, czyli bez transakcji.
+
+Gotowy podgląd paneli jest w `docs/podglad/`, oryginalne zlecenie w `docs/SPECYFIKACJA.md`, a prompt do kontynuacji pracy w nowej rozmowie z Claude w `PRZEKAZANIE.md`.

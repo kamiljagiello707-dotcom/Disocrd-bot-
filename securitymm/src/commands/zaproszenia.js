@@ -8,7 +8,7 @@ const invites = require('../modules/invites.js');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('zaproszenia')
-    .setDescription('Zaproszenia na serwer')
+    .setDescription('Pokazuje zaproszenia na serwer')
     .addSubcommand((s) => s.setName('sprawdz').setDescription('Pokazuje zaproszenia').addUserOption((o) => o.setName('osoba').setDescription('Czyje? (puste = Twoje)')))
     .addSubcommand((s) =>
       s

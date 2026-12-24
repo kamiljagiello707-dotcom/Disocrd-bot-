@@ -8,7 +8,7 @@ module.exports = {
   dostep: 'mod',
   data: new SlashCommandBuilder()
     .setName('oszust')
-    .setDescription('Dodaje albo zdejmuje osobę z listy oszustów')
+    .setDescription('Dodaje na listę oszustów albo z niej zdejmuje')
     .addSubcommand((s) =>
       dowody(
         s

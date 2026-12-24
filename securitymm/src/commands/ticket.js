@@ -7,7 +7,7 @@ module.exports = {
   dostep: 'team',
   data: new SlashCommandBuilder()
     .setName('ticket')
-    .setDescription('Ticket, na którym jesteś')
+    .setDescription('Zarządza ticketem, na którym jesteś')
     .addSubcommand((s) => s.setName('zamknij').setDescription('Zamyka ticket').addStringOption((o) => o.setName('powod').setDescription('np. klient zrezygnował').setMaxLength(200)))
     .addSubcommand((s) => s.setName('przejmij').setDescription('Przejmuje ticket albo go oddaje'))
     .addSubcommand((s) => s.setName('dodaj').setDescription('Dodaje osobę do ticketa').addUserOption(osoba))

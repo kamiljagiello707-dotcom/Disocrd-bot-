@@ -39,7 +39,7 @@ function zTekstu(tekst) {
   const tiers = [];
   for (const l of linie) {
     const m = /^(?:do\s*)?(reszta|wy[żz]ej|\d{1,6}(?:[.,]\d{1,2})?)\s*(?:pln|zł|zl)?\s*[=:-]\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(%|pln|zł|zl)$/i.exec(l);
-    if (!m) return { blad: `**Nie rozumiem** tej linijki: \`${l.replace(/`/g, '').slice(0, 60)}\`` };
+    if (!m) return { blad: `**Nie rozumiem** linijki \`${l.replace(/`/g, '').slice(0, 60)}\`. Zapisz ją np. tak: \`500 = 5%\`.` };
     const ile = liczba(m[2]);
     const reszta = /^(reszta|wy)/i.test(m[1]);
     if (m[3] === '%' && ile > 50) return { blad: '**Prowizja** może mieć najwyżej __50%__.' };

@@ -11,7 +11,7 @@ const MAX_PRZERWA = 28 * DZIEN; // tyle najdłużej pozwala Discord
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const dlugosc = (ms) => (ms % DZIEN === 0 ? ui.odm(ms / DZIEN, 'dzień', 'dni', 'dni') : ms % H === 0 ? `${ms / H} h` : `${Math.round(ms / MIN)} min`);
 
-// bany od bota (komenda, ostrzeżenia, blacklista) mają pełny log, więc zdarzenie Discorda nie loguje ich drugi raz
+// bany od bota (komenda, ostrzeżenia, lista oszustów) mają pełny log, więc zdarzenie Discorda nie loguje ich drugi raz
 const swoje = new Set();
 const oznacz = (userId) => {
   swoje.add(userId);

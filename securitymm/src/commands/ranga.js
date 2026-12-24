@@ -12,7 +12,7 @@ module.exports = {
   dostep: 'admin',
   data: new SlashCommandBuilder()
     .setName('ranga')
-    .setDescription('Rangi w zespole')
+    .setDescription('Daje i zabiera rangi w zespole')
     .addSubcommand((s) => s.setName('daj').setDescription('Daje rangę (stara znika sama)').addUserOption(osoba).addStringOption(ranga))
     .addSubcommand((s) => s.setName('zabierz').setDescription('Zabiera rangę').addUserOption(osoba).addStringOption(ranga).addStringOption((o) => o.setName('powod').setDescription('Powód').setMaxLength(200))),
   async execute(i) {

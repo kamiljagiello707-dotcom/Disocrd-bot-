@@ -119,12 +119,12 @@ module.exports = {
   ],
 
   // ───────────── KATEGORIE I KANAŁY (tworzy /setup) ─────────────
-  // typ: start = widzą wszyscy (bez pisania) • public = widzą zweryfikowani (bez pisania) • write = zweryfikowani piszą
+  // typ: start = widzą wszyscy (bez pisania) • gate = widać tylko przed weryfikacją • public = widzą zweryfikowani (bez pisania) • write = zweryfikowani piszą
   //      mm / mmWrite = middlemani czytają / piszą • team / teamWrite = cały zespół czyta / pisze • staff / staffWrite = administracja, moderacja i support
   //      mod = administracja i moderatorzy czytają • admin = administracja czyta • voice, teamVoice = kanały głosowe dla członków i zespołu
   categories: [
     { key: 'catStart', name: 'Start', type: 'start', channels: [
-      { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'start' },
+      { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'gate' },
       { key: 'rules', emoji: '📜', name: 'regulamin', type: 'start' },
       { key: 'welcome', emoji: '👋', name: 'nowe osoby', type: 'start' },
       { key: 'invites', emoji: '📨', name: 'zaproszenia', type: 'start' },

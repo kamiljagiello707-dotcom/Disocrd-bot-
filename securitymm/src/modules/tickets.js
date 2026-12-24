@@ -101,11 +101,11 @@ function formularz(typId) {
 }
 
 // otwarcie formularza (z menu ticketów i z innych paneli) – typy „own” mają swój formularz w osobnym module
-async function pokazFormularz(i, typId) {
+async function pokazFormularz(i, typId, dane) {
   const b = await blokada(i, typId);
   if (b) return i.reply(ODP(b, 'err'));
   const t = typ(typId);
-  return t.pokaz ? t.pokaz(i) : i.showModal(formularz(typId));
+  return t.pokaz ? t.pokaz(i, dane) : i.showModal(formularz(typId));
 }
 
 // wspólna droga każdego formularza: sprawdzenia → „myślę…” → dane → kanał → „Twój ticket czeka tutaj” (null = ticket nie powstał, osoba już wie dlaczego)

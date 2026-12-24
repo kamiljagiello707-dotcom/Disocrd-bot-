@@ -1,5 +1,5 @@
 // /panel typ – wysyła wybrany panel na ten kanał (albo odświeża, jeśli już tu wisi; stary z innego kanału znika).
-// Paneli jest więcej niż 25, a tyle mieści lista wyboru Discorda – dlatego podpowiedzi pojawiają się w trakcie pisania.
+// Nazwa panelu podpowiada się w trakcie pisania, więc nic nie trzeba pamiętać.
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');

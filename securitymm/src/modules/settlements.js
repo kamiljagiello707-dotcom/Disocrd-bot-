@@ -183,13 +183,16 @@ const doPanelu = (guildId) => {
   const url = ids.channelUrl(guildId, 'settlements');
   return url ? [ui.buttons(ui.linkButton(url, TX.button, e('portfel')))] : [];
 };
-// raz w tygodniu: PV do każdego, kto ma coś do oddania (dzień zapisany w bazie – restart nie wyśle dwa razy)
+// raz w tygodniu: PV do każdego, kto ma coś do oddania. W bazie jest dzień, za który poszło, więc restart nie wyśle go dwa razy,
+// a gdy bot był wtedy wyłączony, przypomnienie idzie najbliższego dnia o tej samej porze.
+const godzina = new Intl.DateTimeFormat('en-GB', { timeZone: config.timezone, hour: '2-digit', hourCycle: 'h23' });
 async function tick(guild) {
   const teraz = new Date();
-  const [dzien, godzina] = new Intl.DateTimeFormat('en-GB', { timeZone: config.timezone, weekday: 'short', hour: '2-digit', hourCycle: 'h23' }).formatToParts(teraz).filter((x) => x.type !== 'literal').map((x) => x.value);
-  if (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(dzien) !== M.remindDay || Number(godzina) < M.remindHour) return;
+  if (Number(godzina.format(teraz)) < M.remindHour) return;
   const dzis = ui.dzien(teraz);
-  if (!(await Guild.updateOne({ guildId: guild.id, remindedWeek: { $ne: dzis } }, { remindedWeek: dzis })).modifiedCount) return;
+  const ostatni = ui.plusDni(dzis, -((ui.naDate(dzis).getUTCDay() - M.remindDay + 7) % 7)); // ostatni dzień przypomnienia (dziś albo wcześniej)
+  const przed = await Guild.findOneAndUpdate({ guildId: guild.id, remindedWeek: { $ne: ostatni } }, { remindedWeek: ostatni }).lean(); // zapis sprzed zmiany
+  if (!przed?.remindedWeek) return; // to już poszło albo to pierwszy start (wtedy liczymy od następnego razu)
   for (const { mmId } of await middlemani.dlugi(guild.id)) {
     const { gr } = await doOddania(guild.id, mmId);
     if (gr) await zPv(guild, mmId, TYTUL, [ui.row('Do Oddania', zl(gr), e('portfel'))], doPanelu(guild.id));

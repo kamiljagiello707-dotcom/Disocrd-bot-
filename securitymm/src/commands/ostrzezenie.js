@@ -7,7 +7,7 @@ module.exports = {
   dostep: 'mod',
   data: new SlashCommandBuilder()
     .setName('ostrzezenie')
-    .setDescription('Ostrzeżenia')
+    .setDescription('Daje i zdejmuje ostrzeżenia')
     .addSubcommand((s) => s.setName('dodaj').setDescription('Daje ostrzeżenie').addUserOption(osoba).addStringOption((o) => o.setName('powod').setDescription('Za co?').setRequired(true).setMaxLength(300)))
     .addSubcommand((s) => s.setName('lista').setDescription('Ostrzeżenia osoby i zdejmowanie').addUserOption(osoba)),
   execute: (i) => zKomendy(i),

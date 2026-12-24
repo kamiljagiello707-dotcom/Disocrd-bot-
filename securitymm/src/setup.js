@@ -127,6 +127,8 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
       return mowi(ZESPOL);
     case 'ticket': // kategoria ticketów – widzą wybrane role (+ autor, dodawany przy tworzeniu)
       return [ukryty, ...dla(extra.filter((k) => k !== 'admin'), [...WIDZI, ...PISZE], BEZ_PINGU), ...zarzad, bot];
+    case 'gate': // weryfikacja: widzą nowe osoby, a po nadaniu roli kanał znika
+      return [{ id: everyone, allow: WIDZI, deny: BEZ_PISANIA }, ...dla(['member'], [], [P.ViewChannel]), ...zarzad, bot];
     default: // start: widzą wszyscy, nikt nie pisze
       return [{ id: everyone, allow: WIDZI, deny: BEZ_PISANIA }, ...zarzad, bot];
   }
@@ -223,8 +225,8 @@ async function aktualizuj(guild) {
   const w = await setup(guild, { auto: true });
   console.log(`✅ Serwer zaktualizowany: nowe role ${w.role}, nowe kanały ${w.kanaly}, panele ${w.panele}`);
   await log(guild, 'serwer', 'Aktualizacja Bota', [
-    ui.row('Nowe Kanały', ui.code(w.kanaly), ui.e('hashtag')),
-    ui.row('Nowe Role', ui.code(w.role), ui.e('korona')),
+    w.kanaly ? ui.row('Nowe Kanały', ui.code(w.kanaly), ui.e('hashtag')) : null,
+    w.role ? ui.row('Nowe Role', ui.code(w.role), ui.e('korona')) : null,
     ui.row('Odświeżone Panele', ui.code(w.panele), ui.e('odswiez')),
     w.kolejnosc ? null : ui.row('Do Zrobienia', 'przeciągnij rolę bota __na samą górę__ i wpisz `/setup`', ui.e('uwaga')),
   ]);

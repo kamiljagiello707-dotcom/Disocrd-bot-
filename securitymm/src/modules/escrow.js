@@ -22,10 +22,11 @@ async function bloki(guild) {
   });
   const wiersz = (d, od, ikona) => ui.li(`<#${d.channelId}> - ${zl(d.amountGr)} - ${ui.ts(od)}`, e(ikona));
   const skrot = (x) => (x.length > NA_LISCIE ? [ui.li(`oraz ${ui.code(x.length - NA_LISCIE)}`)] : []);
+  const zwykle = lista.filter((d) => !d.dispute?.at); // sporne są niżej, we własnym bloku
   return [
     lista.length ? [ui.row('Łącznie', zl(T.suma(lista, 'amountGr')), e('depozyt')), '', ...kto.slice(0, NA_LISCIE), ...skrot(kto)].join('\n') : null,
-    lista.length ? 'sep' : null,
-    lista.length ? [ui.sekcja(e('umowa'), 'Transakcje Ze Środkami'), ...lista.slice(0, NA_LISCIE).map((d) => wiersz(d, d.depositAt || d.stageAt, d.kind === 'swap' ? 'wymiana' : 'klodka')), ...skrot(lista)].join('\n') : null,
+    zwykle.length ? 'sep' : null,
+    zwykle.length ? [ui.sekcja(e('umowa'), 'Transakcje Ze Środkami'), ...zwykle.slice(0, NA_LISCIE).map((d) => wiersz(d, d.depositAt || d.stageAt, d.kind === 'swap' ? 'wymiana' : 'klodka')), ...skrot(zwykle)].join('\n') : null,
     spory.length && lista.length ? 'sep' : null,
     spory.length ? [ui.sekcja(e('waga'), 'Spory'), ...spory.slice(0, NA_LISCIE).map((d) => wiersz(d, d.dispute.at, 'uwaga')), ...skrot(spory)].join('\n') : null,
   ].filter(Boolean);

@@ -56,7 +56,7 @@ async function aktywne(guild, mmId) {
 
 // ───────────── DANE DO WPŁAT ─────────────
 async function dane(guild, userId) {
-  const d = await paydata.pobierz(guild.id, userId);
+  const d = await paydata.wplaty.pobierz(guild.id, userId);
   const sa = paydata.zapisane(d).length > 0;
   return ui.panel({
     title: 'Dane Do Wpłat',
@@ -94,11 +94,11 @@ async function handle(i) {
     await i.editReply(ui.forEdit(await w(i)));
     return registry.reset(i, 'mmPanel');
   }
-  if (akcja === 'pay') return i.showModal(paydata.okienko('mp:payM', await paydata.pobierz(i.guildId, i.user.id), 'Dane Do Wpłat'));
+  if (akcja === 'pay') return i.showModal(paydata.okienko('mp:payM', await paydata.wplaty.pobierz(i.guildId, i.user.id), 'Dane Do Wpłat'));
   if (akcja === 'payM' || akcja === 'payDel') {
     await i.deferUpdate();
-    if (akcja === 'payM') await paydata.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
-    else await paydata.usun(i.guildId, i.user.id);
+    if (akcja === 'payM') await paydata.wplaty.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
+    else await paydata.wplaty.usun(i.guildId, i.user.id);
     await i.editReply(ui.forEdit(await dane(i.guild, i.user.id)));
     return akcja === 'payM' ? require('./deals.js').daneMiddlemana(i.guild, i.user.id) : null; // karty, które czekały na dane, dostają listę metod
   }

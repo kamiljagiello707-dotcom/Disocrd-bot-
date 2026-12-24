@@ -552,12 +552,12 @@ const AKCJE = {
     },
   },
   // ── wpłata
-  mydata: { kto: 'mm', krok: ['pay:method'], zrob: async (i, d) => (i.user.id === d.mmId ? i.showModal(paydata.okienko('mm:mydataM', await paydata.pobierz(i.guildId, i.user.id), 'Dane Do Wpłat')) : i.reply(ODP(`Swoje dane uzupełnia ${at(d.mmId)}.`, 'info'))) },
+  mydata: { kto: 'mm', krok: ['pay:method'], zrob: async (i, d) => (i.user.id === d.mmId ? i.showModal(paydata.okienko('mm:mydataM', await paydata.wplaty.pobierz(i.guildId, i.user.id), 'Dane Do Wpłat')) : i.reply(ODP(`Swoje dane uzupełnia ${at(d.mmId)}.`, 'info'))) },
   mydataM: {
     kto: 'mm', krok: ['pay:method'],
     zrob: async (i, d) => {
       await i.deferUpdate();
-      await paydata.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
+      await paydata.wplaty.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
       return daneMiddlemana(i.guild, d.mmId);
     },
   },
@@ -571,7 +571,7 @@ const AKCJE = {
       }
       await i.deferUpdate();
       const pole = paydata.dlaMetody(m.id);
-      const dane = m.code ? null : await paydata.pobierz(i.guildId, d.mmId);
+      const dane = m.code ? null : await paydata.wplaty.pobierz(i.guildId, d.mmId);
       const n = await T.zmien(d, 'pay', { $set: { method: m.id, surchargeGr: ustawienia.doplata(d.payInGr, m), pay: m.code ? { name: '', value: '' } : { name: pole.nazwa, value: dane[pole.id] }, payMissed: false } }, { paidClaimAt: null });
       if (!n) return null;
       await pokazKrok(i.guild, n._id);
@@ -669,7 +669,7 @@ const AKCJE = {
   payout: {
     kto: 'odbiorca', krok: ['payout:data', 'payout:send', 'refund:data', 'refund:send'],
     zrob: async (i) => {
-      const d = await paydata.pobierz(i.guildId, i.user.id);
+      const d = await paydata.wyplaty.pobierz(i.guildId, i.user.id);
       const dane = paydata.zapisane(d);
       if (!dane.length) return i.showModal(okienkoDanych());
       return i.reply(
@@ -687,7 +687,7 @@ const AKCJE = {
     zrob: async (i, d) => {
       if (i.values[0] === 'nowe') return i.showModal(okienkoDanych());
       const pole = paydata.pole(i.values[0]);
-      const wartosc = pole && (await paydata.pobierz(i.guildId, i.user.id))?.[pole.id];
+      const wartosc = pole && (await paydata.wyplaty.pobierz(i.guildId, i.user.id))?.[pole.id];
       await i.deferUpdate();
       const n = wartosc && (await ustawWyplate(i.guild, d, pole.nazwa, wartosc));
       return i.editReply(ui.forEdit(n ? ODP('**Dane** trafiły do __middlemana__.') : ODP(SPOZNIONY, 'info')));
@@ -700,7 +700,7 @@ const AKCJE = {
       const wartosc = String(ui.wartosc(i, 'value') || '').replace(/[`\s]+/g, ' ').trim().slice(0, 160);
       if (!pole || wartosc.length < 3) return i.reply(ODP('**Wpisz** pełne dane do __przelewu__.', 'err'));
       await i.deferUpdate();
-      if (ui.wartosc(i, 'save') === 'tak') await paydata.zapisz(i.guildId, i.user.id, { [pole.id]: wartosc });
+      if (ui.wartosc(i, 'save') === 'tak') await paydata.wyplaty.zapisz(i.guildId, i.user.id, { [pole.id]: wartosc });
       const n = await ustawWyplate(i.guild, d, pole.nazwa, wartosc);
       return powiedz(i, n ? '**Dane** trafiły do __middlemana__.' : SPOZNIONY, n ? 'ok' : 'info');
     },

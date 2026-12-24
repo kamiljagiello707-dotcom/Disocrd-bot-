@@ -79,7 +79,7 @@ async function transakcje(guild, userId) {
 }
 
 async function danePlatnicze(guild, userId) {
-  const d = await paydata.pobierz(guild.id, userId);
+  const d = await paydata.wyplaty.pobierz(guild.id, userId);
   const sa = paydata.zapisane(d).length > 0;
   return ui.panel({
     title: 'Dane Do Wypłaty',
@@ -126,13 +126,13 @@ async function handle(i) {
     else if (OPCJE[i.values[0]]) await i.reply(await OPCJE[i.values[0]](i));
     return registry.reset(i, 'client');
   }
-  if (akcja === 'pay') return i.showModal(paydata.okienko('cl:payM', await paydata.pobierz(i.guildId, i.user.id), 'Dane Do Wypłaty'));
+  if (akcja === 'pay') return i.showModal(paydata.okienko('cl:payM', await paydata.wyplaty.pobierz(i.guildId, i.user.id), 'Dane Do Wypłaty'));
   if (akcja === 'payM') {
-    await paydata.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
+    await paydata.wyplaty.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
     return i.update(ui.forEdit(await danePlatnicze(i.guild, i.user.id)));
   }
   if (akcja === 'payDel') {
-    await paydata.usun(i.guildId, i.user.id);
+    await paydata.wyplaty.usun(i.guildId, i.user.id);
     return i.update(ui.forEdit(await danePlatnicze(i.guild, i.user.id)));
   }
   return null;

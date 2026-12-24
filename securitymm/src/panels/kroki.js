@@ -44,7 +44,7 @@ const zamkniecie = (d) => ui.ts((d.doneAt.getTime() + D.closeAfterMin * 60 * 100
 // metody, którymi da się wpłacić temu middlemanowi: ma zapisane dane albo wystarczy kod (PSC). Kto nie ma jeszcze żadnych danych, tego najpierw
 // o nie prosimy ([] = karta czeka na middlemana) – inaczej kupujący zobaczyłby samo PSC z dopłatą.
 async function metodyWplaty(d) {
-  const dane = await paydata.pobierz(d.guildId, d.mmId);
+  const dane = await paydata.wplaty.pobierz(d.guildId, d.mmId);
   const metody = ustawienia.wlaczone(d.guildId);
   if (!dane && metody.some((m) => !m.code)) return [];
   return metody.filter((m) => m.code || dane?.[paydata.dlaMetody(m.id)?.id]);

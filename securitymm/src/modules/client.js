@@ -65,16 +65,16 @@ async function statystyki(guild, user, tytul = 'Twoje Statystyki') {
   const wiersze = [
     ui.row('Zabezpieczone Z Nami', zl(dane.gr), e('depozyt')),
     ui.row('Twoja Ranga', rangaTxt(guild.id, teraz < 0 ? 'member' : RANGI[teraz].key), e('medal')),
-    nastepna ? ui.row('Brakuje Ci', `${brakuje} do ${rangaTxt(guild.id, nastepna.key)}`, e('wykres')) : ui.row('Brakuje Ci', `${ui.code('niczego')} - to najwyższa ranga`, e('wykres')),
+    nastepna ? ui.row('Brakuje Ci', `${brakuje} do ${rangaTxt(guild.id, nastepna.key)}`, e('wykres')) : ui.row('Brakuje Ci', ui.code('Niczego'), e('wykres')),
   ];
-  return ui.panel({ title: tytul, blocks: [{ text: wiersze.join('\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }], ephemeral: true });
+  return ui.panel({ title: tytul, blocks: [wiersze.join('\n')], ephemeral: true });
 }
 
 const IKONA = { done: 'tak', cancelled: 'nie', refunded: 'zwrot' };
 async function transakcje(guild, userId) {
   const lista = await Deal.find({ guildId: guild.id, $or: [{ buyerId: userId }, { sellerId: userId }] }).sort({ createdAt: -1 }).limit(8).lean();
   if (!lista.length) return ODP(`**Nie masz** jeszcze żadnej __transakcji__. Pierwszą otworzysz na ${ids.channelMention(guild.id, 'tickets', '#stwórz-ticket')}.`, 'info', 'Moje Transakcje');
-  const wiersze = lista.map((d) => ui.li(`${ui.code(ui.tnij(T.przedmiot(d), 60))} za ${zl(d.amountGr)} - ${T.koniec(d) ? ui.ts(d.doneAt || d.stageAt, 'd') : `<#${d.channelId}>`}`, e(IKONA[d.stage] || 'klepsydra')));
+  const wiersze = lista.map((d) => ui.wpis(ui.code(ui.tnij(T.przedmiot(d), 60)), `${zl(d.amountGr)} - ${T.koniec(d) ? ui.ts(d.doneAt || d.stageAt, 'd') : `<#${d.channelId}>`}`, e(IKONA[d.stage] || 'klepsydra')));
   return ui.panel({ title: 'Moje Transakcje', blocks: [wiersze.join('\n')], ephemeral: true });
 }
 

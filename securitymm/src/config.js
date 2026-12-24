@@ -62,7 +62,7 @@ module.exports = {
     // klient
     'Twoje Statystyki': '📊', 'Moje Transakcje': '🧾', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀', 'Twoje Zaproszenia': '📨', 'Sprawdź Osobę': '🔍', Oszust: '🚨', 'Zgłoszenie Przyjęte': '✅', 'Zgłoszenie Odrzucone': '❌', Prowizja: '🧮',
     // zespół i administracja
-    Middleman: '🛡️', Middlemani: '🛡️', 'Dodaj Middlemana': '➕', 'Zmiana Limitu': '💯', 'Koniec Współpracy': '🚪', 'Nowa Osoba W Zespole': '🤝', Awans: '🚀', Degradacja: '📉', 'Zabrana Ranga': '🚪', 'Podanie Przyjęte': '✅', 'Podanie Odrzucone': '❌', Dyżur: '🟢',
+    Middleman: '🛡️', Middlemani: '🛡️', 'Dodaj Middlemana': '➕', 'Zmiana Limitu': '💯', 'Koniec Współpracy': '🚪', 'Nowa Osoba W Zespole': '🤝', 'Witamy W Zespole': '🤝', Awans: '🚀', Degradacja: '📉', 'Zabrana Ranga': '🚪', 'Podanie Przyjęte': '✅', 'Podanie Odrzucone': '❌', Dyżur: '🟢',
     'Aktywne Transakcje': '🤝', Rozliczenie: '🧾', 'Rozliczenie Do Sprawdzenia': '📥', 'Rozliczenie Przyjęte': '✅', 'Rozliczenie Odrzucone': '❌', 'Metody Płatności': '💳', 'Zmień Prowizje': '💸', Ustawienia: '⚙️', 'Dodaj Ogłoszenie': '📢', 'Ranking Middlemanów': '🏆', 'Wykres 7 Dni': '📈', 'Ostatnie 30 Dni': '🗓️',
     Ostrzeżenie: '⚠️', Ostrzeżenia: '⚠️', 'Zdjęte Ostrzeżenie': '✅', Przerwa: '⏳', Wyrzucenie: '🚪', Ban: '🔨', 'Zdjęty Ban': '🔓', 'Możliwe Podszywanie': '🎭',
   },
@@ -85,7 +85,7 @@ module.exports = {
     ticket: baner('ticket'), mm: baner('transakcja'), swap: baner('wymiana'), report: baner('zgloszenie'), transcript: baner('transkrypt'),
     terms: baner('warunki'), pay: baner('wplata'), deposit: baner('depozyt'), payout: baner('wyplata'), done: baner('zakonczona'), dispute: baner('spor'), refund: baner('zwrot'),
     mmPanel: baner('panel-middlemana'), settlements: baner('rozliczenia'),
-    admin: baner('panel-admina'), stats: baner('statystyki'), escrow: baner('depozyty'), raport: baner('raport'),
+    admin: baner('panel-admina'), stats: baner('statystyki'), escrow: baner('depozyty'), raport: baner('raport'), raportTydzien: baner('raport-tygodnia'),
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
@@ -108,7 +108,7 @@ module.exports = {
     // rangi klientów za kwotę zabezpieczoną z nami (config.clientRanks) – bot daje je sam po transakcji
     { key: 'elite', name: 'Elita', color: 0xa78bfa, hoist: true },
     { key: 'vip', name: 'VIP', color: 0xfacc15, hoist: true },
-    { key: 'trusted', name: 'Zaufany Klient', color: 0x5eead4, hoist: true },
+    { key: 'trusted', name: 'Stały Klient', color: 0x5eead4, hoist: true },
     { key: 'client', name: 'Klient', color: 0xbcd4ff, hoist: true },
     { key: 'member', name: 'Członek', color: 0x94a3b8 },
     // pingi – każdy wybiera na #powiadomienia
@@ -266,21 +266,21 @@ module.exports = {
     closeBy: ['headmm', 'mm', 'mod', 'support'],
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
     // own: true = formularz jest w osobnym module • hidden: true = nie ma jej w menu „Stwórz Ticket” (ma swój panel)
-    // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select
+    // short = krótka nazwa do logów • questions: max 5 na okienko; short = etykieta w podsumowaniu, icon = jej ikona; type: text (domyślnie) | select
     types: [
-      { id: 'mm', label: 'Transakcja Z Middlemanem', emoji: 'umowa', chEmoji: '🤝', category: 'tkDeal', banner: 'mm', notify: ['headmm', 'mm', 'trialmm'], deal: true, own: true },
-      { id: 'swap', label: 'Wymiana Przedmiotów', emoji: 'wymiana', chEmoji: '🔁', category: 'tkSwap', banner: 'swap', notify: ['headmm', 'mm', 'trialmm'], deal: true, own: true },
+      { id: 'mm', label: 'Transakcja Z Middlemanem', short: 'Transakcja', emoji: 'middleman', chEmoji: '🤝', category: 'tkDeal', banner: 'mm', notify: ['headmm', 'mm', 'trialmm'], deal: true, own: true },
+      { id: 'swap', label: 'Wymiana Przedmiotów', short: 'Wymiana', emoji: 'wymiana', chEmoji: '🔁', category: 'tkSwap', banner: 'swap', notify: ['headmm', 'mm', 'trialmm'], deal: true, own: true },
       { id: 'pomoc', label: 'Pomoc', emoji: 'pomoc', chEmoji: '❓', category: 'tkHelp', banner: 'ticket', notify: ['support'],
         questions: [
-          { id: 'text', label: 'W Czym Możemy Pomóc?', short: 'Treść Zgłoszenia', style: 'paragraph', placeholder: 'np. nie mogę dodać danych do wypłaty', max: 900 },
-          { id: 'code', label: 'ID Transakcji (Opcjonalnie)', short: 'ID Transakcji', placeholder: 'np. K7TZ4RWM', required: false, max: 20 },
+          { id: 'text', icon: 'czat', label: 'W Czym Możemy Pomóc?', short: 'Treść Zgłoszenia', style: 'paragraph', placeholder: 'np. nie mogę dodać danych do wypłaty', max: 900 },
+          { id: 'code', icon: 'hashtag', label: 'ID Transakcji (Opcjonalnie)', short: 'ID Transakcji', placeholder: 'np. K7TZ4RWM', required: false, max: 20 },
         ] },
       { id: 'oszust', label: 'Zgłoś Oszusta', emoji: 'oszust', chEmoji: '🚨', category: 'tkScam', banner: 'report', notify: ['mod'], own: true },
       { id: 'partner', label: 'Współpraca', emoji: 'partner', chEmoji: '📣', category: 'tkPartner', banner: 'ticket', notify: ['admin'],
         questions: [
-          { id: 'kto', label: 'Nazwa Serwera Lub Projektu', short: 'Projekt', placeholder: 'np. NazwaShop™', max: 100 },
-          { id: 'link', label: 'Link', placeholder: 'np. discord.gg/...', max: 200 },
-          { id: 'co', label: 'Na Czym Ma Polegać Współpraca?', short: 'Propozycja', style: 'paragraph', placeholder: 'np. nasi klienci korzystają z Waszego middlemana', max: 900 },
+          { id: 'kto', icon: 'partner', label: 'Nazwa Serwera Lub Projektu', short: 'Projekt', placeholder: 'np. NazwaShop™', max: 100 },
+          { id: 'link', icon: 'link', label: 'Link', placeholder: 'np. discord.gg/...', max: 200 },
+          { id: 'co', icon: 'umowa', label: 'Na Czym Ma Polegać Współpraca?', short: 'Propozycja', style: 'paragraph', placeholder: 'np. nasi klienci korzystają z Waszego middlemana', max: 900 },
         ] },
       { id: 'rekrutacja', label: 'Rekrutacja', emoji: 'kadra', chEmoji: '💼', category: 'tkRecruit', banner: 'recruit', notify: ['admin'], own: true, hidden: true },
     ],
@@ -329,25 +329,25 @@ module.exports = {
     positions: [
       { id: 'mm', name: 'Middleman', icon: 'middleman', role: 'trialmm', open: true, about: 'Zapytamy o __doświadczenie__, **legit checki** i **dostępność**.',
         questions: [
-          { id: 'wiek', label: 'Wiek', placeholder: 'np. 19', max: 2 },
-          { id: 'exp', label: 'Doświadczenie Jako Middleman', short: 'Doświadczenie', style: 'paragraph', placeholder: 'np. rok na serwerze X, transakcje do 2000 PLN', max: 700 },
-          { id: 'lc', label: 'Gdzie Sprawdzimy Twoje Legit Checki?', short: 'Legit Checki', placeholder: 'np. link do kanału albo zrzuty', max: 200 },
-          { id: 'limit', label: 'Do Jakiej Kwoty Chcesz Prowadzić Transakcje?', short: 'Oczekiwany Limit', placeholder: 'np. 500 PLN', max: 60 },
-          { id: 'czas', label: 'Ile Czasu Masz Dziennie?', short: 'Dostępność', placeholder: 'np. 3-4 h, głównie wieczorem', max: 100 },
+          { id: 'wiek', icon: 'kalendarz', label: 'Wiek', placeholder: 'np. 19', max: 2 },
+          { id: 'exp', icon: 'medal', label: 'Doświadczenie Jako Middleman', short: 'Doświadczenie', style: 'paragraph', placeholder: 'np. rok na serwerze X, transakcje do 2000 PLN', max: 700 },
+          { id: 'lc', icon: 'legit', label: 'Gdzie Sprawdzimy Twoje Legit Checki?', short: 'Legit Checki', placeholder: 'np. link do kanału albo zrzuty', max: 200 },
+          { id: 'limit', icon: 'portfel', label: 'Do Jakiej Kwoty Chcesz Prowadzić Transakcje?', short: 'Oczekiwany Limit', placeholder: 'np. 500 PLN', max: 60 },
+          { id: 'czas', icon: 'zegar', label: 'Ile Czasu Masz Dziennie?', short: 'Dostępność', placeholder: 'np. 3-4 h, głównie wieczorem', max: 100 },
         ] },
       { id: 'support', name: 'Support', icon: 'pomoc', role: 'support', open: true, about: 'Zapytamy o __wiek__, **doświadczenie** i kilka zdań **o Tobie**.',
         questions: [
-          { id: 'wiek', label: 'Wiek', placeholder: 'np. 17', max: 2 },
-          { id: 'czas', label: 'Ile Czasu Masz Dziennie?', short: 'Dostępność', placeholder: 'np. 2 h po szkole', max: 100 },
-          { id: 'exp', label: 'Doświadczenie', style: 'paragraph', placeholder: 'np. pół roku na supporcie innego serwera', max: 700 },
-          { id: 'why', label: 'Kilka Zdań O Sobie', short: 'O Sobie', style: 'paragraph', placeholder: 'np. spokojnie tłumaczę i lubię pomagać', max: 700 },
+          { id: 'wiek', icon: 'kalendarz', label: 'Wiek', placeholder: 'np. 17', max: 2 },
+          { id: 'czas', icon: 'zegar', label: 'Ile Czasu Masz Dziennie?', short: 'Dostępność', placeholder: 'np. 2 h po szkole', max: 100 },
+          { id: 'exp', icon: 'medal', label: 'Doświadczenie', style: 'paragraph', placeholder: 'np. pół roku na supporcie innego serwera', max: 700 },
+          { id: 'why', icon: 'osoba', label: 'Kilka Zdań O Sobie', short: 'O Sobie', style: 'paragraph', placeholder: 'np. spokojnie tłumaczę i lubię pomagać', max: 700 },
         ] },
       { id: 'mod', name: 'Moderator', icon: 'tarcza', role: 'mod', open: false, about: 'Zapytamy o __wiek__, **doświadczenie** i **trudną sytuację** na czacie.',
         questions: [
-          { id: 'wiek', label: 'Wiek', placeholder: 'np. 18', max: 2 },
-          { id: 'czas', label: 'Ile Czasu Masz Dziennie?', short: 'Dostępność', placeholder: 'np. 3 h, także w weekendy', max: 100 },
-          { id: 'exp', label: 'Doświadczenie', style: 'paragraph', placeholder: 'np. moderacja na serwerze 2000 osób', max: 700 },
-          { id: 'sytuacja', label: 'Ktoś Podszywa Się Pod Middlemana. Co Robisz?', short: 'Trudna Sytuacja', style: 'paragraph', placeholder: 'np. zabezpieczam dowody i zgłaszam administracji', max: 700 },
+          { id: 'wiek', icon: 'kalendarz', label: 'Wiek', placeholder: 'np. 18', max: 2 },
+          { id: 'czas', icon: 'zegar', label: 'Ile Czasu Masz Dziennie?', short: 'Dostępność', placeholder: 'np. 3 h, także w weekendy', max: 100 },
+          { id: 'exp', icon: 'medal', label: 'Doświadczenie', style: 'paragraph', placeholder: 'np. moderacja na serwerze 2000 osób', max: 700 },
+          { id: 'sytuacja', icon: 'uwaga', label: 'Ktoś Podszywa Się Pod Middlemana. Co Robisz?', short: 'Trudna Sytuacja', style: 'paragraph', placeholder: 'np. zabezpieczam dowody i zgłaszam administracji', max: 700 },
         ] },
     ],
   },
@@ -377,7 +377,7 @@ module.exports = {
   // Dział „Kary” bot dopisuje sam z config.warns.
   rules: [
     { title: 'Serwer', icon: 'osoby', lines: ['Szanuj __innych__ - bez wyzwisk i prowokacji.', 'Bez __spamu__ i reklam.', 'Reklama w wiadomości prywatnej = __ban__.', 'Obowiązuje regulamin __Discorda__.'] },
-    { title: 'Transakcje', icon: 'umowa', lines: ['Transakcję prowadzimy tylko na __tickecie__.', 'Kwota od `{minAmount}` do `{maxAmount}`.', 'Warunki akceptują __obie strony__.', 'Najwyżej `{maxOpen}` __naraz__.', 'Ticket zamyka tylko __zespół__.'] },
+    { title: 'Transakcje', icon: 'umowa', lines: ['Transakcje tylko na __tickecie__.', 'Od `{minAmount}` do `{maxAmount}`.', 'Warunki akceptują __obie strony__.', 'Najwyżej `{maxOpen}` __naraz__.', 'Ticket zamyka tylko __zespół__.'] },
     { title: 'Wpłaty I Wypłaty', icon: 'karta', lines: ['Wpłacasz tylko na dane z __ticketa__.', 'Wpłacasz ze __swojego__ konta.', 'W tytule podajesz __ID transakcji__.', 'Na wpłatę masz `{payH}`.', 'Dane do wypłaty widzi tylko __middleman__.', 'Cofnięta wpłata = __ban__.'] },
     { title: 'Prowizje', icon: 'procent', lines: ['Kwotę znasz __przed startem__.', 'Anulowanie przed wpłatą jest __bezpłatne__.', 'Po zwrocie oddajemy __całą wpłatę__.', 'Obchodzenie prowizji = __ostrzeżenie__.'] },
     { title: 'Odbiór I Spory', icon: 'waga', lines: ['Sprawdź przedmiot __przed__ potwierdzeniem.', 'Potwierdzenia odbioru __nie cofniesz__.', 'Coś się nie zgadza? Kliknij __Zgłoś Problem__.', 'Spór rozstrzyga __administracja__.', 'Fałszywe dowody = __ban__.'] },
@@ -417,8 +417,8 @@ module.exports = {
       title: 'Regulamin',
       emoji: '📜',
       body: '**Jasne zasady** chronią __obie strony__ transakcji. Korzystając z serwera, **akceptujesz** nasz **__regulamin__**.',
-      cta: '**Wybierz** dział, **który chcesz __przeczytać__**, poniżej!',
-      placeholder: 'Wybierz dział, który chcesz przeczytać...',
+      cta: '**Wybierz** dział, **który Cię __interesuje__**, poniżej!',
+      placeholder: 'Wybierz dział, który Cię interesuje...',
       all: 'Cały Regulamin',
       // sekcja z przyciskiem na #nowe-osoby i #zaproszenia
       check: 'Sprawdź __nasz__ regulamin',
@@ -429,10 +429,10 @@ module.exports = {
     welcome: {
       title: 'Nowa Osoba',
       emoji: '🛡️',
-      body: '**Witamy {user}!** Miło **Cię** u __nas widzieć__!',
+      body: '**Witamy {user}**! Miło **Cię** u __nas widzieć__!',
       body2: '**Cieszymy się** __bardzo__, że **jesteś z nami**. Rozgość się!',
       remind: '**Przypominamy**, że __nieprzestrzeganie__ naszego **regulaminu** może wiązać się z __blokadą__.',
-      count: 'Dziękujemy za dołączenie! Jesteś naszą {n}. osobą!',
+      count: 'Dziękujemy! Jesteś {n}. osobą!',
     },
     invites: {
       title: 'Zaproszenie',
@@ -460,7 +460,7 @@ module.exports = {
         '**Middleman** wypłaca środki __sprzedającemu__.',
       ],
       cta: '**Masz** pytanie? **Wybierz** je z menu __**poniżej**__!',
-      placeholder: 'Wybierz pytanie, które Cię interesuje...',
+      placeholder: 'Wybierz swoje pytanie...',
       button: 'Stwórz Ticket',
       // {fees}, {kadra}, {scam} = kanały, {payH}, {partnerH}, {confirmH} = terminy z config.deals
       faq: [
@@ -469,7 +469,7 @@ module.exports = {
         { q: 'A Jeśli Druga Strona Zniknie?', icon: 'klepsydra', a: '**Przed wpłatą** transakcja anuluje się sama. **Po wpłacie** środki czekają u middlemana, a decyzję podejmuje __administracja__.' },
         { q: 'A Jeśli Przedmiot Się Nie Zgadza?', icon: 'waga', a: '**Nie potwierdzaj** odbioru i kliknij __Zgłoś Problem__. Środki zostają zabezpieczone do **decyzji administracji**.' },
         { q: 'Kiedy Dostanę Wypłatę?', icon: 'wyplata', a: '**Od razu** po potwierdzeniu odbioru middleman wysyła środki na dane, które __podasz na tickecie__.' },
-        { q: 'Czy Muszę Mieć Drugą Osobę Na Serwerze?', icon: 'link', a: '**Nie.** Zostaw to pole puste, a dostaniesz __link__ - druga strona po wejściu trafi **prosto do ticketa**.' },
+        { q: 'Druga Strona Jest Poza Serwerem?', icon: 'link', a: '**Nie.** Zostaw to pole puste, a dostaniesz __link__ - druga strona po wejściu trafi **prosto do ticketa**.' },
       ],
     },
     fees: {
@@ -499,14 +499,14 @@ module.exports = {
       emoji: '🔔',
       body: '**Nie chcesz** przegapić __ważnych informacji__? Wybierz, o czym mamy Cię **__powiadamiać__**.',
       cta: '**Wybierz** powiadomienia, **które chcesz __dostawać__**, poniżej!',
-      placeholder: 'Wybierz powiadomienia, które chcesz dostawać...',
+      placeholder: 'Wybierz swoje powiadomienia...',
     },
     recruit: {
       title: 'Rekrutacja',
       emoji: '💼',
       body: '**Masz doświadczenie** i zależy Ci na __bezpiecznym handlu__? Dołącz do **naszego zespołu**!',
       cta: '**Wybierz** stanowisko, **które Cię __interesuje__**, poniżej!',
-      placeholder: 'Wybierz stanowisko, które Cię interesuje...',
+      placeholder: 'Wybierz stanowisko dla siebie...',
       open: 'Otwarta',
       closed: 'Zamknięta',
       off: '**Rekrutacja** na to stanowisko jest teraz __zamknięta__.',
@@ -532,7 +532,7 @@ module.exports = {
     },
     // układ 1:1 jak na zdjęciu wzoru (jedna wiadomość na każdy dzień)
     daily: {
-      title: 'DZIENNE STATYSTYKI',
+      title: 'ᴅᴢɪᴇɴɴᴇ sᴛᴀᴛʏsᴛʏᴋɪ',
       emoji: '🛡️',
       day: 'Statystyki __są__ z **dnia**: {v}',
       joined: 'Dzisiaj __weszło__: {v}',
@@ -582,7 +582,7 @@ module.exports = {
       emoji: '📊',
       body: '**Najważniejsze** liczby serwera __na żywo__.',
       cta: '**Wybierz** zestawienie z menu __**poniżej**__!',
-      placeholder: 'Wybierz zestawienie, które Cię interesuje...',
+      placeholder: 'Wybierz zestawienie...',
     },
     escrow: {
       title: 'Depozyt',

@@ -138,7 +138,7 @@ async function noweWejscie(member) {
     ui.row('Zaprasza', inviterId ? `<@${inviterId}> ${ui.code(zapro(razem))}` : ui.code(code ? 'Link serwera' : 'Nieznane'), e('koperta')),
     code ? ui.row('Kod', ui.code(code), e('link')) : null,
     transakcja ? ui.row('Transakcja', ui.code(transakcja.code), e('umowa')) : null,
-    ui.row('Konto Założone', ui.ts(member.user.createdTimestamp / 1000, 'D'), e('konto')),
+    ui.row('Konto Założone', ui.ts(member.user.createdTimestamp / 1000, 'D'), e('kalendarz')),
     fake ? ui.row('Nie Liczy Się', ui.code(`konto młodsze niż ${ui.odm(I.fakeDays, 'dzień', 'dni', 'dni')}`), e('uwaga')) : null,
     byl ? ui.row('Powrót', ui.code('ta osoba była już na serwerze'), e('odswiez')) : null,
   ], { user: member.user });

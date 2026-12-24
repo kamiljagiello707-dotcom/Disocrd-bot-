@@ -36,7 +36,7 @@ async function zapisz(guild, tytul, linie, pliki = [], { user } = {}) {
   const lista = wszystkie.filter((p) => !zaDuzy(guild, p));
   const zaDuze = wszystkie.filter((p) => zaDuzy(guild, p));
   const files = lista.map((p, n) => ({ attachment: p.url, name: `screen-${n + 1}.${(/\.([a-z0-9]{2,5})$/i.exec(p.name || '')?.[1] || 'png').toLowerCase()}` }));
-  const duze = zaDuze.length ? ui.row('Duże Pliki', zaDuze.map((p) => `[${ui.code(p.name || 'plik')}](${p.url})`).join(' ')) : null;
+  const duze = zaDuze.length ? ui.row('Duże Pliki', zaDuze.map((p) => `[${ui.code(p.name || 'plik')}](${p.url})`).join(' '), ui.e('folder')) : null;
   const msg = await logs.log(guild, 'proofy', tytul, [].concat(linie, duze), { user, files });
   // brak kanału #dowody – zostają oryginalne linki (lepsze to niż nic)
   return [...lista.map((p, n) => ({ url: msg?.url || p.url, name: files[n].name })), ...zaDuze.map((p) => ({ url: p.url, name: p.name || 'plik' }))];

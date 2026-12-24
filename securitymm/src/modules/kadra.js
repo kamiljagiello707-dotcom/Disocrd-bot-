@@ -4,7 +4,7 @@ const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
-const { ranga, nazwa } = require('./team.js');
+const { ranga, nazwa, IKONA } = require('./team.js');
 const { Deal } = require('../db/models');
 
 const { e } = ui;
@@ -27,12 +27,11 @@ registry.register('kadra', async (guild) => {
   for (const klucz of POKAZ) {
     const grupa = osoby.filter((m) => ranga(m) === klucz).sort((a, b) => (ile[b.id] || 0) - (ile[a.id] || 0) || a.id.localeCompare(b.id));
     if (!grupa.length) continue;
-    const naglowek = `${linie.length ? '\n' : ''}${ui.sekcja(e(config.team.mm.includes(klucz) ? 'middleman' : 'korona'), nazwa(klucz))}`;
+    const naglowek = `${linie.length ? '\n' : ''}${ui.sekcja(e(IKONA[klucz] || 'osoba'), nazwa(klucz))}`;
     linie.push(naglowek);
     znaki += naglowek.length;
     for (const m of grupa) {
-      const dopiski = [ile[m.id] ? ui.code(ui.odm(ile[m.id], 'transakcja', 'transakcje', 'transakcji')) : null, ids.maRole(m, ['duty']) ? `${ui.S(e('dyzur'))}**na dyżurze**` : null].filter(Boolean);
-      const l = `> - ${[`<@${m.id}>`, ...dopiski].join(' - ')}`;
+      const l = ui.wpis([`<@${m.id}>`, ile[m.id] ? ui.code(ui.odm(ile[m.id], 'transakcja', 'transakcje', 'transakcji')) : null].filter(Boolean).join(' - '), ids.maRole(m, ['duty']) ? `${ui.S(e('dyzur'))}teraz **na dyżurze**` : '');
       if (znaki + l.length > MAX_ZNAKOW) {
         reszta += 1;
         continue;
@@ -44,7 +43,7 @@ registry.register('kadra', async (guild) => {
   if (reszta) linie.push(ui.li(`oraz ${ui.code(ui.odm(reszta, 'osoba', 'osoby', 'osób'))}`));
   return ui.panel({
     title: TX.title,
-    blocks: [ui.quote(TX.body, e('tarcza')), 'sep', linie.length ? linie.join('\n') : ui.quote(TX.empty, e('kadra')), 'sep', ui.cta(TX.cta)],
+    blocks: [ui.quote(TX.body, e('gwarancja')), 'sep', linie.length ? linie.join('\n') : ui.quote(TX.empty, e('kadra')), 'sep', ui.cta(TX.cta)],
     rows: [ui.buttons(ui.button('sp:start', TX.button, e('lupa')))],
     banner: 'kadra',
   });

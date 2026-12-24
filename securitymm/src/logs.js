@@ -1,5 +1,5 @@
 // 🛡️ SecurityMm™︲logi – każdy rodzaj na swój kanał (tickety, transakcje, LC, finanse, bezpieczeństwo, kary, wiadomości, wejścia…)
-// Wygląd jak reszta bota: mały nagłówek, wiersze w cytacie, awatar osoby po prawej, czas w stopce. Bez banera i bez zdań.
+// Wygląd jak reszta bota: mały nagłówek, na górze osoba z awatarem, niżej wiersze, czas w stopce. Bez banera i bez zdań.
 const { FileBuilder } = require('./lib.js');
 const config = require('./config.js');
 const ui = require('./style/ui.js');
@@ -21,18 +21,20 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows,
     if (!id) return null;
     const ch = await guild.channels.fetch(id).catch(() => null);
     if (!ch?.isTextBased?.()) return null;
-    const tresc = [].concat(linie).filter(Boolean).join('\n');
-    const avatar = user?.displayAvatarURL?.({ size: 256 });
+    // osoba (wiersz z „kto”) stoi na górze obok awatara, a reszta niżej na całą szerokość – na telefonie nic się nie łamie
+    const wiersze = [].concat(linie).filter(Boolean);
+    const nr = user?.displayAvatarURL ? wiersze.findIndex((w) => w.includes(ui.code(user.id))) : -1;
+    const osoba = nr < 0 ? null : { text: wiersze.splice(nr, 1)[0], thumbnail: user.displayAvatarURL({ size: 256 }) };
     // w ramkach (Components V2) plik widać tylko wtedy, gdy jest wpięty w wiadomość: zdjęcia i filmy → galeria, reszta → plik pod ramką
     const media = files.filter((f) => MEDIA.test(f.name));
     const p = ui.panel({
       title: tytul,
       zapas: EMOTKA[klucz],
       small: true,
-      blocks: [avatar ? { text: tresc, thumbnail: avatar } : tresc, media.length ? { gallery: media.map((f) => `attachment://${f.name}`) } : null].filter(Boolean),
+      blocks: [osoba, wiersze.join('\n'), media.length ? { gallery: media.map((f) => `attachment://${f.name}`) } : null].filter(Boolean),
       after: files.filter((f) => !MEDIA.test(f.name)).map((f) => new FileBuilder().setURL(`attachment://${f.name}`)),
       rows: rows || [],
-      footer: ui.ts(ui.now(), 'f'),
+      footer: `${ui.ts(ui.now(), 'd')} ${ui.ts(ui.now(), 't')}`,
       color,
       ...(ping ? { top: [...(ping.roles || []).map((r) => `<@&${r}>`), ...(ping.users || []).map((u) => `<@${u}>`)].join(' '), mentions: ping } : {}),
     });
@@ -44,7 +46,7 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows,
   }
 }
 
-// skrót: wiersz o osobie „@x (`nick` » `123`)”
-const kto = (user) => (user ? `<@${user.id}> (${ui.code(user.tag || user.username)} ${ui.e('strzalki')} ${ui.code(user.id)})` : '`—`');
+// osoba w logach: „@x”, a pod spodem TAG i ID (czytelne także wtedy, gdy ktoś wyjdzie już z serwera)
+const kto = (user) => (user ? [`<@${user.id}>`, ui.row('TAG', ui.code(user.tag || user.username), ui.e('konto')), ui.row('ID', ui.code(user.id), ui.e('hashtag'))].join('\n') : ui.code('—'));
 
 module.exports = { log, kto, KANAL };

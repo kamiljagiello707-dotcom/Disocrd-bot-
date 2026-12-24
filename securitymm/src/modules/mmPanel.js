@@ -39,17 +39,17 @@ async function wiersze(guild, mmId) {
     ui.row('Wydana Kaska', zl(z.kwotaGr), e('wyplata')),
     ui.row('Zarobek', zl(saldo.mojeGr), e('monety')),
     oceny ? ui.row('Średnia Ocena', `${ui.code(ui.stars(Math.round(oceny.srednia)))} ${ui.code(`${oceny.srednia.toFixed(1)}/5`)}`, e('gwiazda')) : null,
-    s ? ui.row('Wolny Limit', `${zl(Math.max(0, s.limitGr - teraz.gr))} z ${zl(s.limitGr)}`, e('portfel')) : null,
+    s ? ui.row('Wolny Limit', zl(Math.max(0, s.limitGr - teraz.gr)), e('portfel')) : null,
     saldo.oddacGr ? ui.row('Do Oddania', zl(saldo.oddacGr), e('paragon')) : null,
   ].filter(Boolean);
 }
-const statystyki = async (guild, user, tytul = 'Statystyki') => ui.panel({ title: tytul, blocks: [{ text: (await wiersze(guild, user.id)).join('\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }], ephemeral: true });
+const statystyki = async (guild, user, tytul = 'Statystyki') => ui.panel({ title: tytul, blocks: [(await wiersze(guild, user.id)).join('\n')], ephemeral: true });
 
 // ───────────── AKTYWNE TRANSAKCJE: najpierw te, w których czekają na middlemana ─────────────
 async function aktywne(guild, mmId) {
   const lista = (await T.prowadzone(guild.id, mmId)).map((d) => ({ d, moj: Boolean(T.kolej(d).mm) })).sort((a, b) => b.moj - a.moj);
   if (!lista.length) return ODP(`**Nie prowadzisz** teraz żadnej transakcji. Wolne są na ${ids.channelMention(guild.id, 'pool', '#wolne-transakcje')}.`, 'info', 'Aktywne Transakcje');
-  const linie = lista.slice(0, NA_LISCIE).map(({ d, moj }) => ui.li(`<#${d.channelId}> - ${zl(d.amountGr)}${moj ? ' - **Twój krok**' : ''}`, e(moj ? 'uwaga' : 'klepsydra')));
+  const linie = lista.slice(0, NA_LISCIE).map(({ d, moj }) => ui.wpis(`<#${d.channelId}>`, `${zl(d.amountGr)}${moj ? ' - **Twój krok**' : ''}`, e(moj ? 'uwaga' : 'klepsydra')));
   if (lista.length > NA_LISCIE) linie.push(ui.li(`oraz ${ui.code(lista.length - NA_LISCIE)}`));
   return ui.panel({ title: 'Aktywne Transakcje', blocks: [linie.join('\n')], ephemeral: true });
 }

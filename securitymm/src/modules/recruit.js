@@ -91,7 +91,7 @@ async function handle(i) {
     const p = stanowisko(i.guildId, id);
     return tickets.zalozZFormularza(i, 'rekrutacja', async () => ({
       stop: await odmowa(i, p), // w trakcie pisania ktoś mógł zamknąć stanowisko
-      answers: [{ label: 'Stanowisko', value: p?.name }, ...(p?.questions || []).map((q) => ({ label: q.short || q.label, value: String(ui.wartosc(i, q.id) || '').slice(0, 1000) }))],
+      answers: [{ label: 'Stanowisko', value: p?.name, icon: 'kadra' }, ...(p?.questions || []).map((q) => ({ label: q.short || q.label, value: String(ui.wartosc(i, q.id) || '').slice(0, 1000), icon: q.icon }))],
     }));
   }
   if (akcja === 'set') {

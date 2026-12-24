@@ -23,13 +23,15 @@ const grupa = (klucz) => GRUPA[klucz] || klucz;
 function karta(title, { zdania = [], wiersze = [], cta, rows = [], banner, ping = [], role = [], miniatura, emoji, d }) {
   const doKiedy = d?.reminders ? T.termin(d) : null;
   const dol = [cta ? ui.cta(cta) : '', doKiedy ? ui.cta(`**Bez** tego kroku transakcja anuluje się __sama__ ${ui.ts(doKiedy)}.`, e('zegar')) : ''].filter(Boolean).join('\n');
-  const bloki = [zdania.filter(Boolean).join('\n\n'), wiersze.filter(Boolean).join('\n'), dol].filter(Boolean).join('\n\n');
+  const gora = zdania.filter(Boolean).join('\n\n');
+  const reszta = [wiersze.filter(Boolean).join('\n'), dol].filter(Boolean).join('\n\n');
   const users = [...new Set(ping.filter(Boolean))];
   const roles = role.filter(Boolean);
   return ui.panel({
     title,
     emoji,
-    blocks: [miniatura ? { text: bloki, thumbnail: miniatura } : bloki],
+    // obok awatara stoi samo zdanie – kwota, dane i tytuł przelewu mają całą szerokość, więc na telefonie się nie łamią
+    blocks: miniatura ? [{ text: gora, thumbnail: miniatura }, reszta].filter(Boolean) : [[gora, reszta].filter(Boolean).join('\n\n')],
     rows,
     banner,
     top: [...roles.map((r) => `<@&${r}>`), ...users.map(at)].join(' ') || undefined,
@@ -175,7 +177,7 @@ const KARTY = {
     const mam = (id) => d.collected.includes(id);
     return karta('Przekazanie Przedmiotów', {
       zdania: [ui.quote(`**Przekażcie** swoje przedmioty middlemanowi ${at(d.mmId)}.`, e('paczka'))],
-      wiersze: T.strony(d).filter(mam).map((id) => ui.row('Zabezpieczone', `${ui.code(id === d.buyerId ? d.item : d.item2)} od ${at(id)}`, e('depozyt'))),
+      wiersze: T.strony(d).filter(mam).map((id) => ui.wpis(ui.code(id === d.buyerId ? d.item : d.item2), `od ${at(id)} - zabezpieczone`, e('depozyt'))),
       cta: `${at(d.mmId)} **potwierdź** każdy odebrany przedmiot __przyciskiem__!`,
       rows: [ui.buttons(...T.strony(d).map((id) => ui.button(`mm:item:${id}`, `Mam Od ${nazwa(guild, id)}`, e('tak'), 'green', mam(id))), problem())],
       ping: [...T.strony(d).filter((x) => !mam(x)), d.mmId],

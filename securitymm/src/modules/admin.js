@@ -34,7 +34,7 @@ registry.register('admin', async (guild) => {
   ]);
   const stop = Boolean(ustawienia.wez(guildId, 'paused'));
   const wiersze = [
-    dzis.ile ? ui.row('Dzisiaj', `${ui.code(ui.odm(dzis.ile, 'transakcja', 'transakcje', 'transakcji'))} za ${zl(dzis.kwotaGr)}`, e('wykres')) : null,
+    dzis.ile ? ui.row('Dzisiaj', `${ui.code(ui.odm(dzis.ile, 'ticket', 'tickety', 'ticketów'))} - ${zl(dzis.kwotaGr)}`, e('wykres')) : null,
     tickety ? ui.row('Otwarte Tickety', ui.code(tickety), e('ticket')) : null,
     depozyt.length ? ui.row('W Depozycie', zl(T.suma(depozyt, 'amountGr')), e('depozyt')) : null,
     spory ? ui.row('Spory', `${ui.code(spory)} ${ids.channelMention(guildId, 'escrow')}`, e('waga')) : null,
@@ -67,7 +67,8 @@ async function widokListy(guild, strona = 0) {
   const [aktywni, dlugi] = await Promise.all([middlemani.lista(guild.id), middlemani.dlugi(guild.id)]);
   const dlug = Object.fromEntries(dlugi.map((d) => [d.mmId, d.gr]));
   // osoby, które już nie prowadzą transakcji, ale mają coś do oddania, też muszą tu być
-  const lista = [...aktywni.map((s) => ({ id: s.userId, nazwa: middlemani.nickDla(s), limitGr: s.limitGr }))];
+  // limit widać w nicku – dopisujemy go tylko osobom, którym bot nie może zmienić nicku (np. właściciel serwera)
+  const lista = aktywni.map((s) => ({ id: s.userId, nazwa: middlemani.nickDla(s), limitGr: guild.members.cache.get(s.userId)?.displayName === middlemani.nickDla(s) ? 0 : s.limitGr }));
   for (const d of dlugi) if (!lista.some((s) => s.id === d.mmId)) lista.push({ id: d.mmId, nazwa: await nazwaOsoby(guild, d.mmId) });
   if (!lista.length) return ui.panel({ title: 'Middlemani', blocks: [ui.quote('**Nie ma** tu jeszcze żadnego __middlemana__.', e('info'))], rows: [ui.buttons(ui.button('ad:add', 'Dodaj Middlemana', e('dodajOsobe')))], ephemeral: true });
   const stron = Math.ceil(lista.length / NA_STRONIE);
@@ -75,7 +76,7 @@ async function widokListy(guild, strona = 0) {
   const teraz = lista.slice(nr * NA_STRONIE, (nr + 1) * NA_STRONIE);
   return ui.panel({
     title: 'Middlemani',
-    blocks: [teraz.map((s) => `> - ${[`<@${s.id}>`, s.limitGr ? `limit ${zl(s.limitGr)}` : null, dlug[s.id] ? `do oddania ${zl(dlug[s.id])}` : null].filter(Boolean).join(' - ')}`).join('\n')],
+    blocks: [teraz.map((s) => ui.wpis(`<@${s.id}>`, [s.limitGr ? `Limit: ${zl(s.limitGr)}` : null, dlug[s.id] ? `Do oddania: ${zl(dlug[s.id])}` : null].filter(Boolean).join(' - '), e(team.IKONA[mmTeam.rangaMm(guild.members.cache.get(s.id))] || 'osoba'))).join('\n')],
     rows: [
       ui.select('ad:sel', 'Wybierz osobę...', teraz.map((s) => ({ label: s.nazwa, value: s.id }))),
       ui.buttons(ui.button('ad:add', 'Dodaj Middlemana', e('dodajOsobe')), nr > 0 ? ui.button(`ad:page:${nr - 1}`, 'Poprzednia', e('odswiez')) : null, nr < stron - 1 ? ui.button(`ad:page:${nr + 1}`, 'Następna', e('strzalki')) : null),
@@ -87,16 +88,13 @@ async function widokListy(guild, strona = 0) {
 // ───────────── MIDDLEMANI: KARTA JEDNEJ OSOBY ─────────────
 // pewne: „Rozlicz” kliknięte raz → drugi przycisk z kwotą potwierdza (pomyłka nie skasuje komuś długu)
 async function karta(guild, userId, pewne = false) {
-  const [s, user, member, { gr }] = await Promise.all([middlemani.aktywny(guild.id, userId), guild.client.users.fetch(userId).catch(() => null), guild.members.fetch(userId).catch(() => null), rozliczenia.doOddania(guild.id, userId)]);
+  const [s, member, { gr }] = await Promise.all([middlemani.aktywny(guild.id, userId), guild.members.fetch(userId).catch(() => null), rozliczenia.doOddania(guild.id, userId)]);
   const b = (akcja, label, ikona, styl) => ui.button(`ad:m:${akcja}:${userId}`, label, e(ikona), styl);
   const klucz = member && mmTeam.rangaMm(member);
   return ui.panel({
     title: 'Middleman',
     blocks: [
-      {
-        text: [ui.row('Osoba', `<@${userId}>`, e('osoba')), klucz ? ui.row('Ranga', ui.code(team.nazwa(klucz)), e('korona')) : null, ...(await require('./mmPanel.js').wiersze(guild, userId))].filter(Boolean).join('\n'),
-        thumbnail: user?.displayAvatarURL({ size: 256 }),
-      },
+      [ui.row('Osoba', `<@${userId}>`, e('osoba')), klucz ? ui.row('Ranga', ui.code(team.nazwa(klucz)), e('korona')) : null, ...(await require('./mmPanel.js').wiersze(guild, userId))].filter(Boolean).join('\n'),
     ],
     rows: [
       ui.buttons(s ? b('limit', 'Ranga I Limit', 'olowek') : null, gr ? (pewne ? b('settleOk', `Potwierdź ${ui.zl(gr)}`, 'tak', 'green') : b('settle', 'Rozlicz', 'paragon')) : null, s ? b('remove', 'Usuń', 'kosz', 'red') : null, ui.button('ad:page:0', 'Wróć', e('zwrot'))),
@@ -175,7 +173,7 @@ function widokMetod(guildId) {
   const lista = ustawienia.metody(guildId);
   return ui.panel({
     title: 'Metody Płatności',
-    blocks: [[...lista.map((m) => `> ${ui.S(e(m.emoji))}**${m.name}** - ${ui.S(e(m.on ? 'tak' : 'nie'))}**${m.on ? 'Włączona' : 'Wyłączona'}**${m.fee ? ` - dopłata ${ui.code(`${m.fee}%`)}` : ''}`), '', ui.cta('**Zaznacz** włączone metody albo wybierz tę, której chcesz zmienić __dopłatę__!')].join('\n')],
+    blocks: [[...lista.map((m) => ui.row(m.name, `${ui.code(m.on ? 'Włączona' : 'Wyłączona')}${m.fee ? ` - dopłata ${ui.code(`${m.fee}%`)}` : ''}`, e(m.emoji))), '', ui.cta('**Zaznacz** włączone metody albo wybierz tę, której chcesz zmienić __dopłatę__!')].join('\n')],
     rows: [
       ui.select('ad:payOn', 'Wybierz włączone metody...', lista.map((m) => ({ label: m.name, value: m.id, emoji: e(m.emoji), default: m.on })), { min: 1, max: lista.length }),
       ui.select('ad:payFee', 'Zmień dopłatę za metodę...', lista.map((m) => ({ label: m.name, value: m.id, emoji: e(m.emoji) }))),
@@ -204,7 +202,7 @@ function widokUstawien(guildId) {
     title: 'Ustawienia',
     blocks: [
       [
-        ui.row('Emotka W Nagłówku', ui.code(marka ? 'Wszędzie Logo' : 'Pasująca Do Panelu'), e('obraz')),
+        ui.row('Emotka W Nagłówku', ui.code(marka ? 'Logo' : 'Pasująca'), e('obraz')),
         ui.row('Udział Middlemana', ui.code(`${w('sharePct')}%`), e('procent')),
         w('settleInfo') ? ui.row('Dane Do Rozliczeń', ui.code(w('settleInfo')), e('karta')) : null,
         w('lcStart') ? ui.row('Legit Checki Sprzed Bota', ui.code(w('lcStart')), e('legit')) : null,
@@ -230,7 +228,7 @@ async function ustawienie(i, klucz) {
     ui.ustawNaglowki(nowy);
     await i.editReply(ui.forEdit(widokUstawien(i.guildId)));
     await registry.refreshAll(i.client);
-    const N = { panel: 'Pasująca Do Panelu', marka: 'Wszędzie Logo' };
+    const N = { panel: 'Pasująca', marka: 'Logo' };
     return wpisUstawien(i, 'Emotka W Nagłówku', N[nowy === 'marka' ? 'panel' : 'marka'], N[nowy]);
   }
   const P = POLA[klucz];

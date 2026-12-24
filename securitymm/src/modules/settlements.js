@@ -35,7 +35,7 @@ registry.register('settlements', async (guild) => {
   const sprawdzane = (id) => czekaja.filter((s) => s.mmId === id).reduce((n, s) => n + s.amountGr, 0);
   const lista = dlugi.slice(0, NA_LISCIE).map((d) => {
     const w = sprawdzane(d.mmId);
-    return `> - ${[`<@${d.mmId}>`, d.gr > w ? zl(d.gr - w) : null, w ? `${zl(w)} do sprawdzenia` : null].filter(Boolean).join(' - ')}`;
+    return ui.wpis([`<@${d.mmId}>`, d.gr > w ? zl(d.gr - w) : null].filter(Boolean).join(' - '), w ? `Do sprawdzenia: ${zl(w)}` : '');
   });
   return ui.panel({
     title: TX.title,

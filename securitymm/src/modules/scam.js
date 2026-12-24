@@ -38,7 +38,7 @@ async function zFormularza(i) {
     const code = ui.kodDuzy(8);
     proofs = await proofy.zapisz(i.guild, 'Dowody - Zgłoszenie', [ui.row('Zgłasza', `<@${i.user.id}>`, e('osoba')), ui.row('Kogo', suspectId ? `<@${suspectId}> ${ui.code(suspectId)}` : ui.code(kto), e('uwaga'))], ui.pliki(i, 'dowody'), { user: i.user });
     await ScamReport.create({ guildId: i.guildId, code, reporterId: i.user.id, suspectId, suspectTag: suspectId ? '' : kto, description: v('co').slice(0, 1000), amountText: v('ile').slice(0, 40), proofs });
-    const answers = [{ label: 'Kto', value: kto }, { label: 'Co Się Stało', value: v('co') }, v('ile') ? { label: 'Na Ile', value: v('ile') } : null];
+    const answers = [{ label: 'Kto', value: kto, icon: 'oszust' }, { label: 'Co Się Stało', value: v('co'), icon: 'czat' }, v('ile') ? { label: 'Na Ile', value: v('ile'), icon: 'pieniadze' } : null];
     return { answers: answers.filter(Boolean), refId: code, cofnij: () => ScamReport.deleteOne({ guildId: i.guildId, code }) };
   });
   // dowody od razu na tickecie – nikt nie musi ich szukać

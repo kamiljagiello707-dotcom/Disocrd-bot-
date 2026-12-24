@@ -10,6 +10,7 @@ const { log, kto } = require('../logs.js');
 const { e } = ui;
 const RANGI = config.team.kadra; // od najwyższej
 const nazwa = (klucz) => config.roles.find((r) => r.key === klucz)?.name || klucz;
+const IKONA = { owner: 'korona', coowner: 'medal', admin: 'tarcza', headmm: 'gwiazda', mm: 'middleman', trialmm: 'zadanie', mod: 'mlotek', support: 'pomoc' };
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
 // ───────────── RANGI ─────────────
@@ -31,19 +32,20 @@ function mozna(ktoRobi, kogo) {
 const mozeDac = (ktoRobi, klucz) => ktoRobi.guild.ownerId === ktoRobi.id || RANGI.indexOf(klucz) > poziom(ktoRobi);
 
 // ───────────── KARTA ZMIANY: #zmiany-w-zespole + PV + log ─────────────
-// wiersze: [[etykieta, wartość, ikona]] • pv: tablica = inne wiersze na PV
+// wiersze: [[etykieta, wartość, ikona]] • pv: tablica = inne wiersze na PV • tytulPv: inny nagłówek na PV
+const NOWA = 'Nowa Osoba W Zespole';
 const dane = (lista) => lista.filter(Boolean).map(([l, w, ikona]) => ui.row(l, w, e(ikona || 'strzalki')));
 async function karta(guild, { tytul, byId, osoba, wiersze = [] }) {
   const id = ids.channelId(guild.id, 'teamChanges');
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
-  const linie = [ui.row('Osoba', `<@${osoba.id}>`, e('osoba')), ...dane(wiersze), byId ? ui.row('Zatwierdza', `<@${byId}>`, e('korona')) : null].filter(Boolean);
+  const linie = [ui.row('Osoba', `<@${osoba.id}>`, e('osoba')), ...dane(wiersze), byId ? ui.row('Zatwierdza', `<@${byId}>`, e('tak')) : null].filter(Boolean);
   await ch?.send(ui.panel({ title: tytul, blocks: [linie.join('\n')] })).catch((err) => console.error('⚠️ Zmiany w zespole:', err.message));
 }
-async function zmiana(guild, { tytul, byId, osoba, wiersze = [], pv = wiersze }) {
+async function zmiana(guild, { tytul, byId, osoba, wiersze = [], pv = wiersze, tytulPv = tytul === NOWA ? 'Witamy W Zespole' : tytul }) {
   const user = osoba.user || osoba;
   await karta(guild, { tytul, byId, osoba: user, wiersze });
-  if (dane(pv).length) await user.send(ui.panel({ title: tytul, small: true, blocks: [dane(pv).join('\n')] })).catch(() => {});
-  await log(guild, 'team', tytul, [ui.row('Osoba', kto(user), e('osoba')), ...dane(wiersze), ui.row('Zatwierdza', byId ? `<@${byId}>` : ui.code('System'), e('korona'))], { user });
+  if (dane(pv).length) await user.send(ui.panel({ title: tytulPv, small: true, blocks: [dane(pv).join('\n')] })).catch(() => {});
+  await log(guild, 'team', tytul, [ui.row('Osoba', kto(user), e('osoba')), ...dane(wiersze), ui.row('Zatwierdza', byId ? `<@${byId}>` : ui.code('System'), e('tak'))], { user });
 }
 
 // ranga w zespole: dajemy nową i zdejmujemy starą z tej samej listy (awans i degradacja jednym ruchem) → tekst odpowiedzi
@@ -55,7 +57,7 @@ async function dajRange(guild, member, klucz, byId) {
   await member.roles.add(rola, 'Zmiana w zespole');
   for (const k of stare) await member.roles.remove(ids.roleId(guild.id, k), 'Zmiana w zespole').catch(() => {});
   const bylo = stare.sort((a, b) => RANGI.indexOf(a) - RANGI.indexOf(b))[0];
-  const tytul = !bylo ? 'Nowa Osoba W Zespole' : RANGI.indexOf(klucz) < RANGI.indexOf(bylo) ? 'Awans' : 'Degradacja';
+  const tytul = !bylo ? NOWA : RANGI.indexOf(klucz) < RANGI.indexOf(bylo) ? 'Awans' : 'Degradacja';
   await zmiana(guild, { tytul, byId, osoba: member, wiersze: [['Ranga', bylo ? `${ui.code(nazwa(bylo))} ➜ ${ui.code(nazwa(klucz))}` : ui.code(nazwa(klucz)), 'korona']] });
   return { tekst: `<@${member.id}> ma teraz rangę ${ui.code(nazwa(klucz))}.` };
 }
@@ -132,4 +134,4 @@ async function handle(i) {
   }
 }
 
-module.exports = { name: 'zespół', prefix: 'tm', handle, ranga, nazwa, mozna, mozeDac, karta, zmiana, dajRange, zabierzRange };
+module.exports = { name: 'zespół', prefix: 'tm', NOWA, IKONA, handle, ranga, nazwa, mozna, mozeDac, karta, zmiana, dajRange, zabierzRange };

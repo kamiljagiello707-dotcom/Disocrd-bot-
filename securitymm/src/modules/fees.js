@@ -20,7 +20,7 @@ registry.register('fees', async (guild) => {
     blocks: [
       ui.zaczepka(
         TX, 'procent',
-        kwoty.map((gr) => `> ${ui.S(e('umowa'))}Transakcja ${zl(gr)} - prowizja ${zl(prowizje.policz(guild.id, gr))}`).join('\n'),
+        kwoty.map((gr) => `> ${ui.S(e('pieniadze'))}${zl(gr)} - prowizja ${zl(prowizje.policz(guild.id, gr))}`).join('\n'),
         metody.length ? `\n${ui.row(TX.methods, metody.join(' '), e('karta'))}` : null,
       ),
     ],

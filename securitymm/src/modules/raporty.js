@@ -19,7 +19,7 @@ async function wiersze(guildId, od, doKiedy) {
     LegitCheck.countDocuments({ guildId, createdAt: czas }),
     Deal.countDocuments({ guildId, doneAt: czas, decidedBy: { $ne: null } }),
     Deal.countDocuments({ guildId, stage: 'refunded', doneAt: czas }),
-    Deal.aggregate([{ $match: { guildId, stage: 'done', doneAt: czas, mmId: { $ne: null } } }, { $group: { _id: '$mmId', gr: { $sum: '$amountGr' }, ile: { $sum: 1 } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 1 }]),
+    Deal.aggregate([{ $match: { guildId, stage: 'done', doneAt: czas, mmId: { $ne: null } } }, { $group: { _id: '$mmId', gr: { $sum: '$amountGr' } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 1 }]),
   ]);
   return [
     ui.row('Zrealizowane Tickety', ui.code(z.ile), e('tak')),
@@ -28,13 +28,13 @@ async function wiersze(guildId, od, doKiedy) {
     lc ? ui.row('Legit Checki', ui.code(lc), e('legit')) : null,
     zwroty ? ui.row('Zwroty', ui.code(zwroty), e('zwrot')) : null,
     spory ? ui.row('Rozstrzygnięte Spory', ui.code(spory), e('waga')) : null,
-    top ? ui.row('Najlepszy Middleman', `<@${top._id}> ${ui.code(ui.odm(top.ile, 'transakcja', 'transakcje', 'transakcji'))}`, e('korona')) : null,
+    top ? ui.row('Top Middleman', `<@${top._id}>`, e('korona')) : null,
   ].filter(Boolean);
 }
-async function wyslij(guild, title, linie) {
+async function wyslij(guild, title, linie, banner = 'raport') {
   const id = ids.channelId(guild.id, 'reports');
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
-  if (ch) await ch.send(ui.panel({ title, blocks: [linie.filter(Boolean).join('\n')], banner: 'raport' })).catch((err) => console.error('⚠️ Raport:', err.message));
+  if (ch) await ch.send(ui.panel({ title, blocks: [linie.filter(Boolean).join('\n')], banner })).catch((err) => console.error('⚠️ Raport:', err.message));
 }
 // wczorajszy wynik jest najlepszy w historii → wiersze „Nowy Rekord” (pierwszy dzień serwera to jeszcze nie rekord)
 async function rekordy(guildId, day) {
@@ -67,7 +67,7 @@ async function tick(guild) {
   const start = ui.plusDni(dzis, -((ui.naDate(dzis).getUTCDay() - D.weekDay + 7) % 7));
   if (g.weeklySent !== start && (await Guild.updateOne({ guildId: guild.id, weeklySent: g.weeklySent || '' }, { weeklySent: start })).modifiedCount && g.weeklySent) {
     const od = ui.plusDni(start, -7);
-    await wyslij(guild, 'Raport Tygodnia', [ui.row('Tydzień', ui.code(`${ui.dataTxt(ui.naDate(od))} - ${ui.dataTxt(ui.naDate(ui.plusDni(start, -1)))}`), e('kalendarz')), ...(await wiersze(guild.id, poczatek(od), poczatek(start)))]);
+    await wyslij(guild, 'Raport Tygodnia', [ui.row('Tydzień', ui.code(`${ui.dataTxt(ui.naDate(od))} - ${ui.dataTxt(ui.naDate(ui.plusDni(start, -1)))}`), e('kalendarz')), ...(await wiersze(guild.id, poczatek(od), poczatek(start)))], 'raportTydzien');
   }
 }
 

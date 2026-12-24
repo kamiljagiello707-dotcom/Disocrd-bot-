@@ -27,12 +27,11 @@ const odswiezLiczby = (guild) => {
 
 // ───────────── KARTA ─────────────
 async function karta(guild, lc) {
-  const mm = await guild.client.users.fetch(lc.mmId).catch(() => null);
-  const oceny = strony(lc).filter(({ s }) => lc.ratings?.[s]).map(({ s, uid }) => ui.row('Ocena', `${ui.code(ui.stars(lc.ratings[s].stars))} od ${at(uid)}${lc.ratings[s].text ? ` - ${ui.code(lc.ratings[s].text)}` : ''}`, e('gwiazda')));
+  const oceny = strony(lc).filter(({ s }) => lc.ratings?.[s]).map(({ s, uid }) => ui.wpis(`${at(uid)} ${ui.code(ui.stars(lc.ratings[s].stars))}`, lc.ratings[s].text ? ui.code(lc.ratings[s].text) : '', e('gwiazda')));
   return ui.panel({
     title: `${TX.title} #${lc.number}`,
     blocks: [
-      { text: [ui.row('Middleman', at(lc.mmId), e('middleman')), ...strony(lc).map(({ s, uid }) => ui.row(T.nazwaStrony(lc, s), at(uid), e('osoba')))].join('\n'), thumbnail: mm?.displayAvatarURL?.({ size: 256 }) || undefined },
+      [ui.row('Middleman', at(lc.mmId), e('middleman')), ...strony(lc).map(({ s, uid }) => ui.row(T.nazwaStrony(lc, s), at(uid), e('osoba')))].join('\n'),
       'sep',
       [
         ui.row('Przedmiot', ui.code(T.przedmiot(lc)), e('paczka')),
@@ -128,7 +127,8 @@ async function zapiszOcene(i, code) {
   await log(i.guild, 'lc', 'Ocena', [
     ui.row('Osoba', kto(i.user), e('osoba')),
     ui.row('Middleman', at(n.mmId), e('middleman')),
-    ui.row('Ocena', `${ui.code(ui.stars(stars))}${text ? ` - ${ui.code(text)}` : ''}`, e('gwiazda')),
+    ui.row('Ocena', ui.code(ui.stars(stars)), e('gwiazda')),
+    text ? ui.row('Treść', ui.code(text), e('czat')) : null,
     linkKarty(n) ? ui.row('Karta', linkKarty(n), e('link')) : null,
   ], { user: i.user, color: stars <= 2 ? ui.KOLORY.err : undefined });
   return i.editReply(ui.forEdit(ODP('**Dziękujemy** za Twoją __ocenę__!')));

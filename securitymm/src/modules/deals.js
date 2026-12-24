@@ -90,7 +90,7 @@ const wierszeStron = (d) => [
 const wierszeKwot = (d) => [ui.row('Przedmiot', ui.code(T.przedmiot(d)), e('paczka')), ui.row(d.kind === 'swap' ? 'Wartość' : 'Kwota', zl(d.amountGr), e('pieniadze')), ui.row('Prowizja', zl(d.feeGr), e('procent'))];
 
 // ───────────── GŁÓWNA KARTA (przypięta) ─────────────
-const PLACI = { buyer: 'płaci __kupujący__', seller: 'płaci __sprzedający__', half: 'płacicie __po połowie__' };
+const PLACI = { buyer: 'płaci __kupujący__', seller: 'płaci __sprzedający__', half: '__po połowie__' };
 const ktoPlaci = (d) => (d.kind === 'swap' ? (T.platnik(d) ? `płaci ${at(T.platnik(d))}` : 'płaci __druga strona__') : PLACI[d.feeFrom]);
 async function karta(guild, t) {
   const d = await znajdz(t);
@@ -99,17 +99,18 @@ async function karta(guild, t) {
     const uid = d[`${s}Id`];
     if (!uid) return [];
     const { ile } = await T.klient(guild.id, uid);
-    const blok = await tickets.blokOsoby(guild, uid, T.nazwaStrony(d, s), [d.kind === 'swap' ? ui.row('Oddaje', ui.code(s === 'buyer' ? d.item : d.item2)) : null, ile ? ui.row('Udane Transakcje', ui.code(ile)) : null]);
+    const blok = await tickets.blokOsoby(guild, uid, T.nazwaStrony(d, s), [ile ? ui.row('Udane Transakcje', ui.code(ile), e('legit')) : null]);
     return [blok, 'sep'];
   };
   const info = [
     ui.sekcja(e('info'), 'Informacje O Transakcji:'),
-    ui.row('ID Transakcji', ui.code(d.code)),
-    d.kind === 'mm' ? ui.row('Przedmiot', ui.code(d.item)) : null,
-    ui.row(d.kind === 'swap' ? 'Szacowana Wartość' : 'Kwota', zl(d.amountGr)),
-    d.feeGr ? ui.row('Prowizja', `${zl(d.feeGr)} - ${ktoPlaci(d)}`) : null,
-    d.method ? ui.row('Metoda', ui.code(ustawienia.nazwaMetody(d.method))) : null,
-    d.mmId ? ui.row('Middleman', at(d.mmId)) : null,
+    ui.row('ID Transakcji', ui.code(d.code), e('hashtag')),
+    // wymiana: obie strony coś oddają, więc zamiast jednego „Przedmiotu” są dwa wiersze
+    ...(d.kind === 'swap' ? [ui.row('Pierwsza Strona', ui.code(d.item), e('paczka')), ui.row('Druga Strona', ui.code(d.item2), e('wymiana'))] : [ui.row('Przedmiot', ui.code(d.item), e('paczka'))]),
+    ui.row(d.kind === 'swap' ? 'Szacowana Wartość' : 'Kwota', zl(d.amountGr), e('pieniadze')),
+    d.feeGr ? ui.row('Prowizja', `${zl(d.feeGr)} - ${ktoPlaci(d)}`, e('procent')) : null,
+    d.method ? ui.row('Metoda', ui.code(ustawienia.nazwaMetody(d.method)), e('karta')) : null,
+    d.mmId ? ui.row('Middleman', at(d.mmId), e('middleman')) : null,
   ];
   return { title: d.kind === 'swap' ? 'Wymiana' : 'Transakcja', blocks: [...(await osoba('buyer')), ...(await osoba('seller')), info.filter(Boolean).join('\n')] };
 }
@@ -299,7 +300,7 @@ async function przejmijZPuli(i, code) {
   const ch = await i.guild.channels.fetch(t.channelId).catch(() => null);
   if (!ch) return i.editReply(ui.forEdit(ODP('Ta transakcja jest **już** __nieaktualna__.', 'info')));
   const odp = await tickets.zmienOpiekuna(i, t, true, ch);
-  return i.editReply(ui.forEdit(odp || ODP(`**Prowadzisz** tę transakcję: <#${t.channelId}>`, 'ok', 'Transakcja')));
+  return i.editReply(ui.forEdit(odp || ODP(`**Prowadzisz:** <#${t.channelId}>`, 'ok', 'Transakcja')));
 }
 
 // ───────────── PRZEJŚCIA ─────────────
@@ -472,12 +473,12 @@ async function widokStron(guild, d) {
     const [{ ile }, spory, ostrzezenia, oszust] = await Promise.all([T.klient(guild.id, uid), T.spory(guild.id, uid), Warn.countDocuments({ guildId: guild.id, userId: uid, active: true, expiresAt: { $gt: new Date() } }), Scammer.exists({ guildId: guild.id, userId: uid })]);
     return [
       ui.sekcja(e('osoba'), `${T.nazwaStrony(d, s)}:`),
-      ui.row('Osoba', at(uid)),
-      u ? ui.row('Konto Założone', ui.ts(u.createdTimestamp / 1000)) : null,
-      ui.row('Na Serwerze', m ? `od ${ui.ts(m.joinedTimestamp / 1000)}` : '**__nie ma__** tej osoby'),
-      ui.row('Udane Transakcje', ui.code(ile)),
-      spory ? ui.row('Zgłoszone Problemy', ui.code(spory)) : null,
-      ostrzezenia ? ui.row('Ostrzeżenia', ui.code(ostrzezenia)) : null,
+      ui.row('Ping', at(uid), e('dzwonek')),
+      u ? ui.row('Konto Założone', ui.ts(u.createdTimestamp / 1000), e('kalendarz')) : null,
+      ui.row('Na Serwerze', m ? `od ${ui.ts(m.joinedTimestamp / 1000)}` : '**__nie ma__** tej osoby', e('dom')),
+      ui.row('Udane Transakcje', ui.code(ile), e('legit')),
+      spory ? ui.row('Zgłoszone Problemy', ui.code(spory), e('waga')) : null,
+      ostrzezenia ? ui.row('Ostrzeżenia', ui.code(ostrzezenia), e('uwaga')) : null,
       oszust ? ui.row('Lista Oszustów', '**__tak__**', e('oszust')) : null,
     ].filter(Boolean).join('\n');
   };
@@ -903,13 +904,10 @@ const hooki = (kind) => ({
     return {
       blok: [
         ui.sekcja(e(d.kind === 'swap' ? 'wymiana' : 'umowa'), 'Transakcja:'),
-        ui.row('Wynik', ui.code(wynik)),
-        d.buyerId ? ui.row(T.nazwaStrony(d, 'buyer'), at(d.buyerId)) : null,
-        d.sellerId ? ui.row(T.nazwaStrony(d, 'seller'), at(d.sellerId)) : null,
-        ui.row('Przedmiot', ui.code(T.przedmiot(d))),
-        ui.row(d.kind === 'swap' ? 'Wartość' : 'Kwota', zl(d.amountGr)),
-        ui.row('Prowizja', zl(d.feeGr)),
-        d.method ? ui.row('Metoda', ui.code(ustawienia.nazwaMetody(d.method))) : null,
+        ui.row('Wynik', ui.code(wynik), e({ done: 'tak', cancelled: 'nie', refunded: 'zwrot' }[d.stage] || 'zegar')),
+        ...wierszeStron(d),
+        ...wierszeKwot(d),
+        d.method ? ui.row('Metoda', ui.code(ustawienia.nazwaMetody(d.method)), e('karta')) : null,
       ].filter(Boolean).join('\n'),
       wiersze: [ui.row('Przedmiot', ui.code(T.przedmiot(d)), e('paczka')), ui.row(d.kind === 'swap' ? 'Wartość' : 'Kwota', zl(d.amountGr), e('pieniadze'))],
       dane: [[d.kind === 'swap' ? 'Wartość' : 'Kwota', ui.zl(d.amountGr)], ['Wynik', wynik]],

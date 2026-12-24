@@ -33,9 +33,8 @@ registry.register('scam', async () =>
 );
 
 // ───────────── KARTA ─────────────
-const wiersze = (s) => [
-  ui.row('Osoba', `<@${s.userId}>${s.tag ? ` ${ui.code(s.tag)}` : ''}`, e('osoba')),
-  ui.row('ID', ui.code(s.userId), e('hashtag')),
+const ktoTo = (s) => [ui.row('Osoba', `<@${s.userId}>`, e('osoba')), s.tag ? ui.row('TAG', ui.code(s.tag), e('konto')) : null, ui.row('ID', ui.code(s.userId), e('hashtag'))].filter(Boolean);
+const zaCo = (s) => [
   ui.row('Powód', ui.code(s.reason), e('info')),
   s.amountText ? ui.row('Kwota', ui.code(s.amountText), e('pieniadze')) : null,
   ui.row('Na Liście Od', ui.ts(s.createdAt, 'D'), e('kalendarz')),
@@ -44,7 +43,7 @@ const przyciskDowodow = (s) => (s.proofs?.length ? ui.button(`ol:dowody:${s.user
 async function karta(guild, s) {
   const user = await guild.client.users.fetch(s.userId).catch(() => null);
   const dowody = przyciskDowodow(s);
-  return ui.panel({ title: 'Oszust', blocks: [{ text: wiersze(s).join('\n'), thumbnail: user?.displayAvatarURL({ size: 256 }) }], rows: dowody ? [ui.buttons(dowody)] : [], color: ui.KOLORY.err, ...pings.naGore(guild.id, 'pingScam') });
+  return ui.panel({ title: 'Oszust', blocks: [{ text: ktoTo(s).join('\n'), thumbnail: user?.displayAvatarURL({ size: 256 }) }, zaCo(s).join('\n')], rows: dowody ? [ui.buttons(dowody)] : [], color: ui.KOLORY.err, ...pings.naGore(guild.id, 'pingScam') });
 }
 
 // ───────────── KARA I DOSTĘP ─────────────
@@ -161,4 +160,4 @@ async function guildMemberAdd(member) {
   await log(member.guild, 'bezpieczenstwo', 'Wejście Osoby Z Listy Oszustów', [ui.row('Osoba', kto(member.user), e('osoba')), ui.row('Powód', ui.code(s.reason), e('info')), ui.row('Kara', ui.code(kara), e('mlotek'))], { user: member.user, color: ui.KOLORY.err });
 }
 
-module.exports = { name: 'lista oszustów', prefix: 'ol', handle, events: { guildMemberAdd }, dodaj, usun, naLiscie, czyteId, odmowa, wiersze, przyciskDowodow, zKomendy };
+module.exports = { name: 'lista oszustów', prefix: 'ol', handle, events: { guildMemberAdd }, dodaj, usun, naLiscie, czyteId, odmowa, ktoTo, zaCo, przyciskDowodow, zKomendy };

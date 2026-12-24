@@ -12,7 +12,7 @@ const schema = new Schema(
     partnerId: { type: String, default: null }, // transakcja: druga strona
     partnerTag: { type: String, default: '' }, // jej nick (nazwa kanału)
     type: { type: String, required: true, match: /^[a-z0-9_-]{2,20}$/ }, // id z config.tickets.types
-    answers: [{ _id: false, label: String, value: String }],
+    answers: [{ _id: false, label: String, value: String, icon: String }],
     refId: { type: String, default: '' }, // z czym jest powiązany (zgłoszenie oszusta)
     status: { type: String, enum: ['open', 'closed'], default: 'open' },
     claimedBy: { type: String, default: null },

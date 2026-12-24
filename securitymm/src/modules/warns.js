@@ -38,11 +38,10 @@ async function dodaj(guild, member, modId, reason) {
 // ───────────── LISTA OSOBY ─────────────
 async function widok(guild, userId) {
   const lista = await aktywne(guild.id, userId);
-  const user = await guild.client.users.fetch(userId).catch(() => null);
-  const wpisy = lista.length ? lista.map((w) => ui.li(`**${ui.clean(w.reason)}** - znika ${ui.ts(w.expiresAt)}`, e('uwaga'))).join('\n') : ui.quote('**Brak** aktywnych __ostrzeżeń__.', e('tak'));
+  const wpisy = lista.length ? lista.map((w) => ui.wpis(ui.code(w.reason), `znika ${ui.ts(w.expiresAt)}`, e('uwaga'))).join('\n') : ui.quote('**Brak** aktywnych __ostrzeżeń__.', e('tak'));
   return ui.panel({
     title: 'Ostrzeżenia',
-    blocks: [{ text: `${ui.row('Osoba', `<@${userId}>`, e('osoba'))}\n\n${wpisy}`, thumbnail: user?.displayAvatarURL({ size: 256 }) }],
+    blocks: [`${ui.row('Osoba', `<@${userId}>`, e('osoba'))}\n\n${wpisy}`],
     rows: lista.length ? [ui.select('wr:del', 'Wybierz ostrzeżenie do zdjęcia...', lista.slice(0, 25).map((w) => ({ label: ui.tnij(w.reason, 90), value: String(w._id) })))] : [],
     ephemeral: true,
   });

@@ -117,11 +117,11 @@ let trybNaglowka = config.headerEmoji;
 const ustawNaglowki = (tryb) => (trybNaglowka = tryb === 'marka' ? 'marka' : 'panel');
 // zapas = emotka, gdy tytułu nie ma na liście (logi: emotka kanału)
 const emotkaNaglowka = (title, zapas) => (trybNaglowka === 'marka' ? null : PASUJE.get(String(title ?? '').trim().toLowerCase().replace(/ #\d+$/, '')) || zapas) || config.brandEmoji; // „Legit Check #12” = „Legit Check”
-// nagłówek: duży „# ```🎫︲SεcurιtyMm™  ×  Stwórz  Tιckεt```” (panele) albo mały „```⚠️︲SεcurιtyMm™  ×  Uwɑgɑ```” (krótkie odpowiedzi)
+// nagłówek: duży „# ```🎫︲SεcurιtyMm™ × Stwórz Tιckεt```” (panele) albo mały „```⚠️︲SεcurιtyMm™ × Uwɑgɑ```” (krótkie odpowiedzi)
 // (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
 function headerText(title, small = false, { emoji, zapas, indent = config.headerIndent ?? 20 } = {}) {
-  const t = naglowek(String(title ?? '').replace(/`/g, 'ˋ').trim().split(/\s+/).join('  '));
-  const linia1 = `${S(emoji || emotkaNaglowka(title, zapas))}${brandLogo()}${SYM.tm}  ${SYM.times}  ${t}`;
+  const t = naglowek(String(title ?? '').replace(/`/g, 'ˋ').trim().replace(/\s+/g, ' '));
+  const linia1 = `${S(emoji || emotkaNaglowka(title, zapas))}${brandLogo()}${SYM.tm} ${SYM.times} ${t}`;
   if (small) return `\`\`\`${linia1}\`\`\``;
   // wcięcie przed emotką: na telefonie 1. linia zostaje pusta, w 2. jest marka, w 3. tytuł
   return `# \`\`\`${' '.repeat(indent)}${linia1}\`\`\``;
@@ -142,7 +142,9 @@ const cta = (tresc, ikona = e('strzalki')) => `> -# ${S(ikona)}${String(tresc).r
 const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${etykieta}:** ${wartosc}`;
 // wiersz listy: > - »︲tekst
 const li = (tresc, ikona = e('strzalki')) => `> - ${S(ikona)}${tresc}`;
-// nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
+// wpis listy w dwóch liniach: kto / co, a pod spodem małe szare liczby (jedna długa linia na telefonie by się łamała); bez ikony = kropka
+const wpis = (glowna, szara, ikona) => `> ${ikona ? S(ikona) : '- '}${glowna}${szara ? `\n> -# ${szara}` : ''}`;
+// nagłówek sekcji: ### 👤︲Kupujący:
 const sekcja = (ikona, tytul) => `### ${S(ikona)}${tytul}`;
 // stopka jak na zdjęciu wzoru: „-# 🛡️ • SecurityMm™ © 2026” (dopisek = np. godzina w logach)
 const footerText = (dopisek) => `-# ${e('logo')} • ${brandText()}${SYM.tm} ${SYM.copy} ${rok()}${dopisek ? ` • ${dopisek}` : ''}`;
@@ -356,6 +358,6 @@ function osoby(interaction, id) {
 
 module.exports = {
   V2, EPH, KOLORY, e, S, fill, clean, code, kwota, zl, calkowita, now, ts, tnij, odm, stars, grosze, czas, trwanie, dzien, dataTxt, naDate, plusDni, poczatekDnia, kodDuzy,
-  reakcja, text, linia, quote, cta, row, li, sekcja, zaczepka,
+  reakcja, text, linia, quote, cta, row, li, wpis, sekcja, zaczepka,
   select, button, linkButton, buttons, stack, panel, slad, notice, info, forEdit, edytuj, ustawNaglowki, modal, wartosc, pliki, osoby,
 };

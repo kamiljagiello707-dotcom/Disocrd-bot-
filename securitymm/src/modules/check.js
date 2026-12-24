@@ -21,23 +21,23 @@ const okienko = () =>
     { id: 'kto', label: 'Albo ID / Nick', placeholder: 'np. 123456789012345678', required: false, max: 40 },
   ]);
 
-// zaczepka, wiersze i szare zdanie na dole + przyciski
+// werdykt z awatarem osoby, a pod spodem na całą szerokość: wiersze i szare zdanie + przyciski
 const werdykt = ({ body, ikona, wiersze, cta, rows = [], rodzaj, user }) =>
   ui.panel({
     title: TYTUL,
-    blocks: [{ text: ui.zaczepka({ body, cta }, ikona, wiersze.filter(Boolean).join('\n')), thumbnail: user?.displayAvatarURL?.({ size: 256 }) }],
+    blocks: [{ text: ui.quote(body, e(ikona)), thumbnail: user?.displayAvatarURL?.({ size: 256 }) }, [...wiersze.flat().filter(Boolean), '', ui.cta(cta)].join('\n')],
     rows,
     color: ui.KOLORY[rodzaj],
     ephemeral: true,
   });
-const osoba = (id, user) => ui.row('Osoba', `<@${id}>${user ? ` ${ui.code(user.username)}` : ''}`, e('osoba'));
+const osoba = (id, user) => [ui.row('Osoba', `<@${id}>`, e('osoba')), user ? ui.row('TAG', ui.code(user.username), e('konto')) : null];
 
 async function oszust(i, s) {
   const user = await i.client.users.fetch(s.userId).catch(() => null);
   const guziki = [oszusci.przyciskDowodow(s), ids.isMod(i.member) ? ui.button(`ol:del:${s.userId}`, 'Zdejmij Z Listy', e('kosz')) : null].filter(Boolean);
   return werdykt({
     body: '**Uwaga!** Ta osoba jest na naszej __liście oszustów__.', ikona: 'oszust', rodzaj: 'err', user,
-    wiersze: oszusci.wiersze(s), cta: '**Nie wysyłaj** tej osobie __żadnych środków__ ani przedmiotów!',
+    wiersze: [oszusci.ktoTo(s), oszusci.zaCo(s)], cta: '**Nie wysyłaj** tej osobie __żadnych środków__ ani przedmiotów!',
     rows: guziki.length ? [ui.buttons(...guziki)] : [],
   });
 }
@@ -57,7 +57,7 @@ async function zespol(guild, member) {
   });
 }
 const konto = (user, member) => [
-  user ? ui.row('Konto Założone', ui.ts(user.createdTimestamp / 1000, 'D'), e('konto')) : null,
+  user ? ui.row('Konto Założone', ui.ts(user.createdTimestamp / 1000, 'D'), e('kalendarz')) : null,
   member?.joinedTimestamp ? ui.row('Na Serwerze Od', ui.ts(member.joinedTimestamp / 1000, 'D'), e('dom')) : null,
 ];
 const podobny = (kto, user, member, wzor) =>

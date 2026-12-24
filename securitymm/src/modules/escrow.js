@@ -3,7 +3,6 @@ const config = require('../config.js');
 const ui = require('../style/ui.js');
 const registry = require('../panels/registry.js');
 const T = require('../services/transakcje.js');
-const middlemani = require('../services/middlemani.js');
 const { Deal } = require('../db/models');
 
 const { e } = ui;
@@ -12,15 +11,12 @@ const NA_LISCIE = 20;
 const zl = (gr) => ui.code(ui.zl(gr));
 
 async function bloki(guild) {
-  const [lista, spory, zespol] = await Promise.all([T.wDepozycie(guild.id), Deal.find({ guildId: guild.id, stage: { $in: Deal.AKTYWNE }, 'dispute.at': { $ne: null } }).sort({ 'dispute.at': 1 }).lean(), middlemani.lista(guild.id)]);
+  const [lista, spory] = await Promise.all([T.wDepozycie(guild.id), Deal.find({ guildId: guild.id, stage: { $in: Deal.AKTYWNE }, 'dispute.at': { $ne: null } }).sort({ 'dispute.at': 1 }).lean()]);
   if (!lista.length && !spory.length) return [ui.quote(TX.empty, e('tak'))];
   const osoby = new Map();
   for (const d of lista) osoby.set(d.mmId, [...(osoby.get(d.mmId) || []), d]);
-  const kto = [...osoby.entries()].sort((a, b) => T.suma(b[1], 'amountGr') - T.suma(a[1], 'amountGr')).map(([id, jego]) => {
-    const limit = zespol.find((s) => s.userId === id)?.limitGr;
-    return `> - ${id ? `<@${id}>` : '**Bez middlemana**'} - ${zl(T.suma(jego, 'amountGr'))}${limit ? ` z ${zl(limit)}` : ''}`;
-  });
-  const wiersz = (d, od, ikona) => ui.li(`<#${d.channelId}> - ${zl(d.amountGr)} - ${ui.ts(od)}`, e(ikona));
+  const kto = [...osoby.entries()].sort((a, b) => T.suma(b[1], 'amountGr') - T.suma(a[1], 'amountGr')).map(([id, jego]) => `> - ${id ? `<@${id}>` : '**Bez middlemana**'} - ${zl(T.suma(jego, 'amountGr'))}`);
+  const wiersz = (d, od, ikona) => ui.wpis(`<#${d.channelId}>`, `${zl(d.amountGr)} - ${ui.ts(od)}`, e(ikona));
   const skrot = (x) => (x.length > NA_LISCIE ? [ui.li(`oraz ${ui.code(x.length - NA_LISCIE)}`)] : []);
   const zwykle = lista.filter((d) => !d.dispute?.at); // sporne są niżej, we własnym bloku
   return [

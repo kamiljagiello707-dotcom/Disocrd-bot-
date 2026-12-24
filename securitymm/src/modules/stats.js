@@ -60,7 +60,7 @@ async function ranking(guild) {
     { $limit: 10 },
   ]);
   if (!lista.length) return ODP('**Ranking** pojawi się po pierwszej __transakcji__.', 'info', 'Ranking Middlemanów');
-  return ui.panel({ title: 'Ranking Middlemanów', blocks: [lista.map((x, n) => `> ${NR[n] ? ui.S(e(NR[n])) : `${ui.code(n + 1)} `}<@${x._id}> - ${zl(x.gr)} - ${ileTr(x.ile)}`).join('\n')], ephemeral: true });
+  return ui.panel({ title: 'Ranking Middlemanów', blocks: [lista.map((x, n) => `> ${NR[n] ? ui.S(e(NR[n])) : `${ui.code(n + 1)} `}<@${x._id}>\n> -# ${zl(x.gr)} - ${ileTr(x.ile)}`).join('\n')], ephemeral: true });
 }
 // wydana kaska dzień po dniu: pasek z 10 kratek, najlepszy dzień = cały
 async function wykres(guild) {

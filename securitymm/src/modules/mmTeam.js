@@ -63,8 +63,8 @@ async function dodaj(guild, member, { ranga, limitGr, byId }) {
   const wLimit = ['Limit', jest && jest.limitGr !== limitGr ? strzalka(ui.zl(jest.limitGr), ui.zl(limitGr)) : zl(limitGr), 'portfel'];
   const zmianaLimitu = jest && jest.limitGr !== limitGr;
   if (!jest) {
-    const panel = ['Dodaj Swoje Dane', ids.channelMention(guild.id, 'mmPanel', '#panel-middlemana'), 'karta'];
-    await team.zmiana(guild, { tytul: 'Nowa Osoba W Zespole', byId, osoba: member, wiersze: [wRanga, wLimit], pv: [wRanga, wLimit, panel] });
+    const panel = ['Dodaj Dane', ids.channelMention(guild.id, 'mmPanel', '#panel-middlemana'), 'karta'];
+    await team.zmiana(guild, { tytul: team.NOWA, byId, osoba: member, wiersze: [wRanga, wLimit], pv: [wRanga, wLimit, panel] });
   } else if (bylo && bylo !== ranga) await team.zmiana(guild, { tytul: RANGI.indexOf(ranga) < RANGI.indexOf(bylo) ? 'Awans' : 'Degradacja', byId, osoba: member, wiersze: [wRanga, zmianaLimitu ? wLimit : null] });
   else await team.zmiana(guild, { tytul: 'Zmiana Limitu', byId, osoba: member, wiersze: [bylo ? null : wRanga, wLimit] });
   return { tekst: `<@${member.id}> prowadzi transakcje z limitem ${zl(limitGr)}.${uwagaNick(member, nickOk)}` };

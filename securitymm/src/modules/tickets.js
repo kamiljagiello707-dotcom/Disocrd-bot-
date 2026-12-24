@@ -108,7 +108,7 @@ async function pokazFormularz(i, typId, dane) {
   return t.pokaz ? t.pokaz(i, dane) : i.showModal(formularz(typId));
 }
 
-// wspólna droga każdego formularza: sprawdzenia → „myślę…” → dane → kanał → „Twój ticket czeka tutaj” (null = ticket nie powstał, osoba już wie dlaczego)
+// wspólna droga każdego formularza: sprawdzenia → „myślę…” → dane → kanał → „Twój ticket: #kanał” (null = ticket nie powstał, osoba już wie dlaczego)
 // przygotuj() → { answers, partnerId, przedKarta(ticket, kanał), poKarcie(ticket, kanał) … } albo { stop: komunikat lub gotowy panel }
 async function zalozZFormularza(i, typId, przygotuj) {
   const klucz = `${i.guildId}:${i.user.id}`;
@@ -130,7 +130,7 @@ async function zalozZFormularza(i, typId, przygotuj) {
       return null;
     }
     const wynik = await utworz(i.guild, i.user, typId, dane);
-    await i.editReply(ui.forEdit(ODP(`**Twój ticket** czeka tutaj: <#${wynik.channel.id}>`, 'ok', 'Ticket Stworzony')));
+    await i.editReply(ui.forEdit(ODP(`**Twój ticket:** <#${wynik.channel.id}>`, 'ok', 'Ticket Stworzony')));
     return wynik;
   } finally {
     zakladane.delete(klucz);
@@ -172,7 +172,7 @@ async function utworz(guild, user, typId, dane = {}) {
   await msg.pin().catch(() => {});
   doc.summaryId = msg.id;
   await doc.save();
-  await log(guild, 'tickety', 'Ticket Otwarty', [ui.row('Klient', kto(user), e('osoba')), ui.row('ID Ticketa', ui.code(doc.code), e('ticket')), ui.row('Kategoria', ui.code(t.label), e('folder')), ui.row('Kanał', `<#${ch.id}>`, e('hashtag'))], { user });
+  await log(guild, 'tickety', 'Ticket Otwarty', [ui.row('Klient', kto(user), e('osoba')), ui.row('ID Ticketa', ui.code(doc.code), e('ticket')), ui.row('Kategoria', ui.code(t.short || t.label), e('folder')), ui.row('Kanał', `<#${ch.id}>`, e('hashtag'))], { user });
   await poKarcie?.(doc, ch)?.catch?.((err) => console.error(`⚠️ Ticket ${doc.code}:`, err.message)); // ticket już jest, resztę dokończy tick
   pilnujCzekania(guild, doc._id, T.notifyAfterMin);
   return { ticket: doc, channel: ch };
@@ -187,10 +187,10 @@ const przyciskiKarty = (t) => [
   ui.button('tk:set', 'Ustawienia Ticketa', e('ustawienia')),
   t.claimedBy ? ui.button('tk:claim', 'Odprzejmij Ticketa', e('otwarta')) : ui.button('tk:claim', 'Przejmij Ticketa', e('klodka')),
 ];
-// sekcja z osobą: „Informacje O Użytkowniku” + awatar po prawej
+// sekcja z osobą („Klient”, „Kupujący”…): Ping, TAG, ID i awatar po prawej
 async function blokOsoby(guild, userId, tytul, dodatkowe = []) {
   const user = await guild.client.users.fetch(userId).catch(() => null);
-  const linie = [ui.sekcja(e('osoba'), `${tytul}:`), ui.row('Ping', `<@${userId}>`), ui.row('TAG', ui.code(user?.tag || user?.username || userId)), ui.row('ID Użytkownika', ui.code(userId)), ...dodatkowe];
+  const linie = [ui.sekcja(e('osoba'), `${tytul}:`), ui.row('Ping', `<@${userId}>`, e('dzwonek')), ui.row('TAG', ui.code(user?.tag || user?.username || userId), e('konto')), ui.row('ID', ui.code(userId), e('hashtag')), ...dodatkowe];
   return { text: linie.filter(Boolean).join('\n'), thumbnail: user?.displayAvatarURL?.({ size: 256 }) || undefined };
 }
 async function podsumowanie(guild, t, { ping = false } = {}) {
@@ -199,16 +199,16 @@ async function podsumowanie(guild, t, { ping = false } = {}) {
   const wlasna = await ty.karta?.(guild, t);
   const info = () => [
     ui.sekcja(e('info'), 'Informacje O Tickecie:'),
-    ui.row('ID Ticketa', ui.code(t.code)),
-    ui.row('Kategoria Ticketa', ui.code(ty.label)),
-    ...(ty.wiersze ? ty.wiersze(t) : t.answers).filter((a) => a.value).map((a) => ui.row(etykieta(a.label), ui.code(ui.tnij(a.value, 600)))),
-    t.claimedBy ? ui.row('Prowadzi', `<@${t.claimedBy}>`) : null,
+    ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
+    ui.row('Kategoria Ticketa', ui.code(ty.label), e('folder')),
+    ...(ty.wiersze ? ty.wiersze(t) : t.answers).filter((a) => a.value).map((a) => ui.row(etykieta(a.label), ui.code(ui.tnij(a.value, 600)), e(a.icon || 'lista'))),
+    t.claimedBy ? ui.row('Prowadzi', `<@${t.claimedBy}>`, e('kadra')) : null,
   ];
   const strony = klienci(t);
   const dodatkowe = (await ty.przyciski?.(t)) || [];
   return ui.panel({
     title: wlasna?.title || 'Ticket',
-    blocks: wlasna?.blocks || [await blokOsoby(guild, t.userId, 'Informacje O Użytkowniku'), 'sep', info().filter(Boolean).join('\n')],
+    blocks: wlasna?.blocks || [await blokOsoby(guild, t.userId, 'Klient'), 'sep', info().filter(Boolean).join('\n')],
     rows: ui.stack(...przyciskiKarty(t), ...dodatkowe.slice(0, 2)),
     banner: ty.banner || 'ticket',
     top: [ty.deal ? '' : pingTekst(pingi), strony.map((x) => `<@${x}>`).join(' ')].filter(Boolean).join(' | '),
@@ -287,12 +287,12 @@ async function zaplanujZamkniecie(guild, t, { by, reason = '', delaySec = T.clos
 function daneTranskryptu(t, ty, tr) {
   const ticket = [
     ui.sekcja(e('info'), 'Informacje O Tickecie:'),
-    ui.row('ID Ticketa', ui.code(t.code)),
-    ui.row('Kategoria', ui.code(ty.label)),
-    ui.row('Otwiera', `<@${t.userId}> ${ui.code(t.userTag)}`),
-    ui.row('Zamknięto', ui.ts(t.closedAt, 'f')),
-    t.claimedBy ? ui.row('Prowadzi', `<@${t.claimedBy}>`) : null,
-    t.closeReason ? ui.row('Powód', ui.code(t.closeReason)) : null,
+    ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
+    ui.row('Kategoria', ui.code(ty.short || ty.label), e('folder')),
+    ui.row('Otwiera', `<@${t.userId}> ${ui.code(t.userTag)}`, e('osoba')),
+    ui.row('Zamknięto', ui.ts(t.closedAt, 'f'), e('kalendarz')),
+    t.claimedBy ? ui.row('Prowadzi', `<@${t.claimedBy}>`, e('kadra')) : null,
+    t.closeReason ? ui.row('Powód', ui.code(t.closeReason), e('info')) : null,
   ];
   return [ticket.filter(Boolean).join('\n'), ...(tr?.blok ? ['sep', tr.blok] : [])];
 }
@@ -331,7 +331,7 @@ async function zamknij(guild, ticketId, plan) {
     'Ticket Zamknięty',
     [
       ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
-      ui.row('Kategoria', ui.code(ty.label), e('folder')),
+      ui.row('Kategoria', ui.code(ty.short || ty.label), e('folder')),
       ui.row('Klient', kto(user || { id: t.userId, tag: t.userTag }), e('osoba')),
       t.claimedBy ? ui.row('Prowadzi', `<@${t.claimedBy}>`, e('middleman')) : null,
       ui.row('Zamyka', t.closedBy ? `<@${t.closedBy}>` : ui.code('System'), e('klodka')),
@@ -596,7 +596,7 @@ async function zKomendy(i) {
 async function wyslanyFormularz(i, typId) {
   const ty = typ(typId);
   const v = (id) => String(ui.wartosc(i, id) || '').trim();
-  return zalozZFormularza(i, typId, async () => ({ answers: (ty.questions || []).map((q) => ({ label: q.short || q.label, value: v(q.id).slice(0, 1000) })), waitingSince: new Date() }));
+  return zalozZFormularza(i, typId, async () => ({ answers: (ty.questions || []).map((q) => ({ label: q.short || q.label, value: v(q.id).slice(0, 1000), icon: q.icon })), waitingSince: new Date() }));
 }
 
 // ───────────── ZDARZENIA ─────────────

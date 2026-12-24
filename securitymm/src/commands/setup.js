@@ -20,7 +20,7 @@ module.exports = {
     // bot nadaje rangi i układa ich kolejność, więc jego rola musi być nad nimi
     const moja = i.guild.members.me?.roles?.highest?.position ?? 0;
     const nizej = !w.kolejnosc || Object.values(state.get(i.guildId).roles).some((id) => (i.guild.roles.cache.get(id)?.position ?? -1) >= moja);
-    await i.editReply(ui.forEdit(ui.notice([`**Wszystko stoi:** ${dane}`, nizej ? 'Przesuń **rolę bota** na __samą górę__ listy ról i odpal **/setup** jeszcze raz.' : ''].join('\n'), 'ok', 'Setup')));
+    await i.editReply(ui.forEdit(ui.notice(['**Serwer** jest __gotowy__!', dane, nizej ? 'Przesuń **rolę bota** na __samą górę__ listy ról i odpal **/setup** jeszcze raz.' : ''].join('\n'), 'ok', 'Setup')));
     return log(i.guild, 'ogolne', 'Setup', [ui.row('Nowe', dane, ui.e('plus')), ui.row('Wpisuje', `<@${i.user.id}>`, ui.e('osoba'))], { user: i.user });
   },
 };

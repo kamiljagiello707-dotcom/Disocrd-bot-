@@ -298,7 +298,7 @@ function daneTranskryptu(t, ty, tr) {
 }
 // PV: 1 zdanie + kilka wierszy
 const danePv = (t, tr) =>
-  [ui.quote('**Twój ticket** został __zamknięty__. Dziękujemy za **zaufanie**!', e('tak')), '', ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ...(tr?.wiersze || []), t.closeReason ? ui.row('Powód', ui.code(t.closeReason), e('info')) : null]
+  [ui.quote('**Twój ticket** został __zamknięty__. Dziękujemy za **zaufanie**!', e('reka')), '', ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ...(tr?.wiersze || []), t.closeReason ? ui.row('Powód', ui.code(t.closeReason), e('info')) : null]
     .filter((x) => x !== null)
     .join('\n');
 
@@ -681,6 +681,6 @@ async function onReady() {
 
 module.exports = {
   name: 'tickety', prefix: 'tk', handle, tick, onReady, events: { messageCreate, channelDelete },
-  typ, rejestrujTyp, zalozZFormularza, pokazFormularz, blokada, utworz, blokOsoby, odswiezPodsumowanie, zaplanujZamkniecie, zamknij, zapamietaj, otwarte, zKanalu, obsluga, cudzy, klienci,
-  kogoPingowac, pingTekst, przejdz, pv, zKomendy, zmienOpiekuna, przejmij, odmowaPrzejecia, czekaNaZespol,
+  typ, rejestrujTyp, zalozZFormularza, pokazFormularz, utworz, blokOsoby, odswiezPodsumowanie, zaplanujZamkniecie, zamknij, zapamietaj, otwarte, zKanalu, cudzy, klienci,
+  przejdz, pv, zKomendy, zmienOpiekuna, przejmij, odmowaPrzejecia, czekaNaZespol,
 };

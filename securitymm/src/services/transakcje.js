@@ -86,6 +86,5 @@ const srednia = async (guildId, mmId) => {
 
 const link = (d) => `https://discord.com/channels/${d.guildId}/${d.channelId}`;
 const przedmiot = (d) => (d.kind === 'swap' ? `${d.item} ↔ ${d.item2}` : d.item);
-const kodPole = (d) => ui.row('ID Transakcji', ui.code(d.code));
 
-module.exports = { NAZWY, nazwaStrony, strona, strony, drugaStrona, platnik, doWplaty, maSrodki, przedWplata, koniec, spor, krok, kolej, termin, przejdz, zmien, suma, zrealizowane, klient, spory, prowadzone, wDepozycie, srednia, link, przedmiot, kodPole };
+module.exports = { nazwaStrony, strona, strony, drugaStrona, platnik, doWplaty, maSrodki, przedWplata, koniec, spor, krok, kolej, termin, przejdz, zmien, suma, zrealizowane, klient, spory, prowadzone, wDepozycie, srednia, link, przedmiot };

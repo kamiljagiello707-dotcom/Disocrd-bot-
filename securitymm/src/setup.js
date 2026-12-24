@@ -233,4 +233,4 @@ async function aktualizuj(guild) {
   return true;
 }
 
-module.exports = { setup, aktualizuj, wTrakcie, uprawnienia, pozycje, WERSJA };
+module.exports = { setup, aktualizuj, wTrakcie, uprawnienia };

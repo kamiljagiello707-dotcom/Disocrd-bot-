@@ -276,7 +276,7 @@ async function doPuli(guild, d, { wszyscy = false } = {}) {
       mentions: { roles },
     }),
   );
-  await Deal.updateOne({ _id: d._id }, { poolMsgId: nowaKarta.id, poolPingAt: new Date() });
+  await Deal.updateOne({ _id: d._id }, { poolMsgId: nowaKarta.id });
   if (msg) await msg.delete().catch(() => {});
 }
 // transakcja ma middlemana (zostaje jedna linijka) albo już jej nie ma (karta znika)
@@ -420,7 +420,7 @@ async function otworzSpor(guild, d, user, reason, pliki = []) {
   if (!n) return null;
   const proofs = await dowody(guild, n, 'Dowody Do Sporu', user, pliki);
   await pokazKrok(guild, n._id);
-  await wpis(guild, n, 'Spór Otwarty', [ui.row('Zgłasza', kto(user), e('osoba')), ui.row('Powód', ui.code(reason), e('info')), d.mmId ? ui.row('Middleman', at(d.mmId), e('middleman')) : null, ui.row('Kwota', zl(n.amountGr), e('pieniadze')), proofs.length ? ui.row('Dowody', proofy.linki(proofs), e('obraz')) : null], { user, color: ui.KOLORY.err });
+  await wpis(guild, n, 'Spór Otwarty', [ui.row('Zgłasza', kto(user), e('osoba')), ui.row('Powód', ui.code(reason), e('info')), d.mmId ? ui.row('Middleman', at(d.mmId), e('middleman')) : null, ui.row('Kwota', zl(n.amountGr), e('pieniadze')), proofs.length ? ui.row('Dowody', proofy.linki(proofs), e('aparat')) : null], { user, color: ui.KOLORY.err });
   odswiezPanele(guild);
   return n;
 }
@@ -602,7 +602,7 @@ const AKCJE = {
       if (!n) return null;
       await pokazKrok(i.guild, n._id);
       const proofs = await dowody(i.guild, n, 'Potwierdzenie Wpłaty', i.user, ui.pliki(i, 'file'));
-      return wpis(i.guild, n, 'Wpłata Zgłoszona', [ui.row('Wpłaca', kto(i.user), e('osoba')), ui.row('Kwota Wpłaty', zl(T.doWplaty(n)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(n.method)), e('karta')), ui.row('Middleman', at(n.mmId), e('middleman')), proofs.length ? ui.row('Dowody', proofy.linki(proofs), e('obraz')) : null], { user: i.user });
+      return wpis(i.guild, n, 'Wpłata Zgłoszona', [ui.row('Wpłaca', kto(i.user), e('osoba')), ui.row('Kwota Wpłaty', zl(T.doWplaty(n)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(n.method)), e('karta')), ui.row('Middleman', at(n.mmId), e('middleman')), proofs.length ? ui.row('Dowody', proofy.linki(proofs), e('aparat')) : null], { user: i.user });
     },
   },
   got: {
@@ -714,7 +714,7 @@ const AKCJE = {
       if (!n) return null;
       await pokazKrok(i.guild, n._id);
       const proofs = await dowody(i.guild, n, zwrot ? 'Potwierdzenie Zwrotu' : 'Potwierdzenie Wypłaty', i.user, ui.pliki(i, 'file'));
-      return wpis(i.guild, n, zwrot ? 'Zwrot Wysłany' : 'Wypłata Wysłana', [ui.row('Wysyła', kto(i.user), e('middleman')), ui.row('Dla', at(zwrot ? n.buyerId : n.sellerId), e('osoba')), ui.row('Kwota', zl(zwrot ? T.doWplaty(n) : n.payOutGr), e('wyplata')), ui.row('Metoda', ui.code(n.payout.name), e('karta')), proofs.length ? ui.row('Dowody', proofy.linki(proofs), e('obraz')) : null], { user: i.user });
+      return wpis(i.guild, n, zwrot ? 'Zwrot Wysłany' : 'Wypłata Wysłana', [ui.row('Wysyła', kto(i.user), e('middleman')), ui.row('Dla', at(zwrot ? n.buyerId : n.sellerId), e('osoba')), ui.row('Kwota', zl(zwrot ? T.doWplaty(n) : n.payOutGr), e('wyplata')), ui.row('Metoda', ui.code(n.payout.name), e('karta')), proofs.length ? ui.row('Dowody', proofy.linki(proofs), e('aparat')) : null], { user: i.user });
     },
   },
   paidout: {
@@ -1009,5 +1009,5 @@ async function bezOsoby(guild, user, powod) {
 
 module.exports = {
   name: 'transakcje', prefix: 'mm', handle, tick, onReady: middlemani.onReady, events: { guildMemberUpdate: middlemani.guildMemberUpdate, guildMemberRemove: (m) => bezOsoby(m.guild, m.user, 'wyjscie') },
-  pokazKrok, poLinku, daneMiddlemana, widokStron, rozlicz, bezOsoby, SPORNE,
+  poLinku, daneMiddlemana, rozlicz, bezOsoby,
 };

@@ -23,7 +23,7 @@ async function zweryfikuj(i) {
   await i.member.roles.add(rola, 'Weryfikacja');
   proby.delete(i.user.id);
   await i.reply(ODP('**Weryfikacja** zakończona. Masz już dostęp do __wszystkich kanałów__!'));
-  return log(i.guild, 'ogolne', 'Nowa Weryfikacja', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Konto Założone', ui.ts(i.user.createdTimestamp / 1000, 'D'), e('kalendarz'))], { user: i.user });
+  return log(i.guild, 'ogolne', 'Nowa Weryfikacja', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Konto Założone', ui.ts(i.user.createdTimestamp / 1000, 'D'), e('konto'))], { user: i.user });
 }
 
 async function handle(i) {

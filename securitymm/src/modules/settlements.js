@@ -79,7 +79,7 @@ const TYTULY = { pending: 'Rozliczenie Do Sprawdzenia', accepted: 'Rozliczenie P
 function karta(guild, s, powod) {
   const czeka = s.status === 'pending';
   const admin = czeka && ids.roleId(guild.id, 'admin');
-  const guziki = [czeka ? ui.button(`st:ok:${s.code}`, 'Przyjmij', e('tak'), 'green') : null, czeka ? ui.button(`st:no:${s.code}`, 'Odrzuć', e('nie'), 'red') : null, s.proofs.length ? ui.button(`st:img:${s.code}`, 'Pokaż Screeny', e('obraz')) : null].filter(Boolean);
+  const guziki = [czeka ? ui.button(`st:ok:${s.code}`, 'Przyjmij', e('tak'), 'green') : null, czeka ? ui.button(`st:no:${s.code}`, 'Odrzuć', e('nie'), 'red') : null, s.proofs.length ? ui.button(`st:img:${s.code}`, 'Pokaż Screeny', e('aparat')) : null].filter(Boolean);
   return ui.panel({
     title: TYTULY[s.status],
     blocks: [[...wierszeKarty(s), s.decidedBy ? ui.row(s.status === 'accepted' ? 'Przyjmuje' : 'Odrzuca', `<@${s.decidedBy}>`, e('korona')) : null, powod ? ui.row('Powód', ui.code(powod), e('info')) : null].filter(Boolean).join('\n')],
@@ -113,7 +113,7 @@ async function wyslij(i, doKiedy) {
     throw err;
   }
   odswiezPanele(guild);
-  await log(guild, 'finanse', 'Nowe Rozliczenie', [ui.row('Middleman', kto(i.user), e('middleman')), ui.row('Kwota', zl(s.amountGr), e('pieniadze')), ui.row('Za', ileTr(s.deals), e('umowa')), s.proofs.length ? ui.row('Dowody', proofy.linki(s.proofs), e('obraz')) : null], { user: i.user });
+  await log(guild, 'finanse', 'Nowe Rozliczenie', [ui.row('Middleman', kto(i.user), e('middleman')), ui.row('Kwota', zl(s.amountGr), e('pieniadze')), ui.row('Za', ileTr(s.deals), e('umowa')), s.proofs.length ? ui.row('Dowody', proofy.linki(s.proofs), e('aparat')) : null], { user: i.user });
   return i.editReply(ui.forEdit(ODP(`**Rozliczenie** ${zl(s.amountGr)} trafiło do __administracji__.`, 'ok', TYTUL)));
 }
 

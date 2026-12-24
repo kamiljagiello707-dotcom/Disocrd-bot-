@@ -32,4 +32,4 @@ const canClose = (member) => Boolean(member && (isAdmin(member) || maRole(member
 // limitu i rozliczenia nikt nie ustawia sam sobie – poza właścicielem
 const swojeKonto = (member, userId) => Boolean(member && member.id === userId && !isOwner(member));
 
-module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, channelUrl, roleMention, maRole, isOwner, isBoss, isAdmin, isMod, isStaff, isMm, maRangeMm, isTeam, canClose, swojeKonto };
+module.exports = { SNOWFLAKE, channelId, categoryId, roleId, channelMention, channelUrl, roleMention, maRole, isOwner, isBoss, isAdmin, isMod, isStaff, isMm, isTeam, canClose, swojeKonto };

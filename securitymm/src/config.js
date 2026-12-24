@@ -7,13 +7,13 @@ const env = process.env;
 
 // 🔷 niebieskie emotki na granatowym kafelku: klucz = nazwa pliku w emotki/ (np. emotki/ticket.png), po prawej zwykłe emoji na zapas
 const IKONY = {
-  logo: '🛡️', strzalki: '»', tak: '✅', nie: '❌', uwaga: '⚠️', info: 'ℹ️', plus: '➕', minus: '➖', pomysl: '💡', pomoc: '❓',
+  logo: '🛡️', strzalki: '»', tak: '✅', nie: '❌', uwaga: '⚠️', info: 'ℹ️', plus: '➕', minus: '➖', pomoc: '❓',
   osoba: '👤', osoby: '👥', konto: '🪪', kadra: '👥', korona: '👑', middleman: '🛡️', dodajOsobe: '➕', usunOsobe: '➖', reka: '👋', serce: '💙', partner: '🤝', dyzur: '🟢',
   umowa: '🤝', warunki: '📄', lista: '🗒️', ticket: '🎫', koszyk: '🛒', paczka: '📦', wymiana: '🔁', depozyt: '🔐', wyplata: '💸', zwrot: '↩️', waga: '⚖️',
   pieniadze: '💵', portfel: '👛', karta: '💳', procent: '💯', monety: '🪙', paragon: '🧾', kalkulator: '🧮', blik: '📱', bank: '🏦', paypal: '🅿️', psc: '🎟️', krypto: '🪙',
   klodka: '🔒', otwarta: '🔓', klucz: '🔑', tarcza: '🛡️', legit: '✅', gwarancja: '🛡️', oszust: '🚨', zakaz: '🚫', mlotek: '🔨', oko: '👁️', lupa: '🔍',
-  zegar: '🕐', klepsydra: '⏳', kalendarz: '📅', dzwonek: '🔔', megafon: '📢', gazeta: '📰', czat: '💬', koperta: '📨', telefon: '📱', link: '🔗', regulamin: '📜', pinezka: '📌',
-  statystyki: '📊', wykres: '📈', topka: '🏆', medal: '🏅', gwiazda: '⭐', nr1: '1️⃣', nr2: '2️⃣', nr3: '3️⃣', nr4: '4️⃣', nr5: '5️⃣', konfetti: '🎉', prezent: '🎁', rakieta: '🚀', piorun: '⚡',
+  zegar: '🕐', klepsydra: '⏳', kalendarz: '📅', dzwonek: '🔔', megafon: '📢', gazeta: '📰', czat: '💬', koperta: '📨', link: '🔗', regulamin: '📜', pinezka: '📌',
+  statystyki: '📊', wykres: '📈', topka: '🏆', medal: '🏅', gwiazda: '⭐', nr1: '1️⃣', nr2: '2️⃣', nr3: '3️⃣', nr4: '4️⃣', nr5: '5️⃣', konfetti: '🎉', piorun: '⚡',
   kosz: '🗑️', olowek: '✏️', wyjscie: '🚪', odswiez: '🔄', przelacz: '🔀', stop: '⛔', start: '▶️', pauza: '⏸️', obraz: '🖼️', aparat: '📸', folder: '📁', hashtag: '#️⃣', ustawienia: '⚙️', zadanie: '☑️', dom: '🏠',
 };
 const baner = (plik) => `assets/banery/${plik}.jpg`;
@@ -56,11 +56,11 @@ module.exports = {
     // ticket
     Ticket: '🎫', 'Ticket Stworzony': '🎫', 'Ticket Przejęty': '🔒', 'Ticket Wolny': '🔓', 'Ticket Zamknięty': '📁', 'Zamykanie Ticketa': '🔒', 'Ustawienia Ticketa': '⚙️', 'Klient Czeka': '⏰', Wezwanie: '📣', 'Dodana Osoba': '➕', 'Usunięta Osoba': '➖', 'Zmień Kategorię': '🔀', 'Zmiana Kategorii': '🔀',
     // transakcja krok po kroku
-    Transakcja: '🤝', Wymiana: '🔁', 'Druga Strona': '🔗', 'Warunki Transakcji': '📄', 'Zmień Warunki': '✏️', 'Nowe Warunki': '✏️', 'Szukamy Middlemana': '🔎', 'Nowa Transakcja': '🤝', Wpłata: '💳', 'Dane Do Wpłat': '💳', 'Wpłata Do Potwierdzenia': '📥', 'Wpłata Nie Dotarła': '❌',
+    Transakcja: '🤝', Wymiana: '🔁', 'Druga Strona': '🔗', 'Warunki Transakcji': '📄', 'Zmień Warunki': '✏️', 'Szukamy Middlemana': '🔎', 'Nowa Transakcja': '🤝', Wpłata: '💳', 'Dane Do Wpłat': '💳', 'Wpłata Do Potwierdzenia': '📥', 'Wpłata Nie Dotarła': '❌',
     'Środki Zabezpieczone': '🔐', 'Potwierdzenie Odbioru': '📦', 'Przekazanie Przedmiotów': '📦', 'Przedmioty Zabezpieczone': '🔐', Wypłata: '💸', 'Wypłata W Drodze': '💸', 'Dane Do Wypłaty': '💸', 'Transakcja Zakończona': '✅', 'Transakcja Anulowana': '❌', 'Zaproszenie Do Transakcji': '🤝',
-    Spór: '⚖️', 'Zgłoś Problem': '⚖️', 'Decyzja Administracji': '⚖️', 'Spór Zakończony': '⚖️', Zwrot: '↩️', 'Zwrot W Drodze': '↩️', 'Zwrot Zakończony': '↩️', Ocena: '⭐', 'Potwierdź Legit Check': '✅', 'Legit Check': '✅', 'Legit Check Usunięty': '🗑️', 'Ochrona Transakcji': '🛡️', 'Druga Strona Wyszła': '🚪', 'Middleman Wyszedł': '🚪', 'Transakcja Bez Middlemana': '🚪', 'Oszust W Transakcji': '🚨', 'Sprawdź Strony': '🔍',
+    Spór: '⚖️', 'Zgłoś Problem': '⚖️', 'Spór Zakończony': '⚖️', Zwrot: '↩️', 'Zwrot W Drodze': '↩️', 'Zwrot Zakończony': '↩️', Ocena: '⭐', 'Legit Check': '✅', 'Legit Check Usunięty': '🗑️', 'Ochrona Transakcji': '🛡️', 'Druga Strona Wyszła': '🚪', 'Middleman Wyszedł': '🚪', 'Transakcja Bez Middlemana': '🚪', 'Oszust W Transakcji': '🚨', 'Sprawdź Strony': '🔍',
     // klient
-    'Twoje Statystyki': '📊', 'Statystyki Klienta': '📊', 'Moje Transakcje': '🧾', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀', 'Twoje Zaproszenia': '📨', 'Sprawdź Osobę': '🔍', Oszust: '🚨', 'Zgłoszenie Przyjęte': '✅', 'Zgłoszenie Odrzucone': '❌', Prowizja: '🧮',
+    'Twoje Statystyki': '📊', 'Moje Transakcje': '🧾', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀', 'Twoje Zaproszenia': '📨', 'Sprawdź Osobę': '🔍', Oszust: '🚨', 'Zgłoszenie Przyjęte': '✅', 'Zgłoszenie Odrzucone': '❌', Prowizja: '🧮',
     // zespół i administracja
     Middleman: '🛡️', Middlemani: '🛡️', 'Dodaj Middlemana': '➕', 'Zmiana Limitu': '💯', 'Koniec Współpracy': '🚪', 'Nowa Osoba W Zespole': '🤝', Awans: '🚀', Degradacja: '📉', 'Zabrana Ranga': '🚪', 'Podanie Przyjęte': '✅', 'Podanie Odrzucone': '❌', Dyżur: '🟢',
     'Aktywne Transakcje': '🤝', Rozliczenie: '🧾', 'Rozliczenie Do Sprawdzenia': '📥', 'Rozliczenie Przyjęte': '✅', 'Rozliczenie Odrzucone': '❌', 'Metody Płatności': '💳', 'Zmień Prowizje': '💸', Ustawienia: '⚙️', 'Dodaj Ogłoszenie': '📢', 'Ranking Middlemanów': '🏆', 'Wykres 7 Dni': '📈', 'Ostatnie 30 Dni': '🗓️',
@@ -84,7 +84,7 @@ module.exports = {
     tickets: baner('tickety'), lc: baner('legit-check'), client: baner('panel-klienta'),
     ticket: baner('ticket'), mm: baner('transakcja'), swap: baner('wymiana'), report: baner('zgloszenie'), transcript: baner('transkrypt'),
     terms: baner('warunki'), pay: baner('wplata'), deposit: baner('depozyt'), payout: baner('wyplata'), done: baner('zakonczona'), dispute: baner('spor'), refund: baner('zwrot'),
-    mmPanel: baner('panel-middlemana'), settlements: baner('rozliczenia'), payData: baner('dane-platnicze'),
+    mmPanel: baner('panel-middlemana'), settlements: baner('rozliczenia'),
     admin: baner('panel-admina'), stats: baner('statystyki'), escrow: baner('depozyty'), raport: baner('raport'),
   },
 
@@ -238,7 +238,6 @@ module.exports = {
     holdRemindH: 12, // po wpłacie nic nie zamyka się samo – bot tylko przypomina co tyle godzin i daje znać administracji
     confirmH: 24, // wypłata wysłana, a druga strona milczy → po tylu godzinach transakcja kończy się sama
     closeAfterMin: 15, // ticket zamyka się sam po tylu minutach od końca transakcji
-    pingTeamMin: 10, // jak często można ponownie wezwać middlemanów do wolnej transakcji
   },
 
   // ───────────── MIDDLEMANI ─────────────
@@ -395,7 +394,6 @@ module.exports = {
       generic: '**Coś poszło nie tak.** Spróbuj ponownie __za chwilę__.',
       noDb: '**Baza danych** nie odpowiada. Spróbuj ponownie __za minutę__.',
       noAdmin: 'Ta opcja jest dostępna **tylko dla __administracji__**.',
-      noOwner: 'Ta opcja jest dostępna **tylko dla __właściciela__**.',
       noStaff: 'Ta opcja jest dostępna **tylko dla __obsługi__**.',
       noMod: 'Ta opcja jest dostępna **tylko dla __moderacji__**.',
       noMm: 'Ta opcja jest dostępna **tylko dla __middlemanów__**.',
@@ -467,7 +465,7 @@ module.exports = {
       // {fees}, {kadra}, {scam} = kanały, {payH}, {partnerH}, {confirmH} = terminy z config.deals
       faq: [
         { q: 'Ile To Kosztuje?', icon: 'procent', a: '**Prowizja** zależy od kwoty, a widzisz ją __przed startem__ transakcji. Dokładną policzysz na {fees}.' },
-        { q: 'Jak Rozpoznać Middlemana?', icon: 'middleman', a: '**Nasi middlemani** są na {kadra} i __nigdy__ nie piszą pierwsi na PV. Dane do wpłaty podaje wyłącznie **bot** na tickecie.' },
+        { q: 'Jak Rozpoznać Middlemana?', icon: 'gwarancja', a: '**Nasi middlemani** są na {kadra} i __nigdy__ nie piszą pierwsi na PV. Dane do wpłaty podaje wyłącznie **bot** na tickecie.' },
         { q: 'A Jeśli Druga Strona Zniknie?', icon: 'klepsydra', a: '**Przed wpłatą** transakcja anuluje się sama. **Po wpłacie** środki czekają u middlemana, a decyzję podejmuje __administracja__.' },
         { q: 'A Jeśli Przedmiot Się Nie Zgadza?', icon: 'waga', a: '**Nie potwierdzaj** odbioru i kliknij __Zgłoś Problem__. Środki zostają zabezpieczone do **decyzji administracji**.' },
         { q: 'Kiedy Dostanę Wypłatę?', icon: 'wyplata', a: '**Od razu** po potwierdzeniu odbioru middleman wysyła środki na dane, które __podasz na tickecie__.' },

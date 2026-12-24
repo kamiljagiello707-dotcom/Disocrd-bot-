@@ -43,7 +43,7 @@ async function messageUpdate(stara, nowa) {
 async function guildMemberAdd(m) {
   if (!L.members) return null;
   const wiek = Math.floor((Date.now() - m.user.createdTimestamp) / DZIEN);
-  return log(m.guild, 'wejscia', 'Nowa Osoba', [osoba(m.user), ui.row('Konto Od', `${ui.ts(m.user.createdTimestamp / 1000, 'D')} ${ui.code(ui.odm(wiek, 'dzień', 'dni', 'dni'))}`, e('kalendarz')), wiek < 7 ? ui.row('Uwaga', ui.code('Nowe konto'), e('uwaga')) : null, ui.row('Osoby Na Serwerze', ui.code(m.guild.memberCount), e('osoby'))], { user: m.user, color: ZIELONY });
+  return log(m.guild, 'wejscia', 'Nowa Osoba', [osoba(m.user), ui.row('Konto Od', `${ui.ts(m.user.createdTimestamp / 1000, 'D')} ${ui.code(ui.odm(wiek, 'dzień', 'dni', 'dni'))}`, e('konto')), wiek < 7 ? ui.row('Uwaga', ui.code('Nowe konto'), e('uwaga')) : null, ui.row('Osoby Na Serwerze', ui.code(m.guild.memberCount), e('osoby'))], { user: m.user, color: ZIELONY });
 }
 async function guildMemberRemove(m) {
   if (!L.members) return null;

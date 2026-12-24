@@ -52,4 +52,4 @@ function zTekstu(tekst) {
 }
 const doTekstu = (tiers) => tiers.map((t) => `${t.upTo === null ? 'reszta' : t.upTo} = ${t.fixed !== undefined && t.fixed !== null ? `${t.fixed} PLN` : `${t.pct}%`}`).join('\n');
 
-module.exports = { progi, policz, podzial, licz, zTekstu, doTekstu };
+module.exports = { progi, policz, licz, zTekstu, doTekstu };

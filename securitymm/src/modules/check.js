@@ -57,7 +57,7 @@ async function zespol(guild, member) {
   });
 }
 const konto = (user, member) => [
-  user ? ui.row('Konto Założone', ui.ts(user.createdTimestamp / 1000, 'D'), e('kalendarz')) : null,
+  user ? ui.row('Konto Założone', ui.ts(user.createdTimestamp / 1000, 'D'), e('konto')) : null,
   member?.joinedTimestamp ? ui.row('Na Serwerze Od', ui.ts(member.joinedTimestamp / 1000, 'D'), e('dom')) : null,
 ];
 const podobny = (kto, user, member, wzor) =>

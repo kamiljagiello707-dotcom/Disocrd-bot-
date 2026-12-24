@@ -37,7 +37,7 @@ async function wiersze(guild, mmId) {
   return [
     ui.row('Zrealizowane Tickety', ui.code(z.ile), e('tak')),
     ui.row('Wydana Kaska', zl(z.kwotaGr), e('wyplata')),
-    ui.row('Zarobek', zl(saldo.mojeGr), e('pieniadze')),
+    ui.row('Zarobek', zl(saldo.mojeGr), e('monety')),
     oceny ? ui.row('Średnia Ocena', `${ui.code(ui.stars(Math.round(oceny.srednia)))} ${ui.code(`${oceny.srednia.toFixed(1)}/5`)}`, e('gwiazda')) : null,
     s ? ui.row('Wolny Limit', `${zl(Math.max(0, s.limitGr - teraz.gr))} z ${zl(s.limitGr)}`, e('portfel')) : null,
     saldo.oddacGr ? ui.row('Do Oddania', zl(saldo.oddacGr), e('paragon')) : null,

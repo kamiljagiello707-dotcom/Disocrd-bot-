@@ -117,7 +117,7 @@ const KARTY = {
         m?.code ? '' : ui.row('Tytuł Przelewu', ui.code(d.code), e('hashtag')),
       ],
       cta: m?.code ? '**Kliknij** przycisk __**poniżej**__ i wpisz kod - zobaczy go **tylko** middleman!' : '**Wpłacaj** tylko na dane z __tego ticketa__, a po wpłacie **kliknij** przycisk!',
-      rows: [ui.buttons(ui.button('mm:paid', m?.code ? 'Wpisz Kod' : 'Wysłano Płatność', e(m?.code ? 'olowek' : 'tak'), 'green'), ui.button('mm:methodNo', 'Zmień Metodę', e('przelacz')))],
+      rows: [ui.buttons(ui.button('mm:paid', m?.code ? 'Wpisz Kod' : 'Wysłano Płatność', e(m?.code ? 'klucz' : 'tak'), 'green'), ui.button('mm:methodNo', 'Zmień Metodę', e('przelacz')))],
       banner: 'pay',
       ping: [T.platnik(d)],
       miniatura: mm?.displayAvatarURL?.({ size: 256 }),
@@ -248,7 +248,7 @@ const KARTY = {
 
   done: (guild, d) =>
     karta('Transakcja Zakończona', {
-      zdania: [ui.quote('**Transakcja** zakończona __pomyślnie__. Dziękujemy za **zaufanie**!', e('tak'))],
+      zdania: [ui.quote('**Transakcja** zakończona __pomyślnie__. Dziękujemy za **zaufanie**!', e('konfetti'))],
       cta: d.decidedBy ? `**Ticket** zamknie się __sam__ ${zamkniecie(d)}.` : `**Oceńcie** middlemana przyciskiem __**poniżej**__ - ticket zamknie się ${zamkniecie(d)}.`,
       rows: d.decidedBy ? [] : [ui.buttons(ui.button(`lc:rate:${d.code}`, 'Wystaw Ocenę', e('gwiazda')))],
       banner: 'done',
@@ -293,4 +293,4 @@ function slad(klucz, d) {
 }
 const pokaz = (guild, d) => KARTY[T.krok(d)](guild, d);
 
-module.exports = { pokaz, slad, grupa, metodyWplaty, kwotaMetody, nazwa };
+module.exports = { pokaz, slad, grupa, metodyWplaty, nazwa };

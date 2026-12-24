@@ -40,7 +40,7 @@ const wiersze = (s) => [
   s.amountText ? ui.row('Kwota', ui.code(s.amountText), e('pieniadze')) : null,
   ui.row('Na Liście Od', ui.ts(s.createdAt, 'D'), e('kalendarz')),
 ].filter(Boolean);
-const przyciskDowodow = (s) => (s.proofs?.length ? ui.button(`ol:dowody:${s.userId}`, 'Pokaż Dowody', e('obraz')) : null);
+const przyciskDowodow = (s) => (s.proofs?.length ? ui.button(`ol:dowody:${s.userId}`, 'Pokaż Dowody', e('aparat')) : null);
 async function karta(guild, s) {
   const user = await guild.client.users.fetch(s.userId).catch(() => null);
   const dowody = przyciskDowodow(s);
@@ -98,7 +98,7 @@ async function dodaj(guild, { user, userId = user.id, tag = user?.username || ''
     sticky.poWiadomosci(ch, 'scam');
   }
   const kara = await ukarz(guild, s);
-  await log(guild, 'kary', `Dodane: ${LISTA}`, [ui.row('Osoba', user ? kto(user) : `<@${userId}>`, e('osoba')), ui.row('Powód', ui.code(reason), e('info')), dowody.length ? ui.row('Dowody', proofy.linki(dowody), e('obraz')) : null, ui.row('Kara', ui.code(kara), e('mlotek')), ui.row('Dodaje', `<@${byId}>`, e('korona'))], { user, color: ui.KOLORY.err });
+  await log(guild, 'kary', `Dodane: ${LISTA}`, [ui.row('Osoba', user ? kto(user) : `<@${userId}>`, e('osoba')), ui.row('Powód', ui.code(reason), e('info')), dowody.length ? ui.row('Dowody', proofy.linki(dowody), e('aparat')) : null, ui.row('Kara', ui.code(kara), e('mlotek')), ui.row('Dodaje', `<@${byId}>`, e('korona'))], { user, color: ui.KOLORY.err });
   // ta osoba ma właśnie otwartą transakcję → bot ją zatrzymuje
   await require('./deals.js').bezOsoby(guild, user || { id: userId, username: tag || userId }, 'oszust');
   return s;

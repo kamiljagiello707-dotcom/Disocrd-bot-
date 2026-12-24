@@ -51,7 +51,7 @@ async function nadajRange(guild, userId) {
   const nizsze = RANGI.map((r, n) => id(n)).filter((r, n) => r && n < nowa && member.roles.cache.has(r));
   if (nizsze.length) await member.roles.remove(nizsze, 'Wyższa ranga').catch(() => {});
   await log(guild, 'transakcje', 'Nowa Ranga', [ui.row('Osoba', kto(member.user), e('osoba')), ui.row('Ranga', `<@&${id(nowa)}>`, e('medal')), ui.row('Zabezpieczone Środki', zl(dane.gr), e('depozyt'))], { user: member.user });
-  if (nowa > 0) await member.send(ui.panel({ title: 'Nowa Ranga', small: true, blocks: [ui.quote(`**Gratulacje!** Twoja nowa ranga to ${ui.code(nazwaRangi(RANGI[nowa].key))}. Dziękujemy za __zaufanie__!`, e('medal'))] })).catch(() => {});
+  if (nowa > 0) await member.send(ui.panel({ title: 'Nowa Ranga', small: true, blocks: [ui.quote(`**Gratulacje!** Twoja nowa ranga to ${ui.code(nazwaRangi(RANGI[nowa].key))}. Dziękujemy za __zaufanie__!`, e('konfetti'))] })).catch(() => {});
   return RANGI[nowa].key;
 }
 
@@ -138,4 +138,4 @@ async function handle(i) {
   return null;
 }
 
-module.exports = { name: 'panel klienta', prefix: 'cl', handle, nadajRange, statystyki, zdobyta };
+module.exports = { name: 'panel klienta', prefix: 'cl', handle, nadajRange, statystyki };

@@ -77,7 +77,7 @@ async function widokListy(guild, strona = 0) {
     title: 'Middlemani',
     blocks: [teraz.map((s) => `> - ${[`<@${s.id}>`, s.limitGr ? `limit ${zl(s.limitGr)}` : null, dlug[s.id] ? `do oddania ${zl(dlug[s.id])}` : null].filter(Boolean).join(' - ')}`).join('\n')],
     rows: [
-      ui.select('ad:sel', 'Wybierz osobę...', teraz.map((s) => ({ label: s.nazwa, value: s.id, plain: true }))),
+      ui.select('ad:sel', 'Wybierz osobę...', teraz.map((s) => ({ label: s.nazwa, value: s.id }))),
       ui.buttons(ui.button('ad:add', 'Dodaj Middlemana', e('dodajOsobe')), nr > 0 ? ui.button(`ad:page:${nr - 1}`, 'Poprzednia', e('odswiez')) : null, nr < stron - 1 ? ui.button(`ad:page:${nr + 1}`, 'Następna', e('strzalki')) : null),
     ],
     ephemeral: true,

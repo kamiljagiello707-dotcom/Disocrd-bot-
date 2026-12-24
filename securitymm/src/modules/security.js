@@ -18,7 +18,7 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
 // ───────────── PODSZYWANIE SIĘ ─────────────
 const znane = new Map(); // `${guildId}:${userId}` → nick, o którym zespół już wie (jeden nick = jeden alert)
-const wiersze = (user, nick, wzorId) => [ui.row('Osoba', kto(user), e('osoba')), nick ? ui.row('Nick', ui.code(nick), e('olowek')) : null, ui.row('Podobny Do', `<@${wzorId}>`, e('kadra')), ui.row('Konto Od', ui.ts(user.createdTimestamp / 1000, 'D'), e('kalendarz'))];
+const wiersze = (user, nick, wzorId) => [ui.row('Osoba', kto(user), e('osoba')), nick ? ui.row('Nick', ui.code(nick), e('olowek')) : null, ui.row('Podobny Do', `<@${wzorId}>`, e('kadra')), ui.row('Konto Od', ui.ts(user.createdTimestamp / 1000, 'D'), e('konto'))];
 async function sprawdzNick(member) {
   if (!OCHRONA.impersonation || member.user.bot || ids.isTeam(member)) return;
   const klucz = `${member.guild.id}:${member.id}`;
@@ -105,4 +105,4 @@ async function channelDelete(ch) {
   ostatnio.delete(ch.id);
 }
 
-module.exports = { name: 'ochrona', prefix: 'zb', handle, events: { guildMemberAdd: sprawdzNick, guildMemberUpdate, userUpdate, messageCreate, channelDelete }, WZORY };
+module.exports = { name: 'ochrona', prefix: 'zb', handle, events: { guildMemberAdd: sprawdzNick, guildMemberUpdate, userUpdate, messageCreate, channelDelete } };

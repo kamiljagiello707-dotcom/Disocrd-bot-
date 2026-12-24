@@ -52,7 +52,6 @@ const schema = new Schema(
     stepMsgId: { type: String, default: null }, // karta bieżącego kroku na tickecie
     stepKey: { type: String, default: '' }, // którego kroku jest ta karta
     poolMsgId: { type: String, default: null }, // karta na #wolne-transakcje
-    poolPingAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

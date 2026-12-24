@@ -151,4 +151,4 @@ async function onReady(client) {
   }
 }
 
-module.exports = { czysty, aktywny, lista, domyslnyLimit, trzyma, odmowaLimitu, nickDla, wymus, guildMemberUpdate, dyzur, skonczoneDyzury, zapisz, usun, udzial, zapiszZarobek, saldo, dlugi, onReady };
+module.exports = { aktywny, lista, domyslnyLimit, trzyma, odmowaLimitu, nickDla, guildMemberUpdate, dyzur, skonczoneDyzury, zapisz, usun, zapiszZarobek, saldo, dlugi, onReady };

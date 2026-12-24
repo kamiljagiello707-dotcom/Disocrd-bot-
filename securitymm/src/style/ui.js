@@ -77,10 +77,9 @@ const poczatekDnia = (d = new Date()) => {
   const przesuniecie = new Date(utc.toLocaleString('en-US', { timeZone: config.timezone })) - new Date(utc.toLocaleString('en-US', { timeZone: 'UTC' }));
   return new Date(utc.getTime() - przesuniecie);
 };
-// kody bez znaków, które łatwo pomylić (0/O, 1/l): zwykły (tickety) i wielkimi literami (promocje, nagrody, klucze…)
-const losowy = (n, znaki) => Array.from({ length: n }, () => znaki[randomInt(znaki.length)]).join('');
-const losowyKod = (n = 10) => losowy(n, 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789');
-const kodDuzy = (n = 6) => losowy(n, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+// kod wielkimi literami, bez znaków, które łatwo pomylić (0/O, 1/I)
+const ZNAKI = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const kodDuzy = (n = 8) => Array.from({ length: n }, () => ZNAKI[randomInt(ZNAKI.length)]).join('');
 
 // zwykłe emoji w ramce `🔥` (poza kodem; własne <:x:id> zostają bez ramki)
 const EMOTKA = /(?:[0-9#*]️?⃣|[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?)(?:️|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*)+/gu;
@@ -166,8 +165,9 @@ function bannerOf(klucz) {
 
 // ───────────── komponenty ─────────────
 const etykieta = (l, max) => tnij(`${SYM.sep}${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`, max);
-function opcja(o, max = 100) {
-  const opt = { label: max === 100 && !o.plain ? etykieta(o.label, 100) : tnij(o.label, 100), value: String(o.value).slice(0, 100) };
+// opcja menu: z ikoną „🛒︲Etykieta”, bez ikony (np. lista osób) albo w okienku – sama etykieta
+function opcja(o, sep = true) {
+  const opt = { label: o.emoji && sep ? etykieta(o.label, 100) : tnij(o.label, 100), value: String(o.value).slice(0, 100) };
   if (o.description) opt.description = tnij(o.description, 100);
   const em = parseEmoji(o.emoji);
   if (em) opt.emoji = em;
@@ -178,7 +178,7 @@ function opcja(o, max = 100) {
 function select(customId, placeholder, opcje, { min, max, disabled } = {}) {
   const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(`${S(config.menuEmoji)}${String(placeholder).replace(SEP_RE, SYM.sep)}`, 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
-  m.addOptions(lista.length ? lista : [{ label: etykieta('Pusto', 100), value: 'none' }]);
+  m.addOptions(lista.length ? lista : [{ label: 'Pusto', value: 'none' }]);
   if (min !== undefined) m.setMinValues(min);
   if (max !== undefined) m.setMaxValues(Math.max(1, Math.min(max, lista.length || 1)));
   if (disabled || !lista.length) m.setDisabled(true);
@@ -280,8 +280,6 @@ function info(linie, { title = 'Powiadomienie', color = config.color, mentions, 
   return panel({ title, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, color, mentions, top, banner });
 }
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
-// po deferReply wiadomość nie ma jeszcze plików – baner musi iść razem z treścią
-const forReply = (p) => ({ ...forEdit(p), files: p.files || [] });
 // edycja bez ponownego wysyłania banera; wiadomość nie ma tego pliku (baner ma już inną nazwę) → druga próba razem z nim
 const edytuj = (msg, p) => msg.edit(forEdit(p)).catch((err) => (p.files?.length ? msg.edit({ ...p, attachments: [] }) : Promise.reject(err)));
 
@@ -303,7 +301,7 @@ function pole(q) {
   }
   if (q.type === 'select') {
     const m = new StringSelectMenuBuilder().setCustomId(q.id).setPlaceholder(tnij(q.placeholder || 'Wybierz z listy...', 150)).setRequired(q.required !== false);
-    m.addOptions((q.options || []).slice(0, 25).map((o) => opcja({ ...o, plain: true })));
+    m.addOptions((q.options || []).slice(0, 25).map((o) => opcja(o, false)));
     if (q.maxValues) m.setMinValues(q.required === false ? 0 : 1).setMaxValues(Math.min(q.maxValues, (q.options || []).length || 1));
     return l.setStringSelectMenuComponent(m);
   }
@@ -357,7 +355,7 @@ function osoby(interaction, id) {
 }
 
 module.exports = {
-  V2, EPH, KOLORY, e, S, fill, clean, code, kwota, zl, calkowita, rok, now, ts, tnij, forma, odm, stars, grosze, czas, trwanie, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
-  reakcja, text, divider, linia, quote, cta, row, li, sekcja, zaczepka, bannerOf,
-  select, button, linkButton, buttons, stack, panel, slad, notice, info, forEdit, forReply, edytuj, ustawNaglowki, modal, wartosc, pliki, osoby,
+  V2, EPH, KOLORY, e, S, fill, clean, code, kwota, zl, calkowita, now, ts, tnij, odm, stars, grosze, czas, trwanie, dzien, dataTxt, naDate, plusDni, poczatekDnia, kodDuzy,
+  reakcja, text, linia, quote, cta, row, li, sekcja, zaczepka,
+  select, button, linkButton, buttons, stack, panel, slad, notice, info, forEdit, edytuj, ustawNaglowki, modal, wartosc, pliki, osoby,
 };

@@ -1,0 +1,19 @@
+{
+  "name": "anarchiashop-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AnarchiaShop – bot Discord sklepu z kaską Minecraft: cenniki trybów, tickety z przeliczaniem kursu, legit checki, rozliczenia LTC sprawdzane w blockchainie, panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, konkursy, zniżki, blacklista, logi. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

@@ -9,11 +9,18 @@ const SYM = {
   link: '➔', // licznik w nazwie kanału („🌟ヽopιnιεˑklιεntów➔12”)
 };
 
-// litery w nazwach kanałów, kategorii i rang: „panel klienta” → „pɑnεl klιεntɑ” (polskie znaki zostają)
+// ozdobne litery: „panel klienta” → „pɑnεl klιεntɑ” (polskie znaki zostają) – nazwy kanałów, kategorii i rang
 const LITERY = { a: 'ɑ', e: 'ε', i: 'ι' };
 const stylizuj = (s) => String(s ?? '').replace(/[aei]/g, (c) => LITERY[c]);
 
-// nagłówki: „Panel Klienta” → „ᴘᴀɴᴇʟ ᴋʟɪᴇɴᴛᴀ” (polskie znaki zostają: „ᴍᴇᴛᴏᴅʏ ᴘłᴀᴛɴᴏśᴄɪ”)
+// to samo w tekstach paneli (config.letters: false = zwykłe litery). Zwykłe zostaje wszystko, co się klika albo przepisuje:
+// linki, adresy („play.serwer.pl”), wzmianki, słowa z cyfrą albo „_” (kody, nicki) i to, co przejdzie przez doslownie()
+const [OD, DO] = ['\uE000', '\uE001'];
+const doslownie = (s) => `${OD}${s ?? ''}${DO}`;
+const ZOSTAJE = /(\uE000[^\uE001]*\uE001?|<[^<>\s]+>|\]\([^()\s]*\)|https?:\/\/\S+|@everyone|@here|[\p{L}\d-]+(?:\.[\p{L}\d-]+)+(?:\/\S*)?|\p{L}*\d[\p{L}\d_]*|\p{L}+_[\p{L}\d]+)/u;
+const litery = (s) => String(s ?? '').split(ZOSTAJE).map((k, i) => (i % 2 || config.letters === false ? k : stylizuj(k))).join('').replace(/[\uE000\uE001]/g, '');
+
+// nagłówki: „Panel Klienta” → „ᴘɑɴεʟ ᴋʟιεɴᴛɑ” (polskie znaki zostają)
 const KAPITALIKI = {
   a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ',
   s: 's', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
@@ -22,7 +29,7 @@ const kapitaliki = (s) => String(s ?? '').toLowerCase().replace(/[a-z]/g, (c) =>
 // litery w nagłówku (jeden przełącznik w configu)
 const naglowek = (s) => {
   const t = String(s ?? '').replace(/`/g, 'ˋ').replace(/\s+/g, ' ').trim();
-  return config.headerLetters === 'zwykle' ? t : kapitaliki(t);
+  return config.headerLetters === 'zwykle' ? litery(t) : kapitaliki(config.letters === false ? t : stylizuj(t.toLowerCase()));
 };
 
 // słowa do nazwy kanału: „topka zaproszeń” → „topkɑˑzɑproszεń”
@@ -45,4 +52,4 @@ const bezOgonkow = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u0
 // nick do nazwy kanału: małe litery, bez znaków specjalnych
 const cleanNick = (nick) => bezOgonkow(nick).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'klient';
 
-module.exports = { SYM, naglowek, channelName, counterName, ticketChannelName, categoryName, roleName, brandText, bezOgonkow, cleanNick };
+module.exports = { SYM, litery, doslownie, naglowek, channelName, counterName, ticketChannelName, categoryName, roleName, brandText, bezOgonkow, cleanNick };

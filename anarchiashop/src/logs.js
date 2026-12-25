@@ -1,6 +1,5 @@
 // ⚔️ AnarchiaShop︲logi – każdy rodzaj na swój kanał (tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer)
 // Wygląd: mały nagłówek, na górze osoba z awatarem, niżej wiersze, czas w stopce. Bez paska, banera i zdań.
-const { FileBuilder } = require('./lib.js');
 const config = require('./config.js');
 const ui = require('./style/ui.js');
 const ids = require('./ids.js');
@@ -24,20 +23,19 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows 
     const wiersze = [].concat(linie).filter(Boolean);
     const nr = user?.displayAvatarURL ? wiersze.findIndex((w) => w.includes(ui.code(user.id))) : -1;
     const osoba = nr < 0 ? null : { text: wiersze.splice(nr, 1)[0], thumbnail: user.displayAvatarURL({ size: 256 }) };
-    // w ramkach (Components V2) plik widać tylko wtedy, gdy jest wpięty w wiadomość: zdjęcia i filmy → galeria, reszta → plik pod ramką
+    // w ramkach (Components V2) plik widać tylko wtedy, gdy jest wpięty w wiadomość: zdjęcia i filmy → galeria, reszta → plik na dole ramki
     const media = files.filter((f) => MEDIA.test(f.name));
     const p = ui.panel({
       title: tytul,
       zapas: EMOTKA[klucz],
       small: true,
       strip: false,
-      blocks: [osoba, wiersze.join('\n'), media.length ? { gallery: media.map((f) => `attachment://${f.name}`) } : null].filter(Boolean),
-      after: files.filter((f) => !MEDIA.test(f.name)).map((f) => new FileBuilder().setURL(`attachment://${f.name}`)),
+      blocks: [osoba, wiersze.join('\n'), media.length ? { gallery: media.map((f) => `attachment://${f.name}`) } : null, ...files.filter((f) => !MEDIA.test(f.name)).map((file) => ({ file }))].filter(Boolean),
       rows: rows || [],
       footer: `${ui.ts(ui.now(), 'd')} ${ui.ts(ui.now(), 't')}`,
       color,
     });
-    p.files = [...(p.files || []), ...files];
+    p.files = [...p.files, ...media];
     return await ch.send(p);
   } catch (e) {
     console.error(`⚠️ Log (${rodzaj}):`, e.message);

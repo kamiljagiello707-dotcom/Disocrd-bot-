@@ -34,7 +34,7 @@ async function karta(guild, b) {
       },
     ],
     rows: ui.stack(przycisk('del', L.usun, 'nie'), przycisk('dowody', 'Sprawdź Dodane Dowody', 'info'), przycisk('odwolaj', 'Odwołaj Się', 'pinezka')),
-    footer: `${L.nazwa} | Wystawione przez: ${ui.clean(b.addedByTag)}`,
+    footer: `${L.nazwa} | Wystawione przez: ${ui.doslownie(ui.clean(b.addedByTag))}`,
   });
 }
 async function wiadomosc(guild, b) {

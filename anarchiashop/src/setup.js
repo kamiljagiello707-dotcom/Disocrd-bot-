@@ -13,7 +13,7 @@ const { log } = require('./logs.js');
 
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
-const WERSJA = 2; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const WERSJA = 3; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -198,6 +198,7 @@ async function wykonaj(guild, { panele = true, auto = false } = {}) {
     await kanal(guild, { key: tk.key, nazwa: categoryName(tk.name), typ: 'ticket', rodzaj: ChannelType.GuildCategory, extra: tk.roles || ['admin'] }, categories, wynik, roles, auto);
   await state.zapiszMapy(guild.id, { categories, channels });
   await ulozKategorie(guild, categories);
+  await require('./services/klodka.js').ulozTickety(guild);
 
   const cennik = require('./modules/cennik.js');
   if (!auto) wynik.kanaly += await cennik.zapewnij(guild); // cenniki startowe z config.js (tylko za pierwszym razem) i kanał na każdy z nich

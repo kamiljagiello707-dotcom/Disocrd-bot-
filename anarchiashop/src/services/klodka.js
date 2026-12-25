@@ -1,10 +1,12 @@
-// ⚔️ AnarchiaShop︲🔒 PRZEJĘTY TICKET: po „Przejmij Ticketa” kanał zmienia nazwę na „🔒︲zakup-nick”, a pisać mogą tylko klient, osoba, która przejęła ticket,
+// ⚔️ AnarchiaShop︲🔒 PRZEJĘTY TICKET: po „Przejmij Ticketa” kanał zmienia nazwę na „🔒︲zakup-nick” i przechodzi do kategorii „Przejęte”
+// (config.tickets.claimedCategory), a po „Odprzejmij” wraca do kategorii swojego działu. Pisać mogą tylko klient, osoba, która przejęła ticket,
 // dodane osoby i administracja – reszta obsługi dalej widzi ticket, ale nie pisze. „Dodaj Sprzedawców” wpuszcza na ticket całą rolę Sprzedawca.
 // Uprawnienia zawsze liczymy od zera z kategorii + stanu ticketu w bazie, więc po restarcie, przekazaniu czy zmianie działu nic się nie rozjeżdża.
 const { PermissionFlagsBits: P } = require('../lib.js');
 const config = require('../config.js');
 const ids = require('../ids.js');
 const liczniki = require('./liczniki.js');
+const { Ticket } = require('../db/models');
 const { ticketChannelName, cleanNick } = require('../style/symbols.js');
 
 const T = config.tickets;
@@ -34,14 +36,32 @@ function uprawnienia(guild, parent, { userId, members = [], claimedBy = null, lo
   return perms;
 }
 
-// ustaw uprawnienia i nazwę kanału wg stanu ticketu
+const typTicketu = (t) => T.types.find((x) => x.id === t.type) || T.types.find((x) => x.id === T.fallback);
+// kategoria, w której ticket ma teraz wisieć: przejęty → „Przejęte” (gdy jest na serwerze), reszta → kategoria działu
+const miejsce = (guild, t) => (t.claimedBy && T.claimedCategory && ids.categoryId(guild.id, T.claimedCategory)) || ids.categoryId(guild.id, typTicketu(t).category);
+// uprawnienia kanału zostają bez zmian; pełna kategoria (limit 50 kanałów) → ticket po prostu zostaje tam, gdzie był
+async function przenies(guild, ch, t) {
+  const cel = miejsce(guild, t);
+  if (!cel || ch.parentId === cel) return;
+  await ch.setParent(cel, { lockPermissions: false, reason: t.claimedBy ? 'Ticket przejęty' : 'Ticket otwarty' }).catch((err) => console.error(`⚠️ Kategoria ticketu ${t.code}:`, err.message));
+}
+// /setup i nowa wersja bota: otwarte tickety trafiają do swoich kategorii
+async function ulozTickety(guild) {
+  for (const t of await Ticket.find({ guildId: guild.id, status: 'open' }).lean()) {
+    const ch = await guild.channels.fetch(t.channelId).catch(() => null);
+    if (ch) await przenies(guild, ch, t);
+  }
+}
+
+// ustaw kategorię, uprawnienia i nazwę kanału wg stanu ticketu
 async function zastosuj(guild, ch, t) {
-  const typ = T.types.find((x) => x.id === t.type) || T.types.find((x) => x.id === T.fallback);
+  const typ = typTicketu(t);
   const parentId = ids.categoryId(guild.id, typ.category) || ch.parentId;
   const parent = parentId && (await guild.channels.fetch(parentId).catch(() => null));
   if (!parent) return;
   const locked = Boolean(T.lockOnClaim && t.claimedBy);
   const powod = locked ? 'Ticket przejęty' : 'Ticket otwarty';
+  await przenies(guild, ch, t);
   await ch.permissionOverwrites
     .set(uprawnienia(guild, parent, { userId: t.userId, members: t.members, claimedBy: t.claimedBy, locked, sellersIn: t.sellersIn }), powod)
     .catch((err) => console.error('⚠️ Uprawnienia ticketu:', err.message));
@@ -51,4 +71,4 @@ async function zastosuj(guild, ch, t) {
   liczniki.zmien(ch, nazwa(typ, t.userTag, locked), powod);
 }
 
-module.exports = { nazwa, uprawnienia, zastosuj };
+module.exports = { nazwa, uprawnienia, zastosuj, ulozTickety };

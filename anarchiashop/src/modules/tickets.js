@@ -1,13 +1,13 @@
 // ⚔️ AnarchiaShop︲TICKETY: menu z kategoriami → formularz → kanał w kategorii działu → przypięte podsumowanie z awatarem i ping działu nad ramką
 // → Zamknij / Ustawienia / Przejmij albo „Dodaj Sprzedawców” (jeden pod drugim).
 // POWIADOMIENIA: nikt nie odpisał przez X min → „Nikt jeszcze nie odpisał?” z przyciskiem „Powiadom Zespół”.
-// 🔒 Po „Przejmij Ticketa” kanał dostaje kłódkę w nazwie, a pisać mogą tylko klient, osoba przejmująca, dodane osoby i administracja.
+// 🔒 Po „Przejmij Ticketa” kanał dostaje kłódkę w nazwie i przechodzi do kategorii „Przejęte”, a pisać mogą tylko klient, osoba przejmująca, dodane osoby i administracja.
 // ZAMÓWIENIA (modules/zakup.js): po przejęciu bot sam wysyła dane sprzedawcy („Kopiuj” i „Ping”) → „Potwierdź Wpłatę” → „Kaska Wydana”.
 // Sprzedaż idzie na konto sprzedawcy, a klient dostaje rangę za wydaną kwotę i gotowy wzór legit checka; po +rep ticket zamyka się sam (modules/lc.js).
 // ZAMYKANIE: tylko administracja i role z config.tickets.closeBy – klient, Użytkownik i sprzedawca nie zamkną ticketu.
 // ZWROT (Ustawienia Ticketa i /zwrot, moderacja): zakup przestaje się liczyć – znika ze sprzedaży, legit checków i rang klienta.
-// Zamknięcie: transkrypt HTML na #transkrypty i PV klienta. Wszystkie automaty liczą od dat w bazie, więc działają po restarcie.
-const { ChannelType, FileBuilder, MessageFlags } = require('../lib.js');
+// Zamknięcie: karta z transkryptem HTML w środku na #transkrypty i PV klienta. Wszystkie automaty liczą od dat w bazie, więc działają po restarcie.
+const { ChannelType, MessageFlags } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -252,30 +252,37 @@ async function zaplanujZamkniecie(guild, t, { by, reason = '', delaySec = T.clos
   return true;
 }
 
-// #transkrypty: wszystko o tickecie i transakcji
-function daneTranskryptu(t, ty) {
+// karta z transkryptem: na PV klienta z podziękowaniem, na #transkrypty z klientem; plik HTML siedzi w środku ramki
+function kartaTranskryptu(t, ty, plik, pv) {
   const ticket = [
     ui.sekcja(e('info'), 'Informacje O Tickecie:'),
-    ui.row('ID Ticketa', ui.code(t.code)),
-    ui.row('Klient', `<@${t.userId}> ${ui.code(t.userTag)}`),
-    ui.row('Kategoria', ui.code(ty.label)),
-    ui.row('Zamknięto', ui.ts(t.closedAt, 'f')),
-    t.claimedBy ? ui.row('Zajmuje Się', `<@${t.claimedBy}>`) : null,
-    t.closeReason && !t.realizedAt ? ui.row('Powód', ui.code(t.closeReason)) : null, // po udanym zakupie powód jest oczywisty
+    punkt('ID Ticketa', ui.code(t.code)),
+    pv ? null : punkt('Klient', `<@${t.userId}> ${ui.code(t.userTag)}`),
+    punkt('Zamknięto Ticketa', ui.ts(t.closedAt, 'F')),
+    punkt('Kategoria Ticketa', ui.code(ty.label)),
+    t.claimedBy ? punkt('Obsługa Ticketa', `<@${t.claimedBy}>`) : null,
+    t.closeReason && !t.realizedAt ? punkt('Powód', ui.code(t.closeReason)) : null, // po udanym zakupie powód jest oczywisty
+    punkt('Czas Trwania', ui.code(ui.trwanie(t.closedAt - t.createdAt))),
   ];
-  const zakup = t.realizedAt && ty.order ? [ui.sekcja(e('koszyk'), 'Informacje O Transakcji:'), ui.row('Kupione', ui.code(t.product || ty.label)), ui.row(t.refundedAt ? 'Zwrócone' : 'Wydano', ui.code(ui.zl(t.priceGr))), ui.row('Metoda Płatności', ui.code(ustawienia.nazwaMetody(t.method)))] : null;
-  return [ticket.filter(Boolean).join('\n'), ...(zakup ? ['sep', zakup.join('\n')] : [])];
+  const zakup = [
+    ui.sekcja(e('koszyk'), 'Informacje O Transakcji:'),
+    punkt('Kupione', ui.code(t.product || ty.label)),
+    punkt(t.refundedAt ? 'Zwrócone' : 'Wydano', ui.code(ui.zl(t.priceGr))),
+    punkt('Metoda Płatności', ui.code(ustawienia.nazwaMetody(t.method))),
+  ];
+  const nazwa = pv ? 'Zamknięto Twojego Ticketa' : 'Transkrypt';
+  return ui.panel({
+    title: nazwa,
+    blocks: [
+      ...(pv ? [ui.quote(`**Hejka** <@${t.userId}>! Twój ticket został **__zamknięty__**. Dzięki za __zaufanie__ i **do następnego razu**!`, e('serce')), 'sep'] : []),
+      ticket.filter(Boolean).join('\n'),
+      ...(t.realizedAt && ty.order ? ['sep', zakup.join('\n')] : []),
+      ...(plik ? ['sep', { file: plik }] : []),
+    ],
+    banner: 'transcript',
+    footer: pv ? nazwa : 'Transkrypty',
+  });
 }
-// PV klienta: 1 zdanie + kilka wierszy
-const danePv = (t, ty) =>
-  [
-    ui.quote('**Twój ticket** jest już __zamknięty__. Dzięki, że jesteś **z nami**!', e('tak')),
-    '',
-    ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
-    t.realizedAt && ty.order ? ui.row('Kupione', ui.code(t.product || ty.label), e('koszyk')) : null,
-    t.realizedAt && ty.order ? ui.row(t.refundedAt ? 'Zwrócone' : 'Wydano', ui.code(ui.zl(t.priceGr)), e(t.refundedAt ? 'zwrot' : 'pieniadze')) : null,
-    t.closeReason && !t.realizedAt ? ui.row('Powód', ui.code(t.closeReason), e('info')) : null,
-  ].filter((x) => x !== null).join('\n');
 
 // ticket zniknął (zamknięty albo skasowany kanał) → typ oddaje to, co trzymał (np. niewykorzystaną zniżkę)
 const posprzataj = async (guild, t) => typ(t.type).poZamknieciu?.(guild, t)?.catch?.((err) => console.error(`⚠️ Sprzątanie po tickecie ${t.code}:`, err.message));
@@ -290,12 +297,11 @@ async function zamknij(guild, ticketId) {
   const ch = await guild.channels.fetch(t.channelId).catch(() => null);
   let plik = null;
   let ileWiadomosci = 0;
-  const nazwaPliku = `transkrypt-${t.code}.html`;
   if (ch) {
     const wiadomosci = await fetchAllMessages(ch).catch(() => []);
     ileWiadomosci = wiadomosci.length;
     const html = await renderTranscript({ guild, channel: ch, messages: wiadomosci, t: t.toObject(), categoryLabel: ty.label });
-    plik = () => ({ attachment: Buffer.from(html, 'utf8'), name: nazwaPliku });
+    plik = { attachment: Buffer.from(html, 'utf8'), name: `transkrypt-${t.code}.html` };
   }
   const user = await guild.client.users.fetch(t.userId).catch(() => null);
   await log(
@@ -313,19 +319,10 @@ async function zamknij(guild, ticketId) {
     ],
     { user },
   );
-  const karta = (opcje) => {
-    const p = ui.panel({ ...opcje, after: plik ? [new FileBuilder().setURL(`attachment://${nazwaPliku}`)] : [] });
-    if (plik) p.files = [...(p.files || []), plik()];
-    return p;
-  };
-  // #transkrypty: karta + plik HTML pod ramką
   const kanalTr = ids.channelId(guild.id, 'transcripts');
   const tr = kanalTr && (await guild.channels.fetch(kanalTr).catch(() => null));
-  if (tr) await tr.send(karta({ title: 'Transkrypt', blocks: daneTranskryptu(t, ty), footer: 'Transkrypty' })).catch((err) => console.error('⚠️ Transkrypt:', err.message));
-  if (user)
-    await user
-      .send(karta({ title: 'Ticket Zamknięty', blocks: [danePv(t, ty)], footer: 'Ticket Zamknięty' }))
-      .catch(() => {});
+  if (tr) await tr.send(kartaTranskryptu(t, ty, plik)).catch((err) => console.error('⚠️ Transkrypt:', err.message));
+  if (user) await user.send(kartaTranskryptu(t, ty, plik, true)).catch(() => {});
   if (ch) await ch.delete(`${config.name} – ticket zamknięty`).catch(() => {});
 }
 
@@ -345,7 +342,7 @@ const kartaPlatnosci = (t, sellerId, p, ping) => {
   const czyje = ui.linia(e('strzalka'), ui.fill(TP.seller, { seller: `<@${sellerId}>` }));
   return ui.panel({
     title: `${TP.data} ${p.name}`,
-    look: `danε platnosci ${p.name}`,
+    look: `dane platnosci ${p.name}`,
     emoji: '💳',
     blocks: [p.how ? `${czyje}\n\n${ui.quote(p.how, e('info'))}` : `${czyje}\n\n\`\`\`\n${p.dane}\n\`\`\``],
     rows: [ui.buttons(p.how ? null : ui.button('tk:copy', TP.copy, e('lupa')), ui.button('tk:ping', TP.ping, e('dzwonek')))],
@@ -814,8 +811,7 @@ async function handle(i) {
     t.type = nowy.id;
     await t.save();
     zapamietaj(t);
-    await i.channel.setParent(ids.categoryId(i.guildId, nowy.category), { lockPermissions: false }).catch(() => {});
-    await klodka.zastosuj(i.guild, i.channel, t); // nowy dział = nowe osoby z dostępem
+    await klodka.zastosuj(i.guild, i.channel, t); // nowy dział = nowa kategoria i nowe osoby z dostępem
     await odswiezPodsumowanie(i.guild, t);
     return i.channel.send(ui.info([ui.row('Nowa Kategoria', ui.code(nowy.label), e('folder'))], { title: 'Zmiana Kategorii', footer: 'Ticket' }));
   }

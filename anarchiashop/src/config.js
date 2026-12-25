@@ -26,10 +26,11 @@ module.exports = {
   name: 'AnarchiaShop',
   slogan: 'Kaska Na Anarchię',
   brandText: 'AnarchiaShop', // marka w tekście i stopce („© 2026 AnarchiaShop × Panel Klienta”)
-  brandHeader: 'Anarchia Shop', // marka w nagłówku w ramce (bot sam robi z niej „ᴀɴᴀʀᴄʜɪᴀ sʜᴏᴘ”)
+  brandHeader: 'Anarchia Shop', // marka w nagłówku w ramce (bot sam robi z niej „ɑɴɑʀᴄʜιɑ sʜᴏᴘ”)
   brandEmoji: '⚔️', // emotka sklepu: rangi, status i wszystko, co nie ma swojej emotki
   headerEmoji: 'panel', // 'panel' = każdy nagłówek ma swoją pasującą emotkę (🎫, 💾, 🎣…) • 'sklep' = wszędzie ⚔️
-  headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ʀᴏᴢʟɪᴄᴢᴇɴɪᴀ”) • 'zwykle'
+  letters: true, // ozdobne litery ɑ ε ι w tekstach paneli, nagłówkach, przyciskach, menu i stopce (false = zwykłe); linki, kody i nicki zostają zwykłe
+  headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ʀᴏᴢʟιᴄᴢεɴιɑ”) • 'zwykle'
   menuEmoji: '💡', // emotka przy „Wybierz…” w menu
   headerIndent: 20, // spacje przed emotką w dużym nagłówku – na telefonie tytuł sam ładnie schodzi niżej
   strip: true, // cienki pasek z logo na górze wiadomości (false = nigdzie)
@@ -56,7 +57,7 @@ module.exports = {
   // tytuł wiadomości → emotka. Panele mają swoją w texts (pole emoji), typy ticketów w tickets.types (chEmoji), a logi biorą emotkę swojego kanału.
   // Czego nie ma nigdzie = emotka sklepu.
   headerEmojis: {
-    Gotowe: '✅', Uwaga: '⚠️', Informacja: '💡', Komendy: '📖', Powiadomienie: '🔔', Przypomnienie: '⏰', Transkrypt: '📜', Dowody: '📸', Setup: '🛠️',
+    Gotowe: '✅', Uwaga: '⚠️', Informacja: '💡', Komendy: '📖', Powiadomienie: '🔔', Przypomnienie: '⏰', Transkrypt: '📜', 'Zamknięto Twojego Ticketa': '📜', Dowody: '📸', Setup: '🛠️',
     'Utworzono Ticketa': '🎫', 'Podsumowanie Ticketa': '🎫', Przejęcie: '🔒', Odprzejęcie: '🔓', 'Ticket Zamknięty': '📁', 'Zamykanie Ticketa': '🔒', 'Ustawienia Ticketa': '⚙️', 'Klient Czeka': '⏰', Wezwanie: '📣',
     'Dodana Osoba': '➕', 'Usunięta Osoba': '➖', 'Dodani Sprzedawcy': '➕', 'Zmiana Kategorii': '🔀', 'Zmień Kategorię': '🔀', 'Dane Do Płatności': '💳', 'Wpłata Klienta': '💸', 'Wpłata Przyjęta': '✅', 'Nowa Cena': '🏷️', 'Nowa Ilość': '🏷️', Zwrot: '↩️',
     'Zamówienie Zrealizowane': '✅', 'Nowy Legit Check': '🎖️', 'Nowy Rekord': '🔥', Opinia: '🌟', Zaproszenie: '📬', 'Twoje Zaproszenia': '📬', 'Wejście Na Serwer': '👋', 'Twoje Statystyki': '📊', 'Statystyki Klienta': '📊', 'Historia Zakupów': '🧾', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀',
@@ -66,12 +67,9 @@ module.exports = {
     Oszust: '🧧', Zawieszenie: '⛔', 'Zdjęte Zawieszenie': '✅', 'Zawieś Sprzedawcę': '⛔', 'Zmiana Limitu': '📶', 'Limit Sprzedawcy': '📶', Awans: '🚀', Degradacja: '📉', 'Nowa Osoba W Ekipie': '🤝', 'Koniec Współpracy': '🚪', Zmiana: '🔁', 'Zmiana Ceny': '🏷️', 'Nowy Cennik': '➕', 'Usuń Cennik': '🗑️', 'Usunięty Cennik': '🗑️', 'Usuń Osobę Z Ekipy': '🚪', 'Zamówienia Wstrzymane': '🔒', 'Zamówienia Wznowione': '🔓', Przerwa: '⏳', Promocje: '🔥', Zaproszenia: '📬', 'Dowód Na Reakcję': '📌',
   },
 
-  // ozdobne litery w nagłówkach i stopkach (ɑ, ε, ι) – tytuł → jak ma wyglądać; czego tu nie ma, zostaje zwykłe
-  headerLook: {
-    'Panel Klienta': 'pɑnεl klιεntɑ', 'Twoje Statystyki': 'twojε stɑtystykι', Opinia: 'opιnιɑ', 'Wylosuj Zniżkę': 'wylosuj znιżkε', 'Wybierz Ping': 'wybιεrz pιng', 'Legit Check': 'lεɡιt chεck', Restock: 'rεstock',
-    'Nowe Partnerstwo': 'nowe pɑrtnεrstwo', 'Panel Sprzedawcy': 'pɑnεl sprzεdɑwcy', 'Twoje Zarobki': 'twojε zɑrobkι', 'Metody Płatności': 'mεtody platnosci', Przejęcie: 'przεjεciε', Odprzejęcie: 'odprzεjεciε', Zawieszenie: 'zawiεszεniε', 'Zdjęte Zawieszenie': 'zdjεtε zawiεszεniε',
-  },
-  footerLook: { 'Panel Klienta': 'Pɑnεl Klιεntɑ', 'Nasza Kadra': 'Nɑszɑ Kɑdrɑ', 'Dzienne Statystyki': 'Dzιεnnε Statystyki', 'Opinie Klientów': 'Opιnιε Klιεntów', 'Wylosuj Zniżkę': 'Wylosuj Znιżkε' },
+  // tytuły, które w nagłówku albo stopce mają inny zapis niż zwykle (reszta: tytuł + ozdobne litery)
+  headerLook: { 'Metody Płatności': 'metody platnosci', 'Wylosuj Zniżkę': 'wylosuj zniżke', Przejęcie: 'przejecie', Odprzejęcie: 'odprzejecie', 'Zdjęte Zawieszenie': 'zdjete zawieszenie' },
+  footerLook: { 'Wylosuj Zniżkę': 'Wylosuj Zniżke' },
   footerNoYear: ['Restock'], // stopka bez roku („© AnarchiaShop × Restock”)
 
   // ───────────── EMOTKI ─────────────
@@ -91,7 +89,7 @@ module.exports = {
     lc: baner('lc'), reviews: baner('opinie'), inviteTop: baner('zaproszenia'), pings: baner('pingi'), kadra: baner('kadra'), legit: baner('reakcje'), stats: baner('statystyki'), dzienne: baner('dzienne'),
     client: baner('panel-klienta'), drop: baner('drop'), giveaway: baner('konkurs'), promos: baner('promocja'), restock: baner('restock'), news: baner('ogloszenia'), rynek: baner('rynek'),
     partners: baner('partnerstwa'), realizator: baner('panel-realizatora'), seller: baner('panel-sprzedawcy'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'),
-    changes: baner('zmiany'), promotions: baner('awanse'),
+    changes: baner('zmiany'), promotions: baner('awanse'), transcript: baner('transkrypt'),
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
@@ -208,6 +206,7 @@ module.exports = {
     { key: 'tkHelp', name: 'Tickety · Pomoc', roles: ['admin', 'mod', 'support', 'trial'] },
     { key: 'tkReport', name: 'Tickety · Zgłoszenia', roles: ['admin', 'mod'] },
     { key: 'tkPartner', name: 'Tickety · Partnerstwa', roles: ['admin', 'realizator'] },
+    { key: 'tkClaimed', name: 'Anarchia Shop Przejęte', roles: ['admin'] }, // tu trafia każdy przejęty ticket (tickets.claimedCategory)
   ],
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
@@ -254,6 +253,7 @@ module.exports = {
     maxOpen: 3, // ile ticketów naraz może mieć jedna osoba
     lockOnClaim: true, // 🔒 po przejęciu piszą tylko klient, osoba przejmująca, dodane osoby i administracja
     lockEmoji: '🔒', // emotka w nazwie kanału po przejęciu
+    claimedCategory: 'tkClaimed', // przejęty ticket przechodzi do tej kategorii, a po „Odprzejmij” wraca do swojej ('' = zostaje, gdzie był); widzą go dalej te same osoby
     notifyAfterMin: 5, // nikt nie odpisał na nowy ticket przez tyle min → „Nikt jeszcze nie odpisał?” z przyciskiem „Powiadom Zespół”
     notifyAgainMin: 60, // to samo później: klient napisał, a przez tyle min nikt nie odpisał
     notifyCooldownMin: 30, // jak często można klikać „Powiadom Zespół”

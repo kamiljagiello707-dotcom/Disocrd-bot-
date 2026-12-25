@@ -3,18 +3,19 @@
 Cenniki trybów, tickety z przeliczaniem kursu, legit checki, rozliczenia sprzedawców w LTC (bot sam sprawdza przelew),
 panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, konkursy, zniżki, blacklista i logi. Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **19 ról, 50 kanałów, 15 kategorii i 20 paneli**.
+`/setup` stawia cały serwer sam: **19 ról, 50 kanałów, 16 kategorii i 20 paneli**.
 
 ---
 
 ## 🛒 Jak leci zamówienie
 1. Klient wybiera `Zakup Kaski` na `#stwórz-ticketa` i podaje: tryb, kwotę, nick w grze, metodę płatności i kod zniżkowy. Bot od razu liczy, ile kaski dostanie.
-2. Sprzedawca klika `Przejmij Ticketa`, a bot sam wysyła klientowi jego dane do płatności z przyciskami `Kopiuj` i `Ping`.
+2. Sprzedawca klika `Przejmij Ticketa`: ticket wskakuje do kategorii **Anarchia Shop Przejęte**, a bot sam wysyła klientowi jego dane do płatności z przyciskami `Kopiuj` i `Ping`.
 3. Klient płaci i klika `Ping`, a sprzedawca potwierdza wpłatę.
 4. Sprzedawca oddaje kaskę i klika `Kaska Wydana`. Klient dostaje gotowy wzór legit checka.
-5. Po `+rep` ticket zamyka się sam, a transkrypt leci na kanał i na PV klienta. Legit checka bot wrzuca z nickiem i awatarem klienta, więc nikt go potem nie zmieni ani nie skasuje.
+5. Po `+rep` ticket zamyka się sam, a transkrypt (plik siedzi w środku embeda) leci na kanał i na PV klienta. Legit checka bot wrzuca z nickiem i awatarem klienta, więc nikt go potem nie zmieni ani nie skasuje.
 
 - **Klient nigdy nie zamknie ticketa.** Robi to tylko ekipa.
+- **Odprzejęty ticket** wraca do swojej kategorii. Kto go widzi i kto w nim pisze, nie zmienia się od samego przeniesienia. Nie chcesz przenoszenia? `src/config.js` → `tickets.claimedCategory: ''`.
 - **Nikt nie odpisuje?** Po 5 minutach klient dostaje przycisk `Powiadom zespół`.
 - **Klient milczy?** Bot przypomina po 12 i 24 godzinach, a po 48 zamyka ticket sam. Opłaconego zamówienia nie zamknie nigdy.
 
@@ -135,6 +136,9 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 5. Każdy sprzedawca wchodzi na `#panel-sprzedawcy` → `Zarządzaj Swoimi Danymi` i wpisuje swój BLIK, konto itd.
 6. Kolejny tryb: `#panel-ownera` → `Dodaj cennik`. Kanał z cennikiem zrobi się sam.
 
+### 7. Aktualizacja na nowszą wersję
+Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam dorobi brakujące kategorie i kanały, przeniesie przejęte tickety i odświeży panele. `/setup` nie trzeba.
+
 ---
 
 ## ✏️ Co ustawić pod siebie
@@ -157,6 +161,7 @@ Te liczby są na start, zmień je na swoje:
 ## 🎨 Zmiany wyglądu
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
 - **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1500×500**, a `pasek.jpg` **1200×100**) i zrestartuj bota. Wiszące panele same dostaną nowy.
+- **Literki `ɑ ε ι`:** bot sam podmienia je w tekstach paneli, przyciskach, menu, nagłówkach i stopkach, więc w kodzie piszesz normalnie. Nicki, linki, kody i wszystko w `` `ramce` `` zostają zwykłe, żeby dało się je skopiować. Wyłączysz je w `src/config.js` → `letters: false`.
 - **Emotki:** bot przy starcie sam wgrywa 99 plików z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze.
 
 ## 🗄️ Dane

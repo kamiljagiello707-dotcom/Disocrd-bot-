@@ -21,11 +21,11 @@ registry.register('stats', async (guild) => {
   const [s] = await LegitCheck.aggregate([{ $match: { guildId: guild.id } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$amountGr' }, max: { $max: '$amountGr' }, osoby: { $addToSet: '$userId' } } }]);
   const wiersz = (ikona, tresc) => `- ${ui.S(e(ikona))}${tresc}`;
   const wiersze = [
-    s ? wiersz('tak', `**__Zgromadzone__ lεgιtkι:** ${ui.code(s.n)}`) : null,
-    s?.gr ? wiersz('pieniadze', `**Łączna wartość** __wszystkich potwierdzonych zɑmowιεń__: ${ui.code(ui.zl(s.gr))}`) : null,
+    s ? wiersz('tak', `**__Zgromadzone__ legitki:** ${ui.code(s.n)}`) : null,
+    s?.gr ? wiersz('pieniadze', `**Łączna wartość** __wszystkich potwierdzonych zamowień__: ${ui.code(ui.zl(s.gr))}`) : null,
     s ? wiersz('prezent', `**Liczba osób, które __nam zaufały__:** ${ui.code(osob(s.osoby.length))}`) : null,
     wiersz('osoba', `**Osoby** na __serwerze__: ${ui.code(guild.memberCount)}`),
-    s?.max ? wiersz('pinezka', `**Największa trɑnsɑkcja:** ${ui.code(ui.zl(s.max))}`) : null,
+    s?.max ? wiersz('pinezka', `**Największa transakcja:** ${ui.code(ui.zl(s.max))}`) : null,
   ];
   return ui.panel({
     title: tx.title,

@@ -15,7 +15,7 @@ const STOPKA = 'Opinie Klientów';
 const OCENY = [
   { id: 'quality', label: 'Jakość Produktów', ikona: 'koszyk' },
   { id: 'time', label: 'Czas Realizacji', ikona: 'kalendarz' },
-  { id: 'process', label: 'Przebieg Transakcji', ikona: 'zegar' },
+  { id: 'process', label: 'Przebieg Transakcji', look: 'Przebieg Trɑnsɑkcjι', ikona: 'zegar' },
 ];
 const GWIAZDKI = [5, 4, 3, 2, 1].map((n) => ({ label: `${'⭐'.repeat(n)} ${n}/5`, value: n }));
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
@@ -25,13 +25,13 @@ registry.register('reviews', async () => {
   return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'opinie')], rows: [ui.buttons(ui.button('rv:new', tx.button, e('olowek')))], banner: 'reviews', footer: STOPKA });
 });
 
-const oceny = (ratings) => OCENY.map((o) => ui.row(o.label, ui.code(ui.stars(ratings[o.id])), e(o.ikona)));
+const oceny = (ratings) => OCENY.map((o) => ui.row(o.look || o.label, ui.code(ui.stars(ratings[o.id])), e(o.ikona)));
 const karta = (r, user) =>
   ui.panel({
     title: 'Opinia',
     blocks: [
       {
-        text: [ui.row('Twórca Opinii', `<@${r.userId}>`, e('osoba')), ui.row('Treść', ui.code(r.text), e('olowek')), r.improve ? ui.row('Co możemy poprawić', ui.code(r.improve), e('info')) : null].concat('', oceny(r.ratings)).filter((x) => x !== null).join('\n'),
+        text: [ui.row('Twórca Opιnιι', `<@${r.userId}>`, e('osoba')), ui.row('Treść', ui.gruby(r.text), e('olowek')), r.improve ? ui.row('Co możemy poprawić', ui.gruby(r.improve), e('info')) : null].concat('', oceny(r.ratings)).filter((x) => x !== null).join('\n'),
         thumbnail: user.displayAvatarURL({ size: 256 }),
       },
     ],

@@ -189,7 +189,7 @@ async function renderTranscript({ guild, channel, messages, t, categoryLabel }) 
 <title>Transkrypt ${esc(t.code)} × ${esc(config.name)}</title><style>
 :root{--bg:#313338;--panel:#2b2d31;--deep:#1e1f22;--line:#3f4147;--text:#dbdee1;--dim:#949ba4;--brand:${kolor}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 "gg sans","Noto Sans",Helvetica,Arial,sans-serif}
-a{color:#00a8fc;text-decoration:none}header{background:linear-gradient(120deg,#b3121f,#4a0a10 55%,#1a0a0c);border-bottom:3px solid var(--brand);padding:26px 20px}
+a{color:#00a8fc;text-decoration:none}header{background:linear-gradient(120deg,#33353a,#17181a 55%,#0b0b0c);border-bottom:3px solid var(--brand);padding:26px 20px}
 .hw{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}.id{display:flex;gap:14px;align-items:center}
 .logo{width:64px;height:64px;border-radius:16px;background:var(--deep)}.brand{font:800 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;color:var(--brand)}
 h1{margin:6px 0 0;color:#fff;font-size:26px}h1 small{color:var(--dim);font-size:15px;font-weight:500}

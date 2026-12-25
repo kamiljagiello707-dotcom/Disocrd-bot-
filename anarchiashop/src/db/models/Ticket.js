@@ -39,9 +39,10 @@ const schema = new Schema(
     method: { type: String, default: '' },
     baseGr: grosze(), // cena z cennika (bez prowizji metody płatności)
     priceGr: grosze(), // do zapłaty (z prowizją metody płatności)
-    payMsgId: { type: String, default: null }, // karta „Dane Do Płatności” (zawsze jedna, z aktualną kwotą)
+    payMsgId: { type: String, default: null }, // karta „Dane Płatności” (zawsze jedna)
     payField: { type: String, default: '' }, // które dane na niej są (blik, bank…)
-    paidClaimAt: { type: Date, default: null }, // klient kliknął „Mam Zapłacone”
+    payBy: { type: String, default: null }, // czyje to dane
+    paidClaimAt: { type: Date, default: null }, // klient kliknął „Ping” pod danymi (sprzedawca ma sprawdzić wpłatę)
     paidAt: { type: Date, default: null }, // sprzedawca potwierdził wpłatę
     locked: { type: Boolean, default: false }, // 🔒 po przejęciu
     realizedAt: { type: Date, default: null },

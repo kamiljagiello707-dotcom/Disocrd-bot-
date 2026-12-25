@@ -23,7 +23,7 @@ function karta(guild, p, dopisek, osoba) {
       [ui.row('Utworzył', `<@${osoba.id}> | ${ui.code(osoba.username)}`, e('osoba')), top ? ui.row('Ping', top, e('pinezka')) : null].filter(Boolean).join('\n'),
       `**${p.name}** znowu __w sprzedaży__ - ${ui.code(kasa.pelna(kasa.progi(p)[0].kurs))} za ${ui.code(kasa.pln(100))}!${dopisek ? `\n${ui.clean(dopisek)}` : ''}`,
     ],
-    rows: ui.stack(ui.button(`zk:fix:${p.key}:::`, 'Złóż Zamówienie', e('koszyk')), top ? pingi.przycisk('pingRestock') : null),
+    rows: ui.stack(ui.button(`zk:fix:${p.key}:::`, 'Złóż Zɑmowιεnιε', e('koszyk')), top ? pingi.przycisk('pingRestock') : null),
     footer: 'Restock',
     mentions,
   });

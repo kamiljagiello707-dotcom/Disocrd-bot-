@@ -1,5 +1,5 @@
-// ⚔️ AnarchiaShop︲LEGIT CHECKI: kanał z wzorem (panel zawsze na dole), sprawdzanie +rep, reakcja pod dobrym LC, PV dla sprzedawcy,
-// zły wzór = podpowiedź, która sama znika. Po wydaniu kaski klient dostaje na ticket i PV gotowy wzór do skopiowania,
+// ⚔️ AnarchiaShop︲LEGIT CHECKI: kanał z wzorem (panel zawsze na dole), sprawdzanie +rep, PV dla sprzedawcy, zły wzór = podpowiedź, która sama znika.
+// Dobry LC bot wrzuca jeszcze raz przez webhook – z nickiem i awatarem klienta (services/webhook.js) – i daje pod nim reakcję. Po wydaniu kaski klient dostaje na ticket i PV gotowy wzór do skopiowania,
 // a po +rep jego ticket zamyka się sam. Bez +rep: przypomnienie po X h i samo zamknięcie po Y h (config.lc) – bot nigdy nie wystawia LC za klienta.
 // Nowy rekord dnia → wiadomość na kanale LC.
 const config = require('../config.js');
@@ -9,6 +9,7 @@ const registry = require('../panels/registry.js');
 const sticky = require('../services/sticky.js');
 const liczniki = require('../services/liczniki.js');
 const ustawienia = require('../services/ustawienia.js');
+const webhook = require('../services/webhook.js');
 const { LegitCheck, Counter, Ticket } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
@@ -19,20 +20,24 @@ const WZOR = ui.fill(L.pattern, { currency: config.currency });
 const PRZYKLAD = ui.fill(L.example, { currency: config.currency });
 const lcTxt = (n) => ui.odm(n, 'legit check', 'legit checki', 'legit checków');
 
-// +rep @sprzedawca x1 525 000$ Anarchia Lifesteal [50.00 PLN] [BLIK] („x1” nie jest obowiązkowe)
+// +rep @sprzedawca x1 525 000$ Anarchia Lifesteal [BLIK] [50.00 PLN] („x1” nie jest obowiązkowe, a kwota i metoda mogą być zamienione miejscami)
 const POCZATEK = /^\+rep\s+(?:<@!?(\d{17,20})>|@([a-z0-9_.]{2,32}))\s+(?:x\s?\d{1,3}\s+)?(.+)$/i;
-const Z_KWOTA = [
-  /^(.+?)\s*\[\s*([^\]]+?)\s*\]\s*\[\s*([^\]]{2,40}?)\s*\]$/, // nawiasy jak we wzorze
-  /^(.+)\s+\[?\s*(\S{0,2}\d{1,7}(?:[.,]\d{1,2})?\s*(?:pln|zł|zl|eur|usd|gbp|€|£))\s*\]?\s+\[?\s*([^\]]{2,40}?)\s*\]?$/i, // bez nawiasów
+const KWOTA = '\\d{1,7}(?:[.,]\\d{1,2})?\\s*(?:pln|zł|zl|eur|usd|gbp|€|£)';
+const METODY = [...config.payments.map((m) => m.name), 'przelew', 'crypto', 'krypto', 'bitcoin', 'btc', 'paysafecard'].map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|');
+const KONCOWKI = [
+  /^(?<co>.+?)\s*\[\s*(?<a>[^\]]{1,40}?)\s*\]\s*\[\s*(?<b>[^\]]{1,40}?)\s*\]$/, // nawiasy jak we wzorze
+  new RegExp(`^(?<co>.+?)\\s+\\[?\\s*(?<a>${METODY})\\s*\\]?\\s+\\[?\\s*(?<b>${KWOTA})\\s*\\]?$`, 'i'), // bez nawiasów: BLIK 50 PLN
+  new RegExp(`^(?<co>.+)\\s+\\[?\\s*(?<a>${KWOTA})\\s*\\]?\\s+\\[?\\s*(?<b>[^\\]]{2,40}?)\\s*\\]?$`, 'i'), // bez nawiasów: 50 PLN BLIK
 ];
 function parsuj(txt) {
   const p = POCZATEK.exec(String(txt || '').replace(/\s+/g, ' ').trim());
   if (!p) return null;
-  for (const re of Z_KWOTA) {
-    const m = re.exec(p[3].trim());
-    const amountGr = m && ui.grosze(m[2]);
-    const product = m && m[1].replace(/^\[|\]$/g, '').trim();
-    if (product && amountGr) return { sellerId: p[1] || null, sellerName: p[2]?.toLowerCase() || null, product: product.slice(0, 200), amountGr, method: m[3].trim() };
+  for (const re of KONCOWKI) {
+    const m = re.exec(p[3].trim())?.groups;
+    if (!m) continue;
+    const [method, amountGr] = ui.grosze(m.b) ? [m.a, ui.grosze(m.b)] : [m.b, ui.grosze(m.a)];
+    const product = m.co.replace(/^\[|\]$/g, '').trim();
+    if (product && amountGr && method.trim().length > 1) return { sellerId: p[1] || null, sellerName: p[2]?.toLowerCase() || null, product: product.slice(0, 200), amountGr, method: method.trim() };
   }
   return null;
 }
@@ -45,13 +50,10 @@ async function znajdzSprzedawce(guild, d) {
 }
 
 // ───────────── PANEL NA KANALE LC ─────────────
+// sam wzór i przykład
+const pozycja = (tytul, ikona, tresc) => `${ui.linia(e(ikona), `**${tytul}:**`)}\n${ui.gruby(tresc)}`;
 registry.register('lcInfo', async () =>
-  ui.panel({
-    title: config.texts.lc.title,
-    blocks: [ui.zaczepka(config.texts.lc, 'legit', ui.row('Wzór', ui.code(WZOR), e('olowek')), ui.row('Przykład', ui.code(PRZYKLAD), e('info')))],
-    banner: 'lc',
-    footer: 'Legit Check',
-  }),
+  ui.panel({ title: config.texts.lc.title, blocks: [`${pozycja('Wzór', 'ustawienia', WZOR)}\n\n${pozycja('Przykład', 'lupa', PRZYKLAD)}`], banner: 'lc', strip: false, footer: ui.MARKA }),
 );
 
 // ───────────── STATYSTYKI DNIA I REKORD ─────────────
@@ -78,7 +80,7 @@ async function poLc(guild) {
 }
 
 // ───────────── PO WYDANIU KASKI: gotowy wzór na ticket i PV ─────────────
-const wzorDla = (sprzedawca, t) => `+rep @${sprzedawca.username} x1 ${t.product} [${ui.zl(t.priceGr)}] [${ustawienia.nazwaMetody(t.method)}]`;
+const wzorDla = (sprzedawca, t) => `+rep @${sprzedawca.username} x1 ${t.product} [${ustawienia.nazwaMetody(t.method)}] [${ui.zl(t.priceGr)}]`;
 const kartaProsby = (guild, tytul, zdanie, opcje) => {
   const url = ids.channelUrl(guild.id, 'lc');
   return ui.panel({
@@ -140,7 +142,8 @@ async function messageCreate(msg) {
     guildId: msg.guild.id, number: await Counter.nastepny(`${msg.guild.id}:lc`), day: ui.dzien(), userId: msg.author.id, sellerId: sprzedawca.id,
     product: d.product, amountGr: d.amountGr, method: d.method, text: msg.content.replace(/\s+/g, ' ').trim().slice(0, 300), messageId: msg.id,
   });
-  await msg.react(ui.reakcja('legit', L.reaction)).catch(() => {});
+  const wpis = await przeslij(msg, lc);
+  await wpis.react(ui.reakcja('legit', L.reaction)).catch(() => {});
   await poLc(msg.guild);
   const t = await zamknijTicketPoLc(msg.guild, msg.author.id, sprzedawca.id, lc.number);
   if (t) await LegitCheck.updateOne({ _id: lc._id }, { ticketCode: t.code });
@@ -148,10 +151,22 @@ async function messageCreate(msg) {
     msg.guild,
     'lc',
     `Legit Check #${lc.number}`,
-    [ui.row('Klient', kto(msg.author), e('osoba')), ui.row('Sprzedawca', `<@${sprzedawca.id}>`, e('kadra')), ui.row('Produkt', ui.code(d.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(d.amountGr)), e('pieniadze')), ui.row('Metoda', ui.code(d.method), e('karta')), ui.row('Wiadomość', msg.url, e('link')), t ? ui.row('ID Ticketa', ui.code(t.code), e('ticket')) : null],
+    [ui.row('Klient', kto(msg.author), e('osoba')), ui.row('Sprzedawca', `<@${sprzedawca.id}>`, e('kadra')), ui.row('Produkt', ui.code(d.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(d.amountGr)), e('pieniadze')), ui.row('Metoda', ui.code(d.method), e('karta')), ui.row('Wiadomość', wpis.url, e('link')), t ? ui.row('ID Ticketa', ui.code(t.code), e('ticket')) : null],
     { user: msg.author },
   );
   await powiadomSprzedawce(msg.guild, sprzedawca, lc);
+}
+
+// ten sam LC jeszcze raz, z nickiem i awatarem klienta, a oryginał znika; coś nie wyszło → zostaje wiadomość klienta
+async function przeslij(msg, lc) {
+  if (!L.webhook) return msg;
+  const nowa = await webhook.jako(msg.channel, msg.member, { content: msg.content, files: [...msg.attachments.values()].map((a) => ({ attachment: a.url, name: a.name })) });
+  if (!nowa) return msg;
+  await LegitCheck.updateOne({ _id: lc._id }, { messageId: nowa.id }); // przed skasowaniem oryginału – inaczej LC zniknąłby razem z nim
+  webhook.przeniesione.add(msg.id);
+  await msg.delete().catch(() => {});
+  sticky.poWiadomosci(msg.channel, 'lcInfo');
+  return nowa;
 }
 
 // PV dla sprzedawcy: „Nowy Legit Check”

@@ -5,11 +5,11 @@
 
 const env = process.env;
 
-// ❤️ emotki na czerwonych klockach: klucz = nazwa pliku w emotki/ (np. emotki/ticket.png), po prawej zwykłe emoji na zapas
+// 🩶 szare emotki właściciela: klucz = nazwa pliku w emotki/ (np. emotki/ticket.png), po prawej zwykłe emoji na zapas
 const IKONY = {
   logo: '⚔️', strzalki: '»', strzalka: '➡️', tak: '✅', nie: '❌', info: 'ℹ️', pytajnik: '❓', uwaga: '⚠️', plus: '➕', minus: '➖',
   osoba: '👤', osoby: '👥', usun_osobe: '🚷', konto: '🪪', korona: '👑', medal: '🏅', tarcza: '🛡️', support: '🛟', serce: '❤️', kciuk: '👍', partner: '🤝', ekipa: '👨‍👩‍👦', kadra: '💼',
-  pieniadze: '💵', pln: '💵', metka: '🏷️', karta: '💳', blik: '📱', bank: '🏦', paypal: '🅿️', psc: '🎟️', mypsc: '🎟️', ltc: '🪙', krypto: '🪙', wyplata: '💸', zwrot: '↩️',
+  pieniadze: '💵', pln: '💵', metka: '🏷️', karta: '💳', blik: '📱', bank: '🏦', paypal: '🅿️', psc: '🎟️', mypsc: '🎟️', ltc: '🪙', krypto: '🪙', skrill: '👛', zen: '💳', revolut: '💳', wyplata: '💸', zwrot: '↩️',
   ticket: '🎫', folder: '📁', hashtag: '#️⃣', czat: '💬', opinie: '📝', olowek: '✏️', kopiuj: '📋', link: '🔗', koszyk: '🛒', sklep: '🏪',
   klodka: '🔒', otwarta: '🔓', weryfikacja: '✅', legit: '✅', ustawienia: '⚙️', odswiez: '🔄', przelacz: '🔀', kosz: '🗑️', dzwonek: '🔔',
   zegar: '🕐', klepsydra: '⏳', kalendarz: '📅', statystyki: '📊', zaproszenie: '📬', topka: '🏆', nr1: '🥇', nr2: '🥈', nr3: '🥉', regulamin: '📜', pinezka: '📌',
@@ -17,7 +17,7 @@ const IKONY = {
   prezent: '🎁', konkurs: '🎉', konfetti: '🎉', iskry: '✨', ogien: '🔥', pad: '🎮', zakaz: '🚫', mlotek: '🔨',
   awans: '⏫', degradacja: '⏬', zmiana: '🔁', dowod: '📎', oszust: '🥷', bot: '🤖', zwoj: '📜',
   // ikonki trybów (cenniki)
-  tryb_serce: '❤️', tryb_skrzynia: '📦', tryb_gwiazda: '⭐', tryb_wyspa: '🏝️', tryb_tron: '👑', tryb_donut: '🍩', tryb_cfg: '⚙️', tryb_moneta: '💰',
+  tryb_serce: '❤️', tryb_skrzynia: '📦', tryb_gwiazda: '⭐', tryb_mc: '⛏️', tryb_tron: '👑', tryb_diament: '💎', tryb_cfg: '⚙️', tryb_moneta: '💰',
 };
 const baner = (plik) => `assets/banery/${plik}.jpg`;
 
@@ -32,15 +32,15 @@ module.exports = {
   headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ʀᴏᴢʟɪᴄᴢᴇɴɪᴀ”) • 'zwykle'
   menuEmoji: '💡', // emotka przy „Wybierz…” w menu
   headerIndent: 20, // spacje przed emotką w dużym nagłówku – na telefonie tytuł sam ładnie schodzi niżej
-  strip: true, // cienki pasek z logo na górze każdej wiadomości (false = bez paska)
-  color: 0xed2b29, // kolor paska przy wiadomościach
+  strip: true, // cienki pasek z logo na górze wiadomości (false = nigdzie)
+  color: 0x9a9a9a, // kolor paska przy wiadomościach
   year: null, // rok w stopce (null = bieżący)
   sep: '︲', // separator „emotka︲tekst” (bez spacji) – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
-  channelSep: '︲', // „💾︲panεl·sprzεdawcy”
+  channelSep: 'ヽ', // „💾ヽpanεl·sprzεdawcy”
   ticketSep: '︲', // kanały ticketów „🆘︲pomoc-nick”
   timezone: 'Europe/Warsaw',
   currency: 'PLN', // waluta, którą płaci klient
-  botNick: 'AnarchiaShop', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
+  botNick: 'AnarchiaShopヽBot', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
   autoAvatar: true, // bot sam ustawia sobie avatar z assets/avatar.png (false = zostaje ten z Developer Portal)
 
   // ───────────── START (.env) ─────────────
@@ -57,14 +57,22 @@ module.exports = {
   // Czego nie ma nigdzie = emotka sklepu.
   headerEmojis: {
     Gotowe: '✅', Uwaga: '⚠️', Informacja: '💡', Komendy: '📖', Powiadomienie: '🔔', Przypomnienie: '⏰', Transkrypt: '📜', Dowody: '📸', Setup: '🛠️',
-    'Utworzono Ticketa': '🎫', 'Podsumowanie Ticketa': '🎫', 'Ticket Przejęty': '🔒', 'Ticket Odprzejęty': '🔓', 'Ticket Zamknięty': '📁', 'Zamykanie Ticketa': '🔒', 'Ustawienia Ticketa': '⚙️', 'Klient Czeka': '⏰', Wezwanie: '📣',
+    'Utworzono Ticketa': '🎫', 'Podsumowanie Ticketa': '🎫', Przejęcie: '🔒', Odprzejęcie: '🔓', 'Ticket Zamknięty': '📁', 'Zamykanie Ticketa': '🔒', 'Ustawienia Ticketa': '⚙️', 'Klient Czeka': '⏰', Wezwanie: '📣',
     'Dodana Osoba': '➕', 'Usunięta Osoba': '➖', 'Dodani Sprzedawcy': '➕', 'Zmiana Kategorii': '🔀', 'Zmień Kategorię': '🔀', 'Dane Do Płatności': '💳', 'Wpłata Klienta': '💸', 'Wpłata Przyjęta': '✅', 'Nowa Cena': '🏷️', 'Nowa Ilość': '🏷️', Zwrot: '↩️',
     'Zamówienie Zrealizowane': '✅', 'Nowy Legit Check': '🎖️', 'Nowy Rekord': '🔥', Opinia: '🌟', Zaproszenie: '📬', 'Twoje Zaproszenia': '📬', 'Wejście Na Serwer': '👋', 'Twoje Statystyki': '📊', 'Statystyki Klienta': '📊', 'Historia Zakupów': '🧾', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀',
     'Klucz Przenoszenia': '🔑', 'Konto Przeniesione': '🔑', 'Wylosowana Zniżka': '🎁', Konkurs: '🎉', 'Konkurs Zakończony': '🏁', 'Wyniki Konkursu': '🏆', 'Wygrany Konkurs': '🏆', Promocja: '🔥', 'Promocja Zakończona': '🏁', Restock: '🎏', Ogłoszenie: '📢',
     'Nowe Partnerstwo': '🤝', 'Partnerstwo Odrzucone': '❌', 'Twoje Partnerstwa': '🤝', 'Wypłata Realizatora': '💸', 'Topka Realizatorów': '🏆', 'Twoja Wypłata': '💸', 'Nasza Reklama': '📢',
     'Twoje Zarobki': '💰', 'Sprzedane Produkty': '🧾', 'Twoje Dane': '💳', Sprzedawca: '💼', 'Płatność LTC': '🪙', 'Podaj TXID': '🪙', 'Wpłata LTC': '🪙', 'Rozliczenie Opłacone': '✅', 'Historia Wpłat': '🧾', 'Odhacz Wpłatę': '✅', 'Daruj Opłatę': '🎁', 'Kto Płaci': '👥',
-    Oszust: '🧧', Awans: '🚀', Degradacja: '📉', 'Nowa Osoba W Ekipie': '🤝', 'Koniec Współpracy': '🚪', Zmiana: '🔁', 'Zmiana Ceny': '🏷️', 'Nowy Cennik': '➕', 'Usuń Cennik': '🗑️', 'Usunięty Cennik': '🗑️', 'Usuń Osobę Z Ekipy': '🚪', 'Zamówienia Wstrzymane': '🔒', 'Zamówienia Wznowione': '🔓', Przerwa: '⏳', Promocje: '🔥', Zaproszenia: '📬', 'Dowód Na Reakcję': '📌',
+    Oszust: '🧧', Zawieszenie: '⛔', 'Zdjęte Zawieszenie': '✅', 'Zawieś Sprzedawcę': '⛔', 'Zmiana Limitu': '📶', 'Limit Sprzedawcy': '📶', Awans: '🚀', Degradacja: '📉', 'Nowa Osoba W Ekipie': '🤝', 'Koniec Współpracy': '🚪', Zmiana: '🔁', 'Zmiana Ceny': '🏷️', 'Nowy Cennik': '➕', 'Usuń Cennik': '🗑️', 'Usunięty Cennik': '🗑️', 'Usuń Osobę Z Ekipy': '🚪', 'Zamówienia Wstrzymane': '🔒', 'Zamówienia Wznowione': '🔓', Przerwa: '⏳', Promocje: '🔥', Zaproszenia: '📬', 'Dowód Na Reakcję': '📌',
   },
+
+  // ozdobne litery w nagłówkach i stopkach (ɑ, ε, ι) – tytuł → jak ma wyglądać; czego tu nie ma, zostaje zwykłe
+  headerLook: {
+    'Panel Klienta': 'pɑnεl klιεntɑ', 'Twoje Statystyki': 'twojε stɑtystykι', Opinia: 'opιnιɑ', 'Wylosuj Zniżkę': 'wylosuj znιżkε', 'Wybierz Ping': 'wybιεrz pιng', 'Legit Check': 'lεɡιt chεck', Restock: 'rεstock',
+    'Nowe Partnerstwo': 'nowe pɑrtnεrstwo', 'Panel Sprzedawcy': 'pɑnεl sprzεdɑwcy', 'Twoje Zarobki': 'twojε zɑrobkι', 'Metody Płatności': 'mεtody platnosci', Przejęcie: 'przεjεciε', Odprzejęcie: 'odprzεjεciε', Zawieszenie: 'zawiεszεniε', 'Zdjęte Zawieszenie': 'zdjεtε zawiεszεniε',
+  },
+  footerLook: { 'Panel Klienta': 'Pɑnεl Klιεntɑ', 'Nasza Kadra': 'Nɑszɑ Kɑdrɑ', 'Dzienne Statystyki': 'Dzιεnnε Statystyki', 'Opinie Klientów': 'Opιnιε Klιεntów', 'Wylosuj Zniżkę': 'Wylosuj Znιżkε' },
+  footerNoYear: ['Restock'], // stopka bez roku („© AnarchiaShop × Restock”)
 
   // ───────────── EMOTKI ─────────────
   // Bot przy starcie sam wgrywa emotki z folderu emotki/ jako emotki aplikacji. Chcesz swoją? Wpisz wyżej "<:nazwa:id>" – bot jej nie ruszy.
@@ -75,14 +83,14 @@ module.exports = {
     files: Object.fromEntries(Object.keys(IKONY).map((k) => [k, k])),
   },
 
-  // ───────────── BANERY (1200×357) ─────────────
+  // ───────────── BANERY (1500×500) ─────────────
   // Podmień plik w assets/banery/ (ta sama nazwa) albo wpisz tu link https://… Brak pliku = panel po prostu bez banera.
   banners: {
     strip: baner('pasek'), // cienki pasek z logo (1200×100) na samej górze każdej wiadomości
     verify: baner('weryfikacja'), rules: baner('regulamin'), lobby: baner('lobby'), cennik: baner('cennik'), tickets: baner('tickety'), summary: baner('podsumowanie'), payments: baner('platnosci'),
     lc: baner('lc'), reviews: baner('opinie'), inviteTop: baner('zaproszenia'), pings: baner('pingi'), kadra: baner('kadra'), legit: baner('reakcje'), stats: baner('statystyki'), dzienne: baner('dzienne'),
     client: baner('panel-klienta'), drop: baner('drop'), giveaway: baner('konkurs'), promos: baner('promocja'), restock: baner('restock'), news: baner('ogloszenia'), rynek: baner('rynek'),
-    partners: baner('partnerstwa'), realizator: baner('panel-realizatora'), seller: baner('panel-sprzedawcy'), settlements: baner('rozliczenia'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'),
+    partners: baner('partnerstwa'), realizator: baner('panel-realizatora'), seller: baner('panel-sprzedawcy'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'),
     changes: baner('zmiany'), promotions: baner('awanse'),
   },
 
@@ -93,14 +101,14 @@ module.exports = {
   // ───────────── ROLE (tworzy /setup, od najwyższej) ─────────────
   // team = zespół (widzi komendy ekipy) • mod = komendy moderacji i administracji (resztę praw i tak pilnuje bot) • raw = nazwa bez „⚔️︲” na początku
   roles: [
-    { key: 'owner', name: 'Właściciel', color: 0xffc21a, hoist: true, team: true, mod: true },
-    { key: 'coowner', name: 'Współwłaściciel', color: 0xffd45c, hoist: true, team: true, mod: true },
-    { key: 'admin', name: 'Administrator', color: 0xff3b38, hoist: true, team: true, mod: true },
-    { key: 'mod', name: 'Moderator', color: 0xff6b68, hoist: true, team: true, mod: true },
-    { key: 'support', name: 'Support', color: 0xff9c9a, hoist: true, team: true },
-    { key: 'trial', name: 'Okres Próbny', color: 0xffc9c8, hoist: true, team: true },
-    { key: 'seller', name: 'Sprzedawca', color: 0xed2b29, hoist: true, team: true },
-    { key: 'realizator', name: 'Realizator', color: 0xb4181f, hoist: true, team: true }, // robi partnerstwa
+    { key: 'owner', name: 'Właściciel', color: 0xffffff, hoist: true, team: true, mod: true },
+    { key: 'coowner', name: 'Współwłaściciel', color: 0xe5e5e5, hoist: true, team: true, mod: true },
+    { key: 'admin', name: 'Administrator', color: 0xcfcfcf, hoist: true, team: true, mod: true },
+    { key: 'mod', name: 'Moderator', color: 0xbababa, hoist: true, team: true, mod: true },
+    { key: 'support', name: 'Support', color: 0xa8a8a8, hoist: true, team: true },
+    { key: 'trial', name: 'Okres Próbny', color: 0x969696, hoist: true, team: true },
+    { key: 'seller', name: 'Sprzedawca', color: 0xdcdcdc, hoist: true, team: true },
+    { key: 'realizator', name: 'Realizator', color: 0x868686, hoist: true, team: true }, // robi partnerstwa
     // rangi klientów za wydaną kwotę (config.clientRanks) – bot daje je sam po zamówieniu
     { key: 'legend', name: 'Legenda', color: 0xa855f7, hoist: true },
     { key: 'vip', name: 'VIP', color: 0xfacc15, hoist: true },
@@ -218,24 +226,27 @@ module.exports = {
     list: [{ key: 'anarchia-lifesteal', name: 'Anarchia Lifesteal', channel: 'anarchia lf', icon: 'tryb_serce', emoji: '🛒', rate: 10500, big: 11000, bigFrom: 100, min: 10 }],
     // ikonki do wyboru przy „Dodaj Cennik”
     icons: [
-      { icon: 'tryb_serce', emoji: '❤️', name: 'Serce' }, { icon: 'tryb_skrzynia', emoji: '📦', name: 'Skrzynia' }, { icon: 'tryb_gwiazda', emoji: '⭐', name: 'Gwiazda' }, { icon: 'tryb_wyspa', emoji: '🏝️', name: 'Wyspa' },
-      { icon: 'tryb_tron', emoji: '👑', name: 'Korona' }, { icon: 'tryb_donut', emoji: '🍩', name: 'Donut' }, { icon: 'tryb_moneta', emoji: '💰', name: 'Moneta' }, { icon: 'tryb_cfg', emoji: '⚙️', name: 'Zębatka' },
+      { icon: 'tryb_serce', emoji: '❤️', name: 'Serce' }, { icon: 'tryb_skrzynia', emoji: '📦', name: 'Skrzynia' }, { icon: 'tryb_gwiazda', emoji: '⭐', name: 'Gwiazda' }, { icon: 'tryb_mc', emoji: '⛏️', name: 'Minecraft' },
+      { icon: 'tryb_tron', emoji: '👑', name: 'Korona' }, { icon: 'tryb_diament', emoji: '💎', name: 'Diament' }, { icon: 'tryb_moneta', emoji: '💰', name: 'Moneta' }, { icon: 'tryb_cfg', emoji: '⚙️', name: 'Zębatka' },
     ],
   },
 
   // ───────────── METODY PŁATNOŚCI ─────────────
   // To wartości startowe – na Discordzie włączasz je, wyłączasz i zmieniasz prowizję: Panel Ownera → Metody Płatności.
-  // fee = prowizja w % (dolicza się sama do „Do Zapłaty”) • off: true = na start wyłączona • how = co klient ma zrobić (wtedy bot nie potrzebuje danych sprzedawcy)
+  // fee = prowizja w % (dolicza się sama do „Do Zapłaty”) • min = najmniejsza kwota zamówienia (PLN) przy tej metodzie
+  // off: true = na start wyłączona • how = co klient ma zrobić (wtedy bot nie potrzebuje danych sprzedawcy)
   payments: [
-    { id: 'blik', name: 'BLIK', emoji: 'blik', fee: 0 },
-    { id: 'kodblik', name: 'Kod BLIK', emoji: 'blik', fee: 0, off: true, how: 'Wyślij kod BLIK na tym tickecie' },
-    { id: 'bank', name: 'Przelew', emoji: 'bank', fee: 0 },
+    { id: 'blik', name: 'Blik', emoji: 'blik', fee: 0 },
     { id: 'paypal', name: 'PayPal', emoji: 'paypal', fee: 0 },
-    { id: 'revolut', name: 'Revolut', emoji: 'karta', fee: 0, off: true },
-    { id: 'psc', name: 'PSC', emoji: 'psc', fee: 0 },
-    { id: 'mypsc', name: 'MyPSC', emoji: 'mypsc', fee: 0, off: true },
     { id: 'ltc', name: 'LTC', emoji: 'ltc', fee: 0 },
-    { id: 'krypto', name: 'Inne Krypto', emoji: 'krypto', fee: 0, off: true },
+    { id: 'krypto', name: 'Inne Crypto', emoji: 'krypto', fee: 0 },
+    { id: 'psc', name: 'PSC', emoji: 'psc', fee: 15 },
+    { id: 'mypsc', name: 'MyPSC', emoji: 'mypsc', fee: 20, min: 30 },
+    { id: 'skrill', name: 'Skrill', emoji: 'skrill', fee: 0 },
+    { id: 'zen', name: 'Zen', emoji: 'zen', fee: 0 },
+    { id: 'revolut', name: 'Revolut', emoji: 'revolut', fee: 0 },
+    { id: 'kodblik', name: 'Kod Blik', emoji: 'blik', fee: 0, off: true, how: 'Wyślij kod BLIK na tym tickecie' },
+    { id: 'bank', name: 'Przelew', emoji: 'bank', fee: 0, off: true },
   ],
 
   // ───────────── TICKETY ─────────────
@@ -282,8 +293,9 @@ module.exports = {
 
   // ───────────── LEGIT CHECK ─────────────
   lc: {
-    pattern: '+rep @sprzedawca x1 [Co Kupione] [Kwota {currency}] [Metoda Płatności]',
-    example: '+rep @sprzedawca x1 525 000$ Anarchia Lifesteal [50.00 {currency}] [BLIK]',
+    pattern: '+rep @sprzedawca x1 Produkt Jaki Zakupiłeś [Metoda Płatności] [Kwota {currency}]',
+    example: '+rep @sprzedawca x1 525 000$ Anarchia Lifesteal [BLIK] [50.00 {currency}]',
+    webhook: true, // dobry LC bot wrzuca jeszcze raz z nickiem i awatarem klienta (nikt go już nie zmieni ani nie skasuje); false = zostaje wiadomość klienta
     reaction: '✅', // reakcja bota pod dobrym LC (bot daje swoją emotkę „legit”, a jak jej brak – tę)
     errorDeleteSec: 12, // po ilu s znika wiadomość o złym wzorze
     notifySeller: true, // sprzedawca dostaje PV przy każdym LC na siebie
@@ -333,6 +345,13 @@ module.exports = {
   team: {
     ladder: ['owner', 'coowner', 'admin', 'mod', 'support', 'trial'], // rangi od najwyższej (kto kogo może awansować)
     manage: ['coowner', 'admin', 'mod', 'support', 'trial'], // rangi, które dają /awans i /degradacja (sprzedawców i realizatorów dodaje Panel Ownera)
+  },
+
+  // ───────────── SPRZEDAWCY ─────────────
+  // Limit = największe zamówienie, jakie sprzedawca może wziąć (Panel Ownera → Zmień limit sprzedawcy). Bot dopisuje go do nicku: „Steve [Limit 100PLN]”.
+  sellers: {
+    nick: ' [Limit {limit}]', // dopisek w nicku ('' = bot nie rusza nicków)
+    noLimit: 'NL', // co wpisać, gdy sprzedawca nie ma limitu
   },
 
   // ───────────── ROZLICZENIA (każdy sprzedawca płaci tyle samo co X dni) ─────────────
@@ -489,14 +508,17 @@ module.exports = {
     payments: {
       title: 'Metody Płatności',
       emoji: '💳',
-      body: '**Płać tak**, jak Ci __wygodnie__! Obowiązują u nas **następujące __prowizje__**:',
-      cta: '**Wybierz** swoją __metodę__ przy **zakupie** na {channel}!',
+      fee: '{pct}% Prowizji',
+      min: ', min. {min}',
+      // karta z danymi sprzedawcy na tickecie
+      data: 'Dane Płatności',
+      seller: 'Dane płatności **sprzedawcy**: {seller}',
+      copy: 'Kopiuj',
+      ping: 'Ping',
     },
     lc: {
       title: 'Legit Check',
       emoji: '🎖️',
-      body: '**Kaska** jest już u __Ciebie__? **Zostaw** nam __legit checka__, żeby inni wiedzieli, że **można nam __zaufać__**!',
-      cta: '**Skopiuj** wzór i **wyślij** go __tutaj__!',
     },
     reviews: {
       title: 'Wystaw Opinię',
@@ -515,7 +537,7 @@ module.exports = {
     drop: {
       title: 'Wylosuj Zniżkę',
       emoji: '🎣',
-      body: '**Witaj** w systemie **__dropów__**! Raz na `{h}h` możesz __wylosować__ zniżki, dzięki którym kupisz u nas **__produkty__** taniej o tyle __%%__, ile **wylosowałeś**!',
+      body: '**Witaj** w systemie **__dropów__**! Raz na **`{h}h`** możesz __wylosować__ zniżki, dzięki którym kupisz u nas **__produkty__** taniej o tyle __%%__, ile **wylosowałeś**!',
       button: 'Kliknij, aby wylosować świetną okazję!',
       count: 'Super zniżki losowało: {n}!',
     },

@@ -20,7 +20,7 @@ registry.register('drop', async (guild) => {
   return ui.panel({
     title: TX.title,
     blocks: [ui.quote(ui.fill(TX.body, { h: D.cooldownH }), e('prezent'))],
-    rows: ui.stack(ui.button('dr:los', TX.button, e('prezent')), osoby ? ui.button('dr:ile', ui.fill(TX.count, { n: ui.odm(osoby, 'osoba', 'osoby', 'osób') }), e('osoby'), 'gray', true) : null),
+    rows: ui.stack(ui.button('dr:los', TX.button, e('prezent')), osoby ? ui.button('dr:ile', ui.fill(TX.count, { n: ui.odm(osoby, 'osoba', 'osoby', 'osób') }), e('osoba'), 'gray', true) : null),
     banner: 'drop',
     footer: TX.title,
   });

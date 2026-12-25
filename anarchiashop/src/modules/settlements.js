@@ -1,7 +1,7 @@
 // ⚔️ AnarchiaShop︲ROZLICZENIA (#rozliczenia): co X dni o 00:00 nowa lista – kto ile sprzedał, ile ma do zapłaty i ✖ / ✔ czy zapłacone. Dwa przyciski:
 //   Zapłać LTC → kwota w LTC po kursie z teraz (ważna X min) i adres właściciela
 //   Podaj TXID → bot sam sprawdza przelew w blockchainie (adres, kwota, data, potwierdzenia), a niepotwierdzony sprawdza dalej co X min
-// Zapłacone → ✔ na liście, PV i log. Nowe rozliczenie i przypomnienia (config.settlements.remindDays) lecą na PV.
+// Zapłacone → ✔ na liście, PV i log, a zawieszenie za rozliczenia znika samo. Nowe rozliczenie i przypomnienia (config.settlements.remindDays) lecą na PV.
 // Wszystko liczy się od dat w bazie, więc działa też po restarcie. Kwotę, termin, adres i kto płaci ustawia Panel Rozliczeń (settlepanel.js).
 const { randomInt } = require('crypto');
 const config = require('../config.js');
@@ -12,6 +12,7 @@ const registry = require('../panels/registry.js');
 const sellers = require('../services/sellers.js');
 const ltc = require('../services/ltc.js');
 const ustawienia = require('../services/ustawienia.js');
+const zawieszenia = require('./suspensions.js');
 const { Guild, Sale, Period, Due, LtcPayment } = require('../db/models');
 const { log } = require('../logs.js');
 
@@ -48,30 +49,29 @@ async function obroty(guildId, osoby, od) {
 const platnicy = (guildId) => sellers.aktywni(guildId, { free: false });
 
 // ───────────── LISTA ─────────────
-const osoba = (id, obrot, gr, znak = '') => ui.linia(e('strzalki'), `<@${id}> | **${ui.zl(obrot)}** | ${ui.code(ui.zl(gr))}${znak ? ` ${e(znak)}` : ''}`);
-const termin = (slowo, dzien) => (dzien ? ui.cta(`**${slowo}** rozliczenie: __${ui.dataTxt(ui.naDate(dzien))}__`, e('kalendarz')) : null);
-function wyglad(linie, koniec, przyciski) {
+const osoba = (id, obrot, gr, znak = '') => ui.linia(e('strzalki'), `<@${id}> | **${ui.zl(obrot)}** | ${ui.gruby(ui.zl(gr))}${znak ? ` ${e(znak)}` : ''}`);
+function wyglad(linie, przyciski) {
   const reszta = linie.length > NA_LISCIE ? [ui.quote(`i jeszcze ${ui.code(ui.odm(linie.length - NA_LISCIE, 'osoba', 'osoby', 'osób'))}`)] : [];
   return ui.panel({
     title: TX.title,
-    blocks: [[...linie.slice(0, NA_LISCIE), ...reszta, ...(koniec ? ['', koniec] : [])].join('\n')],
+    blocks: [[...linie.slice(0, NA_LISCIE), ...reszta].join('\n')],
     rows: przyciski ? [ui.buttons(ui.button('st:ltc', TX.pay, e('ltc')), ui.button('st:txid', TX.txid, e('lupa')))] : [],
-    banner: 'settlements',
+    strip: false,
     footer: TX.title,
   });
 }
 // lista jednego rozliczenia: najnowsza ma przyciski i całą zaległość, starsze zostają jako historia
 async function karta(guild, okres, najnowsza = true) {
-  const [lista, razem, kiedy] = await Promise.all([Due.find({ guildId: guild.id, number: okres.number }).sort({ turnoverGr: -1, _id: 1 }).lean(), dlugi(guild.id), nastepne(guild.id)]);
+  const [lista, razem] = await Promise.all([Due.find({ guildId: guild.id, number: okres.number }).sort({ turnoverGr: -1, _id: 1 }).lean(), dlugi(guild.id)]);
   const linie = lista.map((d) => osoba(d.sellerId, d.turnoverGr, !d.paidAt && najnowsza ? razem.get(d.sellerId) || d.amountGr : d.amountGr, d.paidAt ? 'tak' : 'nie'));
-  return wyglad(linie, najnowsza ? termin('Następne', kiedy) : null, najnowsza);
+  return wyglad(linie, najnowsza);
 }
-// zanim minie pierwszych X dni: kto będzie płacił i kiedy
+// zanim minie pierwszych X dni: kto będzie płacił i ile
 async function zapowiedz(guild) {
   const osoby = (await platnicy(guild.id)).map((s) => s.userId);
-  if (!osoby.length) return wyglad([ui.quote(TX.empty, e('info'))], null, true);
-  const [ile, kiedy] = await Promise.all([obroty(guild.id, osoby), nastepne(guild.id)]);
-  return wyglad(osoby.map((id) => osoba(id, ile.get(id), ustawienia.wez(guild.id, 'settleGr'))), termin('Pierwsze', kiedy), true);
+  if (!osoby.length) return wyglad([ui.quote(TX.empty, e('info'))], true);
+  const ile = await obroty(guild.id, osoby);
+  return wyglad(osoby.map((id) => osoba(id, ile.get(id), ustawienia.wez(guild.id, 'settleGr'))), true);
 }
 const ostatnie = (guildId) => Period.findOne({ guildId }).sort({ number: -1 }).lean();
 registry.register('settlements', async (guild) => {
@@ -178,6 +178,7 @@ async function oplac(guild, sellerId, { dueIds, method = 'LTC', txid = '', byId 
   if (!gr) return { gr, numery: [] };
   await odswiez(guild, moje.map((d) => d.number));
   await pv(guild, sellerId, 'Rozliczenie Opłacone', ui.quote(darowane ? `**Tego rozliczenia** nie musisz __płacić__: ${ui.code(ui.zl(gr))}` : `**Dzięki!** Twoje rozliczenie ${ui.code(ui.zl(gr))} jest __opłacone__.`, e('tak')));
+  if (!(await dlug(guild.id, sellerId))) await zawieszenia.poWplacie(guild, sellerId);
   return { gr, numery: moje.map((d) => d.number) };
 }
 // pomyłka przy odhaczaniu (wpłat LTC cofnąć się nie da – są sprawdzone w blockchainie) → ile wróciło na listę

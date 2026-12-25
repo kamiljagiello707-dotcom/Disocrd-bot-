@@ -1,5 +1,6 @@
 // ⚔️ AnarchiaShop︲PANEL SPRZEDAWCY: zarobki, ostatnio sprzedane produkty i własne dane płatnicze.
 // Rola „Sprzedawca” nadana albo zabrana ręcznie na Discordzie liczy się tak samo jak z Panelu Ownera (także gdy bot był wtedy wyłączony).
+// Pilnuje też dopisku z limitem w nicku sprzedawcy („Steve [Limit 100PLN]”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -17,13 +18,13 @@ const TX = config.texts.seller;
 registry.register('seller', async () =>
   ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'konto')],
+    blocks: [ui.zaczepka(TX, 'koszyk')],
     rows: [
       ui.select('sp:opt', TX.placeholder, [
         { label: 'Sprawdź ile zarobiłeś', value: 'zarobki', emoji: e('pieniadze') },
         { label: 'Sprawdź ostatnie sprzedane produkty', value: 'ostatnie', emoji: e('koszyk') },
         { label: 'Zarządzaj Swoimi Danymi', value: 'dane', emoji: e('ustawienia') },
-      ]),
+      ], { emoji: config.brandEmoji }),
     ],
     banner: 'seller',
     footer: TX.title,
@@ -64,7 +65,7 @@ async function zarobki(i) {
   ];
   // osoby zwolnione z opłat nie mają czego pilnować
   if (s && !s.free) linie.push('', ui.cta(`*Rozliczenie: ${ui.zl(ustawienia.wez(gid, 'settleGr'))} co ${ui.odm(ustawienia.wez(gid, 'settleDays'), 'dzień', 'dni', 'dni')}.${nastepne ? ` Następne: ${ui.dataTxt(ui.naDate(nastepne))}.` : ''}*`, e('info')));
-  return ui.panel({ title: 'Twoje Zarobki', blocks: [linie.join('\n')], ephemeral: true, footer: TX.title });
+  return ui.panel({ title: 'Twoje Zarobki', small: 'litery', strip: false, blocks: [linie.join('\n')], ephemeral: true, footer: TX.title });
 }
 async function ostatnie(i) {
   const lista = await Sale.find({ guildId: i.guildId, sellerId: i.user.id }).sort({ createdAt: -1 }).limit(10).lean();
@@ -95,7 +96,7 @@ async function doszla(member) {
   await team.sklad(member.guild, 'changes', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [team.wierszRangi('seller')], pv: team.powitanie(member.guild, 'seller') });
 }
 async function odeszla(guild, userId, user) {
-  if (!(await sellers.wylacz(guild.id, userId))) return;
+  if (!(await sellers.wylacz(guild, userId))) return;
   await sellers.poZmianie(guild);
   if (user) await team.sklad(guild, 'changes', { tytul: 'Koniec Współpracy', osoba: user, wiersze: [team.wierszRangi('seller')] });
 }
@@ -103,8 +104,9 @@ async function guildMemberUpdate(stary, nowy) {
   const rola = ids.roleId(nowy.guild.id, 'seller');
   if (!rola) return;
   const ma = nowy.roles.cache.has(rola);
-  if (!stary.partial && stary.roles.cache.has(rola) === ma) return;
-  await (ma ? doszla(nowy) : odeszla(nowy.guild, nowy.id, nowy.user));
+  if (stary.partial || stary.roles.cache.has(rola) !== ma) await (ma ? doszla(nowy) : odeszla(nowy.guild, nowy.id, nowy.user));
+  // zmiana nicku nie zdejmie dopisku z limitem
+  else if (ma && stary.nickname !== nowy.nickname) await sellers.ustawNick(nowy, await sellers.aktywny(nowy.guild.id, nowy.id));
 }
 const guildMemberRemove = (member) => odeszla(member.guild, member.id, member.user);
 // start bota: role i lista sprzedawców znowu się zgadzają
@@ -120,6 +122,7 @@ async function onReady(client) {
       const m = await guild.members.fetch(s.userId).catch((err) => (err.code === 10007 ? 'brak' : null)); // null = Discord chwilowo nie odpowiada
       if (m === 'brak' || (m && !m.roles.cache.has(rola))) await odeszla(guild, s.userId, m.user || (await client.users.fetch(s.userId).catch(() => null)));
     }
+    await sellers.ustawNicki(guild);
   }
 }
 

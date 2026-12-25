@@ -8,11 +8,11 @@ const schema = new Schema(
     guildId: id(),
     userId: id(),
     kind: { type: String, enum: ['wplaty', 'wyplaty'], required: true },
-    blik: { type: String, default: '', maxlength: 60 },
-    bank: { type: String, default: '', maxlength: 160 },
-    paypal: { type: String, default: '', maxlength: 100 },
-    psc: { type: String, default: '', maxlength: 160 },
-    ltc: { type: String, default: '', maxlength: 160 },
+    blik: { type: String, default: '', maxlength: 200 },
+    bank: { type: String, default: '', maxlength: 300 }, // Skrill, Zen, Revolut, przelew
+    paypal: { type: String, default: '', maxlength: 200 },
+    psc: { type: String, default: '', maxlength: 200 },
+    ltc: { type: String, default: '', maxlength: 200 },
   },
   { timestamps: true },
 );

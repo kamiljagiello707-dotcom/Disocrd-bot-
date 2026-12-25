@@ -19,18 +19,18 @@ registry.register('client', async () => {
   const tx = config.texts.client;
   return ui.panel({
     title: tx.title,
-    blocks: [ui.zaczepka(tx, 'osoba')],
+    blocks: [ui.zaczepka(tx, 'pieniadze')],
     rows: [
       ui.select('cl:opt', tx.placeholder, [
         { label: 'Sprawdź Swoje Statystyki', description: 'Sprawdź ile wydałeś u nas!', value: 'stats', emoji: e('osoba') },
         { label: 'Obczaj Swoją Historię Zakupów', description: 'Zobacz ostatnie transakcje!', value: 'orders', emoji: e('info') },
-        { label: 'Zobacz Topkę Klientów', description: 'Obczaj ranking najbogatszych klientów!', value: 'top', emoji: e('topka') },
+        { label: 'Zobacz Topkę Klientów', description: 'Obczaj ranking najbogatszych klientów!', value: 'top', emoji: e('pinezka') },
         { label: 'Ukryj Rangi Klienta', description: 'Zostaw Klient i Użytkownik, ukryj progi wydatków', value: 'hide', emoji: e('klodka') },
-        { label: 'Odkryj Rangi Klienta', description: 'Przywróć wszystkie zdobyte progi zakupów', value: 'show', emoji: e('otwarta') },
-        { label: 'Przenieś Rangi', description: 'Przenieś dane na nowe konto!', value: 'move', emoji: e('przelacz') },
-        { label: 'Wygeneruj Klucz Przenoszenia', description: 'Wygeneruj nowy klucz od przenoszenia rang!', value: 'keyNew', emoji: e('klucz') },
-        { label: 'Usuń Swój Klucz Przenoszenia', description: 'Usuń swój klucz przenoszenia rang!', value: 'keyDel', emoji: e('kosz') },
-        { label: 'Użyj Klucza Przenoszenia', description: 'Wykorzystaj klucz, jaki wygenerowałeś na innym koncie', value: 'keyUse', emoji: e('tak') },
+        { label: 'Odkryj Rangi Klienta', description: 'Przywróć wszystkie zdobyte progi zakupów', value: 'show', emoji: e('tak') },
+        { label: 'Przenieś Rangi', description: 'Przenieś dane na nowe konto!', value: 'move', emoji: e('pieniadze') },
+        { label: 'Wygeneruj Klucz Przenoszenia', description: 'Wygeneruj nowy klucz od przenoszenia rang!', value: 'keyNew', emoji: e('lupa') },
+        { label: 'Usuń Swój Klucz Przenoszenia', description: 'Usuń swój klucz przenoszenia rang!', value: 'keyDel', emoji: e('nie') },
+        { label: 'Użyj Klucza Przenoszenia', description: 'Wykorzystaj klucz, jaki wygenerowałeś na innym koncie', value: 'keyUse', emoji: e('pieniadze') },
       ]),
     ],
     banner: 'client',

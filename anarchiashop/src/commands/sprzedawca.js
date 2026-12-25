@@ -1,4 +1,4 @@
-// /sprzedawca dodaj | usun – to samo co Panel Ownera → Dodaj / Usuń osobę, tylko szybciej
+// /sprzedawca dodaj | usun | limit – to samo co Panel Ownera, tylko szybciej
 const { komendaRoli } = require('../modules/team.js');
 
-module.exports = komendaRoli('seller', 'sprzedawca', 'Dodaje albo usuwa sprzedawcę');
+module.exports = komendaRoli('seller', 'sprzedawca', 'Dodaje, usuwa albo zmienia limit sprzedawcy');

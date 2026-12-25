@@ -21,11 +21,11 @@ registry.register('stats', async (guild) => {
   const [s] = await LegitCheck.aggregate([{ $match: { guildId: guild.id } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$amountGr' }, max: { $max: '$amountGr' }, osoby: { $addToSet: '$userId' } } }]);
   const wiersz = (ikona, tresc) => `- ${ui.S(e(ikona))}${tresc}`;
   const wiersze = [
-    s ? wiersz('tak', `**__Zgromadzone__ legitki:** ${ui.code(s.n)}`) : null,
-    s?.gr ? wiersz('pieniadze', `**Łączna wartość** __wszystkich potwierdzonych zamówień__: ${ui.code(ui.zl(s.gr))}`) : null,
+    s ? wiersz('tak', `**__Zgromadzone__ lεgιtkι:** ${ui.code(s.n)}`) : null,
+    s?.gr ? wiersz('pieniadze', `**Łączna wartość** __wszystkich potwierdzonych zɑmowιεń__: ${ui.code(ui.zl(s.gr))}`) : null,
     s ? wiersz('prezent', `**Liczba osób, które __nam zaufały__:** ${ui.code(osob(s.osoby.length))}`) : null,
     wiersz('osoba', `**Osoby** na __serwerze__: ${ui.code(guild.memberCount)}`),
-    s?.max ? wiersz('pinezka', `**Największa transakcja:** ${ui.code(ui.zl(s.max))}`) : null,
+    s?.max ? wiersz('pinezka', `**Największa trɑnsɑkcja:** ${ui.code(ui.zl(s.max))}`) : null,
   ];
   return ui.panel({
     title: tx.title,
@@ -77,9 +77,9 @@ registry.register('dailyStats', async (guild) => {
       ui.li(`Statystyki __są__ z **dnia:** ${ui.code(ui.dataTxt())}`),
       'sep',
       [
-        ui.li(`Dzisiaj __weszło__: ${ui.code(osob(s.weszlo))}`, e('plus')),
-        ui.li(`**Na dodatek wyszło:** ${ui.code(osob(s.wyszlo))}`, e('minus')),
-        ui.li(`__Więc__ saldo **użytkowników** z dzisiaj to ${ui.code(`${saldo < 0 ? '' : '+'}${osob(saldo)}`)}`, e('osoby')),
+        ui.li(`Dzisiaj __weszło__: ${ui.code(osob(s.weszlo))}`, e('osoba')),
+        ui.li(`**Na dodatek wyszło:** ${ui.code(osob(s.wyszlo))}`, e('osoba')),
+        ui.li(`__Więc__ saldo **użytkowników** z dzisiaj to ${ui.code(`${saldo < 0 ? '' : '+'}${osob(saldo)}`)}`, e('osoba')),
       ].join('\n'),
       'sep',
       [
@@ -90,9 +90,10 @@ registry.register('dailyStats', async (guild) => {
       ].join('\n'),
       'sep',
       ...(rekordy.length ? [rekordy.join('\n'), 'sep'] : []),
-      [ui.cta(`Ostatnia aktualizacja: ${ui.ts(teraz / 1000)}`, e('kalendarz')), ui.cta(`Następna aktualizacja: ${ui.ts(nastepne(teraz) / 1000)}`, e('zegar'))].join('\n'),
+      [ui.cta(`Ostatnia aktualizacja: ${ui.ts(teraz / 1000)}`, e('kalendarz')), ui.cta(`Następna aktualizacja: ${ui.ts(nastepne(teraz) / 1000)}`, e('kalendarz'))].join('\n'),
     ],
     banner: 'dzienne',
+    strip: false,
     footer: tx.title,
   });
 });

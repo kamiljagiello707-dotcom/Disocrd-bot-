@@ -6,7 +6,7 @@ const SYM = {
   times: '×', // marka × tytuł
   dot: 'ˑ', // zamiast spacji w nazwach kanałów
   copy: '©',
-  link: '➜', // licznik w nazwie kanału („🌟︲opιnιεˑklιεntów➜12”)
+  link: '➔', // licznik w nazwie kanału („🌟ヽopιnιεˑklιεntów➔12”)
 };
 
 // litery w nazwach kanałów, kategorii i rang: „panel klienta” → „pɑnεl klιεntɑ” (polskie znaki zostają)
@@ -28,9 +28,9 @@ const naglowek = (s) => {
 // słowa do nazwy kanału: „topka zaproszeń” → „topkɑˑzɑproszεń”
 const slowa = (nazwa) => stylizuj(String(nazwa ?? '').trim().toLowerCase().split(/[\s_-]+/).filter(Boolean).join(SYM.dot));
 
-// „📬︲zɑproszεnιɑ”
+// „📬ヽzɑproszεnιɑ”
 const channelName = (emoji, nazwa) => `${emoji}${config.channelSep}${slowa(nazwa)}`.slice(0, 100);
-// „🎖️︲lεgιtˑchεckι➜12”
+// „🎖️ヽlεgιtˑchεckι➔12”
 const counterName = (emoji, nazwa, liczba) => `${channelName(emoji, nazwa)}${SYM.link}${liczba}`.slice(0, 100);
 // „🆘︲pomoc-nick”
 const ticketChannelName = (emoji, typ, nick) => `${emoji}${config.ticketSep}${typ}-${nick}`.slice(0, 100);

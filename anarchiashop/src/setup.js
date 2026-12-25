@@ -13,7 +13,7 @@ const { log } = require('./logs.js');
 
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
-const WERSJA = 1; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const WERSJA = 2; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -89,7 +89,7 @@ async function ulozRole(guild, roles) {
 // ───────────── UPRAWNIENIA ─────────────
 function uprawnienia(guild, typ, role, botId, extra = []) {
   const everyone = guild.roles.everyone.id;
-  const bot = { id: botId, allow: [...WIDZI, ...PISZE, P.Connect, P.MentionEveryone, P.ManageChannels, P.ManageMessages, P.ManageRoles] };
+  const bot = { id: botId, allow: [...WIDZI, ...PISZE, P.Connect, P.MentionEveryone, P.ManageChannels, P.ManageMessages, P.ManageRoles, P.ManageWebhooks] };
   const dla = (klucze, allow, deny = []) => klucze.filter((k) => guild.roles.cache.has(role[k])).map((k) => ({ id: role[k], allow, ...(deny.length ? { deny } : {}) }));
   const admin = dla(['admin', 'coowner'], [...WIDZI, ...PISZE, P.ManageMessages]);
   const owner = dla(['owner'], [...WIDZI, ...PISZE]);
@@ -137,7 +137,7 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
 }
 
 // ───────────── KANAŁY ─────────────
-// kanał z licznikiem poznajemy po nazwie bez liczby („🌟︲opιnιεˑklιεntów➜12”)
+// kanał z licznikiem poznajemy po nazwie bez liczby („🌟ヽopιnιεˑklιεntów➔12”)
 const bezLicznika = (n) => String(n).split(SYM.link)[0];
 async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, extra }, mapa, wynik, role, auto) {
   const perms = uprawnienia(guild, typ, role, guild.client.user.id, extra);

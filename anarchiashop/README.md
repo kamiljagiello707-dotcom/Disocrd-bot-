@@ -9,10 +9,10 @@ panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, konkursy, zniżki
 
 ## 🛒 Jak leci zamówienie
 1. Klient wybiera `Zakup Kaski` na `#stwórz-ticketa` i podaje: tryb, kwotę, nick w grze, metodę płatności i kod zniżkowy. Bot od razu liczy, ile kaski dostanie.
-2. Sprzedawca klika `Przejmij Ticketa`, a bot sam wysyła klientowi jego dane do płatności.
-3. Klient płaci i klika `Mam Zapłacone`, sprzedawca potwierdza wpłatę.
+2. Sprzedawca klika `Przejmij Ticketa`, a bot sam wysyła klientowi jego dane do płatności z przyciskami `Kopiuj` i `Ping`.
+3. Klient płaci i klika `Ping`, a sprzedawca potwierdza wpłatę.
 4. Sprzedawca oddaje kaskę i klika `Kaska Wydana`. Klient dostaje gotowy wzór legit checka.
-5. Po `+rep` ticket zamyka się sam, a transkrypt leci na kanał i na PV klienta.
+5. Po `+rep` ticket zamyka się sam, a transkrypt leci na kanał i na PV klienta. Legit checka bot wrzuca z nickiem i awatarem klienta, więc nikt go potem nie zmieni ani nie skasuje.
 
 - **Klient nigdy nie zamknie ticketa.** Robi to tylko ekipa.
 - **Nikt nie odpisuje?** Po 5 minutach klient dostaje przycisk `Powiadom zespół`.
@@ -23,9 +23,16 @@ panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, konkursy, zniżki
 2. Sprzedawca klika `Zapłać LTC` i dostaje adres z dokładną kwotą.
 3. Po przelewie klika `Podaj TXID` (numer transakcji z portfela).
 4. Bot sprawdza przelew w sieci Litecoin: adres, kwotę, datę i czy ten TXID nie był już użyty. Jak wszystko gra, sam odhacza wpłatę.
-5. Kto nie zapłacił, dostaje przypomnienie na PV.
+5. Kto nie zapłacił, dostaje przypomnienie na PV. Możesz go też zawiesić (niżej).
 
 Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybierz, kto płaci`.
+
+## 🏷️ Limity i zawieszenia sprzedawców
+- **Limit** to największe zamówienie, jakie sprzedawca może wziąć. Bot sam dopisuje go do nicku: `Steve [Limit 100PLN]`, a bez limitu `Steve [Limit NL]`.
+- Ustawisz go przy dodawaniu osoby, na `#panel-ownera` → `Zmień limit sprzedawcy` albo przez `/sprzedawca limit`.
+- **Zawieszony** sprzedawca nie przejmie żadnego ticketa. Karta z powodem wpada na `#zmiany`.
+- Zawiesisz go na `#panel-ownera`, `#panel-rozliczeń` albo przez `/zawieszenie`. Zawieszenie za brak wpłaty schodzi samo, gdy przelew dojdzie.
+- Nicku **właściciela serwera** bot nie zmieni, bo Discord na to nie pozwala.
 
 ---
 
@@ -56,13 +63,13 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 | `#panel-realizatora` | zarobki z partnerstw, wypłata, gotowa reklama, topka |
 | `#partnerstwa` | realizator wkleja reklamę z linkiem, a bot sam liczy partnerstwo (0.60 PLN, do 6 dziennie) |
 | `#rozliczenia` | lista, kto nie zapłacił + `Zapłać LTC` i `Podaj TXID` |
-| `#zmiany`, `#awanse` | nowe ceny, nowe osoby w ekipie, awanse i degradacje |
+| `#zmiany`, `#awanse` | nowe ceny, limity, zawieszenia, nowe osoby w ekipie, awanse i degradacje |
 
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny, nowe cenniki, metody płatności, dodawanie i usuwanie osób z ekipy, wstrzymanie zamówień |
-| `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
+| `#panel-ownera` | ceny, nowe cenniki, metody płatności, dodawanie i usuwanie osób z ekipy, limity i zawieszenia, wstrzymanie zamówień |
+| `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, zawieszanie za brak wpłaty, kwota i termin, adres LTC, historia |
 | `#wypłaty` | wypłaty realizatorów: `Wypłacono` / `Odrzuć Wypłatę` |
 | Logi (10 kanałów) | transkrypty, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
 
@@ -76,7 +83,7 @@ Każdy widzi tylko to, czego może użyć. Listę dla swojej rangi pokazuje `/po
 | **Każdy** | `/klient` `/zaproszenia sprawdz` `/pomoc` |
 | **Ekipa** | `/ticket zamknij, przejmij, dodaj, usun, cena, wezwij` `/restock` `/dane` |
 | **Moderacja** | `/blacklista dodaj, usun` `/oszust dodaj, usun` `/zwrot` |
-| **Administracja** | `/awans` `/degradacja` `/sprzedawca dodaj, usun` `/realizator dodaj, usun` `/zmiana` `/ogloszenie` `/promocja` `/konkurs` `/zaproszenia bonus` |
+| **Administracja** | `/awans` `/degradacja` `/sprzedawca dodaj, usun, limit` `/zawieszenie ustaw, zdejmij` `/realizator dodaj, usun` `/zmiana` `/ogloszenie` `/promocja` `/konkurs` `/zaproszenia bonus` |
 | **Administrator serwera** | `/setup` `/panel` |
 
 ---
@@ -136,7 +143,7 @@ Te liczby są na start, zmień je na swoje:
 | Co | Teraz | Gdzie |
 |---|---|---|
 | Kurs Anarchia Lifesteal | 10 500$ za 1 PLN, od 100 PLN: 11 000$, minimum 10 PLN | `#panel-ownera` → `Zmień cenę` |
-| Metody płatności | BLIK, Przelew, PayPal, PSC, LTC, wszystko 0% | `#panel-ownera` → `Zmień metody płatności` |
+| Metody płatności | Blik, PayPal, LTC, inne krypto, Skrill, Zen i Revolut 0%, PSC 15%, MyPSC 20% (od 30 PLN). Kod Blik i Przelew są wyłączone | `#panel-ownera` → `Zmień metody płatności` |
 | Rozliczenia | 5 PLN co 5 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
 | Partnerstwa | 0.60 PLN, do 6 dziennie, wypłata od 10 PLN | `src/config.js` → `partners` |
 | Rangi klientów | Klient od 1 PLN, Stały Klient 100, VIP 300, Legenda 1000 | `src/config.js` → `clientRanks` |
@@ -149,8 +156,8 @@ Te liczby są na start, zmień je na swoje:
 
 ## 🎨 Zmiany wyglądu
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
-- **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1200×357**) i zrestartuj bota. Wiszące panele same dostaną nowy.
-- **Emotki:** bot przy starcie sam wgrywa 96 plików z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze.
+- **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1500×500**, a `pasek.jpg` **1200×100**) i zrestartuj bota. Wiszące panele same dostaną nowy.
+- **Emotki:** bot przy starcie sam wgrywa 99 plików z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze.
 
 ## 🗄️ Dane
 Wszystko jest w MongoDB, kwoty w groszach. Rób kopię bazy (`mongodump`), a hasła trzymaj tylko w `.env`.

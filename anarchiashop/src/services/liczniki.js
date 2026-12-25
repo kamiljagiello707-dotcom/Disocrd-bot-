@@ -1,4 +1,4 @@
-// ⚔️ AnarchiaShop︲liczniki w nazwach kanałów („🎖️︲lεgιtˑchεckι➜142”).
+// ⚔️ AnarchiaShop︲liczniki w nazwach kanałów („🎖️ヽlεgιtˑchεckι➔142”).
 // Discord pozwala zmienić nazwę kanału max 2 razy na 10 min – dlatego zmiany idą przez kolejkę:
 // zapamiętujemy tylko NAJNOWSZĄ nazwę, a zmiana leci, gdy limit na to pozwala (nic się nie gubi i nic nie blokuje bota).
 const config = require('../config.js');

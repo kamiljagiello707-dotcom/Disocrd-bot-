@@ -12,6 +12,11 @@ const seller = new Schema(
     free: { type: Boolean, default: false }, // nie płaci rozliczeń (np. właściciel)
     since: { type: Date, default: Date.now }, // od kiedy sprzedaje
     addedBy: id(false),
+    limitGr: { type: Number, default: 0, min: 0 }, // największe zamówienie (0 = bez limitu)
+    // zawieszenie: nie weźmie nowego ticketa, dopóki ktoś go nie zdejmie
+    suspendedAt: { type: Date, default: null },
+    suspendedBy: { type: String, default: null },
+    suspendReason: { type: String, default: '', maxlength: 200 },
   },
   { timestamps: true },
 );

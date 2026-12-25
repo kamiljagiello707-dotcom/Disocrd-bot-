@@ -1,5 +1,5 @@
 // ⚔️ AnarchiaShop︲PŁATNOŚCI: włączone metody na #metody-płatności (Panel Ownera → Metody Płatności; prowizja dolicza się sama do „Do Zapłaty”)
-// i DANE PŁATNICZE ekipy (Panel Sprzedawcy, Panel Realizatora, /dane): numer BLIK, konto, PayPal, PSC, LTC – każda osoba ma swoje.
+// i DANE PŁATNICZE ekipy (Panel Sprzedawcy, Panel Realizatora, /dane): BLIK, PayPal, PSC, LTC i reszta – każda osoba ma swoje.
 // Dane sprzedawcy bot sam wysyła klientowi na tickecie, gdy tylko ktoś go przejmie (klient widzi tylko metodę, którą wybrał).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -10,18 +10,14 @@ const ustawienia = require('../services/ustawienia.js');
 const { log } = require('../logs.js');
 
 const { e } = ui;
-const procent = (fee) => `${String(fee).replace('.', ',')}% Prowizji`;
+const TX = config.texts.payments;
 
 // ───────────── #metody-płatności ─────────────
-registry.register('payments', async (guild) => {
-  const tx = config.texts.payments;
-  return ui.panel({
-    title: tx.title,
-    blocks: [ui.zaczepka({ ...tx, cta: ui.fill(tx.cta, { channel: ids.channelMention(guild.id, 'tickets', '#stwórz-ticketa') }) }, 'portfel', ...ustawienia.wlaczone(guild.id).map((p) => ui.li(`**${p.name}** - ${ui.code(procent(p.fee))}`, e(p.emoji))))],
-    banner: 'payments',
-    footer: tx.title,
-  });
-});
+// same wiersze: „ikona︲Blik - 0% Prowizji”
+const prowizja = (p) => ui.fill(TX.fee, { pct: String(p.fee).replace('.', ',') }) + (p.minGr ? ui.fill(TX.min, { min: ui.zl(p.minGr) }) : '');
+registry.register('payments', async (guild) =>
+  ui.panel({ title: TX.title, blocks: [ustawienia.wlaczone(guild.id).map((p) => ui.linia(e(p.emoji), `**${p.name}** - ${ui.gruby(prowizja(p))}`)).join('\n')], banner: 'payments', strip: false, footer: ui.MARKA }),
+);
 
 // ───────────── DANE PŁATNICZE ─────────────
 // wplaty = na te dane płaci klient • wyplaty = na te dane administracja wypłaca pieniądze za partnerstwa

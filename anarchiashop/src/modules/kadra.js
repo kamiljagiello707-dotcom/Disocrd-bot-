@@ -36,14 +36,15 @@ async function karta(guild, userId) {
     title: TX.title,
     blocks: [
       {
-        text: [ui.row('Sprzedawca', `<@${userId}>`), ui.row('Ilość Legitek', ui.code(ui.odm(ile, 'Legitka', 'Legitki', 'Legitek'))), ui.row('Kasa Przyjęta', ui.code(ui.zl(kasa?.gr)))].join('\n'),
+        text: [ui.row('Sprzεdɑwcɑ', `<@${userId}>`), ui.row('Ilość Lεgιtεk', ui.code(ui.odm(ile, 'Lεgιtkɑ', 'Lεgιtkι', 'Lεgιtεk'))), ui.row('Kɑsɑ Przyjętɑ', ui.code(ui.zl(kasa?.gr)))].join('\n'),
         thumbnail: member.user.displayAvatarURL({ size: 256 }),
       },
       ...(ostatnie.length
-        ? ['sep', ui.numery(ostatnie.length === OSTATNIE ? `Ostatnie ${OSTATNIE} Legitek` : 'Ostatnie Legitki', ostatnie.map((x) => `+rep <@${userId}> x1 ${ui.tnij(ui.clean(x.product), 80)} [${ui.zl(x.amountGr)}] [${ui.clean(x.method)}]`))]
+        ? ['sep', ui.numery(ostatnie.length === OSTATNIE ? `Ostatnie ${OSTATNIE} Lεgιtεk` : 'Ostatnie Lεgιtkι', ostatnie.map((x) => `+rep <@${userId}> x1 ${ui.tnij(ui.clean(x.product), 80)} [${ui.zl(x.amountGr)}] [${ui.clean(x.method)}]`))]
         : []),
     ],
     ephemeral: true,
+    indent: 3,
     footer: TX.title,
   });
 }

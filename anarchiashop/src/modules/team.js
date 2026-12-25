@@ -89,18 +89,29 @@ const powitanie = (guild, rola) => [
   ui.cta(`**Dodaj** swoje dane płatnicze na ${ids.channelMention(guild.id, PANELE[rola], '#panel')}, żeby ${rola === 'seller' ? '__klienci__ mieli gdzie zapłacić' : '__kaska__ miała gdzie trafić'}!`),
 ];
 const wierszRangi = (rola) => ui.row('Ranga', ui.code(nazwa(rola)), e('medal'));
-async function dodaj(guild, member, rola, byId) {
+async function dodaj(guild, member, rola, byId, limitGr = 0) {
   const id = ids.roleId(guild.id, rola);
   if (!id) return { blad: config.texts.errors.notSetup };
   if (member.user.bot) return { blad: 'To jest **bot**.' };
   if (ids.maRole(member, ['blacklisted', 'scammer'])) return { blad: NA_LISCIE };
   const mial = member.roles.cache.has(id);
   if (rola === 'seller') {
-    if (!(await sellers.dodaj(guild, member, byId)) && mial) return { blad: `<@${member.id}> **już** u nas __sprzedaje__.` };
+    if (!(await sellers.dodaj(guild, member, byId, limitGr)) && mial) return { blad: `<@${member.id}> **już** u nas __sprzedaje__.` };
   } else if (mial) return { blad: `<@${member.id}> **już** robi u nas __partnerstwa__.` };
   else await member.roles.add(id, `${config.name} – realizator`);
-  await sklad(guild, 'changes', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [wierszRangi(rola)], byId, pv: powitanie(guild, rola) });
+  await sklad(guild, 'changes', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [wierszRangi(rola), rola === 'seller' && limitGr ? ui.row('Limit', ui.code(ui.zl(limitGr)), e('statystyki')) : null], byId, pv: powitanie(guild, rola) });
   return { tekst: `<@${member.id}> jest już w __ekipie__ jako ${ui.code(nazwa(rola))}.` };
+}
+// limit sprzedawcy: największe zamówienie, jakie może wziąć (0 = bez limitu); bot od razu poprawia dopisek w nicku
+const limitOpis = (gr) => ui.code(gr ? ui.zl(gr) : 'Bez Limitu');
+// tekst z okienka albo komendy → grosze (puste, „NL”, „0” = bez limitu; null = to nie jest liczba)
+const czytajLimit = (txt) => (/^\s*(?:nl|brak|bez limitu)?\s*$/i.test(txt || '') ? 0 : ui.grosze(txt));
+const ZLY_LIMIT = '**Limit** wpisz jako liczbę, np. __100__.';
+async function zmienLimit(guild, member, limitGr, byId) {
+  const stary = await sellers.zmienLimit(guild, member, limitGr);
+  if (!stary) return { blad: `<@${member.id}> **nie jest** u nas __sprzedawcą__.` };
+  if (stary.limitGr !== limitGr) await sklad(guild, 'changes', { tytul: 'Zmiana Limitu', osoba: member.user, wiersze: [ui.row('Limit', `${limitOpis(stary.limitGr)} ➜ ${limitOpis(limitGr)}`, e('statystyki'))], byId });
+  return { tekst: `**Limit** <@${member.id}>: ${limitOpis(limitGr)}` };
 }
 // (sprzedawcy mogło już nie być na serwerze – wtedy znika sam wpis z bazy)
 async function usun(guild, userId, rola, byId, powod = '') {
@@ -130,23 +141,35 @@ async function zKomendy(i, awans) {
 }
 // /sprzedawca i /realizator
 const poleOsoby = (o) => o.setName('osoba').setDescription('Kto?').setRequired(true);
-const komendaRoli = (rola, komenda, opis) => ({
-  dostep: 'admin',
-  data: new SlashCommandBuilder()
+// (sprzedawca ma jeszcze limit: przy dodawaniu i osobno w /sprzedawca limit)
+const poleLimitu = (o) => o.setName('limit').setDescription('Największe zamówienie w PLN, np. 100 (puste = bez limitu)').setMaxLength(12);
+const komendaRoli = (rola, komenda, opis) => {
+  const zLimitem = rola === 'seller';
+  const data = new SlashCommandBuilder()
     .setName(komenda)
     .setDescription(opis)
-    .addSubcommand((s) => s.setName('dodaj').setDescription('Dodaje osobę do ekipy').addUserOption(poleOsoby))
-    .addSubcommand((s) => s.setName('usun').setDescription('Usuwa osobę z ekipy').addUserOption(poleOsoby).addStringOption((o) => o.setName('powod').setDescription('Dlaczego? (opcjonalnie)').setMaxLength(200))),
-  async execute(i) {
-    const user = i.options.getUser('osoba');
-    const member = i.options.getMember('osoba');
-    const dodaje = i.options.getSubcommand() === 'dodaj';
-    const blad = dodaje && !member ? 'Tej osoby **nie ma** na __serwerze__.' : !dodaje && member && user.id !== i.user.id ? mozna(i.member, member) : null;
-    if (blad) return i.reply(ODP({ blad }));
-    await i.deferReply({ flags: ui.EPH });
-    return i.editReply(ui.forReply(ODP(dodaje ? await dodaj(i.guild, member, rola, i.user.id) : await usun(i.guild, user.id, rola, i.user.id, ui.clean(i.options.getString('powod'))))));
-  },
-});
+    .addSubcommand((s) => (zLimitem ? s.addUserOption(poleOsoby).addStringOption(poleLimitu) : s.addUserOption(poleOsoby)).setName('dodaj').setDescription('Dodaje osobę do ekipy'))
+    .addSubcommand((s) => s.setName('usun').setDescription('Usuwa osobę z ekipy').addUserOption(poleOsoby).addStringOption((o) => o.setName('powod').setDescription('Dlaczego? (opcjonalnie)').setMaxLength(200)));
+  if (zLimitem) data.addSubcommand((s) => s.setName('limit').setDescription('Zmienia limit sprzedawcy').addUserOption(poleOsoby).addStringOption(poleLimitu));
+  return {
+    dostep: 'admin',
+    data,
+    async execute(i) {
+      const user = i.options.getUser('osoba');
+      const member = i.options.getMember('osoba');
+      const co = i.options.getSubcommand();
+      const limitGr = zLimitem && co !== 'usun' ? czytajLimit(i.options.getString('limit')) : 0;
+      const blad = co !== 'usun' && !member ? 'Tej osoby **nie ma** na __serwerze__.'
+        : limitGr === null ? ZLY_LIMIT
+        : co === 'limit' && ids.swojeKonto(i.member, user.id) ? config.texts.errors.self
+        : co === 'usun' && member && user.id !== i.user.id ? mozna(i.member, member) : null;
+      if (blad) return i.reply(ODP({ blad }));
+      await i.deferReply({ flags: ui.EPH });
+      const w = co === 'dodaj' ? await dodaj(i.guild, member, rola, i.user.id, limitGr) : co === 'limit' ? await zmienLimit(i.guild, member, limitGr, i.user.id) : await usun(i.guild, user.id, rola, i.user.id, ui.clean(i.options.getString('powod')));
+      return i.editReply(ui.forReply(ODP(w)));
+    },
+  };
+};
 
 // ───────────── /zmiana ─────────────
 // własny wpis na #zmiany (każda linia = osobny punkt), z pingiem całej ekipy albo bez
@@ -171,4 +194,4 @@ async function handle(i) {
   return i.editReply(ui.forReply(ui.notice(`**Zmiana** jest już na <#${ch.id}>.`)));
 }
 
-module.exports = { name: 'ekipa', prefix: 'tm', handle, ROLE, DO_WYBORU, nazwa, dodaj, usun, karta, sklad, okienkoZmiany, wierszRangi, powitanie, zKomendy, komendaRoli };
+module.exports = { name: 'ekipa', prefix: 'tm', handle, ROLE, DO_WYBORU, nazwa, dodaj, usun, czytajLimit, ZLY_LIMIT, zmienLimit, karta, sklad, okienkoZmiany, wierszRangi, powitanie, zKomendy, komendaRoli };

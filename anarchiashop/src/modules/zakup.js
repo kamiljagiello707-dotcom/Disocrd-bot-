@@ -57,6 +57,8 @@ async function przygotuj(i) {
   if (w.stop) return p ? popraw(w.stop) : w;
   const m = ustawienia.wlaczone(i.guildId).find((x) => x.id === method); // brak = właściciel właśnie ją wyłączył
   if (!m || nick.length < 2) return popraw('**Uzupełnij** wszystkie __pola__.');
+  const malo = ustawienia.zaMalo(w.baseGr, m);
+  if (malo) return popraw(malo);
   const wpis = kody.zapis(v('code'));
   const k = wpis ? await kody.uzyj(i.guildId, i.user.id, wpis) : { pct: 0 };
   if (k.stop) return popraw(k.stop);

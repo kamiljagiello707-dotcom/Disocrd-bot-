@@ -29,6 +29,7 @@ const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').replace(/\n+/g, ' ').tr
 // „50.00 PLN” czy „1x @everyone” nie łamie się na telefonie w połowie (twarda spacja); numery i adresy do skopiowania zostają bez zmian
 const twarda = (s) => (s.length <= 13 && /^[+\d][\d.,]*[x%]? \D+$/.test(s) ? s.replace(/ /g, '\u00a0') : s);
 const code = (v) => `\`${twarda(clean(v)) || '—'}\``;
+const gruby = (v) => `**${code(v)}**`; // pogrubiona pigułka (prowizje, wzór LC, rozliczenia, treść opinii)
 const kwota = (n) => `${Number(n || 0).toFixed(2)} ${config.currency}`;
 const zl = (gr) => kwota(Number(gr || 0) / 100); // grosze (setne części waluty) → „25.00 PLN”
 const now = () => Math.floor(Date.now() / 1000);
@@ -81,7 +82,7 @@ const GW = new RegExp(`[⭐☆]*⭐[⭐☆]*|${EMOTKA.source}`, 'gu');
 const wRamce = (s) =>
   String(s)
     .split(/(```[\s\S]*?```|`[^`\n]*`|<a?:\w+:\d+>|<[@#][!&]?\d+>|<t:\d+(?::\w)?>)/)
-    .map((k, i) => (i % 2 ? k : k.replace(GW, (m) => (/^[©®™➜»]$/.test(m) ? m : `\`${m}\``))))
+    .map((k, i) => (i % 2 ? k : k.replace(GW, (m) => (/^[©®™➜➔»]$/.test(m) ? m : `\`${m}\``))))
     .join('');
 
 function parseEmoji(s) {
@@ -111,11 +112,13 @@ const PASUJE = new Map([
 const emotkaNaglowka = (title, zapas) => (config.headerEmoji === 'sklep' ? null : PASUJE.get(String(title ?? '').trim().toLowerCase().replace(/ #\d+$/, '')) || zapas) || config.brandEmoji; // „Legit Check #12” = „Legit Check”
 // nagłówek: duży „# ```🎫︲ᴀɴᴀʀᴄʜɪᴀ sʜᴏᴘ × sᴛᴡóʀᴢ ᴛɪᴄᴋᴇᴛᴀ```” (panele i karty) albo mały „```💸︲AnarchiaShop × CENNIK```” (cenniki i logi)
 // (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
-function headerText(title, small = false, { emoji, zapas, indent = config.headerIndent ?? 20 } = {}) {
+// small: 'litery' = mały, ale z tymi samymi literami co duży („Twoje Zarobki”) • look = tytuł z ozdobnymi literami (gdy go nie ma w config.headerLook)
+function headerText(title, small = false, { emoji, zapas, look, indent = config.headerIndent ?? 20 } = {}) {
   const ikona = S(emoji || emotkaNaglowka(title, zapas));
-  if (small) return `\`\`\`${ikona}${brandText()} ${SYM.times} ${clean(title)}\`\`\``;
+  if (small === true) return `\`\`\`${ikona}${brandText()} ${SYM.times} ${clean(title)}\`\`\``;
+  const napis = `${ikona}${naglowek(config.brandHeader)} ${SYM.times} ${naglowek(look || config.headerLook[title] || title)}`;
   // wcięcie przed emotką: na telefonie 1. linia zostaje pusta, w 2. jest marka, w 3. tytuł
-  return `# \`\`\`${' '.repeat(indent)}${ikona}${naglowek(config.brandHeader)} ${SYM.times} ${naglowek(title)}\`\`\``;
+  return small ? `\`\`\`${napis}\`\`\`` : `# \`\`\`${' '.repeat(indent)}${napis}\`\`\``;
 }
 
 // linia w cytacie: > ikonka︲tekst
@@ -137,7 +140,9 @@ const li = (tresc, ikona = e('strzalki')) => `> - ${S(ikona)}${tresc}`;
 const numery = (tytul, lista) => [linia(e('strzalki'), `**${tytul}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
 // nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
 const sekcja = (ikona, tytul) => `### ${S(ikona)}${tytul}`;
-const footerText = (nazwa) => `-# ${e('logo')} ${SYM.copy} ${rok()} ${brandText()} ${SYM.times} ${nazwa}`;
+// stopka: „logo © 2026 AnarchiaShop × Nazwa” albo sama marka „logo • AnarchiaShop © 2026” (footer: MARKA)
+const MARKA = Symbol('marka');
+const footerText = (nazwa) => (nazwa === MARKA ? `-# ${e('logo')} • ${brandText()} ${SYM.copy} ${rok()}` : `-# ${e('logo')} ${SYM.copy} ${config.footerNoYear.includes(nazwa) ? '' : `${rok()} `}${brandText()} ${SYM.times} ${config.footerLook[nazwa] || nazwa}`);
 // zaczepka na górze + pusta linia + szare „Wybierz… / Kliknij…” (układ KAŻDEGO panelu)
 const zaczepka = (tx, ikona, ...srodek) => {
   const dane = srodek.filter(Boolean); // puste wiersze (null / '') pomijamy
@@ -166,9 +171,9 @@ function opcja(o, sep = true) {
   if (o.default) opt.default = true;
   return opt;
 }
-// menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „💡︲Wybierz…”
-function select(customId, placeholder, opcje, { min, max, disabled } = {}) {
-  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(`${S(config.menuEmoji)}${String(placeholder).replace(SEP_RE, SYM.sep)}`, 150));
+// menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „💡︲Wybierz…” (panele ekipy mają emotkę sklepu)
+function select(customId, placeholder, opcje, { min, max, disabled, emoji = config.menuEmoji } = {}) {
+  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(`${S(emoji)}${String(placeholder).replace(SEP_RE, SYM.sep)}`, 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
   m.addOptions(lista.length ? lista : [{ label: 'Pusto', value: 'none' }]);
   if (min !== undefined) m.setMinValues(min);
@@ -204,10 +209,11 @@ const bezRamki = (out) => {
 //         { gallery: [url…] } (zdjęcia, np. dowody), 'sep' (linia)
 // top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • small: mały nagłówek (cenniki i logi) • after: pod ramką (np. plik transkryptu)
 // strip: cienki pasek z logo na samej górze (domyślnie wszędzie, wyłącza go config.strip) • frame: false = bez ramki i kolorowego paska (restock)
+// indent: wcięcie nagłówka (prywatne odpowiedzi mają 0) • footer: MARKA = sama marka z rokiem
 // title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu) • emoji: emotka w nagłówku, gdy ma być inna niż z configu (zapas = tylko wtedy, gdy w configu jej nie ma)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, after = [], strip = true, frame = true, emoji, zapas }) {
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, after = [], strip = true, frame = true, emoji, zapas, look, indent = ephemeral ? 0 : undefined }) {
   const pasek = strip && frame && config.strip !== false ? bannerOf('strip') : null;
-  const glowa = title === null ? '' : headerText(title, small, { emoji, zapas, ...(ephemeral ? { indent: 0 } : {}) });
+  const glowa = title === null ? '' : headerText(title, small, { emoji, zapas, look, indent });
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
@@ -271,8 +277,8 @@ function notice(tresc, typ = 'info', tytul) {
   return panel({ title: tytul || TYTULY[typ] || TYTULY.info, blocks: [quote(tresc, ikona)], ephemeral: true, color: KOLORY[typ] ?? config.color });
 }
 // mały komunikat na kanale („TICKET  PRZEJĘTY”, „POWIADOMIENIE”…): nagłówek, treść, przyciski, stopka, bez banera
-function info(linie, { title, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null } = {}) {
-  return panel({ title: title || stopka, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner });
+function info(linie, { title, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null, strip } = {}) {
+  return panel({ title: title || stopka, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner, strip });
 }
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
 // po deferReply wiadomość nie ma jeszcze plików – pasek z logo musi iść razem z treścią
@@ -352,7 +358,7 @@ function osoby(interaction, id) {
 }
 
 module.exports = {
-  V2, EPH, KOLORY, e, S, fill, clean, code, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
+  V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, gruby, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy,
   reakcja, text, divider, linia, quote, cta, row, li, numery, sekcja, zaczepka, bannerOf,
   select, button, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
 };

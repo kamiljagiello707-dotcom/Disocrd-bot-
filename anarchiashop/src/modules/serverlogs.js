@@ -7,6 +7,8 @@ const { wTrakcie } = require('../setup.js');
 const { Ticket } = require('../db/models');
 const { log, kto, KANAL } = require('../logs.js');
 const { swojBan } = require('../services/moderacja.js');
+const { bezLimitu } = require('../services/sellers.js');
+const { przeniesione } = require('../services/webhook.js');
 
 const { e } = ui;
 const L = config.serverLogs;
@@ -26,7 +28,7 @@ async function kanalBota(ch) {
 
 // ───────────── WIADOMOŚCI ─────────────
 async function messageDelete(msg) {
-  if (!L.messages || !msg.guild || msg.author?.bot || kanalLogow(msg.guild.id, msg.channelId)) return null;
+  if (!L.messages || !msg.guild || msg.author?.bot || przeniesione.delete(msg.id) || kanalLogow(msg.guild.id, msg.channelId)) return null;
   const kanal = ui.row('Kanał', `<#${msg.channelId}>`, e('hashtag'));
   if (!msg.author) return log(msg.guild, 'wiadomosci', 'Usunięta Wiadomość', [kanal, ui.row('Treść', ui.code('Nieznana (sprzed startu bota)'), e('czat'))]);
   const zal = [...(msg.attachments?.values() || [])].map((a) => a.name).join(', ');
@@ -50,7 +52,8 @@ async function guildMemberUpdate(stary, nowy) {
     const zabrane = stary.roles.cache.filter((r) => !nowy.roles.cache.has(r.id));
     if (dodane.size || zabrane.size) await log(nowy.guild, 'serwer', 'Zmiana Ról', [osoba(nowy.user), dodane.size ? ui.row('Dodane', lista(dodane), e('plus')) : null, zabrane.size ? ui.row('Zabrane', lista(zabrane), e('minus')) : null], { user: nowy.user });
   }
-  if (L.nicks && stary.nickname !== nowy.nickname && !(nowy.user.bot && wTrakcie(nowy.guild.id)))
+  // sam dopisek „[Limit 100PLN]” robi bot, więc go nie logujemy
+  if (L.nicks && stary.nickname !== nowy.nickname && bezLimitu(stary.displayName) !== bezLimitu(nowy.displayName) && !(nowy.user.bot && wTrakcie(nowy.guild.id)))
     await log(nowy.guild, 'serwer', 'Zmiana Nicku', [osoba(nowy.user), stary.nickname ? ui.row('Przed', ui.code(stary.nickname), e('minus')) : null, nowy.nickname ? ui.row('Po', ui.code(nowy.nickname), e('plus')) : null], { user: nowy.user });
 }
 async function guildBanAdd(ban) {

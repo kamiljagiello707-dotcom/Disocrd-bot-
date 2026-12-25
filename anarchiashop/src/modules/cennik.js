@@ -48,7 +48,7 @@ function tresc(p) {
 async function panelCennika(guild, key) {
   const p = await aktualny(guild.id, key);
   const c = new ContainerBuilder().setAccentColor(config.color);
-  c.addTextDisplayComponents(ui.text(`\`\`\`${ui.S('💸')}${brandText()} ${SYM.times} ${TX.title}\`\`\``));
+  c.addTextDisplayComponents(ui.text(`**\`\`\`${ui.S('💸')}${brandText()} ${SYM.times} ${TX.title}\`\`\`**`));
   c.addSeparatorComponents(ui.divider());
   c.addTextDisplayComponents(ui.text(p ? `## ${e(p.icon)} ヽ ${p.name}\n${tresc(p)}` : ui.quote('Tego cennika **już nie ma**.', e('nie'))));
   const b = p && ui.bannerOf('cennik');

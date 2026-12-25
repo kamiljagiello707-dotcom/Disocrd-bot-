@@ -1,5 +1,5 @@
 // ⚔️ AnarchiaShop︲PANEL ROZLICZEŃ (administracja): ile jest do zebrania, ile już zebrane i kiedy następne rozliczenie. Menu: odhacz wpłatę
-// (np. BLIK), daruj opłatę, przypomnij wszystkim, kto płaci, kwota i termin, adres LTC (tylko właściciel), historia wpłat.
+// (np. BLIK), daruj opłatę, zawieś za brak wpłaty, przypomnij wszystkim, kto płaci, kwota i termin, adres LTC (tylko właściciel), historia wpłat.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -8,6 +8,7 @@ const sellers = require('../services/sellers.js');
 const ltc = require('../services/ltc.js');
 const ustawienia = require('../services/ustawienia.js');
 const rozliczenia = require('./settlements.js');
+const zawieszenia = require('./suspensions.js');
 const { Guild, Seller, Due } = require('../db/models');
 const { log } = require('../logs.js');
 
@@ -40,12 +41,13 @@ registry.register('settlePanel', async (guild) => {
       ui.select('pr:opt', TX.placeholder, [
         { label: 'Odhacz wpłatę', value: 'paid', emoji: e('tak') },
         { label: 'Daruj opłatę', value: 'waive', emoji: e('prezent') },
+        { label: 'Zawieś za brak wpłaty', value: 'suspend', emoji: e('zakaz') },
         { label: 'Przypomnij wszystkim', value: 'remind', emoji: e('dzwonek') },
         { label: 'Wybierz, kto płaci', value: 'who', emoji: e('osoby') },
         { label: 'Zmień kwotę i termin', value: 'plan', emoji: e('kalendarz') },
         { label: 'Zmień adres LTC', value: 'ltc', emoji: e('ltc') },
         { label: 'Zobacz historię wpłat', value: 'history', emoji: e('zwoj') },
-      ]),
+      ], { emoji: config.brandEmoji }),
     ],
     banner: 'settlePanel',
     footer: TX.title,
@@ -63,6 +65,7 @@ const nick = async (guild, id) => {
 const ODHACZ = {
   paid: { tytul: 'Odhacz Wpłatę', tresc: '**Kto** już __zapłacił__?', ikona: 'tak', method: rozliczenia.RECZNIE, gotowe: '**Wpłata** od <@{id}> jest __odhaczona__: {kwota}' },
   waive: { tytul: 'Daruj Opłatę', tresc: '**Kto** nie musi __płacić__?', ikona: 'prezent', method: rozliczenia.DAROWANE, gotowe: '<@{id}> **nie musi** już płacić: {kwota}' },
+  suspend: { tytul: 'Zawieś Sprzedawcę', tresc: '**Kto** nie __zapłacił__ rozliczenia?', ikona: 'zakaz' },
 };
 async function ktoWisi(i, akcja) {
   const A = ODHACZ[akcja];
@@ -75,6 +78,10 @@ async function ktoWisi(i, akcja) {
 async function odhacz(i, akcja, id) {
   const A = ODHACZ[akcja];
   if (ids.swojeKonto(i.member, id)) return ODP(config.texts.errors.self, 'err');
+  if (akcja === 'suspend') {
+    const w = await zawieszenia.ustaw(i.guild, id, { byId: i.user.id, powod: zawieszenia.ROZLICZENIA });
+    return ODP(w.blad || w.tekst, w.blad ? 'err' : 'ok');
+  }
   const { gr, numery } = await rozliczenia.oplac(i.guild, id, { method: A.method, byId: i.user.id });
   if (!gr) return ODP('Ta osoba ma już **wszystko** __opłacone__.', 'info');
   return karteczka(A.tytul, [ui.quote(ui.fill(A.gotowe, { id, kwota: ui.code(ui.zl(gr)) }), e('tak'))], [ui.buttons(ui.button(`pr:undo:${id}:${numery.slice(-12).join(',')}`, 'Cofnij', e('zwrot')))]);
@@ -181,7 +188,7 @@ async function przypomnij(i) {
 }
 
 // ───────────── OBSŁUGA ─────────────
-const WIDOKI = { paid: (i) => ktoWisi(i, 'paid'), waive: (i) => ktoWisi(i, 'waive'), remind: przypomnij, who: ktoPlaci, history: historia };
+const WIDOKI = { paid: (i) => ktoWisi(i, 'paid'), waive: (i) => ktoWisi(i, 'waive'), suspend: (i) => ktoWisi(i, 'suspend'), remind: przypomnij, who: ktoPlaci, history: historia };
 async function handle(i) {
   const [, akcja, id, numery] = i.customId.split(':');
   if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));
@@ -197,7 +204,7 @@ async function handle(i) {
   }
   if (akcja === 'planM') return zapiszPlan(i);
   if (akcja === 'ltcM') return zapiszLtc(i);
-  if (!['paid', 'waive', 'who', 'undo'].includes(akcja)) return null;
+  if (!['paid', 'waive', 'suspend', 'who', 'undo'].includes(akcja)) return null;
   await i.deferUpdate();
   if (akcja === 'undo') {
     if (ids.swojeKonto(i.member, id)) return i.editReply(ui.forEdit(ODP(config.texts.errors.self, 'err')));

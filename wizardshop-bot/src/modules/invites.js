@@ -56,11 +56,11 @@ registry.register('inviteTop', async (guild) => {
 });
 
 // prywatnie: ile zaproszeń i które miejsce (cudze: /zaproszenia sprawdz osoba)
-async function widokMoje(guild, user, cudze = false) {
+async function widokMoje(guild, user, tytul = 'Twoje Zaproszenia') {
   const [ile, lista] = await Promise.all([liczba(guild.id, user.id), ranking(guild.id, 0)]);
   const nr = lista.findIndex((r) => r._id === user.id) + 1;
-  const linie = [ui.row('Zaproszenia', ui.code(ile), e('zaproszenie')), nr ? ui.row('Miejsce W Topce', ui.code(`${nr}.`), e('topka')) : null, cudze ? null : `\n${ui.cta(config.texts.inviteTop.myCta)}`];
-  return ui.panel({ title: cudze ? 'Zaproszenia' : 'Twoje Zaproszenia', blocks: [{ text: linie.filter(Boolean).join('\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }], ephemeral: true });
+  const linie = [ui.row('Zaproszenia', ui.code(ile), e('zaproszenie')), nr ? ui.row('Miejsce W Topce', ui.code(`${nr}.`), e('topka')) : null];
+  return ui.panel({ title: tytul, blocks: [{ text: linie.filter(Boolean).join('\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }], ephemeral: true });
 }
 async function handle(i) {
   return i.customId === 'iv:moje' ? i.reply(await widokMoje(i.guild, i.user)) : null;

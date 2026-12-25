@@ -50,10 +50,10 @@ async function znajdzSprzedawce(guild, d) {
 }
 
 // ───────────── PANEL NA KANALE LC ─────────────
-// zaczepka, wzór i przykład
+// sam wzór i przykład
 const pozycja = (tytul, ikona, tresc) => `${ui.linia(e(ikona), `**${tytul}:**`)}\n${ui.gruby(tresc)}`;
 registry.register('lcInfo', async () =>
-  ui.panel({ title: config.texts.lc.title, blocks: [ui.zaczepka(config.texts.lc, 'legit', pozycja('Wzór', 'ustawienia', WZOR), '\u200b', pozycja('Przykład', 'lupa', PRZYKLAD))], banner: 'lc', footer: ui.MARKA }),
+  ui.panel({ title: config.texts.lc.title, blocks: [`${pozycja('Wzór', 'ustawienia', WZOR)}\n\n${pozycja('Przykład', 'lupa', PRZYKLAD)}`], banner: 'lc', footer: ui.MARKA }),
 );
 
 // ───────────── STATYSTYKI DNIA I REKORD ─────────────
@@ -91,7 +91,7 @@ const kartaProsby = (guild, tytul, zdanie, opcje) => {
     ...opcje,
   });
 };
-async function popros(guild, ch, t, sprzedawca, { tytul = 'Zamówienie Zrealizowane', zdanie = '**Wszystko śmiga?** **Zostaw** nam jeszcze __legit checka__ - dla Ciebie to **chwila**, a dla nas __mega pomoc__!' } = {}) {
+async function popros(guild, ch, t, sprzedawca, { tytul = 'Zamówienie Zrealizowane', zdanie = '**Wszystko śmiga?** **Zostaw** nam jeszcze __legit checka__!' } = {}) {
   const wzor = { content: wzorDla(sprzedawca, t), allowedMentions: { parse: [] } }; // goły tekst – łatwo skopiować na telefonie
   await ch.send(kartaProsby(guild, tytul, zdanie, { banner: 'lc', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
   await ch.send(wzor);
@@ -103,7 +103,7 @@ async function przypomnij(guild, ch, t) {
   if (!L.remindH || t.lcRemindedAt || Date.now() - t.realizedAt.getTime() < L.remindH * H) return;
   const r = await Ticket.updateOne({ _id: t._id, lcRemindedAt: null }, { lcRemindedAt: new Date() });
   const sprzedawca = r.modifiedCount && (await guild.client.users.fetch(t.realizedBy).catch(() => null));
-  if (sprzedawca) await popros(guild, ch, t, sprzedawca, { tytul: 'Przypomnienie', zdanie: '**Czekamy** jeszcze na Twojego __legit checka__! Zajmie Ci to **chwilę**, a ticket od razu się __zamknie__.' });
+  if (sprzedawca) await popros(guild, ch, t, sprzedawca, { tytul: 'Przypomnienie', zdanie: '**Czekamy** jeszcze na Twojego __legit checka__!' });
 }
 // ticket klienta zamyka się po LC (najpierw ten, który robiła oznaczona osoba)
 async function zamknijTicketPoLc(guild, userId, sellerId, numer) {

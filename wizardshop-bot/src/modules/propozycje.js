@@ -42,7 +42,7 @@ async function nowa(i) {
   await Proposal.updateOne({ _id: p._id }, { messageId: msg.id });
   sticky.poWiadomosci(ch, 'proposals', 1500);
   await log(i.guild, 'serwer', `Propozycja #${number}`, [ui.row('Autor', kto(i.user), e('osoba')), ui.row('Propozycja', ui.code(text), e('zarowka')), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
-  return i.editReply(ui.forReply(ODP('**Dzięki!** Twoja __propozycja__ już zbiera **głosy**. Gdy zapadnie __decyzja__, dostaniesz ją na **PV**.')));
+  return i.editReply(ui.forReply(ODP('**Dzięki!** Twoja __propozycja__ już zbiera **głosy**.')));
 }
 async function odmowa(i) {
   if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return config.texts.errors.blacklisted;

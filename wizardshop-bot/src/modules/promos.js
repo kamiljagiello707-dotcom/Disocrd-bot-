@@ -36,13 +36,12 @@ async function karta(guild, p) {
   const kategoria = p.target ? await katalog.jeden(guild.id, p.target, 'kategoria') : null;
   const koniec = p.status === 'ended';
   const url = ids.channelUrl(guild.id, 'products');
-  const pingi = ids.channelId(guild.id, 'pings');
   const wiersze = [ui.row('Taniej', `${zysk(p)} na ${ui.code(kategoria ? kategoria.name : WSZYSTKO)}`, e(kategoria ? kategoria.icon : 'metka'))];
   return ui.panel({
     title: koniec ? 'Promocja Zakończona' : 'Promocja',
     blocks: [
       koniec
-        ? ui.zaczepka({ body: '**Ta promocja** już się __skończyła__. Do **następnej**!', cta: pingi ? `**Nie chcesz** przegapić kolejnej? **Odbierz** __ping__ na <#${pingi}>!` : null }, 'zegar', ...wiersze)
+        ? ui.zaczepka({ body: '**Ta promocja** już się __skończyła__. Do **następnej**!' }, 'zegar', ...wiersze)
         : ui.zaczepka({ body: '**Ceny** właśnie __zaczarowane__! **Złapiesz** coś dla siebie, zanim **czar** __pryśnie__?', cta: url ? '**Kliknij** przycisk **__poniżej__** i **wbijaj** po swoje!' : null }, 'megafon', ...wiersze, ui.row('Koniec', ui.ts(p.endAt), e('zegar'))),
     ],
     rows: !koniec && url ? [ui.buttons(ui.linkButton(url, config.texts.products.title, e('koszyk')))] : [],

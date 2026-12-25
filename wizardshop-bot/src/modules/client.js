@@ -71,7 +71,7 @@ async function nadajRangi(guild, userId) {
 async function poZakupie(guild, userId) {
   const w = await nadajRangi(guild, userId);
   if (!w?.nowa) return;
-  await w.member.send(ui.panel({ title: 'Nowa Ranga', small: true, blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__! Dzięki, że **wracasz** do nas po __zakupy__.`, e('medal'))], footer: config.texts.client.title })).catch(() => {});
+  await w.member.send(ui.panel({ title: 'Nowa Ranga', small: true, blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__!`, e('medal'))], footer: config.texts.client.title })).catch(() => {});
   await log(guild, 'serwer', 'Nowa Ranga', [ui.row('Klient', kto(w.member.user), e('osoba')), ui.row('Ranga', ui.code(nazwaRangi(w.nowa)), e('medal')), ui.row('Wydane', ui.code(ui.zl(w.gr)), e('pieniadze'))], { user: w.member.user });
 }
 
@@ -91,14 +91,14 @@ async function kartaStatystyk(guild, user, cudze = false) {
 
 async function historia(i) {
   const lista = await Ticket.find(zakonczone(i.guildId, { userId: i.user.id })).sort({ realizedAt: -1 }).limit(10).lean();
-  if (!lista.length) return ODP('**Nie masz** jeszcze żadnych __zakupów__. Czas to **zmienić**!', 'info');
+  if (!lista.length) return ODP('**Nie masz** jeszcze żadnych __zakupów__.', 'info');
   const wpis = (t) => `${ui.tnij(ui.clean(t.product) || 'Zakup', 80)} [${ui.zl(t.priceGr)}]${t.method ? ` [${nazwaMetody(t.method)}]` : ''} ${ui.ts(t.realizedAt)}`;
   return karta('Historia Zakupów', [ui.numery('Ostatnie Zakupy', lista.map(wpis))]);
 }
 
 async function topka(i) {
   const top = await Ticket.aggregate([{ $match: zakonczone(i.guildId) }, { $group: { _id: '$userId', gr: { $sum: '$priceGr' } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 10 }]);
-  if (!top.length) return ODP('**Topka** jest jeszcze __pusta__ - **pierwsze miejsce** czeka na Ciebie!', 'info');
+  if (!top.length) return ODP('**Topka** jest jeszcze __pusta__.', 'info');
   return karta('Topka Klientów', [top.map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(ui.zl(r.gr))}`)).join('\n')]);
 }
 

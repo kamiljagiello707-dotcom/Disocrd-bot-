@@ -156,7 +156,7 @@ const footerText = (nazwa) => (nazwa === MARKA ? `-# ${e('logo')} • ${brandTex
 // zaczepka na górze + pusta linia + „Wybierz… / Kliknij…” (układ KAŻDEGO panelu)
 const zaczepka = (tx, ikona, ...srodek) => {
   const dane = srodek.filter(Boolean); // puste wiersze (null / '') pomijamy
-  return [quote(tx.body, e(ikona)), '', ...(tx.more ? [quote(tx.more, e(tx.moreIcon || 'info')), ''] : []), ...(dane.length ? [...dane, ''] : []), tx.cta ? quote(tx.cta) : null].filter((x) => x !== null).join('\n').trimEnd();
+  return [quote(tx.body, e(ikona)), '', ...(dane.length ? [...dane, ''] : []), tx.cta ? quote(tx.cta) : null].filter((x) => x !== null).join('\n').trimEnd();
 };
 
 // ───────────── banery ─────────────

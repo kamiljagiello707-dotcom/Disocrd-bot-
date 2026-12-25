@@ -27,7 +27,6 @@ const ustawienia = require('../services/ustawienia.js');
 const { e } = ui;
 const T = config.tickets;
 const TP = config.texts.payments;
-const TT = config.texts.ticket;
 const MIN = 60 * 1000;
 const H = 60 * MIN;
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
@@ -89,7 +88,7 @@ async function blokada(i, typId) {
 // formularz pod typ (refId = z czym ticket jest powiązany, np. wpis na blackliście przy odwołaniu)
 function formularz(typId, refId = '') {
   const t = typ(typId);
-  return ui.modal(`tk:form:${typId}${refId ? `:${refId}` : ''}`, t.label, t.questions.map(({ id, label, description, style, placeholder, max }) => ({ id, label, description, style, placeholder, max })));
+  return ui.modal(`tk:form:${typId}${refId ? `:${refId}` : ''}`, t.label, t.questions.map(({ id, label, style, placeholder, max }) => ({ id, label, style, placeholder, max })));
 }
 
 // otwarcie formularza (z menu ticketów i z innych paneli) – typy „own” mają swój formularz w osobnym module
@@ -125,7 +124,7 @@ async function zalozZFormularza(i, typId, przygotuj) {
       await cofnij?.();
       throw err;
     });
-    await i.editReply(ui.forReply(ui.panel({ title: 'Utworzono Ticketa', blocks: [ui.zaczepka({ body: ui.fill(TT.created, { channel: `<#${wynik.channel.id}>` }), cta: TT.createdCta }, 'tak')], rows: przejdz(wynik.ticket), ephemeral: true, footer: 'Tickety' })));
+    await i.editReply(ui.forReply(ui.panel({ title: 'Utworzono Ticketa', blocks: [ui.quote(`Utworzono ticket <#${wynik.channel.id}>.`, e('tak'))], ephemeral: true, indent: 3, footer: 'Tickety' })));
     return wynik;
   } finally {
     zakladane.delete(klucz);
@@ -173,13 +172,6 @@ async function utworz(guild, user, typId, dane = {}) {
 // ───────────── PODSUMOWANIE (przypięta wiadomość) ─────────────
 const etykieta = (l) => String(l).replace(/\s*\(opcjonalnie\)\s*/i, '').replace(/[?:]\s*$/, '').trim();
 const punkt = (l, wartosc) => ui.li(`**${l}:** ${wartosc}`);
-// powitanie na górze ticketa: przywitanie z typu (config.tickets.types → hello) i szare „co dalej” (next, a przy zamówieniu zdanie pasujące do tego, co już się stało)
-const etap = (t) => (t.refundedAt ? 'refunded' : t.realizedAt ? 'done' : t.paidAt ? 'paid' : t.claimedBy ? 'claimed' : 'open');
-const powitanie = (t, ty) => {
-  const dane = { user: `<@${t.userId}>`, who: `<@${t.claimedBy}>` };
-  const dalej = ty.order ? TT.order[etap(t)] : ty.next;
-  return [ui.quote(ui.fill(ty.hello || TT.hello, dane), e(ty.emoji)), ...(dalej ? ['', ui.cta(ui.fill(dalej, dane))] : [])].join('\n');
-};
 async function podsumowanie(guild, t, { ping = false } = {}) {
   const ty = typ(t.type);
   const user = await guild.client.users.fetch(t.userId).catch(() => null);
@@ -196,7 +188,7 @@ async function podsumowanie(guild, t, { ping = false } = {}) {
   const [dodatek, przyciski] = [await ty.dodatek?.(guild, t), await ty.przyciski?.(t)];
   return ui.panel({
     title: 'Podsumowanie Ticketa',
-    blocks: [powitanie(t, ty), 'sep', { text: klient, thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }, 'sep', info.filter(Boolean).join('\n'), ...(dodatek ? ['sep', dodatek] : [])],
+    blocks: [{ text: klient, thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }, 'sep', info.filter(Boolean).join('\n'), ...(dodatek ? ['sep', dodatek] : [])],
     rows: [przyciski, ...ui.stack(
       ui.button('tk:close', 'Zamknij Ticketa', e('nie')),
       ui.button('tk:set', 'Ustawienia Ticketa', e('ustawienia')),
@@ -219,7 +211,7 @@ async function odswiezPodsumowanie(guild, t) {
 
 // ───────────── POWIADOMIENIA „NIKT JESZCZE NIE ODPISAŁ?” ─────────────
 const powiadomienie = (wyslane = false) =>
-  ui.info([ui.quote(TT.wait, e('dzwonek')), '', ui.cta(TT.waitCta)], {
+  ui.info([ui.quote('**Nikt** z naszego zespołu jeszcze Ci __nie odpisał__?', e('dzwonek')), '', ui.cta('**Kliknij** przycisk __**poniżej**__, a **damy im znać**!')], {
     title: 'Powiadomienie',
     rows: ui.stack(ui.button('tk:notify', wyslane ? 'Zespół Powiadomiony' : 'Powiadom Zespół', e('dzwonek'), 'gray', wyslane)),
   });
@@ -255,7 +247,7 @@ async function zaplanujZamkniecie(guild, t, { by, reason = '', delaySec = T.clos
   const ch = await guild.channels.fetch(t.channelId).catch(() => null);
   if (ch)
     await ch
-      .send(ui.info([ui.quote(ui.fill(TT.closing, { when: ui.ts(closeAt) }), e('klodka')), reason && !t.realizedAt ? ui.row('Powód', ui.code(reason), e('info')) : null, '', ui.cta(TT.closingCta)], { title: 'Zamykanie Ticketa', footer: 'Ticket' }))
+      .send(ui.info([ui.quote(`**Zamykamy** ten ticket ${ui.ts(closeAt)}. Dzięki, że jesteś __z nami__!`, e('klodka')), reason && !t.realizedAt ? ui.row('Powód', ui.code(reason), e('info')) : null], { title: 'Zamykanie Ticketa', footer: 'Ticket' }))
       .catch(() => {});
   if (delaySec <= 600) setTimeout(() => zamknij(guild, t._id).catch((err) => console.error('⚠️ Zamykanie ticketu:', err.message)), delaySec * 1000).unref?.();
   return true;
@@ -352,7 +344,7 @@ const kartaPlatnosci = (t, sellerId, p, ping) => {
   return ui.panel({
     title: `${TP.data} ${p.name}`,
     emoji: '💳',
-    blocks: [`${czyje}\n\n${p.how ? ui.quote(p.how, e('info')) : `\`\`\`\n${p.dane}\n\`\`\``}\n\n${ui.cta(TP.pay)}`],
+    blocks: [p.how ? `${czyje}\n\n${ui.quote(p.how, e('info'))}` : `${czyje}\n\n\`\`\`\n${p.dane}\n\`\`\``],
     rows: [ui.buttons(p.how ? null : ui.button('tk:copy', TP.copy, e('lupa')), ui.button('tk:ping', TP.ping, e('dzwonek')))],
    
     footer: ui.MARKA,
@@ -373,7 +365,7 @@ async function wyslijDane(ch, t, sellerId, { pole, ping = true } = {}) {
 }
 // zmieniła się kwota → krótka karta dla klienta
 const nowaKwota = (ch, t, tytul) =>
-  ch.send(ui.info([typ(t.type).policz ? ui.row('Zamówienie', ui.code(t.product), e('koszyk')) : null, ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ...(t.paidAt ? [] : ['', ui.cta(TT.newPrice)])], { title: tytul, footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
+  ch.send(ui.info([typ(t.type).policz ? ui.row('Zamówienie', ui.code(t.product), e('koszyk')) : null, ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze'))], { title: tytul, footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
 // dane uzupełnione dopiero na tickecie, który ktoś prowadzi → klient dostaje je od razu
 async function dosylijDane(i) {
   const t = await zKanalu(i.channelId);
@@ -432,10 +424,10 @@ async function zwrot(guild, t, { by, powod, pliki = [] }) {
   const proofs = await proofy.zapisz(guild, 'Dowód Zwrotu', [ui.row('Klient', `<@${r.userId}>`, e('osoba')), ...wiersze, ui.row('ID Ticketa', ui.code(r.code), e('ticket'))], pliki, { user: by });
   const ch = r.status === 'open' && (await guild.channels.fetch(r.channelId).catch(() => null));
   if (ch) {
-    await ch.send(ui.info([ui.quote(TT.refund, e('serce')), '', ...wiersze], { title: 'Zwrot', footer: 'Ticket', top: `<@${r.userId}>`, mentions: { users: [r.userId] } })).catch(() => {});
+    await ch.send(ui.info(wiersze, { title: 'Zwrot', footer: 'Ticket', top: `<@${r.userId}>`, mentions: { users: [r.userId] } })).catch(() => {});
     await odswiezPodsumowanie(guild, r);
   }
-  await klient?.send(ui.panel({ title: 'Zwrot', small: true, blocks: [[ui.quote(TT.refund, e('serce')), '', ...wiersze].join('\n')], rows: ch ? przejdz(r) : [], footer: 'Zwrot' })).catch(() => {});
+  await klient?.send(ui.panel({ title: 'Zwrot', small: true, blocks: [wiersze.join('\n')], rows: ch ? przejdz(r) : [], footer: 'Zwrot' })).catch(() => {});
   registry.refreshSoon(guild, 'stats');
   await log(guild, 'finanse', 'Zwrot', [
     ui.row('Klient', klient ? kto(klient) : `<@${r.userId}>`, e('osoba')),
@@ -473,7 +465,7 @@ async function przejmij(i, t, naKogo) {
   return true;
 }
 const kartaPrzejecia = (t, uid, pingi = [t.userId]) =>
-  ui.info([ui.quote(ui.fill(TT.claimed, { who: `<@${uid}>` }), e('tak')), ...(typ(t.type).order && !t.paidAt && !t.realizedAt ? ['', ui.cta(TT.claimedOrder)] : [])], { title: 'Przejęcie', footer: ui.MARKA, top: pingi.map((x) => `<@${x}>`).join(' '), mentions: { users: pingi } });
+  ui.info([ui.quote(`Ticket **przejęty** przez <@${uid}>.`, e('tak'))], { title: 'Przejęcie', footer: ui.MARKA, top: pingi.map((x) => `<@${x}>`).join(' '), mentions: { users: pingi } });
 
 // czemu ta osoba nie może wziąć ticketa sprzedawców (zawieszenie, za duża kwota) → tekst albo null; administracji to nie dotyczy
 async function blokadaSprzedawcy(member, t, ja = true) {
@@ -491,7 +483,7 @@ async function zmienOpiekuna(i, t, przejmuje) {
     return ODP(teraz?.claimedBy ? `Tym ticketem **zajmuje się** <@${teraz.claimedBy}>.` : 'Ten ticket jest **już** __wolny__.', 'info');
   }
   await log(i.guild, 'tickety', przejmuje ? 'Ticket Przejęty' : 'Ticket Odprzejęty', [ui.row('Zespół', `<@${i.user.id}>`, e('support')), ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ui.row('Klient', `<@${t.userId}>`, e('osoba'))], { user: i.user });
-  await i.channel.send(przejmuje ? kartaPrzejecia(t, i.user.id) : ui.info([ui.quote(TT.unclaimed, e('otwarta'))], { title: 'Odprzejęcie', footer: ui.MARKA }));
+  await i.channel.send(przejmuje ? kartaPrzejecia(t, i.user.id) : ui.info([ui.quote('Ticket jest **znowu** wolny.', e('otwarta'))], { title: 'Odprzejęcie', footer: ui.MARKA }));
   // zamówienie: dane do płatności lecą same, sprzedawca nic nie klika
   return przejmuje && typ(t.type).order && !t.paidAt && !t.realizedAt && !(await wyslijDane(i.channel, t, i.user.id, { ping: false })) ? brakDanych() : null;
 }
@@ -528,9 +520,9 @@ async function zmienOsoby(i, t, uid, co) {
 }
 // „Halo, jesteś tam?” na tickecie i na PV klienta → czy PV doszło
 async function wezwij(guild, ch, t) {
-  await ch.send(ui.info([ui.quote(TT.call, e('dzwonek')), '', ui.cta(TT.callCta)], { title: 'Wezwanie', footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
+  await ch.send(ui.info([ui.quote('**Halo, jesteś tam?** Czekamy na Twoją __odpowiedź__!', e('dzwonek'))], { title: 'Wezwanie', footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
   const u = await guild.client.users.fetch(t.userId).catch(() => null);
-  const poszlo = u && (await u.send(ui.panel({ title: 'Wezwanie', small: true, blocks: [ui.quote(TT.callPv, e('dzwonek'))], rows: przejdz(t), footer: 'Ticket' })).then(() => true).catch(() => false));
+  const poszlo = u && (await u.send(ui.panel({ title: 'Wezwanie', small: true, blocks: [ui.quote('**Czekamy** na Ciebie na __tickecie__!', e('dzwonek'))], rows: przejdz(t), footer: 'Ticket' })).then(() => true).catch(() => false));
   return poszlo ? '**Klient** dostał wezwanie na tickecie i na __PV__.' : '**Klient** dostał wezwanie na tickecie (ma __zamknięte PV__).';
 }
 
@@ -586,10 +578,10 @@ async function handle(i) {
     await pingnij(i.channel, pingi);
     for (const uid of pingi.users) {
       const u = await i.client.users.fetch(uid).catch(() => null);
-      if (u) await u.send(ui.panel({ title: 'Klient Czeka', small: true, blocks: [ui.quote(`<@${t.userId}> **czeka** na Twoją __odpowiedź__! Wpadnij na ticket i **pomóż**.`, e('dzwonek'))], rows: przejdz(t), footer: 'Powiadomienie' })).catch(() => {});
+      if (u) await u.send(ui.panel({ title: 'Klient Czeka', small: true, blocks: [ui.quote(`<@${t.userId}> **czeka** na Twoją __odpowiedź__!`, e('dzwonek'))], rows: przejdz(t), footer: 'Powiadomienie' })).catch(() => {});
     }
     await log(i.guild, 'tickety', 'Zespół Powiadomiony', [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ui.row('Kanał', `<#${t.channelId}>`, e('hashtag'))], { user: i.user });
-    return i.followUp(ODP('**Zespół** już o Tobie __wie__! Daj nam **chwilę**, zaraz ktoś __odpisze__.')).catch(() => {});
+    return i.followUp(ODP('**Zespół** już o Tobie __wie__!')).catch(() => {});
   }
 
   // ── pod danymi do płatności: „Kopiuj” (goły tekst, łatwo skopiować na telefonie) i „Ping”
@@ -606,7 +598,7 @@ async function handle(i) {
     const teraz = new Date();
     const r = await Ticket.updateOne({ _id: t._id, paidClaimAt: null }, { paidClaimAt: teraz, lastUserAt: teraz, waitingSince: t.waitingSince || teraz });
     if (!r.modifiedCount) return i.reply(ODP('**Już wiemy** o Twojej wpłacie - sprzedawca ją __sprawdza__.', 'info'));
-    await i.reply(ODP('**Dzięki!** Sprzedawca zaraz __sprawdzi__ wpłatę i da Ci znać **tutaj**.'));
+    await i.reply(ODP('**Dzięki!** Sprzedawca zaraz __sprawdzi__ wpłatę.'));
     const pingi = kogoPingowac(i.guild, t);
     return i.channel.send(
       ui.info([ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(t.method)), e(ustawienia.metoda(t.guildId, t.method)?.emoji || 'karta')), '', ui.cta('**Kliknij** przycisk __**poniżej**__, gdy wpłata **dojdzie**!')], {
@@ -740,7 +732,7 @@ async function handle(i) {
   }
 
   if (akcja === 'received') {
-    const karta = ui.info([ui.quote(TT.paid, e('tak')), '', ...(ty.wydaj ? ty.wydaj(t) : [ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze'))])], {
+    const karta = ui.info(ty.wydaj ? ty.wydaj(t) : [ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze'))], {
       title: 'Wpłata Przyjęta',
       rows: t.realizedAt ? [] : [ui.buttons(ui.button('tk:done', WYDANA, e('koszyk'), 'green'))],
       footer: 'Płatność',

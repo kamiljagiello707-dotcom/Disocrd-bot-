@@ -23,7 +23,7 @@ async function zweryfikuj(i) {
   if (!rola) return i.reply(ODP(config.texts.errors.notSetup, 'err'));
   await i.member.roles.add(rola, 'Weryfikacja');
   proby.delete(i.user.id);
-  await i.reply(ODP(`**Gotowe!** Widzisz już wszystkie __kanały__. **Rozgość się** i zajrzyj na ${ids.channelMention(i.guildId, 'products', '#nasze-produkty')}!`));
+  await i.reply(ODP('**Gotowe!** Widzisz już wszystkie __kanały__.'));
   return log(i.guild, 'wejscia', 'Nowa Weryfikacja', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Konto Od', ui.ts(i.user.createdTimestamp / 1000, 'D'), e('kalendarz'))], { user: i.user });
 }
 

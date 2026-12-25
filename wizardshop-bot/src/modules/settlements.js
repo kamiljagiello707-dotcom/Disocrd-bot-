@@ -69,7 +69,7 @@ async function karta(guild, okres, najnowsza = true) {
 // zanim minie pierwszych X dni: kto będzie płacił i ile
 async function zapowiedz(guild) {
   const osoby = (await platnicy(guild.id)).map((s) => s.userId);
-  if (!osoby.length) return wyglad([ui.quote(TX.empty, e('info')), ui.cta(TX.emptyList)], true);
+  if (!osoby.length) return wyglad([ui.quote(TX.empty, e('info'))], true);
   const ile = await obroty(guild.id, osoby);
   return wyglad(osoby.map((id) => osoba(id, ile.get(id), ustawienia.wez(guild.id, 'settleGr'))), true);
 }

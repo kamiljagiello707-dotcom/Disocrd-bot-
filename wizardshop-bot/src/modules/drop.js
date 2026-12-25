@@ -15,13 +15,11 @@ const H = 60 * 60 * 1000;
 const TX = config.texts.drop;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
-const NAJWIECEJ = Math.max(0, ...D.rewards.filter((r) => r.chance > 0).map((r) => r.pct)); // największa zniżka, na jaką da się trafić
-
 registry.register('drop', async (guild) => {
   const osoby = (await DropRoll.distinct('userId', { guildId: guild.id })).length;
   return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka({ ...TX, body: ui.fill(TX.body, { h: D.cooldownH }), more: ui.fill(TX.more, { max: NAJWIECEJ }) }, 'prezent')],
+    blocks: [ui.zaczepka({ ...TX, body: ui.fill(TX.body, { h: D.cooldownH }) }, 'prezent')],
     rows: ui.stack(ui.button('dr:los', TX.button, e('prezent')), osoby ? ui.button('dr:ile', ui.fill(TX.count, { n: ui.odm(osoby, 'osoba', 'osoby', 'osób') }), e('osoba'), 'gray', true) : null),
     banner: 'drop',
     footer: TX.title,
@@ -69,7 +67,7 @@ async function losuj(i) {
     const kod = w.pct ? await kody.osobisty(i.guildId, i.user.id, w.pct, D.codeValidH) : null;
     await DropRoll.create({ guildId: i.guildId, userId: i.user.id, rewardId: w.id, pct: w.pct, code: kod?.code });
     registry.refreshSoon(i.guild, 'drop', 2000); // licznik pod przyciskiem
-    if (!kod) return await odp(ODP(`**Tym razem** __pusto__, ale **jutro** też jest dzień! Następne losowanie ${ui.ts((Date.now() + D.cooldownH * H) / 1000)}!`, 'info'));
+    if (!kod) return await odp(ODP(`**Tym razem** __pusto__. Następne losowanie ${ui.ts((Date.now() + D.cooldownH * H) / 1000)}!`, 'info'));
     await odp(karta(i.guildId, `**Mamy to!** Trafia do Ciebie **zniżka** __-${w.pct}%__!`, kod));
     return await log(i.guild, 'serwer', 'Wylosowana Zniżka', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Zniżka', ui.code(`-${w.pct}%`), e('procent')), ui.row('Kod', ui.code(kod.code), e('hashtag'))], { user: i.user });
   } finally {

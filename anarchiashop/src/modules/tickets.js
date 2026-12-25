@@ -18,6 +18,7 @@ const cennik = require('./cennik.js');
 const klodka = require('../services/klodka.js');
 const sellers = require('../services/sellers.js');
 const kody = require('../services/kody.js');
+const { pingnij } = require('../services/ping.js');
 const lc = require('./lc.js');
 const { Ticket, Guild, Sale } = require('../db/models');
 const { log, kto } = require('../logs.js');
@@ -573,8 +574,7 @@ async function handle(i) {
     await t.save();
     await i.update(ui.forEdit(powiadomienie(true)));
     const pingi = kogoPingowac(i.guild, t);
-    const ping = pingTekst(pingi) && (await i.channel.send({ content: pingTekst(pingi), allowedMentions: pingi }).catch(() => null));
-    if (ping) setTimeout(() => ping.delete().catch(() => {}), 5000).unref?.(); // ping robi swoje i znika
+    await pingnij(i.channel, pingi);
     for (const uid of pingi.users) {
       const u = await i.client.users.fetch(uid).catch(() => null);
       if (u) await u.send(ui.panel({ title: 'Klient Czeka', small: true, blocks: [ui.quote(`<@${t.userId}> **czeka** na Twoją __odpowiedź__!`, e('dzwonek'))], rows: przejdz(t), footer: 'Powiadomienie' })).catch(() => {});

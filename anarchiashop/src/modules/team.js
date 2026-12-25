@@ -6,6 +6,7 @@ const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const sellers = require('../services/sellers.js');
+const { pingnij } = require('../services/ping.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -164,7 +165,8 @@ async function handle(i) {
   if (!tresc) return i.reply(ui.notice('**Wpisz** co się __zmienia__.', 'err'));
   await i.deferReply({ flags: ui.EPH });
   const role = ui.wartosc(i, 'ping') === 'nie' ? [] : [...new Set(config.roles.filter((r) => r.team).map((r) => ids.roleId(i.guildId, r.key)).filter(Boolean))];
-  const msg = await ch.send(ui.panel({ title: 'Zmiana', blocks: [[ui.quote(tresc), '', ui.row('Dodaje', `<@${i.user.id}>`, e('korona'))].join('\n')], banner: 'changes', footer: STOPKI.changes, top: role.map((r) => `<@&${r}>`).join(' ') || undefined, mentions: { roles: role } }));
+  const msg = await ch.send(ui.panel({ title: 'Zmiana', blocks: [[ui.quote(tresc), '', ui.row('Dodaje', `<@${i.user.id}>`, e('korona'))].join('\n')], banner: 'changes', footer: STOPKI.changes }));
+  await pingnij(ch, { roles: role });
   await log(i.guild, 'team', 'Zmiana', [ui.quote(tresc), ui.row('Dodaje', `<@${i.user.id}>`, e('korona')), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
   return i.editReply(ui.forReply(ui.notice(`**Zmiana** jest już na <#${ch.id}>.`)));
 }

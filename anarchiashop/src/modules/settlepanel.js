@@ -28,7 +28,7 @@ registry.register('settlePanel', async (guild) => {
   ]);
   const wiersze = [
     ui.row('Do Zebrania', ui.code(ui.zl([...dlugi.values()].reduce((a, b) => a + b, 0))), e('pieniadze')),
-    dlugi.size ? ui.row('Nie Zapłaciło', ui.code(ui.odm(dlugi.size, 'osoba', 'osoby', 'osób')), e('oplacone')) : null,
+    dlugi.size ? ui.row('Nie Zapłaciło', ui.code(ui.odm(dlugi.size, 'osoba', 'osoby', 'osób')), e('nie')) : null,
     zebrane?.gr ? ui.row('Zebrane Łącznie', ui.code(ui.zl(zebrane.gr)), e('portfel')) : null,
     kiedy ? ui.row('Następne Rozliczenie', ui.code(ui.dataTxt(ui.naDate(kiedy))), e('kalendarz')) : null,
     ltc.czyAdres(adres) ? null : ui.linia(e('uwaga'), '**Brakuje** adresu __LTC__ - ustaw go w menu!'),

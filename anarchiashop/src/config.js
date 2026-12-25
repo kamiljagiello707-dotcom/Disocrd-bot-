@@ -7,7 +7,7 @@ const env = process.env;
 
 // ❤️ emotki na czerwonych klockach: klucz = nazwa pliku w emotki/ (np. emotki/ticket.png), po prawej zwykłe emoji na zapas
 const IKONY = {
-  logo: '⚔️', strzalki: '»', strzalka: '➡️', tak: '✅', nie: '❌', oplacone: '☑️', info: 'ℹ️', pytajnik: '❓', uwaga: '⚠️', plus: '➕', minus: '➖',
+  logo: '⚔️', strzalki: '»', strzalka: '➡️', tak: '✅', nie: '❌', info: 'ℹ️', pytajnik: '❓', uwaga: '⚠️', plus: '➕', minus: '➖',
   osoba: '👤', osoby: '👥', usun_osobe: '🚷', konto: '🪪', korona: '👑', medal: '🏅', tarcza: '🛡️', support: '🛟', serce: '❤️', kciuk: '👍', partner: '🤝', ekipa: '👨‍👩‍👦', kadra: '💼',
   pieniadze: '💵', pln: '💵', metka: '🏷️', karta: '💳', blik: '📱', bank: '🏦', paypal: '🅿️', psc: '🎟️', mypsc: '🎟️', ltc: '🪙', krypto: '🪙', wyplata: '💸', zwrot: '↩️',
   ticket: '🎫', folder: '📁', hashtag: '#️⃣', czat: '💬', opinie: '📝', olowek: '✏️', kopiuj: '📋', link: '🔗', koszyk: '🛒', sklep: '🏪',
@@ -283,7 +283,7 @@ module.exports = {
   // ───────────── LEGIT CHECK ─────────────
   lc: {
     pattern: '+rep @sprzedawca x1 [Co Kupione] [Kwota {currency}] [Metoda Płatności]',
-    example: '+rep @sprzedawca x1 550 000$ Anarchia Lifesteal [50.00 {currency}] [BLIK]',
+    example: '+rep @sprzedawca x1 525 000$ Anarchia Lifesteal [50.00 {currency}] [BLIK]',
     reaction: '✅', // reakcja bota pod dobrym LC (bot daje swoją emotkę „legit”, a jak jej brak – tę)
     errorDeleteSec: 12, // po ilu s znika wiadomość o złym wzorze
     notifySeller: true, // sprzedawca dostaje PV przy każdym LC na siebie
@@ -443,7 +443,7 @@ module.exports = {
       emoji: '📜',
       body: '**Bycie** na __naszym serwerze__, oznacza **automatyczną** akceptację __regulaminu__.\n**Jeśli masz jakiś** problem, bądź __pytanie__ możesz **od razu** nam to __zgłosić__.',
       button: 'Kliknij, aby zapoznać się z regulaminem!',
-      report: 'Kliknij, aby zgłosić problem!',
+      report: 'Kliknij, aby zgłosić problem',
       // sekcja z przyciskiem na #witamy i #zaproszenia
       check: 'Sprawdź __nasz__ regulamin',
       open: 'Sprawdź',

@@ -31,10 +31,9 @@ const karta = (r, user) =>
     title: 'Opinia',
     blocks: [
       {
-        text: [ui.row('Twórca Opinii', `<@${r.userId}>`, e('osoba')), ui.row('Treść', ui.code(r.text), e('olowek')), r.improve ? ui.row('Co możemy poprawić', ui.code(r.improve), e('info')) : null].filter(Boolean).join('\n'),
+        text: [ui.row('Twórca Opinii', `<@${r.userId}>`, e('osoba')), ui.row('Treść', ui.code(r.text), e('olowek')), r.improve ? ui.row('Co możemy poprawić', ui.code(r.improve), e('info')) : null].concat('', oceny(r.ratings)).filter((x) => x !== null).join('\n'),
         thumbnail: user.displayAvatarURL({ size: 256 }),
       },
-      oceny(r.ratings).join('\n'),
     ],
     banner: 'reviews',
     footer: STOPKA,

@@ -4,13 +4,14 @@ const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const { log } = require('../logs.js');
+const { pingnij } = require('../services/ping.js');
 
 const { e } = ui;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
-// role = kogo woła „Ping Kanału” na tym kanale
+// role = kogo woła „Ping Kanału” na tym kanale, znika = ping leci osobną wiadomością, która zaraz znika (cała ekipa to za dużo ról nad ramką)
 const CELE = [
   { key: 'news', label: 'Ogłoszenia', emoji: 'megafon', role: ['pingNews'] },
-  { key: 'teamNews', label: 'Ogłoszenia Ekipy', emoji: 'osoby', role: config.roles.filter((r) => r.team).map((r) => r.key) },
+  { key: 'teamNews', label: 'Ogłoszenia Ekipy', emoji: 'osoby', role: config.roles.filter((r) => r.team).map((r) => r.key), znika: true },
 ];
 const OBRAZ = /\.(png|jpe?g|gif|webp)$/i;
 
@@ -44,10 +45,11 @@ async function wyslij(i) {
     blocks: [akapity(tresc), zdjecia.length ? { gallery: zdjecia.map((f) => `attachment://${f.name}`) } : null],
     banner: zdjecia.length ? null : 'news',
     footer: cel.label,
-    top: wszyscy ? `@${ping}` : role.map((r) => `<@&${r}>`).join(' ') || undefined,
-    mentions: wszyscy ? { parse: ['everyone'] } : { roles: role },
+    top: wszyscy ? `@${ping}` : (!cel.znika && role.map((r) => `<@&${r}>`).join(' ')) || undefined,
+    mentions: wszyscy ? { parse: ['everyone'] } : { roles: cel.znika ? [] : role },
   });
   const msg = await ch.send({ ...p, files: [...p.files, ...zdjecia] });
+  if (cel.znika) await pingnij(ch, { roles: role });
   await log(i.guild, 'serwer', 'Nowe Ogłoszenie', [ui.row('Tytuł', ui.code(tytul), e('gazeta')), ui.row('Kanał', `<#${ch.id}>`, e('hashtag')), ui.row('Dodaje', `<@${i.user.id}>`, e('korona')), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
   return i.editReply(ui.forReply(ODP(`**Ogłoszenie** jest już na <#${ch.id}>.`)));
 }

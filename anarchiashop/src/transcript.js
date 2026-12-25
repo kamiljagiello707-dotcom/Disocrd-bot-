@@ -55,8 +55,11 @@ function flattenComps(comps, out = []) {
     else if (c.type === 13) out.push({ kind: 'file', url: c.file?.url });
     else if (c.type === 3 || c.type === 5) out.push({ kind: 'select', label: c.placeholder || 'Menu' });
     else if (c.type === 2) out.push({ kind: 'button', label: c.label || '', emoji: c.emoji });
-    if (c.type === 17) out.push({ kind: 'container', color: c.accent_color, items: flattenComps(c.components) });
-    else if (c.type === 9) {
+    if (c.type === 17) {
+      const items = flattenComps(c.components);
+      while (items[0]?.kind === 'sep') items.shift(); // pasek z logo znika razem z linią pod nim
+      out.push({ kind: 'container', color: c.accent_color, items });
+    } else if (c.type === 9) {
       out.push({ kind: 'section', items: flattenComps(c.components), thumb: c.accessory?.media?.url });
     } else if (c.components) flattenComps(c.components, out);
   }

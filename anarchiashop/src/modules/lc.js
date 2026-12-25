@@ -19,7 +19,7 @@ const WZOR = ui.fill(L.pattern, { currency: config.currency });
 const PRZYKLAD = ui.fill(L.example, { currency: config.currency });
 const lcTxt = (n) => ui.odm(n, 'legit check', 'legit checki', 'legit checków');
 
-// +rep @sprzedawca x1 550 000$ Anarchia Lifesteal [50.00 PLN] [BLIK] („x1” nie jest obowiązkowe)
+// +rep @sprzedawca x1 525 000$ Anarchia Lifesteal [50.00 PLN] [BLIK] („x1” nie jest obowiązkowe)
 const POCZATEK = /^\+rep\s+(?:<@!?(\d{17,20})>|@([a-z0-9_.]{2,32}))\s+(?:x\s?\d{1,3}\s+)?(.+)$/i;
 const Z_KWOTA = [
   /^(.+?)\s*\[\s*([^\]]+?)\s*\]\s*\[\s*([^\]]{2,40}?)\s*\]$/, // nawiasy jak we wzorze

@@ -16,7 +16,7 @@ const { log } = require('./logs.js');
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
 const IKONA = path.join(__dirname, '..', 'assets', 'avatar.png');
-const WERSJA = 4; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const WERSJA = 5; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -25,12 +25,12 @@ const MOWI = [P.ViewChannel, P.Connect, P.Speak, P.Stream, P.UseVAD];
 // @everyone / @here na nowych serwerach może wołać każdy – tu pinguje tylko administracja i bot
 const BEZ_PINGU = [P.MentionEveryone];
 // kto jest w której grupie (klucze z config.roles)
-const ZESPOL = ['mod', 'support', 'trial', 'seller', 'realizator'];
+const ZESPOL = ['mod', 'support', 'helper', 'trial', 'seller', 'realizator'];
 
-// ───────────── POPRZEDNI WYGLĄD SERWERA (do wersji 3) ─────────────
+// ───────────── POPRZEDNI WYGLĄD SERWERA (do wersji 4) ─────────────
 // Nowy układ dostaje tylko to, co wygląda tak, jak bot to kiedyś zostawił: kategoria ze starą nazwą, kanał w starej kategorii, rola w starym kolorze.
 // Co ktoś przerobił na serwerze po swojemu, zostaje po jego.
-const DAWNE_NAZWY = { catInfo: 'Informacje', catShop: 'Sklep', tkOrder: 'Tickety · Zakup', tkHelp: 'Tickety · Pomoc', tkReport: 'Tickety · Zgłoszenia', tkPartner: 'Tickety · Partnerstwa', tkClaimed: 'Anarchia Shop Przejęte' };
+const DAWNE_NAZWY = { catInfo: 'Informacje', catShop: 'Sklep', tkOrder: 'Tickety · Zakup', tkHelp: 'Tickety · Pomoc', tkReport: 'Tickety · Zgłoszenia', tkPartner: 'Tickety · Partnerstwa', tkClaimed: 'Anarchia Shop Przejęte', catPartner: 'Partnerstwa' };
 const DAWNE_MIEJSCA = { rules: 'catStart', giveaways: 'catClient', kadra: 'catInfo', legit: 'catInfo', stats: 'catInfo', dailyStats: 'catInfo', lc: 'catShop', reviews: 'catShop' };
 const DAWNE_KOLORY = { owner: 0xffffff, coowner: 0xe5e5e5, admin: 0xcfcfcf, mod: 0xbababa, support: 0xa8a8a8, trial: 0x969696, seller: 0xdcdcdc, realizator: 0x868686 };
 
@@ -57,6 +57,7 @@ async function rola(guild, def, roles, wynik, auto) {
   const r = await guild.roles.create({ name: nazwa, colors: { primaryColor: def.color }, hoist: Boolean(def.hoist), mentionable: false, permissions: prawa, reason: POWOD });
   roles[def.key] = r.id;
   wynik.role += 1;
+  wynik.noweRole.push(r.id);
   return r;
 }
 
@@ -166,6 +167,9 @@ async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.Guil
     // stoi tam, gdzie bot go kiedyś postawił → przechodzi do nowej kategorii (uprawnienia bez zmian)
     await ch.setParent(parent, { lockPermissions: false }).then(() => (wynik.przeniesione += 1), (e) => console.error(`⚠️ Kategoria kanału ${key}:`, e.message));
   }
+  // ranga, która doszła w tej wersji, dostaje swoje kanały; reszta uprawnień zostaje taka, jaka była
+  const nowe = auto ? perms.filter((p) => wynik.noweRole.includes(p.id) && !ch.permissionOverwrites.cache.has(p.id)) : [];
+  if (nowe.length) await ch.permissionOverwrites.set([...ch.permissionOverwrites.cache.values(), ...nowe], POWOD).catch((e) => console.error(`⚠️ Uprawnienia ${key}:`, e.message));
   if (dawniej.includes(ch.name)) await ch.setName(nazwa, POWOD).catch((e) => console.error(`⚠️ Nazwa ${key}:`, e.message));
   mapa[key] = ch.id;
   return ch;
@@ -216,13 +220,13 @@ async function wCiszy(guild, fn) {
   }
 }
 const setup = (guild, opcje) => wCiszy(guild, () => wykonaj(guild, opcje));
-const dawneNazwy = (k) => [k.name, DAWNE_NAZWY[k.key]].filter(Boolean).map(dawnaKategoria);
+const dawneNazwy = (k) => [dawnaKategoria(k.name), ...(DAWNE_NAZWY[k.key] ? [dawnaKategoria(DAWNE_NAZWY[k.key]), categoryName(DAWNE_NAZWY[k.key])] : [])];
 async function wykonaj(guild, { panele = true, auto = false } = {}) {
   const s = await state.wczytaj(guild.id); // świeże dane z bazy
   const roles = { ...s.roles };
   const categories = { ...s.categories };
   const channels = { ...s.channels };
-  const wynik = { role: 0, kanaly: 0, panele: 0, przeniesione: 0 };
+  const wynik = { role: 0, noweRole: [], kanaly: 0, panele: 0, przeniesione: 0 };
   await nazwijSerwer(guild);
 
   for (const def of config.roles) await rola(guild, def, roles, wynik, auto);

@@ -10,4 +10,5 @@ module.exports = {
   ...require('./Seller.js'),
   ...require('./Rewards.js'),
   ...require('./Team.js'),
+  Application: require('./Application.js'),
 };

@@ -35,6 +35,7 @@ const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 // ───────────── typy ticketów ─────────────
 // publiczne z configu + rozszerzane przez moduły (zakup.js):
 //   sprawdz(i) → powód odmowy • pokaz(i, pre) → własne okienko • wiersze(t) → dane w podsumowaniu (zamiast odpowiedzi z formularza)
+//   dodatek(t) → osobny blok pod danymi • przyciski(t) → własny rząd przycisków nad „Zamknij Ticketa”
 //   policz(cennik, tekst) → nowa ilość • wydaj(t) → co oddać klientowi • poZamknieciu(guild, t) → sprzątanie (np. zniżka wraca do klienta)
 const TYPY = new Map(T.types.map((t) => [t.id, { ...t }]));
 const rejestrujTyp = (id, def) => TYPY.set(id, { ...(TYPY.get(id) || {}), ...def, id });
@@ -164,7 +165,7 @@ async function utworz(guild, user, typId, dane = {}) {
   doc.summaryId = msg.id;
   await doc.save();
   // nikt nie odpisał przez X min → powiadomienie (po restarcie pilnuje tego tick)
-  setTimeout(() => sprawdzCzekanie(guild, doc._id).catch((err) => console.error('⚠️ Powiadomienie:', err.message)), T.notifyAfterMin * MIN + 1000).unref?.();
+  if (!t.notifyAfterMin) setTimeout(() => sprawdzCzekanie(guild, doc._id).catch((err) => console.error('⚠️ Powiadomienie:', err.message)), T.notifyAfterMin * MIN + 1000).unref?.();
   await log(guild, 'tickety', 'Ticket Otwarty', [ui.row('Klient', kto(user), e('osoba')), ui.row('ID Ticketa', ui.code(doc.code), e('ticket')), ui.row('Kategoria', ui.code(t.label), e('folder')), doc.product ? ui.row('Zamówienie', ui.code(doc.product), e('koszyk')) : null, doc.priceGr ? ui.row('Do Zapłaty', ui.code(ui.zl(doc.priceGr)), e('pieniadze')) : null, ui.row('Kanał', `<#${ch.id}>`, e('hashtag'))], { user });
   return { ticket: doc, channel: ch };
 }
@@ -181,21 +182,22 @@ async function podsumowanie(guild, t, { ping = false } = {}) {
     ui.sekcja(e('info'), 'Informacje O Tickecie:'),
     punkt('ID Ticketa', ui.code(t.code)),
     punkt('Kategoria Ticketa', ui.code(ty.label)),
-    ...((await ty.wiersze?.(t)) || t.answers).filter((a) => a.value).map((a) => punkt(etykieta(a.label), ui.code(ui.tnij(a.value, 600)))),
+    ...((await ty.wiersze?.(t)) || t.answers).filter((a) => a.value).map((a) => punkt(etykieta(a.label), a.gotowe ? a.value : ui.code(ui.tnij(a.value, 600)))),
     ty.order && t.priceGr ? punkt(t.refundedAt ? 'Zwrócone' : t.paidAt || t.realizedAt ? 'Opłacone' : 'Do Zapłaty', ui.code(ui.zl(t.priceGr))) : null, // po wpłacie zmienia się w „Opłacone”
     t.claimedBy ? punkt('Zajmuje Się', `<@${t.claimedBy}>`) : null,
   ];
+  const [dodatek, przyciski] = [await ty.dodatek?.(guild, t), await ty.przyciski?.(t)];
   return ui.panel({
     title: 'Podsumowanie Ticketa',
-    blocks: [{ text: klient, thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }, 'sep', info.filter(Boolean).join('\n')],
-    rows: ui.stack(
+    blocks: [{ text: klient, thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }, 'sep', info.filter(Boolean).join('\n'), ...(dodatek ? ['sep', dodatek] : [])],
+    rows: [przyciski, ...ui.stack(
       ui.button('tk:close', 'Zamknij Ticketa', e('nie')),
       ui.button('tk:set', 'Ustawienia Ticketa', e('ustawienia')),
       // na tickecie, którego sprzedawcy nie widzą, trzeci przycisk ich woła (przejmowanie jest wtedy w Ustawieniach)
       ty.sellers === false
         ? ui.button('tk:sellers', t.sellersIn ? 'Zabierz Sprzedawców' : 'Dodaj Sprzedawców', e(t.sellersIn ? 'usun_osobe' : 'osoba'))
         : ui.button('tk:claim', t.claimedBy ? 'Odprzejmij Ticketa' : 'Przejmij Ticketa', e(t.claimedBy ? 'otwarta' : 'klodka')),
-    ),
+    )],
     banner: 'summary',
     footer: 'Podsumowanie Ticketa',
     top: [pingTekst(pingi), `<@${t.userId}>`].filter(Boolean).join(' | '),
@@ -218,7 +220,7 @@ const powiadomienie = (wyslane = false) =>
 async function sprawdzCzekanie(guild, ticketId, ch) {
   const t = await Ticket.findOne({ _id: ticketId, status: 'open' });
   if (!t || t.notifyMsgId || t.closeAt || !t.waitingSince) return;
-  if (Date.now() - t.waitingSince.getTime() < (t.lastStaffAt ? T.notifyAgainMin : T.notifyAfterMin) * MIN) return;
+  if (Date.now() - t.waitingSince.getTime() < (typ(t.type).notifyAfterMin || (t.lastStaffAt ? T.notifyAgainMin : T.notifyAfterMin)) * MIN) return;
   const kanal = ch || (await guild.channels.fetch(t.channelId).catch(() => null));
   if (!kanal) return;
   // miejsce rezerwujemy w bazie – timer i tick nie wyślą dwóch
@@ -955,5 +957,5 @@ async function onReady() {
 
 module.exports = {
   name: 'tickety', prefix: 'tk', handle, tick, onReady, events: { messageCreate, channelDelete },
-  rejestrujTyp, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
+  rejestrujTyp, punkt, odswiezPodsumowanie, schowajPowiadomienie, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
 };

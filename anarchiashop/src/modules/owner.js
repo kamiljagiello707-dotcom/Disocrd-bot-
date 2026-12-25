@@ -1,5 +1,5 @@
 // ⚔️ AnarchiaShop︲PANEL OWNERA (właściciel i współwłaściciel). Menu: zmień cenę, dodaj i usuń cennik, metody płatności, dodaj i usuń osobę
-// z ekipy (sprzedawcy, realizatorzy), limit i zawieszenie sprzedawcy, wstrzymaj zamówienia. Cennik na kanale przemalowuje się sam, a nowe tickety liczą już po nowym kursie.
+// z ekipy (sprzedawcy, realizatorzy), rekrutacja (modules/recruit.js), limit i zawieszenie sprzedawcy, wstrzymaj zamówienia. Cennik na kanale przemalowuje się sam, a nowe tickety liczą już po nowym kursie.
 // Ceny, cenniki, skład i wstrzymane zamówienia trafiają też na #zmiany, żeby cała ekipa wiedziała od razu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -35,6 +35,7 @@ registry.register('owner', async (guild) => {
         { label: 'Dodaj cennik', value: 'dodaj', emoji: e('plus') },
         { label: 'Usuń cennik', value: 'usun', emoji: e('kosz') },
         { label: 'Zmień metody płatności', value: 'metody', emoji: e('portfel') },
+        { label: 'Zmień rekrutację', value: 'rekrutacja', emoji: e('kadra') },
         { label: 'Dodaj osobę do ekipy', value: 'przyjmij', emoji: e('partner') },
         { label: 'Usuń osobę z ekipy', value: 'zwolnij', emoji: e('usun_osobe') },
         { label: 'Zmień limit sprzedawcy', value: 'limit', emoji: e('statystyki') },
@@ -271,6 +272,7 @@ async function opcja(i, v) {
   if (v === 'dodaj') return i.showModal(okienkoNowego());
   if (v === 'przyjmij') return i.showModal(okienkoOsoby());
   if (v === 'metody') return i.reply(widokMetod(i.guildId));
+  if (v === 'rekrutacja') return i.reply(require('./recruit.js').widokOwnera(i.guildId));
   if (v === 'cena' || v === 'usun') {
     const cenniki = await cennik.lista(i.guildId);
     if (!cenniki.length) return i.reply(ODP('**Nie ma** jeszcze żadnego __cennika__.', 'info'));

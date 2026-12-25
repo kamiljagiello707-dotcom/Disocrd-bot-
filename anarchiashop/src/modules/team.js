@@ -194,4 +194,4 @@ async function handle(i) {
   return i.editReply(ui.forReply(ui.notice(`**Zmiana** jest już na <#${ch.id}>.`)));
 }
 
-module.exports = { name: 'ekipa', prefix: 'tm', handle, ROLE, DO_WYBORU, nazwa, dodaj, usun, czytajLimit, ZLY_LIMIT, zmienLimit, karta, sklad, okienkoZmiany, wierszRangi, powitanie, zKomendy, komendaRoli };
+module.exports = { name: 'ekipa', prefix: 'tm', handle, NA_LISCIE, RANGI, ranga, zmienRange, limitOpis, ROLE, DO_WYBORU, nazwa, dodaj, usun, czytajLimit, ZLY_LIMIT, zmienLimit, karta, sklad, okienkoZmiany, wierszRangi, powitanie, zKomendy, komendaRoli };

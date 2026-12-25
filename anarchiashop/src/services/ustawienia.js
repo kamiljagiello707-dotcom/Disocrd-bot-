@@ -6,6 +6,7 @@ const ui = require('../style/ui.js');
 
 const DOMYSLNE = {
   pay: () => ({}), // metody płatności: { blik: { on, fee, min } }
+  recruit: () => ({}), // stanowiska: { sprzedawca: { open, slots, minAge, minLc, accountDays } }
   settleGr: () => Math.round(config.settlements.amount * 100), // ile płaci każda osoba przy rozliczeniu (grosze)
   settleDays: () => config.settlements.everyDays, // co ile dni jest rozliczenie
 };
@@ -27,4 +28,9 @@ const zProwizja = (gr, m) => Math.ceil(gr * (1 + (m?.fee || 0) / 100));
 // za mała kwota na tę metodę → zdanie dla osoby, która to wpisała (null = w porządku)
 const zaMalo = (gr, m) => (m?.minGr && gr < m.minGr ? `**Minimalna kwota** przy ${ui.code(m.name)} to ${ui.code(ui.zl(m.minGr))}.` : null);
 
-module.exports = { wez, ustaw, metody, wlaczone, metoda, nazwaMetody, zProwizja, zaMalo };
+// ───────────── rekrutacja ─────────────
+// stanowiska z configu + zmiany właściciela → [{ id, name, role, icon, questions, open, slots, minAge, minLc, accountDays }]
+const stanowiska = (guildId) => config.recruit.positions.map((p) => ({ ...p, ...wez(guildId, 'recruit')[p.id] }));
+const zmienStanowisko = (guildId, id, zmiany) => ustaw(guildId, 'recruit', { ...wez(guildId, 'recruit'), [id]: { ...wez(guildId, 'recruit')[id], ...zmiany } });
+
+module.exports = { stanowiska, zmienStanowisko, wez, ustaw, metody, wlaczone, metoda, nazwaMetody, zProwizja, zaMalo };

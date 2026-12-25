@@ -63,6 +63,7 @@ module.exports = {
     'Dodana Osoba': '➕', 'Usunięta Osoba': '➖', 'Dodani Sprzedawcy': '➕', 'Zmiana Kategorii': '🔀', 'Zmień Kategorię': '🔀', 'Dane Do Płatności': '💳', 'Wpłata Klienta': '💸', 'Wpłata Przyjęta': '✅', 'Nowa Cena': '🏷️', 'Nowa Ilość': '🏷️', Zwrot: '↩️',
     'Zamówienie Zrealizowane': '✅', 'Nowy Legit Check': '🎖️', 'Nowy Rekord': '🔥', Opinia: '🌟', Zaproszenie: '📬', 'Twoje Zaproszenia': '📬', 'Wejście Na Serwer': '👋', 'Twoje Statystyki': '📊', 'Statystyki Klienta': '📊', 'Historia Zakupów': '🧾', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀',
     'Klucz Przenoszenia': '🔑', 'Konto Przeniesione': '🔑', 'Wylosowana Zniżka': '🎁', Konkurs: '🎉', 'Konkurs Zakończony': '🏁', 'Wyniki Konkursu': '🏆', 'Wygrany Konkurs': '🏆', Promocja: '🔥', 'Promocja Zakończona': '🏁', Restock: '🎏', Ogłoszenie: '📢',
+    'Podanie Przyjęte': '🤝', 'Podanie Odrzucone': '❌', 'Podanie Nie Przeszło': '⛔', 'Screeny Legitek': '📸', 'Zmiana Rekrutacji': '📝',
     'Nowe Partnerstwo': '🤝', 'Partnerstwo Odrzucone': '❌', 'Twoje Partnerstwa': '🤝', 'Wypłata Realizatora': '💸', 'Topka Realizatorów': '🏆', 'Twoja Wypłata': '💸', 'Nasza Reklama': '📢',
     'Twoje Zarobki': '💰', 'Sprzedane Produkty': '🧾', 'Twoje Dane': '💳', Sprzedawca: '💼', 'Płatność LTC': '🪙', 'Podaj TXID': '🪙', 'Wpłata LTC': '🪙', 'Rozliczenie Opłacone': '✅', 'Historia Wpłat': '🧾', 'Odhacz Wpłatę': '✅', 'Daruj Opłatę': '🎁', 'Kto Płaci': '👥',
     Oszust: '🧧', Zawieszenie: '⛔', 'Zdjęte Zawieszenie': '✅', 'Zawieś Sprzedawcę': '⛔', 'Zmiana Limitu': '📶', 'Limit Sprzedawcy': '📶', Awans: '🚀', Degradacja: '📉', 'Nowa Osoba W Ekipie': '🤝', 'Koniec Współpracy': '🚪', Zmiana: '🔁', 'Zmiana Ceny': '🏷️', 'Nowy Cennik': '➕', 'Usuń Cennik': '🗑️', 'Usunięty Cennik': '🗑️', 'Usuń Osobę Z Ekipy': '🚪', 'Zamówienia Wstrzymane': '🔒', 'Zamówienia Wznowione': '🔓', Przerwa: '⏳', Promocje: '🔥', Zaproszenia: '📬', 'Dowód Na Reakcję': '📌',
@@ -90,7 +91,7 @@ module.exports = {
     lc: baner('lc'), reviews: baner('opinie'), inviteTop: baner('zaproszenia'), pings: baner('pingi'), kadra: baner('kadra'), legit: baner('reakcje'), stats: baner('statystyki'), dzienne: baner('dzienne'),
     client: baner('panel-klienta'), drop: baner('drop'), giveaway: baner('konkurs'), promos: baner('promocja'), restock: baner('restock'), news: baner('ogloszenia'),
     partners: baner('partnerstwa'), realizator: baner('panel-realizatora'), seller: baner('panel-sprzedawcy'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'),
-    changes: baner('zmiany'), promotions: baner('awanse'), transcript: baner('transkrypt'),
+    recruit: baner('rekrutacja'), changes: baner('zmiany'), promotions: baner('awanse'), transcript: baner('transkrypt'),
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
@@ -105,6 +106,7 @@ module.exports = {
     { key: 'admin', emoji: '🛡️', name: 'Administrator', color: 0x5c8dff, hoist: true, team: true, mod: true },
     { key: 'mod', emoji: '🔨', name: 'Moderator', color: 0x8be04e, hoist: true, team: true, mod: true },
     { key: 'support', emoji: '🎧', name: 'Support', color: 0x45d9e8, hoist: true, team: true },
+    { key: 'helper', emoji: '🛟', name: 'Pomocnik', color: 0x7dd3fc, hoist: true, team: true },
     { key: 'trial', emoji: '🌱', name: 'Okres Próbny', color: 0xa8c4d9, hoist: true, team: true },
     { key: 'seller', emoji: '💰', name: 'Sprzedawca', color: 0x34d399, hoist: true, team: true },
     { key: 'realizator', emoji: '🤝', name: 'Realizator', color: 0xf0abfc, hoist: true, team: true }, // robi partnerstwa
@@ -169,9 +171,10 @@ module.exports = {
       { key: 'voice1', emoji: '🔊', name: 'rozmowy 1', type: 'voice', voice: true },
       { key: 'voice2', emoji: '🔊', name: 'rozmowy 2', type: 'voice', voice: true },
     ] },
-    { key: 'catPartner', name: 'Partnerstwa', type: 'public', channels: [
+    { key: 'catPartner', name: 'Dołącz Do Nas', type: 'public', channels: [
       { key: 'partners', emoji: '💼', name: 'partnerstwa', type: 'partner' },
       { key: 'realizatorPanel', emoji: '🤝', name: 'panel realizatora', type: 'realizator' },
+      { key: 'recruit', emoji: '📝', name: 'rekrutacja', type: 'public' },
     ] },
     { key: 'catSeller', name: 'Sprzedawcy', type: 'seller', channels: [
       { key: 'sellerPanel', emoji: '💾', name: 'panel sprzedawcy', type: 'seller' },
@@ -207,9 +210,10 @@ module.exports = {
   // kategorie na tickety (każda ma swoje typy) – tworzy /setup; roles = kto widzi tickety w tej kategorii (oprócz autora i właścicieli)
   ticketCategories: [
     { key: 'tkOrder', name: 'Zamówienia', roles: ['admin', 'mod', 'support', 'seller'] },
-    { key: 'tkHelp', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'trial'] },
+    { key: 'tkHelp', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'helper', 'trial'] },
     { key: 'tkReport', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
     { key: 'tkPartner', name: 'Współpraca', roles: ['admin', 'realizator'] },
+    { key: 'tkRecruit', name: 'Rekrutacja', roles: ['admin'] }, // podania czyta tylko administracja
     { key: 'tkClaimed', name: 'Przejęte', roles: ['admin'] }, // tu trafia każdy przejęty ticket (tickets.claimedCategory)
   ],
   // „Usuń Stare Kanały” (przycisk po /setup): te kanały zostają, jeśli coś już w nich jest – to historia sklepu, której nie da się odzyskać
@@ -218,7 +222,7 @@ module.exports = {
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
     verify: 'verify', rules: 'rules', pings: 'pings', kadra: 'kadra', legit: 'legit', stats: 'stats', dailyStats: 'dailyStats', tickets: 'tickets', payments: 'payMethods', lcInfo: 'lc', reviews: 'reviews',
-    client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', realizator: 'realizatorPanel', seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
+    recruit: 'recruit', client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', realizator: 'realizatorPanel', seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
   },
 
   // ───────────── CENNIKI ─────────────
@@ -273,10 +277,11 @@ module.exports = {
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
     // short = początek nazwy kanału („🆘︲pomoc-nick”) • own: true = formularz jest w osobnym module (zakup.js) • hidden: true = nie ma jej w menu na #stwórz-ticketa (ma swój przycisk)
     // sellers: false = sprzedawcy nie widzą ticketa, dopóki ktoś nie kliknie „Dodaj Sprzedawców”
+    // notifyAfterMin = własny czas do „Nikt jeszcze nie odpisał?” (podania rozpatruje się dłużej niż zamówienia)
     // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select
     types: [
       { id: 'zakup', label: 'Zakup Kaski', short: 'zakup', emoji: 'koszyk', chEmoji: '🛒', category: 'tkOrder', notify: ['seller'], order: true, own: true },
-      { id: 'pomoc', label: 'Pomoc', short: 'pomoc', emoji: 'support', chEmoji: '🆘', category: 'tkHelp', notify: ['support'], sellers: false,
+      { id: 'pomoc', label: 'Pomoc', short: 'pomoc', emoji: 'support', chEmoji: '🆘', category: 'tkHelp', notify: ['support', 'helper'], sellers: false,
         questions: [{ id: 'text', label: 'W Czym Możemy Pomóc?', short: 'Treść Pomocy', style: 'paragraph', placeholder: 'np. nie doszła mi kaska', max: 900 }] },
       { id: 'nagroda', label: 'Odbiór Nagrody', short: 'nagroda', emoji: 'prezent', chEmoji: '🎁', category: 'tkOrder', notify: ['seller'],
         questions: [
@@ -295,6 +300,8 @@ module.exports = {
         ] },
       { id: 'odwolanie', label: 'Odwołanie', short: 'odwolanie', emoji: 'pinezka', chEmoji: '🐈‍⬛', category: 'tkReport', notify: ['mod'], sellers: false, hidden: true,
         questions: [{ id: 'text', label: 'Dlaczego Mamy Zdjąć Wpis?', short: 'Treść Odwołania', style: 'paragraph', placeholder: 'np. to pomyłka, mam na to screeny', max: 900 }] },
+      // podanie z #rekrutacja (modules/recruit.js) – pytania i wymagania są niżej, w „recruit”
+      { id: 'rekrutacja', label: 'Rekrutacja', short: 'podanie', emoji: 'kadra', chEmoji: '📝', category: 'tkRecruit', notify: ['owner', 'coowner', 'admin'], notifyAfterMin: 12 * 60, own: true, hidden: true },
     ],
   },
 
@@ -350,8 +357,38 @@ module.exports = {
 
   // ───────────── EKIPA ─────────────
   team: {
-    ladder: ['owner', 'coowner', 'admin', 'mod', 'support', 'trial'], // rangi od najwyższej (kto kogo może awansować)
-    manage: ['coowner', 'admin', 'mod', 'support', 'trial'], // rangi, które dają /awans i /degradacja (sprzedawców i realizatorów dodaje Panel Ownera)
+    ladder: ['owner', 'coowner', 'admin', 'mod', 'support', 'helper', 'trial'], // rangi od najwyższej (kto kogo może awansować)
+    manage: ['coowner', 'admin', 'mod', 'support', 'helper', 'trial'], // rangi, które dają /awans i /degradacja (sprzedawców i realizatorów dodaje Panel Ownera)
+  },
+
+  // ───────────── REKRUTACJA ─────────────
+  // Stanowiska z panelu na #rekrutacja. open, slots, minAge, minLc i accountDays to wartości startowe – na Discordzie zmienia je Panel Ownera → Rekrutacja.
+  // slots = ile osób szukamy (0 = bez limitu; po przyjęciu ostatniej osoby stanowisko zamyka się samo) • minAge = od ilu lat • minLc = ile legit checków trzeba mieć • accountDays = ile dni ma mieć konto Discord
+  // ranks = rangi do wyboru przy „Przyjmij” (pierwsza zaznaczona) • role 'seller' = zamiast rangi bot pyta o limit
+  // questions: max 5 na okienko; type: text (domyślnie) | select | file. Pola „wiek” i „lc” muszą być liczbą (bot porównuje je z wymaganiami), a „screeny” trafiają na ticket i na #dowody.
+  recruit: {
+    cooldownDays: 7, // tyle dni po odrzuceniu można wysłać następne podanie
+    closeAfterMin: 10, // po decyzji ticket zamyka się sam po tylu minutach
+    // limit na start zależnie od liczby legit checków – bot podpowiada go przy przyjmowaniu, a Ty możesz wpisać inny (limit 0 = bez limitu)
+    limits: [{ lc: 0, limit: 50 }, { lc: 50, limit: 100 }, { lc: 100, limit: 250 }, { lc: 250, limit: 0 }],
+    positions: [
+      { id: 'pomocnik', name: 'Pomocnik', role: 'helper', ranks: ['helper', 'trial'], icon: 'support', open: true, slots: 0, minAge: 14, accountDays: 14,
+        questions: [
+          { id: 'wiek', label: 'Ile Masz Lat?', short: 'Wiek', placeholder: 'np. 17', max: 3 },
+          { id: 'czas', label: 'Ile Czasu Dziennie Masz Dla Nas?', short: 'Czas Dziennie', type: 'select', options: ['Do 2 h', 'Od 2 h do 4 h', 'Od 4 h do 6 h', 'Ponad 6 h'] },
+          { id: 'doswiadczenie', label: 'Twoje Doświadczenie', style: 'paragraph', placeholder: 'np. 3 miesiące na supporcie, serwer na 500 osób', max: 500 },
+          { id: 'sytuacja', label: 'Klient Pisze, Że Nie Dostał Kaski. Co Robisz?', short: 'Klient Nie Dostał Kaski', style: 'paragraph', placeholder: 'np. najpierw proszę o screen i nick z gry', max: 500 },
+          { id: 'dlaczego', label: 'Dlaczego Właśnie Ty?', style: 'paragraph', placeholder: 'np. znam Anarchię i szybko odpisuję', max: 500 },
+        ] },
+      { id: 'sprzedawca', name: 'Sprzedawca', role: 'seller', icon: 'koszyk', open: true, slots: 0, minAge: 16, minLc: 20, accountDays: 30,
+        questions: [
+          { id: 'wiek', label: 'Ile Masz Lat?', short: 'Wiek', placeholder: 'np. 18', max: 3 },
+          { id: 'lc', label: 'Ile Masz Legit Checków?', short: 'Legit Checki', placeholder: 'np. 50', max: 8 },
+          { id: 'link', label: 'Gdzie Są Twoje Legitki?', short: 'Gdzie Są Legitki', placeholder: 'np. https://discord.gg/...', max: 200 },
+          { id: 'screeny', label: 'Screeny Legitek', type: 'file', maxValues: 5 },
+          { id: 'kaska', label: 'Ile Kaski Masz Na Start I Na Jakim Trybie?', short: 'Kaska Na Start', placeholder: 'np. 20kk$ na Anarchia Lifesteal', max: 200 },
+        ] },
+    ],
   },
 
   // ───────────── SPRZEDAWCY ─────────────
@@ -618,6 +655,32 @@ module.exports = {
       body: '**Witaj** w **Panelu Sprzedawcy**! Tutaj możesz __wygodnie__ kontrolować swoje **zarobki**, przeglądać ostatnio **sprzedane produkty** oraz __zarządzać danymi__ do wypłat!',
       cta: '**Wybierz** opcję **którą __jesteś zainteresowany__**, poniżej!',
       placeholder: 'Wybierz opcję którą jesteś zainteresowany!',
+    },
+    recruit: {
+      title: 'Rekrutacja',
+      emoji: '📝',
+      body: '**Chcesz dołączyć** do __naszej ekipy__? A może **masz już legitki** i szukasz miejsca do __sprzedawania__?',
+      cta: '**Wybierz** stanowisko z menu **__poniżej__**!',
+      placeholder: 'Wybierz stanowisko z rozwijanego menu!',
+      open: 'Szukamy',
+      closed: 'Mamy Komplet',
+      none: '**Na razie** nikogo __nie szukamy__ - zaglądaj tu **częściej**!',
+      nonePlaceholder: 'Na razie nikogo nie szukamy...',
+      // odpowiedzi dla osoby, która składa podanie
+      off: '**Na to stanowisko** już nikogo __nie szukamy__.',
+      has: '**Masz już** podanie {channel} - __tam__ na Ciebie czekamy!',
+      rank: '**Masz już** u nas rangę {rank}.',
+      wait: '**Następne** podanie możesz wysłać {when}.',
+      young: '**Twoje konto** Discord jest za świeże - potrzebujesz {days}.',
+      minAge: '**Na to stanowisko** przyjmujemy od {age}.',
+      minLc: '**Na to stanowisko** potrzebujesz min. {lc}.',
+      badAge: '**Wiek** wpisz jako liczbę, np. __17__.',
+      badLc: '**Ilość legitek** wpisz jako liczbę, np. __50__.',
+      badFile: '**Screeny** dodaj jako __zdjęcia__.',
+      // decyzja
+      accepted: '**Gratulacje!** Od teraz jesteś w __naszej ekipie__ jako **{name}**!',
+      sellerCta: '**Dodaj** swoje dane płatnicze na {channel}, a klienci będą mieli __gdzie zapłacić__!',
+      rejected: '**Dzięki** za podanie, ale tym razem __się nie udało__.',
     },
     settlements: {
       title: 'Rozliczenia',

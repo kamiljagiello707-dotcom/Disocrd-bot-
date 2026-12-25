@@ -3,7 +3,7 @@
 Cenniki trybów, tickety z przeliczaniem kursu, legit checki, rozliczenia sprzedawców w LTC (bot sam sprawdza przelew),
 panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, konkursy, zniżki, blacklista i logi. Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **19 ról, 50 kanałów, 17 kategorii i 20 paneli**. Przy okazji daje serwerowi nazwę `⚔️ヽAnɑrchιɑ Shop × Sεzon 1`, a jak nie ma ikony, to wrzuca logo.
+`/setup` stawia cały serwer sam: **20 ról, 51 kanałów, 18 kategorii i 21 paneli**. Przy okazji daje serwerowi nazwę `⚔️ヽAnɑrchιɑ Shop × Sεzon 1`, a jak nie ma ikony, to wrzuca logo.
 
 ---
 
@@ -37,6 +37,20 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 
 ---
 
+## 📝 Jak leci rekrutacja
+1. Ktoś wybiera stanowisko na `#rekrutacja`. Pod każdym widać wymagania: wiek, wiek konta Discord, a u sprzedawcy też liczbę legit checków.
+2. Wypełnia formularz. Sprzedawca podaje, ile ma legitek i gdzie one są, dodaje **screeny** i pisze, ile ma kaski na start.
+3. Bot sprawdza wymagania. Kto ich nie spełnia, dostaje odmowę, a próba ląduje w logach ekipy.
+4. Powstaje ticket, który widzi tylko administracja. Bot dopisuje, od kiedy ta osoba ma konto, od kiedy jest na serwerze, ile u Was wydała i ile razy dostała odmowę.
+5. **`Przyjmij`**: Pomocnik (albo Okres Próbny) dostaje rangę, a Sprzedawca rangę i limit podpowiedziany z liczby legitek. Karta wpada na `#awanse` albo `#zmiany`.
+6. **`Odrzuć`**: wpisujesz powód, ta osoba dostaje go na PV i może spróbować znowu za 7 dni.
+
+Ticket zamyka się sam 10 minut po decyzji. **Liczby legitek z innych serwerów bot nie sprawdzi**, dlatego przed `Przyjmij` zerknij na screeny i link.
+
+Limit na start: od 20 LC 50 PLN, od 50 LC 100 PLN, od 100 LC 250 PLN, od 250 LC bez limitu. Przy przyjmowaniu możesz wpisać inny.
+
+---
+
 ## ✨ Co umie
 
 ### 👤 Dla klientów
@@ -55,6 +69,7 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 | `#nasza-kadra`, `#statystyki`, `#dzienne-statystyki` | sprzedawcy z legitkami i liczby na żywo |
 | `#metody-płatności`, `#topka-zaproszeń` | włączone metody i ranking zaproszeń |
 | `#blacklista`, `#oszuści` | listy z powodem, dowodem i przyciskiem odwołania |
+| `#rekrutacja` | podanie na Pomocnika albo Sprzedawcę, wymagania widać od razu |
 | `#czat` | co 10 minut sama wpada karta „Czat to nie rynek”, a poprzednia znika |
 
 ### 💼 Dla ekipy
@@ -69,7 +84,7 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny, nowe cenniki, metody płatności, dodawanie i usuwanie osób z ekipy, limity i zawieszenia, wstrzymanie zamówień |
+| `#panel-ownera` | ceny, nowe cenniki, metody płatności, rekrutacja, dodawanie i usuwanie osób z ekipy, limity i zawieszenia, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, zawieszanie za brak wpłaty, kwota i termin, adres LTC, historia |
 | `#wypłaty` | wypłaty realizatorów: `Wypłacono` / `Odrzuć Wypłatę` |
 | Logi (10 kanałów) | transkrypty, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
@@ -157,6 +172,8 @@ Te liczby są na start, zmień je na swoje:
 |---|---|---|
 | Kurs Anarchia Lifesteal | 10 500$ za 1 PLN, od 100 PLN: 11 000$, minimum 10 PLN | `#panel-ownera` → `Zmień cenę` |
 | Metody płatności | Blik, PayPal, LTC, inne krypto, Skrill, Zen i Revolut 0%, PSC 15%, MyPSC 20% (od 30 PLN). Kod Blik i Przelew są wyłączone | `#panel-ownera` → `Zmień metody płatności` |
+| Rekrutacja | Pomocnik: 14 lat, konto 14 dni. Sprzedawca: 16 lat, 20 LC, konto 30 dni | `#panel-ownera` → `Zmień rekrutację` (tam też zamkniesz stanowisko i wpiszesz, ile osób szukasz) |
+| Pytania i limity z legitek | po 5 pytań, limity jak wyżej | `src/config.js` → `recruit` |
 | Rozliczenia | 5 PLN co 5 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
 | Partnerstwa | 0.60 PLN, do 6 dziennie, wypłata od 10 PLN | `src/config.js` → `partners` |
 | Rangi klientów | Klient od 1 PLN, Stały Klient 100, VIP 300, Legenda 1000 | `src/config.js` → `clientRanks` |

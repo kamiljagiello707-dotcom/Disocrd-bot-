@@ -76,4 +76,4 @@ async function widok(guild, proofs, tytul = 'Screeny') {
 
 const linki = (proofs = []) => [...new Set(proofs.map((p) => p.url))].map((u, n) => `[${ui.code(`Screen ${n + 1}`)}](${u})`).join(' ');
 
-module.exports = { zapisz, pokaz, widok, linki };
+module.exports = { zaDuzy, zapisz, pokaz, widok, linki };

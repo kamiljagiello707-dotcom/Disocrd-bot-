@@ -1,4 +1,4 @@
-// 🔮 WizardShop︲system stylu. Panel z banerem = pasek „WIZARD”, dwa cytaty z ikonką „ˈ”, przyciski, baner i stopka z logo (obrazek).
+// 🔮 WizardShop︲system stylu. Panel z banerem = pasek „WIZARD”, dwa cytaty z ikonką „︲”, przyciski, baner i stopka z logo (obrazek).
 // Wiadomość bez banera (odpowiedzi prywatne, oferty, logi) = nagłówek w ramce i stopka tekstem.
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
@@ -20,10 +20,10 @@ const MAX_TEKSTU = 4000; // limit Discorda na wszystkie teksty w jednej wiadomo�
 
 // ───────────── drobiazgi ─────────────
 const e = (klucz) => config.emojis[klucz] ?? klucz;
-// emotka + separator: „» ˈ Tekst” (jedno miejsce – tak samo w tekście, nagłówku, przyciskach i menu)
-const S = (ikona) => (ikona ? `${ikona} ${SYM.sep} ` : '');
+// emotka + separator: „»︲Tekst” (jedno miejsce – tak samo w tekście, nagłówku, przyciskach i menu)
+const S = (ikona) => (ikona ? `${ikona}${SYM.sep}` : '');
 const SEP_RE = new RegExp(` *${SYM.sep} *`, 'g');
-const rowno = (s) => String(s ?? '').replace(SEP_RE, ` ${SYM.sep} `);
+const ciasno = (s) => String(s ?? '').replace(SEP_RE, SYM.sep);
 const rok = () => config.year || new Date().getFullYear();
 const fill = (tekst, zmienne = {}) => String(tekst ?? '').replace(/\{(\w+)\}/g, (m, k) => (zmienne[k] !== undefined ? String(zmienne[k]) : m));
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').replace(/\n+/g, ' ').trim();
@@ -106,7 +106,7 @@ function parseEmoji(s) {
 const reakcja = (klucz, zapas) => (/^<a?:\w+:\d+>$/.test(config.emojis[klucz] || '') ? config.emojis[klucz] : zapas);
 
 // ───────────── klocki tekstu ─────────────
-const tekst = (tresc) => rowno(wRamce(tresc)); // treść w ostatecznej postaci (emoji w ramkach, równe separatory)
+const tekst = (tresc) => ciasno(wRamce(tresc)); // treść w ostatecznej postaci (emoji w ramkach, separatory bez spacji)
 const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
@@ -120,7 +120,7 @@ const PASUJE = new Map([
 ].map(([t, em]) => [String(t).toLowerCase(), em]));
 // zapas = emotka, gdy tytułu nie ma na liście (logi: emotka kanału)
 const emotkaNaglowka = (title, zapas) => (config.headerEmoji === 'sklep' ? null : PASUJE.get(String(title ?? '').trim().toLowerCase().replace(/ #\d+$/, '')) || zapas) || config.brandEmoji; // „Legit Check #12” = „Legit Check”
-// nagłówek: duży „# ```🎫 ˈ ᴡιᴢɑʀᴅ sʜᴏᴘ × sᴛᴡóʀᴢ ᴛιᴄᴋεᴛɑ```” albo mały „```💸 ˈ WιzɑrdShop × Zwrot```” (logi i PV)
+// nagłówek: duży „# ```🎫︲ᴡιᴢɑʀᴅ sʜᴏᴘ × sᴛᴡóʀᴢ ᴛιᴄᴋεᴛɑ```” albo mały „```💸︲WιzɑrdShop × Zwrot```” (logi i PV)
 // (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
 // small: 'litery' = mały, ale z tymi samymi literami co duży („Twoje Zarobki”) • look = tytuł zapisany inaczej niż w stopce (gdy go nie ma w config.headerLook)
 function headerText(title, small = false, { emoji, zapas, look, indent = config.headerIndent ?? 20 } = {}) {
@@ -131,7 +131,7 @@ function headerText(title, small = false, { emoji, zapas, look, indent = config.
   return small ? `\`\`\`${napis}\`\`\`` : `# \`\`\`${' '.repeat(indent)}${napis}\`\`\``;
 }
 
-// linia w cytacie: > ikonka ˈ tekst
+// linia w cytacie: > ikonka︲tekst
 const linia = (ikona, tresc) => `> ${S(ikona)}${String(tresc).replace(/\n/g, '\n> ')}`;
 // akapit: każda linia z ikonką (domyślnie »)
 const quote = (tresc, ikona = e('strzalki')) =>
@@ -142,14 +142,14 @@ const quote = (tresc, ikona = e('strzalki')) =>
     .join('\n');
 // szare wezwanie do akcji
 const cta = (tresc, ikona = e('strzalki')) => `> -# ${S(ikona)}${String(tresc).replace(/\n/g, '\n> -# ')}`;
-// wiersz danych: > » ˈ **Etykieta:** wartość
+// wiersz danych: > »︲**Etykieta:** wartość
 const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${etykieta}:** ${wartosc}`;
-// wiersz listy: > - » ˈ tekst
+// wiersz listy: > - »︲tekst
 const li = (tresc, ikona = e('strzalki')) => `> - ${S(ikona)}${tresc}`;
-// ponumerowana lista (ostatnie legitki, zakupy, wpłaty): > » ˈ **Tytuł:** i szare > -# **1.** …
+// ponumerowana lista (ostatnie legitki, zakupy, wpłaty): > »︲**Tytuł:** i szare > -# **1.** …
 const numery = (tytul, lista) => [linia(e('strzalki'), `**${tytul}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
-// nagłówek sekcji: ### 👤 ˈ Informacje O Użytkowniku:
-const sekcja = (ikona, tytul) => `### ${S(ikona)}${tytul}`;
+// nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
+const sekcja = (ikona, tytul, poziom = 3) => `${'#'.repeat(poziom)} ${S(ikona)}${tytul}`;
 // stopka: „logo © 2026 WizardShop × Nazwa” albo sama marka „logo • WizardShop © 2026” (footer: MARKA); pod banerem stoi zamiast niej obrazek
 const MARKA = Symbol('marka');
 const footerText = (nazwa) => (nazwa === MARKA ? `-# ${e('logo')} • ${brandText()} ${SYM.copy} ${rok()}` : `-# ${e('logo')} ${SYM.copy} ${rok()} ${brandText()} ${SYM.times} ${config.footerLook[nazwa] || nazwa}`);
@@ -171,8 +171,8 @@ function bannerOf(klucz) {
 }
 
 // ───────────── komponenty ─────────────
-const etykieta = (l, max) => tnij(litery(`${SYM.sep} ${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`), max);
-// opcja menu: z ikoną „🛒 ˈ Etykieta”, a z opisem pod spodem sama etykieta; bez ikony (lista osób, nagród) i w okienku – tekst bez zmian
+const etykieta = (l, max) => tnij(litery(`${SYM.sep}${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`), max);
+// opcja menu: z ikoną „🛒︲Etykieta”, a z opisem pod spodem sama etykieta; bez ikony (lista osób, nagród) i w okienku – tekst bez zmian
 function opcja(o, wPanelu = true) {
   const tx = o.emoji && wPanelu ? litery : String;
   const opt = { label: o.emoji && wPanelu && !o.description ? etykieta(o.label, 100) : tnij(tx(o.label), 100), value: String(o.value).slice(0, 100) };
@@ -182,9 +182,9 @@ function opcja(o, wPanelu = true) {
   if (o.default) opt.default = true;
   return opt;
 }
-// menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „💡 ˈ Wybierz…” (panele ekipy mają emotkę sklepu)
+// menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „💡︲Wybierz…” (panele ekipy mają emotkę sklepu)
 function select(customId, placeholder, opcje, { min, max, disabled, emoji = config.menuEmoji } = {}) {
-  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(litery(`${S(emoji)}${rowno(placeholder)}`), 150));
+  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(litery(`${S(emoji)}${ciasno(placeholder)}`), 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
   m.addOptions(lista.length ? lista : [{ label: 'Pusto', value: 'none' }]);
   if (min !== undefined) m.setMinValues(min);
@@ -221,10 +221,11 @@ const bezRamki = (out) => {
 // top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • small: mały nagłówek (PV i logi)
 // banner: obrazek na dole; razem z nim pasek „WIZARD” na górze (zamiast nagłówka) i stopka-obrazek • frame: false = bez ramki i kolorowego paska
 // strip: pasek „WIZARD” nad nagłówkiem także w prywatnej wiadomości (oferta) • indent: wcięcie nagłówka (prywatne odpowiedzi mają 0) • footer: MARKA = sama marka z rokiem
+// klasyczny: baner, ale z nagłówkiem w ramce i stopką tekstem zamiast paska i obrazka (konkursy) • liniaStopki: false = stopka od razu pod treścią
 // title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu) • emoji: emotka w nagłówku, gdy ma być inna niż z configu (zapas = tylko wtedy, gdy w configu jej nie ma)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, frame = true, emoji, zapas, look, indent = ephemeral ? 0 : undefined, strip = false }) {
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, frame = true, emoji, zapas, look, indent = ephemeral ? 0 : undefined, strip = false, klasyczny = false, liniaStopki = true }) {
   const obraz = ephemeral ? null : bannerOf(banner);
-  const pasek = (obraz || strip) && frame && config.strip !== false ? bannerOf('strip') : null;
+  const pasek = (obraz || strip) && !klasyczny && frame && config.strip !== false ? bannerOf('strip') : null;
   const dol = pasek && obraz && nazwaStopki !== false ? bannerOf('footer') : null;
   const glowa = title === null || (pasek && obraz) ? '' : headerText(title, small, { emoji, zapas, look, indent });
   const stopka = nazwaStopki === false || dol ? '' : tekst(footerText(nazwaStopki || title));
@@ -281,7 +282,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     wstaw(b);
   }
   if (stopka) {
-    if (frame) c.addSeparatorComponents(divider());
+    if (frame && liniaStopki) c.addSeparatorComponents(divider());
     c.addTextDisplayComponents(wyswietl(stopka));
   }
   if (frame) out.push(c);

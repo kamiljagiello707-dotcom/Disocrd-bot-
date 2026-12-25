@@ -2,7 +2,7 @@
 const config = require('../config.js');
 
 const SYM = {
-  sep: config.sep || 'ˈ', // emotka ˈ tekst
+  sep: config.sep || '︲', // emotka︲tekst
   times: '×', // marka × tytuł
   dot: 'ˑ', // zamiast spacji w nazwach kanałów
   kropka: '•', // marka • nazwa kategorii
@@ -70,8 +70,8 @@ const counterName = (emoji, nazwa, liczba) => `${channelName(emoji, nazwa)}${SYM
 const ticketChannelName = (emoji, typ, nick) => `${emoji}${config.ticketSep}${typ}-${nick}`.slice(0, 100);
 // „🔮ヽWιzɑrd Shop • Dlɑ Klιεntɑ”
 const categoryName = (nazwa) => `${config.brandEmoji}${config.channelSep}${stylizuj(config.brandHeader)} ${SYM.kropka} ${stylizuj(nazwa)}`.slice(0, 100);
-// „👑 ˈ Włɑścιcιεl”
-const roleName = (nazwa, emoji, raw = false) => (raw ? String(nazwa) : `${emoji || config.brandEmoji} ${SYM.sep} ${stylizuj(nazwa)}`).slice(0, 100);
+// „👑︲Włɑścιcιεl”
+const roleName = (nazwa, emoji, raw = false) => (raw ? String(nazwa) : `${emoji || config.brandEmoji}${SYM.sep}${stylizuj(nazwa)}`).slice(0, 100);
 // „🔮ヽWιzɑrd Shop”
 const serverName = (nazwa) => `${config.brandEmoji}${config.channelSep}${stylizuj(nazwa)}`.slice(0, 100);
 // marka w tekście

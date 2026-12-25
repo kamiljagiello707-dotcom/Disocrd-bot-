@@ -1,5 +1,5 @@
-// 🔮 WizardShop︲KONKURSY (#konkursy): karta z przyciskiem „Biorę Udział” (drugi klik = wypisanie), licznik osób i koniec liczony od daty w bazie.
-// Losowanie robi się samo: ping zwycięzców na kanale, PV i przycisk „Odbierz Nagrodę” (ticket), a na tickecie ekipa widzi, że wygrana się zgadza.
+// 🔮 WizardShop︲KONKURSY (#konkursy): karta z przyciskiem dołączania (drugi klik = wypisanie), licznikiem osób na drugim przycisku i końcem liczonym od daty w bazie.
+// Losowanie robi się samo: gratulacje z pingiem jako odpowiedź na kartę, PV z linkiem do ticketów, a na tickecie ekipa widzi, że wygrana się zgadza.
 // /konkurs (administracja): nowy, zakończ teraz, nowa osoba w miejsce tej, która nie odebrała nagrody.
 const { randomInt } = require('crypto');
 const config = require('../config.js');
@@ -20,28 +20,40 @@ const wzmianki = (lista) => lista.map((id) => `<@${id}>`).join(' ');
 const nagroda = (k) => ui.row('Nagroda', ui.code(k.prize), e('prezent'));
 
 // ───────────── KARTA ─────────────
+const forma = (n, ...slowa) => ui.odm(n, ...slowa).replace(/^\S+ /, ''); // samo słowo, bez liczby
 function karta(guild, k) {
   const koniec = k.status === 'ended';
-  const tx = !koniec
-    ? { body: '**Chcesz** to __zgarnąć__? Wystarczy **jeden** __klik__!', cta: '**Kliknij** przycisk **__poniżej__** i **bierz udział**!' }
-    : { body: k.winnerIds.length ? '**Mamy wyniki!** Gratulacje i do __następnego razu__!' : '**Nikt** się tu nie __zapisał__. Następnym razem **wbijajcie**!' };
+  const n = k.entrants.length;
+  const udzial = koniec ? forma(n, 'wzięła udział', 'wzięły udział', 'wzięło udział') : forma(n, 'bierze udział', 'biorą udział', 'bierze udział');
   return ui.panel({
-    title: koniec ? 'Konkurs Zakończony' : 'Konkurs',
+    title: 'Konkurs',
+    emoji: config.brandEmoji,
+    klasyczny: true,
     blocks: [
-      ui.zaczepka(
-        tx,
-        'konfetti',
-        nagroda(k),
-        !koniec && k.winners > 1 ? ui.row('Zwycięzców', ui.code(k.winners), e('topka')) : null,
-        k.entrants.length ? ui.row(koniec ? 'Brało Udział' : 'Bierze Udział', ui.code(osob(k.entrants.length)), e('osoby')) : null,
-        koniec ? null : ui.row('Koniec', ui.ts(k.endAt), e('zegar')),
-        k.winnerIds.length ? ui.row(k.winnerIds.length > 1 ? 'Wygrywają' : 'Wygrywa', wzmianki(k.winnerIds), e('topka')) : null,
-      ),
+      [
+        ui.linia(e('prezent'), `**Nagrodą** w __konkursie__ jest: ${ui.code(k.prize)}`),
+        ui.linia(e('osoba'), `**__Nagrodę może__** wygrać: ${ui.code(k.winners)} ${forma(k.winners, 'osoba', 'osoby', 'osób')}`),
+        ui.linia(e('zegar'), `**Koniec:** ${ui.ts(k.endAt, 'f')} (${ui.ts(k.endAt)})`),
+      ].join('\n'),
     ],
-    rows: koniec ? [] : [ui.buttons(ui.button(`ks:join:${k.code}`, 'Biorę Udział', e('konkurs')))],
+    rows: ui.stack(ui.button(`ks:join:${k.code}`, 'Kliknij, aby dołączyć do konkursu!', e('prezent'), 'gray', koniec), ui.button(`ks:ile:${k.code}`, `W Konkursie ${udzial} ${osob(n)}!`, e('osoba'), 'gray', true)),
     banner: 'giveaway',
-    footer: `Konkurs ${k.code}`,
-    ...(koniec ? {} : naGore(guild.id, 'pingGiveaway')),
+    footer: 'Konkurs',
+    ...naGore(guild.id, 'pingGiveaway'),
+  });
+}
+// odpowiedź na kartę po losowaniu: kto wygrywa i gdzie odebrać nagrodę
+function wyniki(guild, komu) {
+  const tk = ids.channelId(guild.id, 'tickets');
+  const tresc = komu.length
+    ? `**Gratulujemy** ${wzmianki(komu)}! **${komu.length > 1 ? 'Zgłoście' : 'Zgłoś'} się** ${tk ? `na <#${tk}> ` : ''}w __tickecie__ po **odbiór nagrody**!`
+    : '**Nikt** się tu nie __zapisał__. Następnym razem **wbijajcie**!';
+  return ui.panel({
+    title: null,
+    blocks: [{ text: `${ui.sekcja(e('prezent'), 'Zakończono konkurs!', 2)}\n${ui.linia(e('osoba'), tresc)}`, thumbnail: guild.client.user.displayAvatarURL({ size: 256 }) }, { odstep: true }],
+    footer: komu.length ? 'Gratulujemy' : 'Konkurs',
+    liniaStopki: false,
+    mentions: { users: komu },
   });
 }
 const kanal = (guild, k) => guild.channels.fetch(k.channelId).catch(() => null);
@@ -99,24 +111,12 @@ async function losuj(guild, pula, ile) {
   }
   return out;
 }
-// zwycięzcy: wiadomość z pingiem i przyciskiem na kanale + PV z linkiem do niej
+// wyniki na kanale (odpowiedź na kartę, ping zwycięzców) + PV z linkiem do ticketów
 async function rozdaj(guild, k, komu) {
-  if (!komu.length) return;
   const ch = await kanal(guild, k);
-  const msg =
-    ch &&
-    (await ch
-      .send(
-        ui.info([ui.zaczepka({ body: `**Gratulacje!** Wpada __${k.prize}__!`, cta: '**Kliknij** przycisk **__poniżej__** i **odbierz** nagrodę!' }, 'konfetti')], {
-          title: 'Wyniki Konkursu',
-          footer: `Konkurs ${k.code}`,
-          top: wzmianki(komu),
-          mentions: { users: komu },
-          rows: [ui.buttons(ui.button(`ks:odbierz:${k.code}`, 'Odbierz Nagrodę', e('prezent')))],
-        }),
-      )
-      .catch((err) => console.error('⚠️ Wyniki konkursu:', err.message)));
-  const pv = ui.panel({ title: 'Wygrany Konkurs', small: true, blocks: [ui.quote(`**Gratulacje!** To Ty __zgarniasz__ **${k.prize}**!`, e('konfetti'))], rows: msg ? [ui.buttons(ui.linkButton(msg.url, 'Odbierz Nagrodę', e('prezent')))] : [], footer: `Konkurs ${k.code}` });
+  await ch?.send({ ...wyniki(guild, komu), reply: { messageReference: k.messageId, failIfNotExists: false } }).catch((err) => console.error('⚠️ Wyniki konkursu:', err.message));
+  const url = ids.channelUrl(guild.id, 'tickets');
+  const pv = ui.panel({ title: 'Wygrany Konkurs', small: true, blocks: [ui.quote(`**Gratulacje!** To Ty __zgarniasz__ **${k.prize}**!`, e('konfetti'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz Nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
   for (const id of komu) await (await guild.client.users.fetch(id).catch(() => null))?.send(pv).catch(() => {});
 }
 const koncze = new Set(); // tick i ręczne zakończenie naraz = jedno losowanie
@@ -142,7 +142,7 @@ async function zakoncz(guild, code) {
 async function losujNowa(guild, code) {
   const k = await Giveaway.findOne({ guildId: guild.id, code, status: 'ended' }).lean();
   if (!k) return ODP('**Nie ma** takiego zakończonego __konkursu__.', 'err');
-  const odebrane = await Ticket.distinct('userId', { guildId: guild.id, type: 'nagroda', refId: code });
+  const odebrane = await Ticket.distinct('userId', { guildId: guild.id, type: 'nagroda', userId: { $in: k.winnerIds }, createdAt: { $gte: k.endAt } });
   const zamiast = k.winnerIds.find((id) => !odebrane.includes(id));
   if (k.winnerIds.length && !zamiast) return ODP('**Nagroda** z tego konkursu jest już __odebrana__.', 'info');
   const [nowa] = await losuj(guild, k.entrants.filter((id) => !k.winnerIds.includes(id) && !k.droppedIds.includes(id)), 1);
@@ -159,17 +159,10 @@ async function losujNowa(guild, code) {
 // na tickecie „Odbiór Nagrody” ekipa od razu widzi, czy ta osoba naprawdę wygrała
 tickets.rejestrujTyp('nagroda', {
   wiersze: async (t) => {
-    const lista = await Giveaway.find({ guildId: t.guildId, status: 'ended', winnerIds: t.userId, ...(t.refId ? { code: t.refId } : { endAt: { $gte: new Date(t.createdAt.getTime() - 30 * DZIEN) } }) }).sort({ endAt: -1 }).limit(3).lean();
-    return [...t.answers, { label: 'Wygrana W Konkursie', value: lista.map((k) => `${k.prize} (${k.code})`).join(', ') || 'Bot jej nie widzi' }];
+    const lista = await Giveaway.find({ guildId: t.guildId, status: 'ended', winnerIds: t.userId, endAt: { $gte: new Date(t.createdAt.getTime() - 30 * DZIEN) } }).sort({ endAt: -1 }).limit(3).lean();
+    return [...t.answers, { label: 'Wygrana W Konkursie', value: lista.map((k) => k.prize).join(', ') || 'Bot jej nie widzi' }];
   },
 });
-async function odbierz(i, code) {
-  const k = await Giveaway.findOne({ guildId: i.guildId, code, status: 'ended', winnerIds: i.user.id }).lean();
-  if (!k) return i.reply(ODP('Ta **nagroda** nie jest __dla Ciebie__.', 'err'));
-  const t = await Ticket.findOne({ guildId: i.guildId, type: 'nagroda', userId: i.user.id, refId: code }).sort({ createdAt: -1 }).lean();
-  if (t) return i.reply(ODP(t.status === 'open' ? `**Twój ticket** już czeka: <#${t.channelId}>` : 'Ta **nagroda** jest już __odebrana__.', 'info'));
-  return tickets.pokazFormularz(i, 'nagroda', { refId: code });
-}
 
 // ───────────── /konkurs ─────────────
 async function widok(guild) {
@@ -196,7 +189,6 @@ const okienko = () =>
 // ───────────── PRZYCISKI ─────────────
 async function handle(i) {
   const [, akcja, code] = i.customId.split(':');
-  if (akcja === 'odbierz') return odbierz(i, code);
   if (akcja === 'join') {
     if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return i.reply(ODP(config.texts.errors.blacklisted, 'err'));
     const trwa = { guildId: i.guildId, code, status: 'active', endAt: { $gt: new Date() } };

@@ -39,7 +39,7 @@ module.exports = {
   strip: true, // pasek „WIZARD” na górze paneli z banerem (false = zwykły nagłówek z tytułem)
   color: 0xd349f4, // kolor paska przy wiadomościach
   year: null, // rok w stopce (null = bieżący)
-  sep: 'ˈ', // separator „emotka ˈ tekst” – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
+  sep: '︲', // separator „emotka︲tekst” (bez spacji) – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
   channelSep: 'ヽ', // „🛒ヽnɑszεˑprodukty”
   ticketSep: 'ヽ', // kanały ticketów „🆘ヽpomoc-nick”
   timezone: 'Europe/Warsaw',
@@ -144,7 +144,7 @@ module.exports = {
       { key: 'rules', emoji: '📜', name: 'regulamin serwera', type: 'start' },
       { key: 'news', emoji: '📢', name: 'ogłoszenia', type: 'public' },
       { key: 'promos', emoji: '🔥', name: 'promocje', type: 'public' },
-      { key: 'giveaways', emoji: '🎉', name: 'konkursy', type: 'public' },
+      { key: 'giveaways', emoji: '🎁', name: 'konkursy', type: 'public' },
       { key: 'pings', emoji: '🛎️', name: 'wybierz pingi', type: 'public' },
       { key: 'blacklist', emoji: '🐈‍⬛', name: 'blacklista', type: 'list' },
       { key: 'scam', emoji: '🧧', name: 'oszuści', type: 'list' },
@@ -492,14 +492,14 @@ module.exports = {
     // {link} = stałe zaproszenie • {products} = kategorie z #nasze-produkty • {drop} = największa zniżka do wylosowania • {methods} = metody płatności • {jobs} = otwarta rekrutacja
     // Linijka, dla której nie ma danych (np. nikogo nie szukamy), sama wypada.
     ad: [
-      '# 🔮 ˈ Wizard Shop',
-      '> ✨ ˈ **Szukasz** __Nitro__, **konta** albo __gierki__ w **magicznej cenie**? U nas to **znajdziesz**!',
+      '# 🔮︲Wizard Shop',
+      '> ✨︲**Szukasz** __Nitro__, **konta** albo __gierki__ w **magicznej cenie**? U nas to **znajdziesz**!',
       '',
-      '> 🛒 ˈ **Mamy:** {products}',
-      '> 🎉 ˈ **Konkursy**, __promocje__ i __restocki__',
-      '> 🎣 ˈ **Losowanie** zniżki do **{drop}** raz na 24 h',
-      '> 💳 ˈ **Płacisz** przez {methods}',
-      '> 📝 ˈ **Szukamy** do ekipy: {jobs}',
+      '> 🛒︲**Mamy:** {products}',
+      '> 🎉︲**Konkursy**, __promocje__ i __restocki__',
+      '> 🎣︲**Losowanie** zniżki do **{drop}** raz na 24 h',
+      '> 💳︲**Płacisz** przez {methods}',
+      '> 📝︲**Szukamy** do ekipy: {jobs}',
       '',
       '**Wbijaj** do nas i **wyczaruj** coś dla __siebie__!',
       '{link}',

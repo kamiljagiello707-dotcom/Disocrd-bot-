@@ -141,6 +141,13 @@ Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam ułoży s
 
 To, co zmienisz na serwerze po swojemu (nazwa kategorii, miejsce kanału, kolor roli), przy aktualizacji zostaje po Twojemu. Ręczny `/setup` odkłada kanały na ich miejsca.
 
+### 8. Czysty start: stare kanały won, nowe stają
+1. Wpisz `/setup` i kliknij `Usuń Stare Kanały`.
+2. Bot pokaże, ile kanałów zniknie, które są spoza bota i co zostaje. Dopóki nie klikniesz dalej, nic się nie dzieje.
+3. `Usuń I Postaw Nowe` usuwa stare i stawia świeże. `Usuń Tylko Te Spoza Bota` czyści resztki po starym serwerze, a kanały bota zostawia.
+
+**Uwaga:** wiadomości z usuniętych kanałów przepadają na zawsze. Zostają otwarte tickety oraz legitki, opinie, blacklista, oszuści, konkursy, partnerstwa, wypłaty, transkrypty i dowody (jeśli coś w nich jest). Ceny, zamówienia i statystyki siedzą w bazie, więc nic im się nie stanie. Listę zostawianych kanałów zmienisz w `src/config.js` → `oldChannels`.
+
 ---
 
 ## ✏️ Co ustawić pod siebie

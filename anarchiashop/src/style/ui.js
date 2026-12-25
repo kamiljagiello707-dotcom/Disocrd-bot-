@@ -285,9 +285,9 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
 
 // odpowiedź prywatna w tym samym stylu: pasek, nagłówek, jedno zdanie i stopka
 const TYTULY = { ok: 'Gotowe', err: 'Uwaga', info: 'Informacja' };
-function notice(tresc, typ = 'info', tytul) {
+function notice(tresc, typ = 'info', tytul, rows = []) {
   const ikona = { ok: e('tak'), err: e('nie'), info: e('info') }[typ] || e('info');
-  return panel({ title: tytul || TYTULY[typ] || TYTULY.info, blocks: [quote(tresc, ikona)], ephemeral: true, color: KOLORY[typ] ?? config.color });
+  return panel({ title: tytul || TYTULY[typ] || TYTULY.info, blocks: [quote(tresc, ikona)], rows, ephemeral: true, color: KOLORY[typ] ?? config.color });
 }
 // mały komunikat na kanale („TICKET  PRZEJĘTY”, „POWIADOMIENIE”…): nagłówek, treść, przyciski, stopka, bez banera
 function info(linie, { title, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null, strip } = {}) {

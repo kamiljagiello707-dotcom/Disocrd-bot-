@@ -58,7 +58,7 @@ module.exports = {
   // tytuł wiadomości → emotka. Panele mają swoją w texts (pole emoji), typy ticketów w tickets.types (chEmoji), a logi biorą emotkę swojego kanału.
   // Czego nie ma nigdzie = emotka sklepu.
   headerEmojis: {
-    Gotowe: '✅', Uwaga: '⚠️', Informacja: '💡', Komendy: '📖', Powiadomienie: '🔔', Przypomnienie: '⏰', Transkrypt: '📜', 'Zamknięto Twojego Ticketa': '📜', Dowody: '📸', Setup: '🛠️',
+    Gotowe: '✅', Uwaga: '⚠️', Informacja: '💡', Komendy: '📖', Powiadomienie: '🔔', Przypomnienie: '⏰', Transkrypt: '📜', 'Zamknięto Twojego Ticketa': '📜', Dowody: '📸', Setup: '🛠️', 'Stare Kanały': '🧹', 'Nowe Kanały': '✨',
     'Utworzono Ticketa': '🎫', 'Podsumowanie Ticketa': '🎫', Przejęcie: '🔒', Odprzejęcie: '🔓', 'Ticket Zamknięty': '📁', 'Zamykanie Ticketa': '🔒', 'Ustawienia Ticketa': '⚙️', 'Klient Czeka': '⏰', Wezwanie: '📣',
     'Dodana Osoba': '➕', 'Usunięta Osoba': '➖', 'Dodani Sprzedawcy': '➕', 'Zmiana Kategorii': '🔀', 'Zmień Kategorię': '🔀', 'Dane Do Płatności': '💳', 'Wpłata Klienta': '💸', 'Wpłata Przyjęta': '✅', 'Nowa Cena': '🏷️', 'Nowa Ilość': '🏷️', Zwrot: '↩️',
     'Zamówienie Zrealizowane': '✅', 'Nowy Legit Check': '🎖️', 'Nowy Rekord': '🔥', Opinia: '🌟', Zaproszenie: '📬', 'Twoje Zaproszenia': '📬', 'Wejście Na Serwer': '👋', 'Twoje Statystyki': '📊', 'Statystyki Klienta': '📊', 'Historia Zakupów': '🧾', 'Topka Klientów': '🏆', 'Nowa Ranga': '🚀',
@@ -212,6 +212,9 @@ module.exports = {
     { key: 'tkPartner', name: 'Współpraca', roles: ['admin', 'realizator'] },
     { key: 'tkClaimed', name: 'Przejęte', roles: ['admin'] }, // tu trafia każdy przejęty ticket (tickets.claimedCategory)
   ],
+  // „Usuń Stare Kanały” (przycisk po /setup): te kanały zostają, jeśli coś już w nich jest – to historia sklepu, której nie da się odzyskać
+  oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'partners', 'giveaways', 'promos', 'payouts', 'settlements', 'transcripts', 'proofs'] },
+
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
     verify: 'verify', rules: 'rules', pings: 'pings', kadra: 'kadra', legit: 'legit', stats: 'stats', dailyStats: 'dailyStats', tickets: 'tickets', payments: 'payMethods', lcInfo: 'lc', reviews: 'reviews',
@@ -453,6 +456,18 @@ module.exports = {
       closed: '**Nowe zamówienia** są na chwilę __wstrzymane__.',
       notSetup: '**Brakuje** kanału - administrator musi wpisać __/setup__.',
       old: 'To jest już **nieaktualne**. Zajrzyj na __nowy panel__!',
+    },
+    oldChannels: {
+      title: 'Stare Kanały',
+      button: 'Usuń Stare Kanały',
+      body: '**Usunąć** stare kanały i __postawić nowe__? Wiadomości z nich **przepadną**!',
+      all: 'Usuń I Postaw Nowe',
+      foreign: 'Usuń Tylko Te Spoza Bota',
+      working: '**Robi się!** To potrwa __kilka minut__, a jak skończę, napiszę Ci na **PV**.',
+      done: '**Gotowe!** Stare kanały __zniknęły__, a **nowe** już stoją.',
+      doneOnly: '**Gotowe!** Kanały spoza bota __zniknęły__.',
+      none: '**Nie ma** tu żadnych __starych kanałów__.',
+      busy: '**Chwila!** Właśnie układam __kanały__.',
     },
     verify: {
       title: 'Weryfikacja',

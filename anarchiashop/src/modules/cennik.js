@@ -149,7 +149,8 @@ async function kanalZniknal(guildId, p) {
   if (state.get(guildId).panels[kluczPanelu(p.key)]) await state.usun(guildId, 'panels', kluczPanelu(p.key));
 }
 async function channelDelete(ch) {
-  const p = ch.guild && (await Price.findOne({ guildId: ch.guild.id, channelId: ch.id }).lean());
+  if (!ch.guild || require('../setup.js').pracuje(ch.guild.id)) return; // bot sam wymienia kanały – nowy i tak zaraz dostanie /setup
+  const p = await Price.findOne({ guildId: ch.guild.id, channelId: ch.id }).lean();
   if (p) await kanalZniknal(ch.guild.id, p);
 }
 async function onReady(client) {

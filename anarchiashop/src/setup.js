@@ -206,14 +206,16 @@ async function nazwijSerwer(guild) {
 // w trakcie /setup bot robi dziesiątki kanałów i ról – logi serwera (serverlogs.js) wtedy milczą (zdarzenia Discorda dochodzą z opóźnieniem)
 const trwa = new Map(); // guildId → do kiedy
 const wTrakcie = (guildId) => (trwa.get(guildId) || 0) > Date.now();
-async function setup(guild, opcje) {
+const pracuje = (guildId) => trwa.get(guildId) === Infinity; // drugi /setup w tym samym czasie zdublowałby kanały
+async function wCiszy(guild, fn) {
   trwa.set(guild.id, Infinity);
   try {
-    return await wykonaj(guild, opcje);
+    return await fn();
   } finally {
     trwa.set(guild.id, Date.now() + 15000);
   }
 }
+const setup = (guild, opcje) => wCiszy(guild, () => wykonaj(guild, opcje));
 const dawneNazwy = (k) => [k.name, DAWNE_NAZWY[k.key]].filter(Boolean).map(dawnaKategoria);
 async function wykonaj(guild, { panele = true, auto = false } = {}) {
   const s = await state.wczytaj(guild.id); // świeże dane z bazy
@@ -280,4 +282,4 @@ async function aktualizuj(guild) {
   return true;
 }
 
-module.exports = { setup, aktualizuj, wTrakcie, uprawnienia, pozycje, WERSJA };
+module.exports = { setup, aktualizuj, wTrakcie, wCiszy, pracuje, uprawnienia, pozycje, WERSJA };

@@ -2,9 +2,11 @@
 // nie linkuje do niej, nie pinguje i sam jej nie wskrzesza. Wraca dopiero po ręcznym /setup.
 const state = require('../state.js');
 const { USUNIETE } = require('../ids.js');
+const { pracuje } = require('../setup.js');
 
 async function sprawdz(guild) {
   if (!guild || guild.available === false || !guild.channels.cache.size) return; // awaria Discorda to nie skasowane kanały
+  if (pracuje(guild.id)) return; // /setup właśnie wymienia kanały i sam zapisze nowe
   const s = state.get(guild.id);
   for (const [gdzie, { cache }] of [['channels', guild.channels], ['categories', guild.channels], ['roles', guild.roles]])
     for (const [klucz, id] of Object.entries(s[gdzie])) if (id !== USUNIETE && !cache.has(id)) await state.ustaw(guild.id, gdzie, klucz, USUNIETE);

@@ -76,7 +76,7 @@ Limit na start: od 20 LC 50 PLN, od 50 LC 100 PLN, od 100 LC 250 PLN, od 250 LC 
 | Kanał | Co tam jest |
 |---|---|
 | `#panel-sprzedawcy` | zarobki, ostatnie sprzedaże, dane do płatności |
-| `#panel-realizatora` | zarobki z partnerstw, wypłata, gotowa reklama, topka |
+| `#panel-realizatora` | zarobki z partnerstw, wypłata, topka i gotowa reklama: bot sam wpisuje stały link, kurs, metody płatności i otwartą rekrutację, a `Kopiuj` daje goły tekst do wklejenia |
 | `#partnerstwa` | realizator wkleja reklamę z linkiem, a bot sam liczy partnerstwo (0.60 PLN, do 6 dziennie) |
 | `#rozliczenia` | lista, kto nie zapłacił + `Zapłać LTC` i `Podaj TXID` |
 | `#zmiany`, `#awanse` | nowe ceny, limity, zawieszenia, nowe osoby w ekipie, awanse i degradacje |
@@ -175,7 +175,7 @@ Te liczby są na start, zmień je na swoje:
 | Rekrutacja | Pomocnik: 14 lat, konto 14 dni. Sprzedawca: 16 lat, 20 LC, konto 30 dni | `#panel-ownera` → `Zmień rekrutację` (tam też zamkniesz stanowisko i wpiszesz, ile osób szukasz) |
 | Pytania i limity z legitek | po 5 pytań, limity jak wyżej | `src/config.js` → `recruit` |
 | Rozliczenia | 5 PLN co 5 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
-| Partnerstwa | 0.60 PLN, do 6 dziennie, wypłata od 10 PLN | `src/config.js` → `partners` |
+| Partnerstwa i treść reklamy | 0.60 PLN, do 6 dziennie, wypłata od 10 PLN | `src/config.js` → `partners` |
 | Rangi klientów | Klient od 1 PLN, Stały Klient 100, VIP 300, Legenda 1000 | `src/config.js` → `clientRanks` |
 | Losowanie zniżek | 50% pudło, 25% −3%, 15% −5%, 8% −10%, 2% −15% | `src/config.js` → `drop` |
 | „Czat to nie rynek” | co 10 minut | `src/config.js` → `rynek` |

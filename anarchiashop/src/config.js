@@ -91,7 +91,7 @@ module.exports = {
     lc: baner('lc'), reviews: baner('opinie'), inviteTop: baner('zaproszenia'), pings: baner('pingi'), kadra: baner('kadra'), legit: baner('reakcje'), stats: baner('statystyki'), dzienne: baner('dzienne'),
     client: baner('panel-klienta'), drop: baner('drop'), giveaway: baner('konkurs'), promos: baner('promocja'), restock: baner('restock'), news: baner('ogloszenia'),
     partners: baner('partnerstwa'), realizator: baner('panel-realizatora'), seller: baner('panel-sprzedawcy'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'),
-    recruit: baner('rekrutacja'), changes: baner('zmiany'), promotions: baner('awanse'), transcript: baner('transkrypt'),
+    recruit: baner('rekrutacja'), ad: baner('reklama'), changes: baner('zmiany'), promotions: baner('awanse'), transcript: baner('transkrypt'),
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
@@ -424,8 +424,25 @@ module.exports = {
     repeatDays: 14, // ten sam serwer można dodać znowu po tylu dniach
     minPayout: 10, // wypłata od tylu PLN
     reaction: '✅',
-    // nasza reklama do skopiowania ({link} = zaproszenie, bot robi je sam • {rate} = kurs z pierwszego cennika, zawsze aktualny)
-    ad: '⚔️ **AnarchiaShop** ⚔️\n\nBrakuje Ci kaski na Anarchii? U nas kupisz ją tanio i od ręki!\n\n💸 Kurs od {rate} za 1 PLN\n🎖️ Legit checki i opinie\n🎉 Konkursy i zniżki\n\n{link}',
+    // nasza reklama do skopiowania na inne serwery (tylko zwykłe emotki – nasze by się tam nie pokazały). Dane wpisuje bot, zawsze aktualne:
+    // {link} = stałe zaproszenie • {mode} {rate} {big} {bigFrom} = pierwszy cennik • {drop} = największa zniżka do wylosowania • {methods} = metody płatności • {jobs} = otwarta rekrutacja
+    // Linijka, dla której nie ma danych (np. nikogo nie szukamy), sama wypada.
+    ad: [
+      '# ⚔️︲Anarchia Shop',
+      '> 💸︲**Brakuje Ci** __kaski__ na **Anarchii**? U nas kupisz ją **tanio** i bez __kombinowania__!',
+      '',
+      '> 🛒︲**{mode}:**',
+      '> **{rate}** - 1 PLN',
+      '> **{big}** - 1 PLN, jeżeli więcej niż **{bigFrom}**',
+      '',
+      '> 🎉︲**Konkursy**, __promocje__ i __restocki__',
+      '> 🎣︲**Losowanie** zniżki do **{drop}** raz na 24 h',
+      '> 💳︲**Płacisz** przez {methods}',
+      '> 📝︲**Szukamy** do ekipy: {jobs}',
+      '',
+      '**Wbijaj** do nas i **zgarnij** swoją __kaskę__!',
+      '{link}',
+    ].join('\n'),
   },
 
   // ───────────── PINGI (kolejność = kolejność na panelu i w menu; text = szare zdanie pod nazwą) ─────────────

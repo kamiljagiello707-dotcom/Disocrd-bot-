@@ -10,8 +10,10 @@ const registry = require('../panels/registry.js');
 const paydata = require('../services/paydata.js');
 const kasa = require('../services/kasa.js');
 const cennik = require('./cennik.js');
+const ustawienia = require('../services/ustawienia.js');
 const { Partnership, Payout } = require('../db/models');
 const { log } = require('../logs.js');
+const { litery } = require('../style/symbols.js');
 
 const { e } = ui;
 const PT = config.partners;
@@ -174,12 +176,34 @@ async function naszLink(guild) {
   if (inv) await state.ustaw(guild.id, 'settings', 'partnerInvite', inv.code);
   return inv ? `https://discord.gg/${inv.code}` : '';
 }
+const BEZ_LINKU = '**Nie mogę** zrobić zaproszenia na serwer. Napisz do __administracji__!';
+// config.partners.ad + aktualne dane; linijka bez danych wypada, a po niej podwójny odstęp ('' = nie ma linku)
+async function trescReklamy(guild) {
+  const [link, [c]] = await Promise.all([naszLink(guild), cennik.lista(guild.id)]);
+  if (!link) return '';
+  const [zwykly, wiekszy] = kasa.progi(c);
+  const kaska = (p) => (p ? kasa.pelna(p.kurs).replace(/\u00a0/g, ' ') : '');
+  const metody = ustawienia.wlaczone(guild.id).filter((m) => m.id !== 'krypto').map((m) => m.name); // „Inne Crypto” samo nic nie mówi
+  const dane = {
+    link, mode: c?.name || '', rate: kaska(zwykly), big: kaska(wiekszy), bigFrom: wiekszy ? kasa.pln(wiekszy.odGr).replace(/\u00a0/g, ' ') : '',
+    drop: Math.max(0, ...config.drop.rewards.map((r) => r.pct)) ? `-${Math.max(...config.drop.rewards.map((r) => r.pct))}%` : '',
+    methods: metody.slice(0, 4).join(', ') + (metody.length > 4 ? ' i nie tylko' : ''),
+    jobs: ustawienia.stanowiska(guild.id).filter((p) => p.open).map((p) => p.name).join(', '),
+  };
+  const linie = PT.ad.split('\n').filter((l) => [...l.matchAll(/\{(\w+)\}/g)].every(([, k]) => dane[k])).join('\n').replace(/\n{3,}/g, '\n\n');
+  return litery(ui.fill(linie, dane), {}).replace(/`/g, 'ˋ');
+}
 async function naszaReklama(i) {
-  const [link, [c]] = await Promise.all([naszLink(i.guild), cennik.lista(i.guildId)]);
-  if (!link) return ODP('**Nie mogę** zrobić zaproszenia na serwer. Napisz do __administracji__!', 'err');
-  const kurs = kasa.progi(c)[0]?.kurs;
-  const tresc = PT.ad.split('\n').filter((l) => kurs || !l.includes('{rate}')).join('\n'); // bez cennika linijka z kursem wypada
-  return karteczka('Nasza Reklama', [`\`\`\`\n${ui.fill(tresc, { link, rate: kasa.pelna(kurs).replace(/\u00a0/g, ' ') }).replace(/`/g, 'ˋ')}\`\`\``, ui.cta(`**Reklamę** partnera wrzuć na ${kanalPartnerstw(i.guild)}!`)]);
+  const tresc = await trescReklamy(i.guild);
+  if (!tresc) return ODP(BEZ_LINKU, 'err');
+  return ui.panel({ title: 'Nasza Reklama', blocks: [`\`\`\`\n${tresc}\`\`\``, ui.cta(`**Reklamę** partnera wrzuć na ${kanalPartnerstw(i.guild)}!`)], rows: [ui.buttons(ui.button('pt:ad', 'Kopiuj', e('zwoj')))], ephemeral: true, footer: TX.title });
+}
+// goły tekst (na telefonie wystarczy przytrzymać i dać „Kopiuj tekst”) + grafika do zapisania
+async function kopiujReklame(i) {
+  await i.deferReply({ flags: ui.EPH });
+  const tresc = await trescReklamy(i.guild);
+  const grafika = ui.bannerOf('ad')?.file;
+  return i.editReply(tresc ? { content: tresc, files: grafika ? [grafika] : [], allowedMentions: { parse: [] } } : ui.forReply(ODP(BEZ_LINKU, 'err')));
 }
 
 // ───────────── WYPŁATY ─────────────
@@ -267,8 +291,9 @@ async function decyzja(i, id, ok, reason = '') {
 const WIDOKI = { zarobki, ostatnie, wyplata, reklama: naszaReklama, topka, dane: (i) => require('./payments.js').widokDanych(i, 'wyplaty') };
 async function handle(i) {
   const [, akcja, id] = i.customId.split(':');
-  if (akcja === 'opt' || akcja === 'gdzie') {
+  if (['opt', 'gdzie', 'ad'].includes(akcja)) {
     if (!ids.isRealizator(i.member)) return i.reply(ODP(config.texts.errors.noRealizator, 'err'));
+    if (akcja === 'ad') return kopiujReklame(i);
     if (akcja === 'gdzie') {
       await i.deferUpdate();
       return i.editReply(ui.forEdit(await zlec(i, i.values[0])));

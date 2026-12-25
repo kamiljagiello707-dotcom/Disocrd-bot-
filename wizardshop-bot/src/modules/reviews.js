@@ -80,7 +80,7 @@ async function handle(i) {
   sticky.poWiadomosci(ch, 'reviews', 1500);
   await liczniki.odswiez(i.guild, 'reviews');
   await log(i.guild, 'lc', `Opinia #${number}`, [ui.row('Klient', kto(i.user), e('osoba')), ...oceny(ratings), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
-  return i.editReply(ui.forReply(ODP('**Dzięki** za __opinię__!')));
+  return i.editReply(ui.forReply(ODP('**Dzięki wielkie** za __opinię__! To dla nas **serio dużo** znaczy.')));
 }
 
 // ktoś pisze na kanale opinii → panel wraca na dół; usunięta karta → znika z bazy i licznika

@@ -196,7 +196,8 @@ async function handle(i) {
     const wypis = zapis.modifiedCount ? null : await Giveaway.updateOne({ ...trwa, entrants: i.user.id }, { $pull: { entrants: i.user.id } });
     if (wypis && !wypis.modifiedCount) return i.reply(ODP('Ten **konkurs** już się __skończył__.', 'info'));
     odswiezZaChwile(i.guild, code);
-    return i.reply(wypis ? ODP('**Nie bierzesz** już __udziału__ w tym konkursie.', 'info') : ODP('**Bierzesz udział!** Trzymamy __kciuki__!'));
+    const k = await Giveaway.findOne({ guildId: i.guildId, code }, { endAt: 1 }).lean();
+    return i.reply(wypis ? ODP('**Nie bierzesz** już __udziału__ w tym konkursie.', 'info') : ODP(`**Bierzesz udział!** Trzymamy __kciuki__ - wyniki ${ui.ts(k.endAt.getTime() / 1000)}!`));
   }
   // reszta tylko dla administracji
   if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));

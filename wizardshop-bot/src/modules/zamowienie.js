@@ -15,15 +15,15 @@ const TX = config.texts.products;
 
 // ───────────── okienko ─────────────
 async function pokaz(i, pre = {}) {
-  if (!pre.key) return i.reply(await produkty.widokKategorii(i.guildId)); // „Zamówienie” z menu ticketów → najpierw wybór produktu
+  if (!pre.key) return i.reply(await produkty.widokKategorii(i.guildId, true)); // „Zamówienie” z menu ticketów → najpierw wybór produktu
   const p = await katalog.produkt(i.guildId, pre.key);
   if (!p || p.soldOut) return i.reply(ui.notice(p ? TX.soldOutLong : TX.gone, 'err'));
   return i.showModal(
     ui.modal(`zm:form:${p.key}`, p.name, [
-      { id: 'qty', label: 'Ile Sztuk?', placeholder: 'np. 1', value: pre.qty || '1', max: 4 },
-      { id: 'method', label: 'Metoda Płatności', type: 'select', placeholder: 'Wybierz metodę...', options: ustawienia.wlaczone(i.guildId).map((m) => ({ label: m.fee ? `${m.name} (+${m.fee}%)` : m.name, value: m.id, emoji: e(m.emoji), default: m.id === pre.method })) },
-      { id: 'code', label: 'Wylosowana Zniżka (Opcjonalnie)', placeholder: `np. ${config.drop.codePrefix}7KQ2XM`, required: false, max: 20 },
-      { id: 'info', label: 'Coś Dla Sprzedawcy? (Opcjonalnie)', style: 'paragraph', placeholder: 'np. link do profilu albo nick', value: pre.info, required: false, max: 300 },
+      { id: 'qty', label: 'Ile Sztuk?', description: 'Kwota policzy się sama', placeholder: 'np. 1', value: pre.qty || '1', max: 4 },
+      { id: 'method', label: 'Metoda Płatności', description: 'Dane do płatności dostaniesz na tickecie', type: 'select', placeholder: 'Wybierz metodę...', options: ustawienia.wlaczone(i.guildId).map((m) => ({ label: m.fee ? `${m.name} (+${m.fee}%)` : m.name, value: m.id, emoji: e(m.emoji), default: m.id === pre.method })) },
+      { id: 'code', label: 'Wylosowana Zniżka (Opcjonalnie)', description: 'Wpisz kod, jeśli jakiś masz', placeholder: `np. ${config.drop.codePrefix}7KQ2XM`, required: false, max: 20 },
+      { id: 'info', label: 'Coś Dla Sprzedawcy? (Opcjonalnie)', description: 'Wszystko, co przyspieszy zamówienie', style: 'paragraph', placeholder: 'np. link do profilu albo nick', value: pre.info, required: false, max: 300 },
     ]),
   );
 }

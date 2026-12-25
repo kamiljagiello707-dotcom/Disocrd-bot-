@@ -10,7 +10,7 @@ const { e } = ui;
 const TX = config.texts.kadra;
 const OSTATNIE = 5;
 
-registry.register('kadra', async () => ui.panel({ title: TX.title, blocks: [[ui.quote(TX.body, e('osoba')), '', ui.quote(TX.cta)].join('\n')], rows: [ui.buttons(ui.button('kd:lista', TX.button, e('osoba')))], banner: 'kadra', footer: TX.title }));
+registry.register('kadra', async () => ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'osoba')], rows: [ui.buttons(ui.button('kd:lista', TX.button, e('osoba')))], banner: 'kadra', footer: TX.title }));
 
 // samo „Wybierz…” z menu, bez ramki i nagłówka
 async function wybor(guild) {

@@ -36,7 +36,7 @@ registry.register('settlePanel', async (guild) => {
   ];
   return ui.panel({
     title: TX.title,
-    blocks: [[...wiersze.filter(Boolean), '', ui.cta(TX.cta)].join('\n')],
+    blocks: [[ui.quote(TX.body, e('portfel')), '', ...wiersze.filter(Boolean), '', ui.cta(TX.cta)].join('\n')],
     rows: [
       ui.select('pr:opt', TX.placeholder, [
         { label: 'Odhacz wpłatę', value: 'paid', emoji: e('tak') },

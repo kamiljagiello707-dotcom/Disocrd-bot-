@@ -13,10 +13,10 @@ const { e } = ui;
 const TX = config.texts.payments;
 
 // ───────────── #metody-płatności ─────────────
-// same wiersze: „ikona︲Blik - 0% Prowizji”
+// zaczepka, wiersze „ikona︲Blik - 0% Prowizji” i gdzie szukać danych do płatności
 const prowizja = (p) => ui.fill(TX.fee, { pct: String(p.fee).replace('.', ',') }) + (p.minGr ? ui.fill(TX.min, { min: ui.zl(p.minGr) }) : '');
 registry.register('payments', async (guild) =>
-  ui.panel({ title: TX.title, blocks: [ustawienia.wlaczone(guild.id).map((p) => ui.linia(e(p.emoji), `**${p.name}** - ${ui.gruby(prowizja(p))}`)).join('\n')], banner: 'payments', footer: ui.MARKA }),
+  ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'karta', ...ustawienia.wlaczone(guild.id).map((p) => ui.linia(e(p.emoji), `**${p.name}** - ${ui.gruby(prowizja(p))}`)))], banner: 'payments', footer: ui.MARKA }),
 );
 
 // ───────────── DANE PŁATNICZE ─────────────

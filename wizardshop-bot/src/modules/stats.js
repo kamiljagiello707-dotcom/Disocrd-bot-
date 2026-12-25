@@ -29,7 +29,7 @@ registry.register('stats', async (guild) => {
   return ui.panel({
     title: tx.title,
     blocks: [
-      { text: wiersze.filter(Boolean).join('\n'), thumbnail: guild.iconURL({ size: 256 }) || undefined },
+      { text: [ui.quote(s ? tx.body : tx.bodyStart, e('iskry')), '', ...wiersze.filter(Boolean)].join('\n'), thumbnail: guild.iconURL({ size: 256 }) || undefined },
       'sep',
       [ui.cta(`**Statystyki** __aktualizują się__ **${ui.code(`co ${config.stats.everyMin} min`)}**!`, e('zegar')), ui.cta(`**Ostatnia aktualizacja:** ${ui.ts(ui.now())}`, e('kalendarz'))].join('\n'),
     ],
@@ -69,6 +69,8 @@ registry.register('dailyStats', async (guild) => {
     title: tx.title,
     blocks: [
       [
+        ui.quote(tx.body, e('statystyki')),
+        '',
         ui.li(`**Dzisiaj** wpadło: ${ui.code(lcTxt(s.lc.n))}`, e('legit')),
         ui.li(`**Na kwotę**: ${ui.code(ui.zl(s.lc.gr))}`, e('pieniadze')),
         ui.li(`**Wydane** __zamówienia__: ${ui.code(s.zrealizowane)}`, e('koszyk')),

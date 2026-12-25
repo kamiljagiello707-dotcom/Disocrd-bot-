@@ -181,6 +181,8 @@ Te liczby są na start, zmień je na swoje:
 
 ## 🎨 Zmiany wyglądu
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
+- **Powitanie na tickecie:** `src/config.js` → `tickets.types` (`hello` = przywitanie, `next` = co dalej), a przy zamówieniu `texts.ticket.order`.
+- **Więcej albo mniej tekstu w panelu:** `src/config.js` → `texts` → `more` (środkowe zdanie). Usuń tę linię, a panel wróci do samej zaczepki i „Kliknij…”.
 - **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1600×467**, a `pasek.jpg` **2000×146**) i zrestartuj bota. Wiszące panele same dostaną nowy.
 - **Literki `ɑ ε ι`:** bot sam wstawia je w wyróżnionych słowach, więc w kodzie piszesz normalnie. Ile ich ma być, ustawisz w `src/config.js` → `letters`: `'czasem'`, `'zawsze'` albo `false` (wcale).
 - **Emotki:** bot przy starcie sam wgrywa 142 pliki z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze. Ikonkę kategorii albo oferty wybierasz przy dodawaniu.

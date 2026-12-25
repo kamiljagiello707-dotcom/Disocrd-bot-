@@ -22,10 +22,11 @@ registry.register('search', async () => ui.panel({ title: SZ.title, blocks: [ui.
 
 // ───────────── WIDOKI ─────────────
 const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks, rows, ephemeral: true, footer, strip: true });
-async function widokKategorii(guildId) {
+// zTicketu: „Zamówienie” wybrane na #stwórz-ticketa → zdanie o tym, co dalej
+async function widokKategorii(guildId, zTicketu = false) {
   const lista = await katalog.kategorie(guildId);
   if (!lista.length) return ODP(TX.none, 'info');
-  return karta(TX.title, [ui.zaczepka(TX, 'koszyk')], [ui.select('np:kat', TX.placeholder, opcje(lista))]);
+  return karta(TX.title, [ui.zaczepka(zTicketu ? { body: TX.order, cta: TX.orderCta } : TX, 'koszyk')], [ui.select('np:kat', TX.placeholder, opcje(lista))]);
 }
 async function widokKategoria(guildId, key) {
   const k = await katalog.jeden(guildId, key, 'kategoria');
@@ -35,7 +36,7 @@ async function widokKategoria(guildId, key) {
   if (!oferty.length) return karta(`Oferta ${k.name}`, [ui.quote(TX.none, e('info'))], [powrot], k.name);
   return karta(
     `Oferta ${k.name}`,
-    [oferty.map((o) => ui.li(`**${o.name}**`, e(o.icon))).join('\n')],
+    [[...oferty.map((o) => ui.li(`**${o.name}**`, e(o.icon))), '', ui.cta(TX.offersCta)].join('\n')],
     [ui.select('np:of', TX.offersPlaceholder, opcje(oferty)), powrot],
     k.name,
   );
@@ -61,7 +62,7 @@ async function widokOferta(guildId, key, strona = 0) {
   const nr = Math.min(Math.max(0, strona), stron - 1);
   const pelne = (await Promise.all(wszystkie.slice(nr * K.naStrone, (nr + 1) * K.naStrone).map((p) => katalog.produkt(guildId, p.key)))).filter(Boolean);
   const promo = pelne.length && (await katalog.cena(guildId, pelne[0])).promo;
-  const bloki = pelne.length ? await lista(guildId, pelne) : [ui.quote(TX.none, e('info'))];
+  const bloki = pelne.length ? [...(await lista(guildId, pelne)), 'sep', ui.cta(TX.buyCta)] : [ui.quote(TX.none, e('info'))];
   const strony = stron > 1 ? [ui.button(`np:str:${key}:${nr - 1}`, 'Wstecz', e('zwrot'), 'gray', nr === 0), ui.button(`np:str:${key}:${nr + 1}`, `Dalej (${nr + 1}/${stron})`, e('strzalka'), 'gray', nr === stron - 1)] : [];
   return karta(o.name, [...(promo ? [ui.quote(ui.fill(TX.promo, { pct: promo.pct, when: ui.ts(promo.endAt) }), e('ogien')), 'sep'] : []), ...bloki], [ui.buttons(...strony, ui.button(`np:wroc:${o.parent}`, TX.backOffer, e('powrot')))]);
 }

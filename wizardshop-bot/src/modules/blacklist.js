@@ -1,0 +1,171 @@
+// 🔮 WizardShop︲BLACKLISTA I OSZUŚCI: /blacklista i /oszust → karta na #blacklista / #oszuści (kto, od kiedy, za co) z trzema przyciskami:
+// usunięcie wpisu (moderacja), dowody i „Odwołaj Się” (tylko osoba z karty – otwiera ticket z odwołaniem).
+// Osoba z listy traci rangę Użytkownik i dostaje „Blacklista” albo „Oszust” (config.blacklist.onJoin) – także wtedy, gdy wejdzie jeszcze raz.
+// Zdjęcie z listy oddaje dostęp.
+const config = require('../config.js');
+const ui = require('../style/ui.js');
+const ids = require('../ids.js');
+const tickets = require('./tickets.js');
+const proofy = require('../services/proofy.js');
+const { KARY, oznacz } = require('../services/moderacja.js');
+const { Blacklist } = require('../db/models');
+const { log, kto } = require('../logs.js');
+
+const { e } = ui;
+const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
+// kanał i rola każdej listy
+const LISTY = {
+  blacklist: { nazwa: config.texts.blacklist.title, kanal: 'blacklist', rola: 'blacklisted', usun: 'Usuń Blacklistę' },
+  oszust: { nazwa: config.texts.scam.title, kanal: 'scam', rola: 'scammer', usun: 'Usuń Oszusta' },
+};
+const naLiscie = (guildId, userId) => Blacklist.find({ guildId, userId }).lean();
+
+// ───────────── KARTA ─────────────
+async function karta(guild, b) {
+  const L = LISTY[b.kind];
+  const user = await guild.client.users.fetch(b.userId).catch(() => null);
+  const przycisk = (akcja, label, ikona) => ui.button(`bl:${akcja}:${b.kind}:${b.userId}`, label, e(ikona));
+  return ui.panel({
+    title: L.nazwa,
+    blocks: [
+      {
+        text: [ui.row('Użytkownik', `<@${b.userId}>`), ui.row('ID', ui.code(b.userId)), ui.row('Data Dodania', ui.ts(b.createdAt, 'F')), ui.row('Powód', ui.code(b.reason))].join('\n'),
+        thumbnail: user?.displayAvatarURL({ size: 256 }),
+      },
+    ],
+    rows: ui.stack(przycisk('del', L.usun, 'nie'), przycisk('dowody', 'Sprawdź Dodane Dowody', 'info'), przycisk('odwolaj', 'Odwołaj Się', 'pinezka')),
+    footer: `${L.nazwa} | Wystawione przez: ${ui.doslownie(ui.clean(b.addedByTag))}`,
+  });
+}
+async function wiadomosc(guild, b) {
+  const ch = b.channelId && (await guild.channels.fetch(b.channelId).catch(() => null));
+  return ch && b.messageId ? ch.messages.fetch(b.messageId).catch(() => null) : null;
+}
+
+// ───────────── KARA I DOSTĘP ─────────────
+const KARA = { role: 'Ranga', kick: 'Wyrzucenie', ban: 'Ban', nic: 'Sam wpis' };
+async function ukarz(guild, b) {
+  const member = await guild.members.fetch(b.userId).catch(() => null);
+  if (!member) return 'Nie ma na serwerze';
+  if (ids.isTeam(member)) return 'Osoba z zespołu';
+  const akcja = config.blacklist.onJoin;
+  const powod = `${LISTY[b.kind].nazwa}: ${b.reason}`.slice(0, 500);
+  const ok = () => KARA[akcja];
+  const blad = (err) => {
+    console.error(`⚠️ ${LISTY[b.kind].nazwa}:`, err.message);
+    return 'Bot nie ma uprawnień';
+  };
+  if (akcja === 'ban' || akcja === 'kick') return KARY[akcja].zrob(member, powod).then(ok, blad);
+  if (akcja !== 'role') return KARA.nic;
+  const rola = ids.roleId(guild.id, LISTY[b.kind].rola);
+  const uzytkownik = ids.roleId(guild.id, 'member');
+  if (!rola) return 'Brak rangi - wpisz /setup';
+  // „Użytkownik” daje dostęp do kanałów, więc musi zniknąć (samo dołożenie rangi niczego by nie zasłoniło)
+  if (uzytkownik && member.roles.cache.has(uzytkownik)) await member.roles.remove(uzytkownik, powod).catch(blad);
+  return member.roles.add(rola, powod).then(ok, blad);
+}
+async function oddajDostep(guild, userId, kind) {
+  if (config.blacklist.onJoin === 'ban') {
+    oznacz(userId);
+    return guild.bans.remove(userId, 'Zdjęcie z listy').catch(() => {});
+  }
+  const member = await guild.members.fetch(userId).catch(() => null);
+  const rola = ids.roleId(guild.id, LISTY[kind].rola);
+  if (!member || !rola || !member.roles.cache.has(rola)) return null;
+  await member.roles.remove(rola, 'Zdjęcie z listy').catch(() => {});
+  const uzytkownik = ids.roleId(guild.id, 'member');
+  if (uzytkownik && !(await naLiscie(guild.id, userId)).length) await member.roles.add(uzytkownik, 'Zdjęcie z listy').catch(() => {});
+  return null;
+}
+
+// ───────────── DODAJ / USUŃ ─────────────
+async function dodaj(guild, { kind, user, reason, pliki = [], by }) {
+  const L = LISTY[kind];
+  const osoba = ui.row('Osoba', kto(user), e('osoba'));
+  const dodaje = ui.row('Dodaje', `<@${by.id}>`, e('korona'));
+  const dowody = await proofy.zapisz(guild, 'Dowody', [osoba, ui.row('Lista', ui.code(L.nazwa), e('zakaz')), ui.row('Powód', ui.code(reason), e('info')), dodaje], pliki, { user });
+  const b = await Blacklist.findOneAndUpdate(
+    { guildId: guild.id, userId: user.id, kind },
+    { $set: { tag: user.username, reason, addedBy: by.id, addedByTag: by.username }, ...(dowody.length ? { $push: { proofs: { $each: dowody } } } : {}) },
+    { upsert: true, new: true, runValidators: true },
+  ).lean();
+  const id = ids.channelId(guild.id, L.kanal);
+  const ch = id && (await guild.channels.fetch(id).catch(() => null));
+  if (ch) {
+    // ta sama osoba drugi raz = poprawiona karta, a nie druga
+    const stara = await wiadomosc(guild, b);
+    if (stara) await ui.edytuj(stara, await karta(guild, b));
+    else await Blacklist.updateOne({ _id: b._id }, { messageId: (await ch.send(await karta(guild, b))).id, channelId: ch.id });
+  }
+  const kara = await ukarz(guild, b);
+  await log(guild, 'kary', L.nazwa, [osoba, ui.row('Powód', ui.code(reason), e('info')), dowody.length ? ui.row('Dowody', proofy.linki(dowody), e('dowod')) : null, ui.row('Kara', ui.code(kara), e('mlotek')), dodaje], { user, color: ui.KOLORY.err });
+}
+async function usun(guild, userId, kind, byId) {
+  const b = await Blacklist.findOneAndDelete({ guildId: guild.id, userId, kind }).lean();
+  if (!b) return ODP('Tej osoby **już nie ma** na __liście__.', 'info');
+  await (await wiadomosc(guild, b))?.delete().catch(() => {});
+  await oddajDostep(guild, userId, kind);
+  await log(guild, 'kary', `${LISTY[kind].nazwa} - Zdjęcie`, [ui.row('Osoba', `<@${userId}> ${ui.code(b.tag || userId)}`, e('osoba')), ui.row('Zdejmuje', `<@${byId}>`, e('korona'))], { color: ui.KOLORY.ok });
+  return ODP(`<@${userId}> **nie jest** już na __liście__.`);
+}
+
+// ───────────── PRZYCISKI POD KARTĄ ─────────────
+async function handle(i) {
+  const [, akcja, kind, userId] = i.customId.split(':');
+  if (!LISTY[kind]) return null;
+  if (akcja === 'del') {
+    if (!ids.isMod(i.member)) return i.reply(ODP(config.texts.errors.noMod, 'err'));
+    await i.deferReply({ flags: ui.EPH });
+    return i.editReply(ui.forReply(await usun(i.guild, userId, kind, i.user.id)));
+  }
+  if (akcja === 'dowody') {
+    await i.deferReply({ flags: ui.EPH });
+    const b = await Blacklist.findOne({ guildId: i.guildId, userId, kind }).lean();
+    const p = b?.proofs?.length && (await proofy.widok(i.guild, b.proofs, 'Dowody'));
+    return i.editReply(ui.forReply(p || ODP('Do tego wpisu **nie ma** żadnych __dowodów__.', 'info')));
+  }
+  if (akcja !== 'odwolaj') return null;
+  if (i.user.id !== userId) return i.reply(ODP(`**Odwołać się** może tylko <@${userId}>.`, 'err'));
+  return tickets.pokazFormularz(i, 'odwolanie', { refId: kind });
+}
+// na tickecie z odwołaniem od razu widać, czego ono dotyczy
+tickets.rejestrujTyp('odwolanie', {
+  wiersze: async (t) => {
+    const b = LISTY[t.refId] && (await Blacklist.findOne({ guildId: t.guildId, userId: t.userId, kind: t.refId }).lean());
+    return [...(b ? [{ label: 'Lista', value: LISTY[b.kind].nazwa }, { label: 'Powód', value: b.reason }] : []), ...t.answers];
+  },
+});
+
+// ───────────── /blacklista i /oszust ─────────────
+// ta sama budowa: dodaj (osoba, powód, do 3 dowodów) | usun (osoba)
+const poleOsoby = (o) => o.setName('osoba').setDescription('Kto? (można wkleić ID)').setRequired(true);
+const komenda = (k) =>
+  k
+    .addSubcommand((s) => ['dowod1', 'dowod2', 'dowod3'].reduce((x, n) => x.addAttachmentOption((o) => o.setName(n).setDescription('Screen albo film')), s.setName('dodaj').setDescription('Dodaje osobę na listę').addUserOption(poleOsoby).addStringOption((o) => o.setName('powod').setDescription('Za co?').setRequired(true).setMaxLength(300))))
+    .addSubcommand((s) => s.setName('usun').setDescription('Zdejmuje osobę z listy').addUserOption(poleOsoby));
+async function zKomendy(i, kind) {
+  const user = i.options.getUser('osoba');
+  if (i.options.getSubcommand() === 'usun') {
+    await i.deferReply({ flags: ui.EPH });
+    return i.editReply(ui.forReply(await usun(i.guild, user.id, kind, i.user.id)));
+  }
+  const member = await i.guild.members.fetch(user.id).catch(() => null);
+  if (user.id === i.user.id || user.bot) return i.reply(ODP('Tej osoby **nie dodasz** na __listę__.', 'err'));
+  if (member && ids.isTeam(member)) return i.reply(ODP('Ta osoba jest w **naszym zespole**. Najpierw zabierz jej __rangę__.', 'err'));
+  const reason = ui.clean(i.options.getString('powod'));
+  if (!reason) return i.reply(ODP('**Wpisz** powód.', 'err'));
+  await i.deferReply({ flags: ui.EPH });
+  const pliki = ['dowod1', 'dowod2', 'dowod3'].map((n) => i.options.getAttachment(n)).filter(Boolean).map((a) => ({ url: a.url, name: a.name, size: a.size }));
+  await dodaj(i.guild, { kind, user, reason, pliki, by: i.user });
+  return i.editReply(ui.forReply(ODP(`<@${user.id}> jest już na __liście__.`)));
+}
+
+// ktoś z listy wchodzi na serwer → kara jeszcze raz
+async function guildMemberAdd(member) {
+  for (const b of await naLiscie(member.guild.id, member.id)) {
+    const kara = await ukarz(member.guild, b);
+    await log(member.guild, 'kary', 'Wejście Osoby Z Listy', [ui.row('Osoba', kto(member.user), e('osoba')), ui.row('Lista', ui.code(LISTY[b.kind].nazwa), e('zakaz')), ui.row('Powód', ui.code(b.reason), e('info')), ui.row('Kara', ui.code(kara), e('mlotek'))], { user: member.user, color: ui.KOLORY.err });
+  }
+}
+
+module.exports = { name: 'blacklista', prefix: 'bl', handle, events: { guildMemberAdd }, naLiscie, zKomendy, komenda };

@@ -1,0 +1,19 @@
+{
+  "name": "wizardshop-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WizardShop – bot Discord sklepu: nasze produkty z kategoriami i wyszukiwarką, ceny zmieniane w Panelu Ownera, tickety, legit checki, restock, rozliczenia LTC sprawdzane w blockchainie, panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, konkursy, zniżki, propozycje, blacklista, logi. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

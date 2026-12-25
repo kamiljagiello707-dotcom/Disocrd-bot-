@@ -1,0 +1,131 @@
+// 🔮 WizardShop︲OFERTA SKLEPU: kategoria → oferta → produkt. Siedzi w MongoDB (kolekcja items), a bot trzyma ją też w pamięci,
+// więc menu otwierają się od razu. Każda zmiana idzie przez ten plik – baza i pamięć zawsze mówią to samo.
+const config = require('../config.js');
+const ui = require('../style/ui.js');
+const { bezOgonkow } = require('../style/symbols.js');
+const { Item, Guild } = require('../db/models');
+
+// ile czego się zmieści: 25 opcji w menu Discorda (kategorie: 24 + „Wszystko” w promocjach)
+const LIMIT = { kategoria: 24, oferta: 25, produkt: 24 };
+const DZIECKO = { kategoria: 'oferta', oferta: 'produkt' };
+const pamiec = new Map(); // guildId → Promise<[item…]>
+
+function wszystko(guildId) {
+  if (!pamiec.has(guildId)) {
+    const p = Item.find({ guildId }).sort({ order: 1, createdAt: 1, _id: 1 }).lean();
+    const lista = p.exec().catch((err) => {
+      pamiec.delete(guildId);
+      throw err;
+    });
+    pamiec.set(guildId, lista);
+  }
+  return pamiec.get(guildId);
+}
+const kategorie = async (guildId) => (await wszystko(guildId)).filter((x) => x.kind === 'kategoria');
+const dzieci = async (guildId, key) => (await wszystko(guildId)).filter((x) => x.parent === key);
+const jeden = async (guildId, key, kind) => (await wszystko(guildId)).find((x) => x.key === key && (!kind || x.kind === kind)) || null;
+
+// produkt z całą drogą: { ...produkt, oferta, kategoria } (null = już go nie ma)
+async function produkt(guildId, key) {
+  const p = await jeden(guildId, key, 'produkt');
+  const oferta = p && (await jeden(guildId, p.parent, 'oferta'));
+  const kategoria = oferta && (await jeden(guildId, oferta.parent, 'kategoria'));
+  return kategoria ? { ...p, oferta, kategoria } : null;
+}
+async function produkty(guildId) {
+  const lista = (await wszystko(guildId)).filter((x) => x.kind === 'produkt');
+  return (await Promise.all(lista.map((x) => produkt(guildId, x.key)))).filter(Boolean);
+}
+// cena z promocją, która właśnie trwa → { gr, staraGr, promo }
+async function cena(guildId, p) {
+  const promo = await require('../modules/promos.js').dla(guildId, p.kategoria.key);
+  return { gr: promo ? Math.max(1, Math.round((p.priceGr * (100 - promo.pct)) / 100)) : p.priceGr, staraGr: p.priceGr, promo };
+}
+
+// ───────────── ZMIANY ─────────────
+async function dodaj(guildId, dane) {
+  const rodzenstwo = (await wszystko(guildId)).filter((x) => x.kind === dane.kind && x.parent === (dane.parent || ''));
+  const order = Math.max(0, ...rodzenstwo.map((x) => x.order)) + 1;
+  let nowy = null;
+  for (let n = 0; n < 5 && !nowy; n += 1)
+    nowy = await Item.create({ ...dane, guildId, order, key: ui.kodDuzy(8) }).catch((err) => {
+      if (err.code === 11000) return null; // klucz się powtórzył – losujemy jeszcze raz
+      throw err;
+    });
+  if (!nowy) throw new Error('Nie udało się wylosować klucza produktu');
+  pamiec.delete(guildId);
+  return nowy.toObject();
+}
+// → { stary, nowy } albo null (ktoś go właśnie usunął)
+async function zmien(guildId, key, zmiany) {
+  const stary = await Item.findOneAndUpdate({ guildId, key }, { $set: zmiany }, { runValidators: true }).lean();
+  pamiec.delete(guildId);
+  return stary ? { stary, nowy: { ...stary, ...zmiany } } : null;
+}
+// usuwa razem z tym, co jest w środku → ile produktów zniknęło (null = już go nie było)
+async function usun(guildId, key) {
+  const x = await jeden(guildId, key);
+  if (!x) return null;
+  const pod = await dzieci(guildId, key);
+  const glebiej = (await Promise.all(pod.map((y) => dzieci(guildId, y.key)))).flat();
+  const lista = [x, ...pod, ...glebiej];
+  await Item.deleteMany({ guildId, key: { $in: lista.map((y) => y.key) } });
+  pamiec.delete(guildId);
+  return lista.filter((y) => y.kind === 'produkt').length;
+}
+// oferta startowa z config.js – tylko raz na serwer (usunięte produkty nie wracają po drugim /setup)
+async function zasiej(guildId) {
+  const r = await Guild.updateOne({ guildId, katalogSeeded: { $ne: true } }, { katalogSeeded: true });
+  if (!r.modifiedCount || (await Item.exists({ guildId }))) return 0;
+  const lista = [];
+  const wpis = (kind, parent, dane) => {
+    const key = ui.kodDuzy(8);
+    lista.push({ guildId, key, kind, parent, order: lista.length + 1, ...dane });
+    return key;
+  };
+  for (const [kNazwa, kIkona, oferty] of config.katalog.start) {
+    const k = wpis('kategoria', '', { name: kNazwa, icon: kIkona });
+    for (const [oNazwa, oIkona, prod] of oferty) {
+      const o = wpis('oferta', k, { name: oNazwa, icon: oIkona });
+      for (const [name, period, cenaPln, amount] of prod) wpis('produkt', o, { name, period, amount: String(amount), priceGr: Math.round(cenaPln * 100) });
+    }
+  }
+  await Item.insertMany(lista);
+  pamiec.delete(guildId);
+  return lista.filter((x) => x.kind === 'produkt').length;
+}
+
+// ───────────── WYSZUKIWARKA ─────────────
+// „Netflx 1 miesiac” → słowa bez ogonków i znaków; skróty z config.katalog.alias (dc, yt, mc…)
+const slowa = (s) => bezOgonkow(s).toLowerCase().replace(/v-?bucks/g, 'vbucks').replace(/\b(\d+)x\b/g, 'x$1').split(/[^a-z0-9+]+/).filter(Boolean);
+const zapytanie = (s) => slowa(s).filter((x) => !['na', 'do', 'za', 'i', 'x'].includes(x)).map((x) => [x, config.katalog.alias[x]].filter(Boolean)); // [słowo, jego skrót]
+// jedna literówka w słowie od 4 liter dalej pasuje
+function blisko(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+const trafienie = (szukane, slowo) => (slowo === szukane ? 3 : slowo.startsWith(szukane) ? 2 : szukane.length > 2 && slowo.includes(szukane) ? 1 : szukane.length > 3 && blisko(szukane, slowo) ? 1 : 0);
+// → produkty od najlepiej pasującego; każde wpisane słowo musi gdzieś pasować
+async function szukaj(guildId, tekst) {
+  const q = zapytanie(tekst);
+  if (!q.length) return [];
+  const wynik = [];
+  for (const p of await produkty(guildId)) {
+    const nazwa = slowa(p.name);
+    const reszta = [...slowa(p.oferta.name), ...slowa(p.kategoria.name), ...slowa(p.period)];
+    let punkty = 0;
+    const pasuje = q.every((x) => {
+      const n = Math.max(0, ...nazwa.flatMap((y) => x.map((z) => trafienie(z, y)))) * 2;
+      const r = Math.max(0, ...reszta.flatMap((y) => x.map((z) => trafienie(z, y))));
+      punkty += Math.max(n, r);
+      return n || r;
+    });
+    if (pasuje) wynik.push({ p, punkty: punkty - (p.soldOut ? 0.5 : 0) });
+  }
+  return wynik.sort((a, b) => b.punkty - a.punkty).map((x) => x.p);
+}
+
+module.exports = { LIMIT, DZIECKO, kategorie, dzieci, jeden, produkt, produkty, cena, dodaj, zmien, usun, zasiej, szukaj };

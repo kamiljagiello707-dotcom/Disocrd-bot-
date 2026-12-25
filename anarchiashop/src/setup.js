@@ -3,17 +3,20 @@
 // albo po nazwie i tylko poprawia uprawnienia, rodzica, nazwę i kolejność. Cudzych ról i kanałów nie rusza.
 // AKTUALIZACJA: po wgraniu nowej wersji bot przy starcie robi to sam (auto) – dokłada nowe kanały i role i przemalowuje panele.
 // Niczego przy tym nie wskrzesza: kanał albo rola, którą ktoś usunął, zostaje usunięta (wraca dopiero po ręcznym /setup).
+const fs = require('fs');
+const path = require('path');
 const { ChannelType, PermissionFlagsBits } = require('./lib.js');
 const config = require('./config.js');
 const state = require('./state.js');
-const { SYM, channelName, categoryName, roleName } = require('./style/symbols.js');
+const { SYM, channelName, categoryName, dawnaKategoria, roleName, serverName } = require('./style/symbols.js');
 const registry = require('./panels/registry.js');
 const ui = require('./style/ui.js');
 const { log } = require('./logs.js');
 
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
-const WERSJA = 3; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const IKONA = path.join(__dirname, '..', 'assets', 'avatar.png');
+const WERSJA = 4; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -24,20 +27,28 @@ const BEZ_PINGU = [P.MentionEveryone];
 // kto jest w której grupie (klucze z config.roles)
 const ZESPOL = ['mod', 'support', 'trial', 'seller', 'realizator'];
 
+// ───────────── POPRZEDNI WYGLĄD SERWERA (do wersji 3) ─────────────
+// Nowy układ dostaje tylko to, co wygląda tak, jak bot to kiedyś zostawił: kategoria ze starą nazwą, kanał w starej kategorii, rola w starym kolorze.
+// Co ktoś przerobił na serwerze po swojemu, zostaje po jego.
+const DAWNE_NAZWY = { catInfo: 'Informacje', catShop: 'Sklep', tkOrder: 'Tickety · Zakup', tkHelp: 'Tickety · Pomoc', tkReport: 'Tickety · Zgłoszenia', tkPartner: 'Tickety · Partnerstwa', tkClaimed: 'Anarchia Shop Przejęte' };
+const DAWNE_MIEJSCA = { rules: 'catStart', giveaways: 'catClient', kadra: 'catInfo', legit: 'catInfo', stats: 'catInfo', dailyStats: 'catInfo', lc: 'catShop', reviews: 'catShop' };
+const DAWNE_KOLORY = { owner: 0xffffff, coowner: 0xe5e5e5, admin: 0xcfcfcf, mod: 0xbababa, support: 0xa8a8a8, trial: 0x969696, seller: 0xdcdcdc, realizator: 0x868686 };
+
 // ───────────── ROLE ─────────────
 // zespół dostaje nieszkodliwy znacznik („Priorytetowy rozmówca”) – dzięki niemu komendy ekipy widzi tylko ekipa; mod = komendy moderacji.
 // Bot nie może dać uprawnienia, którego sam nie ma, więc wtedy je pomija.
 const prawaRoli = (guild, def) => [def.team ? P.PrioritySpeaker : null, def.mod ? P.ModerateMembers : null].filter((x) => x && guild.members.me?.permissions?.has?.(x) !== false);
 
 async function rola(guild, def, roles, wynik, auto) {
-  const nazwa = roleName(def.name, def.raw);
+  const nazwa = roleName(def.name, def.emoji, def.raw);
   const prawa = prawaRoli(guild, def);
-  const ist = (roles[def.key] && (await guild.roles.fetch(roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => r.name === nazwa || r.name === def.name);
+  const ist = (roles[def.key] && (await guild.roles.fetch(roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => [nazwa, def.name, dawnaKategoria(def.name)].includes(r.name));
   if (!ist && auto && roles[def.key]) return null; // ktoś ją usunął
   if (ist) {
     roles[def.key] = ist.id;
     if (ist.editable) {
-      if (ist.name !== nazwa) await ist.setName(nazwa, POWOD).catch(() => {});
+      const zmiany = { ...(ist.name !== nazwa ? { name: nazwa } : {}), ...(def.key in DAWNE_KOLORY && ist.color === DAWNE_KOLORY[def.key] && ist.color !== def.color ? { colors: { primaryColor: def.color } } : {}) };
+      if (Object.keys(zmiany).length) await ist.edit({ ...zmiany, reason: POWOD }).catch((e) => console.error(`⚠️ Rola ${def.name}:`, e.message));
       if (prawa.length && !ist.permissions.has(prawa)) await ist.setPermissions(ist.permissions.add(...prawa), POWOD).catch((e) => console.error(`⚠️ Uprawnienia roli ${def.name}:`, e.message));
     }
     return ist;
@@ -139,10 +150,10 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
 // ───────────── KANAŁY ─────────────
 // kanał z licznikiem poznajemy po nazwie bez liczby („🌟ヽopιnιεˑklιεntów➔12”)
 const bezLicznika = (n) => String(n).split(SYM.link)[0];
-async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, extra }, mapa, wynik, role, auto) {
+async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, extra, dawniej = [], dawnyParent }, mapa, wynik, role, auto) {
   const perms = uprawnienia(guild, typ, role, guild.client.user.id, extra);
   let ch = mapa[key] && (await guild.channels.fetch(mapa[key]).catch(() => null));
-  if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && bezLicznika(c.name) === bezLicznika(nazwa) && (rodzaj === ChannelType.GuildCategory || c.parentId === (parent || null)));
+  if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && (bezLicznika(c.name) === bezLicznika(nazwa) || dawniej.includes(c.name)) && (rodzaj === ChannelType.GuildCategory || c.parentId === (parent || null)));
   if (!ch && auto && (mapa[key] || (!parent && rodzaj !== ChannelType.GuildCategory))) return null; // ktoś go usunął (albo całą jego kategorię)
   if (!ch) {
     ch = await guild.channels.create({ name: nazwa, type: rodzaj, parent: parent || undefined, permissionOverwrites: perms, reason: POWOD });
@@ -151,16 +162,45 @@ async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.Guil
     // sama aktualizacja nie rusza miejsca ani uprawnień kanałów, które ktoś ustawił po swojemu
     if (parent && ch.parentId !== parent) await ch.setParent(parent, { lockPermissions: false }).catch(() => {});
     await ch.permissionOverwrites.set(perms, POWOD).catch((e) => console.error(`⚠️ Uprawnienia ${key}:`, e.message));
+  } else if (parent && dawnyParent && ch.parentId === dawnyParent && ch.parentId !== parent) {
+    // stoi tam, gdzie bot go kiedyś postawił → przechodzi do nowej kategorii (uprawnienia bez zmian)
+    await ch.setParent(parent, { lockPermissions: false }).then(() => (wynik.przeniesione += 1), (e) => console.error(`⚠️ Kategoria kanału ${key}:`, e.message));
   }
+  if (dawniej.includes(ch.name)) await ch.setName(nazwa, POWOD).catch((e) => console.error(`⚠️ Nazwa ${key}:`, e.message));
   mapa[key] = ch.id;
   return ch;
 }
 
-// nasze kategorie w kolejności z configu (tickety na końcu)
+// nasze kategorie w kolejności z configu (tickety pod config.ticketsAfter)
+const kolejnoscKategorii = () => {
+  const za = config.categories.findIndex((k) => k.key === config.ticketsAfter) + 1 || config.categories.length;
+  return [...config.categories.slice(0, za), ...config.ticketCategories, ...config.categories.slice(za)];
+};
 async function ulozKategorie(guild, categories) {
   const lista = [...guild.channels.cache.filter((c) => c.type === ChannelType.GuildCategory).values()].sort((a, b) => a.position - b.position);
-  const nowa = poukladaj(lista, new Map([...config.categories, ...config.ticketCategories].map((k, n) => [categories[k.key], n])));
+  const nowa = poukladaj(lista, new Map(kolejnoscKategorii().map((k, n) => [categories[k.key], n])));
   if (nowa) await guild.channels.setPositions(nowa.map((c, position) => ({ channel: c.id, position }))).catch((e) => console.error('⚠️ Kolejność kategorii:', e.message));
+}
+
+// kanały w kategorii w kolejności z configu (cudze stoją tam, gdzie stały)
+async function ulozKanaly(guild, categories, channels) {
+  const zmiany = [];
+  for (const kat of config.categories) {
+    const lista = [...guild.channels.cache.filter((c) => c.parentId && c.parentId === categories[kat.key]).values()].sort((a, b) => a.rawPosition - b.rawPosition || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
+    const nowa = poukladaj(lista, new Map(kat.channels.map((c, n) => [channels[c.key], n])));
+    if (nowa) zmiany.push(...nowa.map((c, position) => ({ channel: c.id, position })));
+  }
+  if (zmiany.length) await guild.channels.setPositions(zmiany).catch((e) => console.error('⚠️ Kolejność kanałów:', e.message));
+}
+
+// nazwa serwera i jego ikona: nazwa tylko raz po każdej zmianie w configu (zmienisz ją na Discordzie → bot jej nie cofa), ikona tylko gdy serwer nie ma żadnej
+async function nazwijSerwer(guild) {
+  const nazwa = config.serverName ? serverName(config.serverName) : '';
+  if (nazwa && state.get(guild.id).settings.serverName !== nazwa) {
+    const ok = guild.name === nazwa || (await guild.setName(nazwa, POWOD).then(() => true, (e) => console.error('⚠️ Nazwa serwera:', e.message)));
+    if (ok) await state.ustaw(guild.id, 'settings', 'serverName', nazwa);
+  }
+  if (!guild.icon && fs.existsSync(IKONA)) await guild.setIcon(IKONA, POWOD).catch((e) => console.error('⚠️ Ikona serwera:', e.message));
 }
 
 // w trakcie /setup bot robi dziesiątki kanałów i ról – logi serwera (serverlogs.js) wtedy milczą (zdarzenia Discorda dochodzą z opóźnieniem)
@@ -174,12 +214,14 @@ async function setup(guild, opcje) {
     trwa.set(guild.id, Date.now() + 15000);
   }
 }
+const dawneNazwy = (k) => [k.name, DAWNE_NAZWY[k.key]].filter(Boolean).map(dawnaKategoria);
 async function wykonaj(guild, { panele = true, auto = false } = {}) {
   const s = await state.wczytaj(guild.id); // świeże dane z bazy
   const roles = { ...s.roles };
   const categories = { ...s.categories };
   const channels = { ...s.channels };
-  const wynik = { role: 0, kanaly: 0, panele: 0 };
+  const wynik = { role: 0, kanaly: 0, panele: 0, przeniesione: 0 };
+  await nazwijSerwer(guild);
 
   for (const def of config.roles) await rola(guild, def, roles, wynik, auto);
   await state.zapiszMapy(guild.id, { roles }); // zapis po rolach – jak coś padnie dalej, drugi /setup ich nie zdubluje
@@ -187,17 +229,18 @@ async function wykonaj(guild, { panele = true, auto = false } = {}) {
 
   const liczniki = require('./services/liczniki.js');
   for (const kat of config.categories) {
-    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.name), typ: kat.type, rodzaj: ChannelType.GuildCategory }, categories, wynik, roles, auto);
+    const k = await kanal(guild, { key: kat.key, nazwa: categoryName(kat.name), dawniej: dawneNazwy(kat), typ: kat.type, rodzaj: ChannelType.GuildCategory }, categories, wynik, roles, auto);
     for (const c of kat.channels) {
       const nazwa = c.counter ? await liczniki.nazwa(guild.id, c) : channelName(c.emoji, c.name);
-      const ch = await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k?.id, rodzaj: c.voice ? ChannelType.GuildVoice : ChannelType.GuildText }, channels, wynik, roles, auto);
+      const ch = await kanal(guild, { key: c.key, nazwa, typ: c.type, parent: k?.id, dawnyParent: s.categories[DAWNE_MIEJSCA[c.key]], rodzaj: c.voice ? ChannelType.GuildVoice : ChannelType.GuildText }, channels, wynik, roles, auto);
       if (ch && c.counter && ch.name !== nazwa) await ch.setName(nazwa).catch(() => {});
     }
   }
   for (const tk of config.ticketCategories)
-    await kanal(guild, { key: tk.key, nazwa: categoryName(tk.name), typ: 'ticket', rodzaj: ChannelType.GuildCategory, extra: tk.roles || ['admin'] }, categories, wynik, roles, auto);
+    await kanal(guild, { key: tk.key, nazwa: categoryName(tk.name), dawniej: dawneNazwy(tk), typ: 'ticket', rodzaj: ChannelType.GuildCategory, extra: tk.roles || ['admin'] }, categories, wynik, roles, auto);
   await state.zapiszMapy(guild.id, { categories, channels });
   await ulozKategorie(guild, categories);
+  if (!auto || wynik.przeniesione) await ulozKanaly(guild, categories, channels);
   await require('./services/klodka.js').ulozTickety(guild);
 
   const cennik = require('./modules/cennik.js');

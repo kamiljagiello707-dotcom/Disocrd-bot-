@@ -3,13 +3,13 @@
 Cenniki trybów, tickety z przeliczaniem kursu, legit checki, rozliczenia sprzedawców w LTC (bot sam sprawdza przelew),
 panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, konkursy, zniżki, blacklista i logi. Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **19 ról, 50 kanałów, 16 kategorii i 20 paneli**.
+`/setup` stawia cały serwer sam: **19 ról, 50 kanałów, 17 kategorii i 20 paneli**. Przy okazji daje serwerowi nazwę `⚔️ヽAnɑrchιɑ Shop × Sεzon 1`, a jak nie ma ikony, to wrzuca logo.
 
 ---
 
 ## 🛒 Jak leci zamówienie
 1. Klient wybiera `Zakup Kaski` na `#stwórz-ticketa` i podaje: tryb, kwotę, nick w grze, metodę płatności i kod zniżkowy. Bot od razu liczy, ile kaski dostanie.
-2. Sprzedawca klika `Przejmij Ticketa`: ticket wskakuje do kategorii **Anarchia Shop Przejęte**, a bot sam wysyła klientowi jego dane do płatności z przyciskami `Kopiuj` i `Ping`.
+2. Sprzedawca klika `Przejmij Ticketa`: ticket wskakuje do kategorii **Anarchia Shop • Przejęte**, a bot sam wysyła klientowi jego dane do płatności z przyciskami `Kopiuj` i `Ping`.
 3. Klient płaci i klika `Ping`, a sprzedawca potwierdza wpłatę.
 4. Sprzedawca oddaje kaskę i klika `Kaska Wydana`. Klient dostaje gotowy wzór legit checka.
 5. Po `+rep` ticket zamyka się sam, a transkrypt (plik siedzi w środku embeda) leci na kanał i na PV klienta. Legit checka bot wrzuca z nickiem i awatarem klienta, więc nikt go potem nie zmieni ani nie skasuje.
@@ -55,7 +55,7 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 | `#nasza-kadra`, `#statystyki`, `#dzienne-statystyki` | sprzedawcy z legitkami i liczby na żywo |
 | `#metody-płatności`, `#topka-zaproszeń` | włączone metody i ranking zaproszeń |
 | `#blacklista`, `#oszuści` | listy z powodem, dowodem i przyciskiem odwołania |
-| `#czat` | co 10 minut wpada karta „Czat to nie rynek”, ale tylko gdy ktoś pisze |
+| `#czat` | co 10 minut sama wpada karta „Czat to nie rynek”, a poprzednia znika |
 
 ### 💼 Dla ekipy
 | Kanał | Co tam jest |
@@ -137,7 +137,9 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 6. Kolejny tryb: `#panel-ownera` → `Dodaj cennik`. Kanał z cennikiem zrobi się sam.
 
 ### 7. Aktualizacja na nowszą wersję
-Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam dorobi brakujące kategorie i kanały, przeniesie przejęte tickety i odświeży panele. `/setup` nie trzeba.
+Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam ułoży serwer po nowemu (nazwa serwera, kategorie, kanały, role, kolory) i odświeży panele. `/setup` nie trzeba.
+
+To, co zmienisz na serwerze po swojemu (nazwa kategorii, miejsce kanału, kolor roli), przy aktualizacji zostaje po Twojemu. Ręczny `/setup` odkłada kanały na ich miejsca.
 
 ---
 
@@ -160,8 +162,9 @@ Te liczby są na start, zmień je na swoje:
 
 ## 🎨 Zmiany wyglądu
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
+- **Nazwa serwera:** `src/config.js` → `serverName`. Nowy sezon? Zmień nazwę tu i zrestartuj bota z `/setup` albo po prostu przemianuj serwer na Discordzie. Bot Twojej nazwy nie cofnie.
 - **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1500×500**, a `pasek.jpg` **1200×100**) i zrestartuj bota. Wiszące panele same dostaną nowy.
-- **Literki `ɑ ε ι`:** bot sam podmienia je w tekstach paneli, przyciskach, menu, nagłówkach i stopkach, więc w kodzie piszesz normalnie. Nicki, linki, kody i wszystko w `` `ramce` `` zostają zwykłe, żeby dało się je skopiować. Wyłączysz je w `src/config.js` → `letters: false`.
+- **Literki `ɑ ε ι`:** bot sam wstawia po 1–2 w wyróżnionych słowach, nagłówkach, przyciskach i menu, więc w kodzie piszesz normalnie. Nicki, linki, kody i wszystko w `` `ramce` `` zostają zwykłe, żeby dało się je skopiować. Ile ich ma być, ustawisz w `src/config.js` → `letters`: `'czasem'`, `'zawsze'` albo `false` (wcale).
 - **Emotki:** bot przy starcie sam wgrywa 99 plików z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze.
 
 ## 🗄️ Dane

@@ -83,14 +83,16 @@ const trwanie = (ms) => {
   return [d && odm(d, 'dzień', 'dni', 'dni'), h && `${h} h`, !d && m && `${m} min`].filter(Boolean).join(' ');
 };
 
-// zwykłe emoji w ramce `🔥`, a litery ozdobne – poza kodem, wzmiankami i własnymi emotkami <:x:id>
+// zwykłe emoji w ramce `🔥` i ozdobne litery w wyróżnionych słowach – poza kodem, wzmiankami i własnymi emotkami <:x:id>
 const EMOTKA = /(?:[0-9#*]️?⃣|[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?)(?:️|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*)+/gu;
 const GW = new RegExp(`[⭐☆]*⭐[⭐☆]*|${EMOTKA.source}`, 'gu');
-const wRamce = (s) =>
-  String(s)
+const wRamce = (s) => {
+  const stan = {}; // pogrubienie potrafi zacząć się przed pigułką, a skończyć za nią
+  return String(s)
     .split(/(```[\s\S]*?```|`[^`\n]*`|<a?:\w+:\d+>|<[@#][!&]?\d+>|<t:\d+(?::\w)?>)/)
-    .map((k, i) => (i % 2 ? k : litery(k).replace(GW, (m) => (/^[©®™➜➔»]$/.test(m) ? m : `\`${m}\``))))
+    .map((k, i) => (i % 2 ? k : litery(k, stan).replace(GW, (m) => (/^[©®™➜➔»]$/.test(m) ? m : `\`${m}\``))))
     .join('');
+};
 
 function parseEmoji(s) {
   if (!s) return undefined;
@@ -173,7 +175,7 @@ const etykieta = (l, max) => tnij(litery(`${SYM.sep}${String(l).replace(new RegE
 function opcja(o, wPanelu = true) {
   const tx = o.emoji && wPanelu ? litery : String;
   const opt = { label: o.emoji && wPanelu && !o.description ? etykieta(o.label, 100) : tnij(tx(o.label), 100), value: String(o.value).slice(0, 100) };
-  if (o.description) opt.description = tnij(tx(o.description), 100);
+  if (o.description) opt.description = tnij(wPanelu ? litery(o.description, {}) : o.description, 100);
   const em = parseEmoji(o.emoji);
   if (em) opt.emoji = em;
   if (o.default) opt.default = true;

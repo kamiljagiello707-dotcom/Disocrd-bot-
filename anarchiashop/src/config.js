@@ -27,10 +27,11 @@ module.exports = {
   slogan: 'Kaska Na Anarchię',
   brandText: 'AnarchiaShop', // marka w tekście i stopce („© 2026 AnarchiaShop × Panel Klienta”)
   brandHeader: 'Anarchia Shop', // marka w nagłówku w ramce (bot sam robi z niej „ɑɴɑʀᴄʜιɑ sʜᴏᴘ”)
-  brandEmoji: '⚔️', // emotka sklepu: rangi, status i wszystko, co nie ma swojej emotki
+  brandEmoji: '⚔️', // emotka sklepu: nazwa serwera, kategorie, status i wszystko, co nie ma swojej emotki
+  serverName: 'Anarchia Shop × Sezon 1', // nazwa serwera („⚔️ヽAnɑrchιɑ Shop × Sεzon 1”). Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
   headerEmoji: 'panel', // 'panel' = każdy nagłówek ma swoją pasującą emotkę (🎫, 💾, 🎣…) • 'sklep' = wszędzie ⚔️
-  letters: true, // ozdobne litery ɑ ε ι w tekstach paneli, nagłówkach, przyciskach, menu i stopce (false = zwykłe); linki, kody i nicki zostają zwykłe
-  headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ʀᴏᴢʟιᴄᴢεɴιɑ”) • 'zwykle'
+  letters: 'czasem', // ozdobne litery ɑ ε ι w panelach: 'czasem' = po 1–2 w wyróżnionych słowach, nagłówkach, przyciskach i menu • 'zawsze' = każde a, e, i • false = zwykłe. Linki, kody i nicki zawsze zwykłe
+  headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ᴘɑɴᴇʟ ᴋʟιᴇɴᴛᴀ”) • 'zwykle'
   menuEmoji: '💡', // emotka przy „Wybierz…” w menu
   headerIndent: 20, // spacje przed emotką w dużym nagłówku – na telefonie tytuł sam ładnie schodzi niżej
   strip: true, // cienki pasek z logo na górze wiadomości (false = nigdzie)
@@ -87,7 +88,7 @@ module.exports = {
     strip: baner('pasek'), // cienki pasek z logo (1200×100) na samej górze każdej wiadomości
     verify: baner('weryfikacja'), rules: baner('regulamin'), lobby: baner('lobby'), cennik: baner('cennik'), tickets: baner('tickety'), summary: baner('podsumowanie'), payments: baner('platnosci'),
     lc: baner('lc'), reviews: baner('opinie'), inviteTop: baner('zaproszenia'), pings: baner('pingi'), kadra: baner('kadra'), legit: baner('reakcje'), stats: baner('statystyki'), dzienne: baner('dzienne'),
-    client: baner('panel-klienta'), drop: baner('drop'), giveaway: baner('konkurs'), promos: baner('promocja'), restock: baner('restock'), news: baner('ogloszenia'), rynek: baner('rynek'),
+    client: baner('panel-klienta'), drop: baner('drop'), giveaway: baner('konkurs'), promos: baner('promocja'), restock: baner('restock'), news: baner('ogloszenia'),
     partners: baner('partnerstwa'), realizator: baner('panel-realizatora'), seller: baner('panel-sprzedawcy'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'),
     changes: baner('zmiany'), promotions: baner('awanse'), transcript: baner('transkrypt'),
   },
@@ -97,29 +98,29 @@ module.exports = {
   statusEvery: 60,
 
   // ───────────── ROLE (tworzy /setup, od najwyższej) ─────────────
-  // team = zespół (widzi komendy ekipy) • mod = komendy moderacji i administracji (resztę praw i tak pilnuje bot) • raw = nazwa bez „⚔️︲” na początku
+  // team = zespół (widzi komendy ekipy) • mod = komendy moderacji i administracji (resztę praw i tak pilnuje bot) • raw = nazwa bez emotki i ozdobnych liter
   roles: [
-    { key: 'owner', name: 'Właściciel', color: 0xffffff, hoist: true, team: true, mod: true },
-    { key: 'coowner', name: 'Współwłaściciel', color: 0xe5e5e5, hoist: true, team: true, mod: true },
-    { key: 'admin', name: 'Administrator', color: 0xcfcfcf, hoist: true, team: true, mod: true },
-    { key: 'mod', name: 'Moderator', color: 0xbababa, hoist: true, team: true, mod: true },
-    { key: 'support', name: 'Support', color: 0xa8a8a8, hoist: true, team: true },
-    { key: 'trial', name: 'Okres Próbny', color: 0x969696, hoist: true, team: true },
-    { key: 'seller', name: 'Sprzedawca', color: 0xdcdcdc, hoist: true, team: true },
-    { key: 'realizator', name: 'Realizator', color: 0x868686, hoist: true, team: true }, // robi partnerstwa
+    { key: 'owner', emoji: '👑', name: 'Właściciel', color: 0xff4d4d, hoist: true, team: true, mod: true },
+    { key: 'coowner', emoji: '🔱', name: 'Współwłaściciel', color: 0xff6f91, hoist: true, team: true, mod: true },
+    { key: 'admin', emoji: '🛡️', name: 'Administrator', color: 0x5c8dff, hoist: true, team: true, mod: true },
+    { key: 'mod', emoji: '🔨', name: 'Moderator', color: 0x8be04e, hoist: true, team: true, mod: true },
+    { key: 'support', emoji: '🎧', name: 'Support', color: 0x45d9e8, hoist: true, team: true },
+    { key: 'trial', emoji: '🌱', name: 'Okres Próbny', color: 0xa8c4d9, hoist: true, team: true },
+    { key: 'seller', emoji: '💰', name: 'Sprzedawca', color: 0x34d399, hoist: true, team: true },
+    { key: 'realizator', emoji: '🤝', name: 'Realizator', color: 0xf0abfc, hoist: true, team: true }, // robi partnerstwa
     // rangi klientów za wydaną kwotę (config.clientRanks) – bot daje je sam po zamówieniu
-    { key: 'legend', name: 'Legenda', color: 0xa855f7, hoist: true },
-    { key: 'vip', name: 'VIP', color: 0xfacc15, hoist: true },
-    { key: 'regular', name: 'Stały Klient', color: 0xfb923c, hoist: true },
-    { key: 'client', name: 'Klient', color: 0xffd98a, hoist: true },
-    { key: 'member', name: 'Użytkownik', color: 0x99aab5 },
+    { key: 'legend', emoji: '🐉', name: 'Legenda', color: 0xa855f7, hoist: true },
+    { key: 'vip', emoji: '💎', name: 'VIP', color: 0xfacc15, hoist: true },
+    { key: 'regular', emoji: '🔥', name: 'Stały Klient', color: 0xfb923c, hoist: true },
+    { key: 'client', emoji: '🛒', name: 'Klient', color: 0xffd98a, hoist: true },
+    { key: 'member', emoji: '⛏️', name: 'Użytkownik', color: 0x99aab5 },
     // pingi – każdy wybiera sam na #wybierz-pingi
     { key: 'pingGiveaway', name: 'ping.konkursy', color: 0, raw: true },
     { key: 'pingRestock', name: 'ping.restock', color: 0, raw: true },
     { key: 'pingPromo', name: 'ping.promocje', color: 0, raw: true },
     { key: 'pingNews', name: 'ping.ogłoszenia', color: 0, raw: true },
-    { key: 'blacklisted', name: 'Blacklista', color: 0x4b5563 },
-    { key: 'scammer', name: 'Oszust', color: 0x7f1d1d },
+    { key: 'blacklisted', emoji: '⛔', name: 'Blacklista', color: 0x4b5563 },
+    { key: 'scammer', emoji: '🧧', name: 'Oszust', color: 0x7f1d1d },
   ],
 
   // ───────────── KATEGORIE I KANAŁY (tworzy /setup) ─────────────
@@ -131,33 +132,35 @@ module.exports = {
   categories: [
     { key: 'catStart', name: 'Lobby', type: 'start', channels: [
       { key: 'verify', emoji: '✅', name: 'weryfikacja', type: 'gate' },
-      { key: 'rules', emoji: '📜', name: 'regulamin serwera', type: 'start' },
       { key: 'welcome', emoji: '👋', name: 'witamy', type: 'start' },
       { key: 'invites', emoji: '📬', name: 'zaproszenia', type: 'public' },
     ] },
-    { key: 'catInfo', name: 'Informacje', type: 'public', channels: [
+    { key: 'catInfo', name: 'Ważne', type: 'public', channels: [
+      { key: 'rules', emoji: '📜', name: 'regulamin serwera', type: 'start' },
       { key: 'news', emoji: '📢', name: 'ogłoszenia', type: 'public' },
       { key: 'promos', emoji: '🔥', name: 'promocje', type: 'public' },
       { key: 'restock', emoji: '🎏', name: 'restock', type: 'public' },
+      { key: 'giveaways', emoji: '🎉', name: 'konkursy', type: 'public' },
       { key: 'pings', emoji: '🛎️', name: 'wybierz pingi', type: 'public' },
-      { key: 'kadra', emoji: '💡', name: 'nasza kadra', type: 'public' },
-      { key: 'legit', emoji: '📌', name: 'zaznacz reakcję', type: 'public', counter: 'legit' },
-      { key: 'stats', emoji: '🗻', name: 'statystyki', type: 'public' },
-      { key: 'dailyStats', emoji: '📈', name: 'dzienne statystyki', type: 'public' },
       { key: 'blacklist', emoji: '🐈‍⬛', name: 'blacklista', type: 'list' },
       { key: 'scam', emoji: '🧧', name: 'oszuści', type: 'list' },
     ] },
-    { key: 'catCennik', name: 'Cennik', type: 'public', channels: [] }, // kanały cenników robi bot – jeden na każdy tryb (config.cennik i Panel Ownera)
-    { key: 'catShop', name: 'Sklep', type: 'public', channels: [
+    { key: 'catShop', name: 'Zakupy', type: 'public', channels: [
       { key: 'tickets', emoji: '🎫', name: 'stwórz ticketa', type: 'public' },
       { key: 'payMethods', emoji: '💳', name: 'metody płatności', type: 'public' },
+    ] },
+    { key: 'catCennik', name: 'Cennik', type: 'public', channels: [] }, // kanały cenników robi bot – jeden na każdy tryb (config.cennik i Panel Ownera)
+    { key: 'catTrust', name: 'Wiarygodność', type: 'public', channels: [
       { key: 'lc', emoji: '🎖️', name: 'legit checki', type: 'write', counter: 'lc' },
       { key: 'reviews', emoji: '🌟', name: 'opinie klientów', type: 'public', counter: 'reviews' },
+      { key: 'legit', emoji: '📌', name: 'zaznacz reakcję', type: 'public', counter: 'legit' },
+      { key: 'kadra', emoji: '💡', name: 'nasza kadra', type: 'public' },
+      { key: 'stats', emoji: '🗻', name: 'statystyki', type: 'public' },
+      { key: 'dailyStats', emoji: '📈', name: 'dzienne statystyki', type: 'public' },
     ] },
     { key: 'catClient', name: 'Dla Klienta', type: 'public', channels: [
       { key: 'clientPanel', emoji: '🪩', name: 'panel klienta', type: 'public' },
       { key: 'drop', emoji: '🎣', name: 'wylosuj zniżkę', type: 'public' },
-      { key: 'giveaways', emoji: '🎉', name: 'konkursy', type: 'public' },
       { key: 'inviteTop', emoji: '🏆', name: 'topka zaproszeń', type: 'public' },
     ] },
     { key: 'catChat', name: 'Rozmowy', type: 'write', channels: [
@@ -200,13 +203,14 @@ module.exports = {
       { key: 'logServer', emoji: '🛠️', name: 'logi serwera', type: 'admin' },
     ] },
   ],
+  ticketsAfter: 'catPartner', // kategorie ticketów stoją zaraz pod tą kategorią, a niżej już tylko kanały ekipy
   // kategorie na tickety (każda ma swoje typy) – tworzy /setup; roles = kto widzi tickety w tej kategorii (oprócz autora i właścicieli)
   ticketCategories: [
-    { key: 'tkOrder', name: 'Tickety · Zakup', roles: ['admin', 'mod', 'support', 'seller'] },
-    { key: 'tkHelp', name: 'Tickety · Pomoc', roles: ['admin', 'mod', 'support', 'trial'] },
-    { key: 'tkReport', name: 'Tickety · Zgłoszenia', roles: ['admin', 'mod'] },
-    { key: 'tkPartner', name: 'Tickety · Partnerstwa', roles: ['admin', 'realizator'] },
-    { key: 'tkClaimed', name: 'Anarchia Shop Przejęte', roles: ['admin'] }, // tu trafia każdy przejęty ticket (tickets.claimedCategory)
+    { key: 'tkOrder', name: 'Zamówienia', roles: ['admin', 'mod', 'support', 'seller'] },
+    { key: 'tkHelp', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'trial'] },
+    { key: 'tkReport', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
+    { key: 'tkPartner', name: 'Współpraca', roles: ['admin', 'realizator'] },
+    { key: 'tkClaimed', name: 'Przejęte', roles: ['admin'] }, // tu trafia każdy przejęty ticket (tickets.claimedCategory)
   ],
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
@@ -310,7 +314,7 @@ module.exports = {
   stats: { everyMin: 5 }, // co ile minut odświeżają się #statystyki i #dzienne-statystyki
 
   // ───────────── CZAT TO NIE RYNEK ─────────────
-  rynek: { everyMin: 10 }, // co ile minut bot wysyła przypomnienie na #czat (tylko gdy ktoś coś napisał; poprzednie znika). 0 = wyłączone
+  rynek: { everyMin: 10 }, // co ile minut bot sam wysyła „Czat to nie rynek” na #czat (poprzednia wiadomość znika). 0 = wyłączone
 
   // ───────────── OPINIE ─────────────
   reviews: {
@@ -575,10 +579,15 @@ module.exports = {
     blacklist: { title: 'Blacklista', emoji: '🐈‍⬛' },
     scam: { title: 'Oszust', emoji: '🧧' },
     rynek: {
-      title: 'Czat To Nie Rynek',
+      title: 'Czat To Nie Rynek!',
       emoji: '🛑',
-      body: '**Czat** to __nie rynek__! Za **handlowanie** tutaj możesz dostać **__przerwę__**.',
-      cta: '**Chcesz** coś __kupić__? **Stwórz** ticketa na {channel}!',
+      head: 'Czat __nie jest miejscem__ do kupna / sprzedaży czegokolwiek',
+      lines: [
+        'Wszelkie **oferty kupna lub sprzedaży** na czacie lub na **dm** są **surowo zakazane**.',
+        'Próba **werbowania klientów**, **promowania usług** lub **pośrednictwa** bez zgody administracji może skutkować **ostrzeżeniem lub banem**.',
+        '__Jeśli chcesz__ **coś kupić** - skorzystaj z {channel}!',
+      ],
+      footer: 'Informacja',
     },
     partners: { title: 'Nowe Partnerstwo', emoji: '🤝' },
     realizator: {

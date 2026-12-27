@@ -1,4 +1,4 @@
-// 🤖 FluxCode︲🔒 PRZEJĘTY TICKET: po „Przejmij Ticketa” kanał zmienia nazwę na „🔒︲projekt-nick” i przechodzi do kategorii tego developera
+// 🤖 FluxCode︲🔗 PRZEJĘTY TICKET: po „Przejmij Ticketa” kanał zmienia nazwę na „🔗︲projekt-nick” i przechodzi do kategorii tego developera
 // (config.tickets.ownCategory; bot tworzy ją przy jego pierwszym tickecie), a u reszty ekipy do „Przejęte”. Po „Odprzejmij” wraca do swojego działu.
 // Pisać mogą tylko klient, osoba, która przejęła ticket, dodane osoby i administracja – reszta obsługi dalej widzi ticket, ale nie pisze.
 // Uprawnienia zawsze liczymy od zera z kategorii + stanu ticketu w bazie, więc po restarcie, przekazaniu czy zmianie działu nic się nie rozjeżdża.
@@ -15,7 +15,7 @@ const BEZ_PINGU = [P.MentionEveryone]; // klient nie woła @everyone na tickecie
 const PISANIE = P.SendMessages | P.SendMessagesInThreads | P.CreatePublicThreads | P.CreatePrivateThreads;
 const bity = (lista) => lista.reduce((a, b) => a | b, 0n);
 
-// nazwa kanału ticketu: „🛟︲pomoc-nick”, po przejęciu „🔒︲pomoc-nick”
+// nazwa kanału ticketu: „🪽︲pomoc-nick”, po przejęciu „🔗︲pomoc-nick”
 const nazwa = (typ, tag, locked = false) => ticketChannelName(locked ? T.lockEmoji : typ.chEmoji || '🎫', typ.short, cleanNick(tag));
 
 // pełna lista uprawnień kanału: kategoria działu + klient + dodane osoby (+ developerzy, + blokada pisania, gdy ticket jest przejęty)

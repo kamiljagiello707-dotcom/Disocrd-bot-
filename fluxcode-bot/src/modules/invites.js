@@ -1,5 +1,5 @@
 // 🤖 FluxCode︲ZAPROSZENIA: bot widzi, kto kogo zaprosił (porównuje liczniki zaproszeń) i wysyła kartę na #zaproszenia.
-// Nowe konta i osoby, które wyszły, się nie liczą. #topka-zaproszeń odświeża się na żywo.
+// Nowe konta i osoby, które wyszły, się nie liczą. #topka_zaproszeń odświeża się na żywo.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');

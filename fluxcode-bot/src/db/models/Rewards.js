@@ -25,7 +25,7 @@ const giveaway = new Schema(
 giveaway.index({ guildId: 1, code: 1 }, { unique: true });
 giveaway.index({ guildId: 1, status: 1, endAt: 1 });
 
-// reakcja na #zaznacz-reakcję: jedna osoba = jeden głos (można go zmienić); ✖ bez dowodu do dueAt = przerwa
+// reakcja na #czy_legit: jedna osoba = jeden głos (można go zmienić); ✖ bez dowodu do dueAt = przerwa
 const legitVote = new Schema(
   {
     guildId: id(),

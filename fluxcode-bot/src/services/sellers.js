@@ -79,7 +79,7 @@ async function usun(guild, userId) {
   return byla;
 }
 
-// specjalizacje na karcie w #nasza-kadra → false = to nie jest (już) developer
+// specjalizacje na karcie w #nasza_kadra → false = to nie jest (już) developer
 const zmienSkille = async (guildId, userId, skills) => (await Seller.updateOne({ guildId, userId, active: true }, { skills })).matchedCount > 0;
 
 // ───────────── ODDANE PROJEKTY ─────────────

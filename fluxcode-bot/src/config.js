@@ -28,7 +28,7 @@ module.exports = {
   brandText: 'FluxCode', // marka w tekście i stopce („© 2026 FluxCode™”)
   brandMark: '™', // znak za nazwą w nagłówku i stopce ('' = bez)
   brandEmoji: '🤖', // emotka marki: nagłówki, nazwa serwera, rangi bez swojej emotki, status
-  serverName: 'FluxCode', // nazwa serwera („🤖︲FluxCodε”). Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
+  serverName: 'FluxCode', // nazwa serwera („🤖︲<FluxCodε/>”). Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
   letters: 'czasem', // ozdobne litery ɑ ε ι w panelach: 'czasem' = po 1–2 w wyróżnionych słowach, nagłówkach, przyciskach i menu • 'zawsze' = każde a, e, i • false = zwykłe. Linki, kody i nicki zawsze zwykłe
   headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ᴘɑɴᴇʟ ᴋʟιᴇɴᴛᴀ”) • 'zwykle'
   menuEmoji: '🤖', // emotka przy „Wybierz…” w menu
@@ -36,8 +36,12 @@ module.exports = {
   color: 0xffffff, // kolor paska przy wiadomościach
   year: null, // rok w stopce (null = bieżący)
   sep: '︲', // separator „emotka︲tekst” (bez spacji) – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
-  channelSep: '︲', // „🎫︲stwórz·tιckεt”
+  // ───────────── STYL SERWERA: jak projekt w edytorze kodu, ikonki srebrne pod chromowe logo „F_” ─────────────
+  channelSep: '︲', // „🎫︲stwórz_tιckεt”
   ticketSep: '︲', // kanały ticketów „🤖︲projekt-nick”
+  channelJoin: '_', // zamiast spacji w nazwach kanałów (jak w kodzie i w logo „F_”)
+  categoryStyle: '<{name}/>', // kategorie, kategorie developerów i nazwa serwera: „🛒︲<Zɑmów/>”
+  counterStyle: '「{n}」', // żywa liczba przy kanale: „🤍︲lεgιt_chεckι「142」”
   timezone: 'Europe/Warsaw',
   currency: 'PLN', // waluta, w której liczą się kwoty
   botNick: 'FluxCodε™︲Bot', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
@@ -47,7 +51,7 @@ module.exports = {
   token: env.TOKEN || env.DISCORD_TOKEN || '',
   guildId: env.GUILD_ID || '',
   mongoUri: env.MONGODB_URI || env.MONGO_URI || '',
-  // 🔒 GUILD_ID w .env = jedyny serwer tego bota. Ktoś doda go gdzie indziej? Bot od razu stamtąd wychodzi i daje znać na #logi-serwera.
+  // 🔒 GUILD_ID w .env = jedyny serwer tego bota. Ktoś doda go gdzie indziej? Bot od razu stamtąd wychodzi i daje znać na #logi_serwera.
 
   // ID kanałów / ról – puste = bierze z bazy (po /setup)
   ids: { channels: {}, categories: {}, roles: {} },
@@ -73,32 +77,33 @@ module.exports = {
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
-  status: ['🤖 {name} × {slogan}', '🚀 Oddane projekty: {sold}', '✅ Legit checki: {lc}', '👾 Osoby na serwerze: {members}'],
+  status: ['🤖 {name} × {slogan}', '🏁 Oddane projekty: {sold}', '🤍 Legit checki: {lc}', '👻 Osoby na serwerze: {members}'],
   statusEvery: 60,
 
   // ───────────── ROLE (tworzy /setup, od najwyższej) ─────────────
+  // ekipa ma figury szachowe (♔ król = właściciel), klienci srebrne ikonki
   // team = zespół (widzi komendy ekipy) • mod = komendy moderacji i administracji (resztę praw i tak pilnuje bot) • raw = nazwa bez emotki i ozdobnych liter
   roles: [
-    { key: 'owner', emoji: '👑', name: 'Właściciel', color: 0xffffff, hoist: true, team: true, mod: true },
-    { key: 'coowner', emoji: '💠', name: 'Współwłaściciel', color: 0xededf0, hoist: true, team: true, mod: true },
-    { key: 'admin', emoji: '🛡️', name: 'Administrator', color: 0xd8d8de, hoist: true, team: true, mod: true },
-    { key: 'mod', emoji: '🔨', name: 'Moderator', color: 0xc2c2ca, hoist: true, team: true, mod: true },
-    { key: 'support', emoji: '🛟', name: 'Support', color: 0xb0b0ba, hoist: true, team: true },
-    { key: 'helper', emoji: '🔧', name: 'Pomocnik', color: 0xa1a1ab, hoist: true, team: true },
-    { key: 'trial', emoji: '🌱', name: 'Okres Próbny', color: 0x8e8e99, hoist: true, team: true },
-    { key: 'seller', emoji: '🧑‍💻', name: 'Developer', color: 0xe4ecff, hoist: true, team: true },
+    { key: 'owner', emoji: '♔', name: 'Właściciel', color: 0xffffff, hoist: true, team: true, mod: true },
+    { key: 'coowner', emoji: '♕', name: 'Współwłaściciel', color: 0xededf0, hoist: true, team: true, mod: true },
+    { key: 'admin', emoji: '♖', name: 'Administrator', color: 0xd8d8de, hoist: true, team: true, mod: true },
+    { key: 'mod', emoji: '♗', name: 'Moderator', color: 0xc2c2ca, hoist: true, team: true, mod: true },
+    { key: 'support', emoji: '♘', name: 'Support', color: 0xb0b0ba, hoist: true, team: true },
+    { key: 'helper', emoji: '♙', name: 'Pomocnik', color: 0xa1a1ab, hoist: true, team: true },
+    { key: 'trial', emoji: '⚪', name: 'Okres Próbny', color: 0x8e8e99, hoist: true, team: true },
+    { key: 'seller', emoji: '🦾', name: 'Developer', color: 0xe4ecff, hoist: true, team: true },
     // rangi klientów za wydaną kwotę (config.clientRanks) – bot daje je sam po projekcie
-    { key: 'legend', emoji: '💎', name: 'Legenda', color: 0xf4f4f6, hoist: true },
-    { key: 'vip', emoji: '🚀', name: 'VIP', color: 0xcfd3dc, hoist: true },
-    { key: 'regular', emoji: '🔋', name: 'Stały Klient', color: 0xaeb3bf, hoist: true },
-    { key: 'client', emoji: '🤖', name: 'Klient', color: 0x9298a5, hoist: true },
-    { key: 'member', emoji: '👾', name: 'Użytkownik', color: 0x7b808c },
-    // pingi – każdy wybiera sam na #wybierz-pingi
+    { key: 'legend', emoji: '🪩', name: 'Legenda', color: 0xf4f4f6, hoist: true },
+    { key: 'vip', emoji: '🥈', name: 'VIP', color: 0xcfd3dc, hoist: true },
+    { key: 'regular', emoji: '🤍', name: 'Stały Klient', color: 0xaeb3bf, hoist: true },
+    { key: 'client', emoji: '👽', name: 'Klient', color: 0x9298a5, hoist: true },
+    { key: 'member', emoji: '👻', name: 'Użytkownik', color: 0x7b808c },
+    // pingi – każdy wybiera sam na #wybierz_pingi
     { key: 'pingRestock', name: 'ping.restock', color: 0, raw: true },
     { key: 'pingGiveaway', name: 'ping.konkursy', color: 0, raw: true },
     { key: 'pingNews', name: 'ping.ogłoszenia', color: 0, raw: true },
-    { key: 'blacklisted', emoji: '⛔', name: 'Blacklista', color: 0x4b5563 },
-    { key: 'scammer', emoji: '🥷', name: 'Oszust', color: 0x7f1d1d },
+    { key: 'blacklisted', emoji: '💀', name: 'Blacklista', color: 0x4b5563 },
+    { key: 'scammer', emoji: '🦈', name: 'Oszust', color: 0x7f1d1d },
   ],
 
   // ───────────── KATEGORIE I KANAŁY (tworzy /setup) ─────────────
@@ -106,91 +111,92 @@ module.exports = {
   //      list = jak public, ale widzą go też osoby z blacklisty i oszuści (mogą się odwołać) • stat = licznik na kanale głosowym (nikt nie wejdzie)
   //      seller / sellerWrite = developerzy czytają / piszą • team / teamWrite = cała ekipa czyta / pisze
   //      mod = administracja i moderatorzy czytają • admin = administracja czyta • owner = tylko właściciele • voice, teamVoice = głosowe dla wszystkich i dla ekipy
-  // counter = żywa liczba w nazwie: „✅︲lεgιt·chεckι➔165”, a przy typie stat w miejscu {n}
+  // counter = żywa liczba w nazwie: „🤍︲lεgιt_chεckι「165」”, a przy typie stat w miejscu {n}
+  // Kolejność to droga klienta: wejście → zamówienie → dowody → nowości → jego konto → uwaga na oszustów → czat. Niżej tickety i ekipa.
   categories: [
-    { key: 'catStats', emoji: '📡', name: 'Statystyki', type: 'stat', channels: [
-      { key: 'statMembers', emoji: '👾', name: 'Osoby: {n}', type: 'stat', voice: true, counter: 'members' },
-      { key: 'statClients', emoji: '🤖', name: 'Klienci: {n}', type: 'stat', voice: true, counter: 'clients' },
-      { key: 'statSold', emoji: '🚀', name: 'Oddane Projekty: {n}', type: 'stat', voice: true, counter: 'sold' },
+    { key: 'catStats', emoji: '📡', name: 'Status', type: 'stat', channels: [
+      { key: 'statMembers', emoji: '👻', name: 'osoby = {n}', type: 'stat', voice: true, counter: 'members' },
+      { key: 'statClients', emoji: '👽', name: 'klienci = {n}', type: 'stat', voice: true, counter: 'clients' },
+      { key: 'statSold', emoji: '🏁', name: 'projekty = {n}', type: 'stat', voice: true, counter: 'sold' },
     ] },
-    { key: 'catStart', emoji: '👋', name: 'Nowi', type: 'start', channels: [
-      { key: 'verify', emoji: '🔐', name: 'weryfikacja', type: 'gate' },
-      { key: 'welcome', emoji: '👋', name: 'powitania', type: 'start' },
-      { key: 'rules', emoji: '📜', name: 'regulamin', type: 'start' },
-      { key: 'invites', emoji: '📨', name: 'zaproszenia', type: 'public' },
+    { key: 'catStart', emoji: '💿', name: 'Start', type: 'start', channels: [
+      { key: 'verify', emoji: '🪪', name: 'weryfikacja', type: 'gate' },
+      { key: 'rules', emoji: '📃', name: 'regulamin', type: 'start' },
+      { key: 'welcome', emoji: '👀', name: 'powitania', type: 'start' },
+      { key: 'kadra', emoji: '🐺', name: 'nasza kadra', type: 'public' },
     ] },
-    { key: 'catInfo', emoji: '📣', name: 'Ogłoszenia', type: 'public', channels: [
-      { key: 'news', emoji: '📣', name: 'ogłoszenia', type: 'public' },
-      { key: 'restock', emoji: '⚡', name: 'restock', type: 'public' },
-      { key: 'giveaways', emoji: '🎁', name: 'konkursy', type: 'public' },
-      { key: 'scam', emoji: '🥷', name: 'oszuści', type: 'list' },
-      { key: 'blacklist', emoji: '⛔', name: 'blacklista', type: 'list' },
-      { key: 'pings', emoji: '🔔', name: 'wybierz pingi', type: 'public' },
-    ] },
-    { key: 'catShop', emoji: '💻', name: 'Zamówienia', type: 'public', channels: [
-      { key: 'products', emoji: '💻', name: 'cennik', type: 'public' },
-      { key: 'payments', emoji: '💳', name: 'metody płatności', type: 'public' },
+    { key: 'catShop', emoji: '🛒', name: 'Zamów', type: 'public', channels: [
+      { key: 'products', emoji: '⌨️', name: 'cennik', type: 'public' },
       { key: 'tickets', emoji: '🎫', name: 'stwórz ticket', type: 'public' },
+      { key: 'restock', emoji: '⏱️', name: 'restock', type: 'public' },
+      { key: 'payments', emoji: '🏦', name: 'metody płatności', type: 'public' },
     ] },
-    { key: 'catTrust', emoji: '✅', name: 'Zaufanie', type: 'public', channels: [
-      { key: 'lc', emoji: '✅', name: 'legit checki', type: 'write', counter: 'lc' },
-      { key: 'reviews', emoji: '🌟', name: 'opinie klientów', type: 'public', counter: 'reviews' },
-      { key: 'legit', emoji: '💎', name: 'czy legit', type: 'public', counter: 'legit' },
-      { key: 'dailyStats', emoji: '📅', name: 'dzienne lc', type: 'public', counter: 'today' },
-      { key: 'stats', emoji: '📊', name: 'statystyki', type: 'public' },
-      { key: 'kadra', emoji: '🧠', name: 'nasza kadra', type: 'public' },
+    { key: 'catTrust', emoji: '🔬', name: 'Legit', type: 'public', channels: [
+      { key: 'lc', emoji: '🤍', name: 'legit checki', type: 'write', counter: 'lc' },
+      { key: 'reviews', emoji: '🩶', name: 'opinie', type: 'public', counter: 'reviews' },
+      { key: 'legit', emoji: '🔎', name: 'czy legit', type: 'public', counter: 'legit' },
+      { key: 'dailyStats', emoji: '⌚', name: 'dzienne lc', type: 'public', counter: 'today' },
+      { key: 'stats', emoji: '🎚️', name: 'statystyki', type: 'public' },
     ] },
-    { key: 'catClient', emoji: '🧩', name: 'Strefa Klienta', type: 'public', channels: [
-      { key: 'clientPanel', emoji: '🪪', name: 'panel klienta', type: 'public' },
-      { key: 'inviteTop', emoji: '🏆', name: 'topka zaproszeń', type: 'public' },
-      { key: 'proposals', emoji: '💡', name: 'propozycje', type: 'public' },
+    { key: 'catInfo', emoji: '📻', name: 'Nowości', type: 'public', channels: [
+      { key: 'news', emoji: '🗞️', name: 'ogłoszenia', type: 'public' },
+      { key: 'giveaways', emoji: '🎱', name: 'konkursy', type: 'public' },
+      { key: 'proposals', emoji: '🖋️', name: 'propozycje', type: 'public' },
+      { key: 'pings', emoji: '🔈', name: 'wybierz pingi', type: 'public' },
     ] },
-    { key: 'catChat', emoji: '💬', name: 'Community', type: 'write', channels: [
-      { key: 'chat', emoji: '💬', name: 'chat', type: 'write' },
-      { key: 'media', emoji: '📸', name: 'media', type: 'write' },
+    { key: 'catClient', emoji: '🖱️', name: 'Konto', type: 'public', channels: [
+      { key: 'clientPanel', emoji: '🎛️', name: 'panel klienta', type: 'public' },
+      { key: 'invites', emoji: '✉️', name: 'zaproszenia', type: 'public' },
+      { key: 'inviteTop', emoji: '🥈', name: 'topka zaproszeń', type: 'public' },
     ] },
-    { key: 'catVoice', emoji: '🎧', name: 'Głosowe', type: 'write', channels: [
-      { key: 'voice1', emoji: '🎙️', name: 'głosowy 1', type: 'voice', voice: true },
-      { key: 'voice2', emoji: '🎮', name: 'głosowy 2', type: 'voice', voice: true },
-      { key: 'voice3', emoji: '🎵', name: 'głosowy 3', type: 'voice', voice: true },
+    { key: 'catWarn', emoji: '🕸️', name: 'Uwaga', type: 'public', channels: [
+      { key: 'scam', emoji: '🦈', name: 'oszuści', type: 'list' },
+      { key: 'blacklist', emoji: '💀', name: 'blacklista', type: 'list' },
     ] },
-    { key: 'catSeller', emoji: '⌨️', name: 'Developerzy', type: 'seller', channels: [
+    { key: 'catChat', emoji: '☁️', name: 'Czat', type: 'write', channels: [
+      { key: 'chat', emoji: '🗯️', name: 'czat', type: 'write' },
+      { key: 'media', emoji: '🎥', name: 'media', type: 'write' },
+      { key: 'voice1', emoji: '🎧', name: 'kodzenie', type: 'voice', voice: true },
+      { key: 'voice2', emoji: '🎙️', name: 'pogaduchy', type: 'voice', voice: true },
+      { key: 'voice3', emoji: '🎹', name: 'muzyka', type: 'voice', voice: true },
+    ] },
+    { key: 'catSeller', emoji: '🦾', name: 'Dev', type: 'seller', channels: [
       { key: 'sellerPanel', emoji: '💾', name: 'panel developera', type: 'seller' },
       { key: 'settlements', emoji: '🧾', name: 'rozliczenia', type: 'seller' },
-      { key: 'sellerChat', emoji: '⌨️', name: 'chat developerów', type: 'sellerWrite' },
+      { key: 'sellerChat', emoji: '🖇️', name: 'czat developerów', type: 'sellerWrite' },
     ] },
-    { key: 'catTeam', emoji: '👥', name: 'Ekipa', type: 'team', channels: [
-      { key: 'teamNews', emoji: '📌', name: 'ogłoszenia ekipy', type: 'team' },
-      { key: 'changes', emoji: '🔁', name: 'zmiany', type: 'team' },
-      { key: 'promotions', emoji: '📈', name: 'awanse', type: 'team' },
-      { key: 'teamChat', emoji: '☕', name: 'chat ekipy', type: 'teamWrite' },
+    { key: 'catTeam', emoji: '🗿', name: 'Ekipa', type: 'team', channels: [
+      { key: 'teamNews', emoji: '📎', name: 'ogłoszenia ekipy', type: 'team' },
+      { key: 'changes', emoji: '📓', name: 'zmiany', type: 'team' },
+      { key: 'promotions', emoji: '🤺', name: 'awanse', type: 'team' },
+      { key: 'teamChat', emoji: '☕', name: 'czat ekipy', type: 'teamWrite' },
       { key: 'teamVoice', emoji: '🔊', name: 'narada ekipy', type: 'teamVoice', voice: true },
     ] },
-    { key: 'catOwner', emoji: '👑', name: 'Zarząd', type: 'admin', channels: [
-      { key: 'ownerPanel', emoji: '👑', name: 'panel ownera', type: 'owner' },
-      { key: 'settlePanel', emoji: '🧮', name: 'panel rozliczeń', type: 'admin' },
+    { key: 'catOwner', emoji: '🏛️', name: 'Zarząd', type: 'admin', channels: [
+      { key: 'ownerPanel', emoji: '♔', name: 'panel ownera', type: 'owner' },
+      { key: 'settlePanel', emoji: '📠', name: 'panel rozliczeń', type: 'admin' },
     ] },
-    { key: 'catLogs', emoji: '🗃️', name: 'Logi', type: 'admin', channels: [
-      { key: 'trOrder', emoji: '📦', name: 'transkrypty projektów', type: 'admin' },
-      { key: 'transcripts', emoji: '📄', name: 'transkrypty pomocy', type: 'admin' },
-      { key: 'proofs', emoji: '🖼️', name: 'dowody', type: 'admin' },
-      { key: 'logTickets', emoji: '🎟️', name: 'logi ticketów', type: 'admin' },
-      { key: 'logLc', emoji: '🏅', name: 'logi lc', type: 'admin' },
-      { key: 'logMoney', emoji: '💵', name: 'logi finansów', type: 'admin' },
-      { key: 'logTeam', emoji: '🪖', name: 'logi ekipy', type: 'admin' },
-      { key: 'logPunish', emoji: '🔨', name: 'logi kar', type: 'mod' },
-      { key: 'logMessages', emoji: '✏️', name: 'logi wiadomości', type: 'mod' },
-      { key: 'logMembers', emoji: '🚪', name: 'logi wejść', type: 'mod' },
-      { key: 'logServer', emoji: '🛠️', name: 'logi serwera', type: 'admin' },
+    { key: 'catLogs', emoji: '🗄️', name: 'Logi', type: 'admin', channels: [
+      { key: 'trOrder', emoji: '📄', name: 'transkrypty projektów', type: 'admin' },
+      { key: 'transcripts', emoji: '🗒️', name: 'transkrypty pomocy', type: 'admin' },
+      { key: 'proofs', emoji: '📷', name: 'dowody', type: 'admin' },
+      { key: 'logTickets', emoji: '🧷', name: 'logi ticketów', type: 'admin' },
+      { key: 'logLc', emoji: '🔍', name: 'logi lc', type: 'admin' },
+      { key: 'logMoney', emoji: '🗃️', name: 'logi finansów', type: 'admin' },
+      { key: 'logTeam', emoji: '🧤', name: 'logi ekipy', type: 'admin' },
+      { key: 'logPunish', emoji: '⚔️', name: 'logi kar', type: 'mod' },
+      { key: 'logMessages', emoji: '🗑️', name: 'logi wiadomości', type: 'mod' },
+      { key: 'logMembers', emoji: '🕐', name: 'logi wejść', type: 'mod' },
+      { key: 'logServer', emoji: '🖥️', name: 'logi serwera', type: 'admin' },
     ] },
   ],
-  ticketsAfter: 'catVoice', // kategorie ticketów stoją zaraz pod tą kategorią, a niżej już tylko kanały ekipy
+  ticketsAfter: 'catChat', // kategorie ticketów stoją zaraz pod tą kategorią, a niżej już tylko kanały ekipy
   // kategorie na tickety (każda ma swoje typy) – tworzy /setup; roles = kto widzi tickety w tej kategorii (oprócz autora i właścicieli)
   ticketCategories: [
     { key: 'tkOrder', emoji: '🤖', name: 'Projekty', roles: ['admin', 'mod', 'support', 'seller'] },
-    { key: 'tkHelp', emoji: '🛟', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'helper', 'trial'] },
-    { key: 'tkReport', emoji: '🥷', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
-    { key: 'tkClaimed', emoji: '🔒', name: 'Przejęte', roles: ['admin'] }, // przejęte przez resztę ekipy (developerzy mają swoje kategorie – tickets.ownCategory)
+    { key: 'tkHelp', emoji: '🪽', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'helper', 'trial'] },
+    { key: 'tkReport', emoji: '🦈', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
+    { key: 'tkClaimed', emoji: '🔗', name: 'Przejęte', roles: ['admin'] }, // przejęte przez resztę ekipy (developerzy mają swoje kategorie – tickets.ownCategory)
   ],
   // „Usuń Stare Kanały” (przycisk po /setup): te kanały zostają, jeśli coś już w nich jest – to historia, której nie da się odzyskać
   oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'giveaways', 'settlements', 'proposals', 'trOrder', 'transcripts', 'proofs'] },
@@ -317,9 +323,9 @@ module.exports = {
   // ───────────── TICKETY ─────────────
   tickets: {
     maxOpen: 3, // ile ticketów naraz może mieć jedna osoba
-    lockOnClaim: true, // 🔒 po przejęciu piszą tylko klient, osoba przejmująca, dodane osoby i administracja
-    lockEmoji: '🔒', // emotka w nazwie kanału po przejęciu
-    ownCategory: true, // projekt przejęty przez developera idzie do jego kategorii („🧑‍💻︲FluxCodε × Fala”) – bot tworzy ją sam
+    lockOnClaim: true, // 🔗 po przejęciu piszą tylko klient, osoba przejmująca, dodane osoby i administracja
+    lockEmoji: '🔗', // emotka w nazwie kanału po przejęciu
+    ownCategory: true, // projekt przejęty przez developera idzie do jego kategorii („🦾︲<Fala/>”) – bot tworzy ją sam
     claimedCategory: 'tkClaimed', // a przejęty przez resztę ekipy – tutaj ('' = zostaje, gdzie był); po „Odprzejmij” każdy wraca do swojej
     notifyAfterMin: 5, // nikt nie odpisał na nowy ticket przez tyle min → „Nikt jeszcze nie odpisał?” z przyciskiem „Powiadom Zespół”
     notifyAgainMin: 180, // to samo później: klient napisał, a przez tyle min nikt nie odpisał
@@ -334,41 +340,41 @@ module.exports = {
     closeBy: ['mod', 'support'],
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
     // short = początek nazwy kanału („🤖︲projekt-nick”) • own: true = formularz jest w osobnym module • order: true = płatne (cena, „Projekt Oddany”, legit check)
-    // hidden: true = nie ma jej w menu na #stwórz-ticket (ma swój przycisk) • sellers: false = developerzy nie widzą ticketa, dopóki ktoś nie kliknie „Dodaj Developerów”
+    // hidden: true = nie ma jej w menu na #stwórz_ticket (ma swój przycisk) • sellers: false = developerzy nie widzą ticketa, dopóki ktoś nie kliknie „Dodaj Developerów”
     // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select
     types: [
       { id: 'zamowienie', label: 'Zamówienie', menu: 'Chcę Coś Zamówić', text: 'Bot, strona, grafiki albo serwer', short: 'projekt', emoji: 'koszyk', chEmoji: '🤖', category: 'tkOrder', notify: ['seller'], order: true, own: true },
-      { id: 'rozbudowa', label: 'Rozbudowa', menu: 'Rozbuduj Swój Projekt', text: 'Nowe funkcje w tym, co już masz', short: 'rozbudowa', emoji: 'p_dodatki', chEmoji: '🧩', category: 'tkOrder', notify: ['seller'], order: true, own: true,
+      { id: 'rozbudowa', label: 'Rozbudowa', menu: 'Rozbuduj Swój Projekt', text: 'Nowe funkcje w tym, co już masz', short: 'rozbudowa', emoji: 'p_dodatki', chEmoji: '🔩', category: 'tkOrder', notify: ['seller'], order: true, own: true,
         questions: [
           { id: 'projekt', label: 'Jaki To Projekt?', short: 'Projekt', placeholder: 'np. bot PixelShop', max: 80 },
           { id: 'opis', label: 'Co Mamy Dodać?', short: 'Do Dodania', style: 'paragraph', placeholder: 'np. konkursy i kody rabatowe', max: 900 },
           { id: 'termin', label: 'Na Kiedy? (Opcjonalnie)', placeholder: 'np. do piątku', max: 80, required: false },
         ] },
-      { id: 'poprawka', label: 'Poprawka', menu: 'Coś Nie Działa', text: 'Bot się wysypał? Naprawimy to!', short: 'poprawka', emoji: 'blad', chEmoji: '🐞', category: 'tkOrder', notify: ['seller', 'support'],
+      { id: 'poprawka', label: 'Poprawka', menu: 'Coś Nie Działa', text: 'Bot się wysypał? Naprawimy to!', short: 'poprawka', emoji: 'blad', chEmoji: '🔧', category: 'tkOrder', notify: ['seller', 'support'],
         questions: [
           { id: 'co', label: 'Jaki To Projekt?', short: 'Projekt', placeholder: 'np. bot PixelShop', max: 80 },
           { id: 'opis', label: 'Co Nie Działa?', short: 'Problem', style: 'paragraph', placeholder: 'np. przycisk w cenniku nie odpowiada', max: 900 },
           { id: 'kiedy', label: 'Od Kiedy?', placeholder: 'np. od wczoraj', max: 80 },
         ] },
-      { id: 'pomoc', label: 'Pomoc', menu: 'Mam Pytanie', text: 'Nie wiesz, co wybrać? Pisz!', short: 'pomoc', emoji: 'support', chEmoji: '🛟', category: 'tkHelp', notify: ['support', 'helper'], sellers: false,
+      { id: 'pomoc', label: 'Pomoc', menu: 'Mam Pytanie', text: 'Nie wiesz, co wybrać? Pisz!', short: 'pomoc', emoji: 'support', chEmoji: '🪽', category: 'tkHelp', notify: ['support', 'helper'], sellers: false,
         questions: [{ id: 'text', label: 'W Czym Możemy Pomóc?', short: 'Treść Pomocy', style: 'paragraph', placeholder: 'np. nie wiem, który bot będzie dla mnie', max: 900 }] },
-      { id: 'wspolpraca', label: 'Współpraca', menu: 'Chcę Współpracować', text: 'Partnerstwo albo praca w ekipie', short: 'wspolpraca', emoji: 'partner', chEmoji: '🤝', category: 'tkHelp', notify: ['owner', 'coowner', 'admin'], sellers: false,
+      { id: 'wspolpraca', label: 'Współpraca', menu: 'Chcę Współpracować', text: 'Partnerstwo albo praca w ekipie', short: 'wspolpraca', emoji: 'partner', chEmoji: '📧', category: 'tkHelp', notify: ['owner', 'coowner', 'admin'], sellers: false,
         questions: [
           { id: 'co', label: 'O Co Chodzi?', short: 'Rodzaj', type: 'select', options: ['Partnerstwo Serwerów', 'Praca Jako Developer', 'Praca W Administracji', 'Coś Innego'] },
           { id: 'opis', label: 'Opowiedz Nam Więcej', short: 'Opis', style: 'paragraph', placeholder: 'np. piszę boty w JavaScript od 2 lat', max: 900 },
           { id: 'link', label: 'Link Albo Portfolio (Opcjonalnie)', short: 'Link', placeholder: 'np. link do serwera albo prac', max: 200, required: false },
         ] },
-      { id: 'nagroda', label: 'Odbiór Nagrody', menu: 'Odbieram Nagrodę', text: 'Konkurs wygrany? Zgarnij swoje!', short: 'nagroda', emoji: 'prezent', chEmoji: '🎁', category: 'tkHelp', notify: ['support'],
+      { id: 'nagroda', label: 'Odbiór Nagrody', menu: 'Odbieram Nagrodę', text: 'Konkurs wygrany? Zgarnij swoje!', short: 'nagroda', emoji: 'prezent', chEmoji: '🎱', category: 'tkHelp', notify: ['support'],
         questions: [
           { id: 'co', label: 'Jaka Jest Nagroda?', short: 'Nagroda', placeholder: 'np. Bot Community z konkursu', max: 120 },
           { id: 'skad', label: 'Skąd Jest?', placeholder: 'np. konkurs albo nagroda za zaproszenia', max: 100 },
         ] },
-      { id: 'oszust', label: 'Zgłoś Oszusta', menu: 'Zgłaszam Oszusta', text: 'Ktoś Cię oszukał? Zgłoś to!', short: 'oszust', emoji: 'oszust', chEmoji: '🥷', category: 'tkReport', notify: ['mod'], sellers: false,
+      { id: 'oszust', label: 'Zgłoś Oszusta', menu: 'Zgłaszam Oszusta', text: 'Ktoś Cię oszukał? Zgłoś to!', short: 'oszust', emoji: 'oszust', chEmoji: '🦈', category: 'tkReport', notify: ['mod'], sellers: false,
         questions: [
           { id: 'kto', label: 'Kto Oszukał? (Nick Albo ID)', short: 'Oszust', placeholder: 'np. 123456789012345678', max: 100 },
           { id: 'opis', label: 'Co Się Stało?', short: 'Opis', style: 'paragraph', placeholder: 'np. wpłata poszła, a bota nie ma', max: 900 },
         ] },
-      { id: 'odwolanie', label: 'Odwołanie', short: 'odwolanie', emoji: 'pinezka', chEmoji: '⛔', category: 'tkReport', notify: ['mod'], sellers: false, hidden: true,
+      { id: 'odwolanie', label: 'Odwołanie', short: 'odwolanie', emoji: 'pinezka', chEmoji: '💀', category: 'tkReport', notify: ['mod'], sellers: false, hidden: true,
         questions: [{ id: 'text', label: 'Dlaczego Mamy Zdjąć Wpis?', short: 'Treść Odwołania', style: 'paragraph', placeholder: 'np. to pomyłka, mam na to screeny', max: 900 }] },
     ],
   },
@@ -389,7 +395,7 @@ module.exports = {
     proofMin: 10, // tyle minut jest na dodanie dowodu po reakcji ✖…
     breakDays: 1, // …a bez niego leci przerwa na tyle dni (0 = bot tylko daje znać administracji)
   },
-  stats: { everyMin: 5 }, // co ile minut odświeżają się #dzienne-lc, #statystyki i liczniki na górze serwera
+  stats: { everyMin: 5 }, // co ile minut odświeżają się #dzienne_lc, #statystyki i liczniki na górze serwera
 
   // ───────────── NASZA KADRA ─────────────
   // każdy developer zaznacza w Panelu Developera, co robi – widać to na jego karcie
@@ -437,7 +443,7 @@ module.exports = {
   // ───────────── ZAPROSZENIA ─────────────
   invites: {
     fakeDays: 7, // konto młodsze niż tyle dni = zaproszenie się nie liczy
-    top: 10, // ile osób na #topka-zaproszeń
+    top: 10, // ile osób na #topka_zaproszeń
   },
 
   // ───────────── RANGI KLIENTÓW (min = ile PLN trzeba łącznie wydać) – bot daje najwyższą zdobytą sam ─────────────

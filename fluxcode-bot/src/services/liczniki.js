@@ -1,4 +1,4 @@
-// 🤖 FluxCode︲liczniki w nazwach kanałów („✅︲lεgιt·chεckι➔142”) i na kanałach głosowych u góry serwera („👥︲Klιεncι: 12”).
+// 🤖 FluxCode︲liczniki w nazwach kanałów („🤍︲lεgιt_chεckι「142」”) i na kanałach głosowych u góry serwera („👽︲klιεncι = 12”).
 // Discord pozwala zmienić nazwę kanału max 2 razy na 10 min – dlatego zmiany idą przez kolejkę:
 // zapamiętujemy tylko NAJNOWSZĄ nazwę, a zmiana leci, gdy limit na to pozwala (nic się nie gubi i nic nie blokuje bota).
 const config = require('../config.js');

@@ -9,7 +9,7 @@ const TX = config.texts;
 const A = config.automod;
 const CO_MS = config.rynek.everyMin * 60 * 1000;
 const ZAPAS = 30 * 1000; // automat bota leci co minutę
-// pilnujemy tylko kanałów, na których pisze każdy (na ticketach link do PayPala jest w porządku, a #legit-checki sprawdza lc.js)
+// pilnujemy tylko kanałów, na których pisze każdy (na ticketach link do PayPala jest w porządku, a #legit_checki sprawdza lc.js)
 const PILNOWANE = config.categories.flatMap((k) => k.channels).filter((c) => c.type === 'write' && c.key !== 'lc').map((c) => c.key);
 const LINK = /https?:\/\/[^\s<>]+|(?:www\.|discord(?:app)?\.(?:gg|com\/invite)\/)[^\s<>]+/gi;
 
@@ -40,7 +40,7 @@ async function tick(guild) {
   const [ostatnia] = [...((await ch.messages.fetch({ limit: 1 }).catch(() => null))?.values() || [])];
   if (!ostatnia || ostatnia.id === ost?.messageId) return; // cisza – nie ma komu przypominać
   const tx = TX.rynek;
-  const msg = await ch.send(ui.panel({ title: tx.title, blocks: [ui.zaczepka({ body: tx.body, cta: ui.fill(tx.cta, { channel: ids.channelMention(guild.id, 'tickets', '#stwórz-ticket') }) }, 'zakaz')], footer: 'Informacja' }));
+  const msg = await ch.send(ui.panel({ title: tx.title, blocks: [ui.zaczepka({ body: tx.body, cta: ui.fill(tx.cta, { channel: ids.channelMention(guild.id, 'tickets', '#stwórz_ticket') }) }, 'zakaz')], footer: 'Informacja' }));
   await state.ustaw(guild.id, 'settings', 'rynek', { messageId: msg.id, at: Date.now() });
   const stara = ost && (await ch.messages.fetch(ost.messageId).catch(() => null));
   if (stara) await stara.delete().catch(() => {});

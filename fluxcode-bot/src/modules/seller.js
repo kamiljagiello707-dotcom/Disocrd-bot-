@@ -1,4 +1,4 @@
-// 🤖 FluxCode︲PANEL DEVELOPERA: obrót, ostatnie projekty, specjalizacje (widać je na #nasza-kadra) i własne dane do płatności.
+// 🤖 FluxCode︲PANEL DEVELOPERA: obrót, ostatnie projekty, specjalizacje (widać je na #nasza_kadra) i własne dane do płatności.
 // Rola „Developer” nadana albo zabrana ręcznie na Discordzie liczy się tak samo jak z Panelu Ownera (także gdy bot był wtedy wyłączony).
 // Pilnuje też dopisku z limitem w nicku developera („Fala [ MAX 100 PLN ]”).
 const config = require('../config.js');
@@ -65,7 +65,7 @@ async function ostatnie(i) {
   return ui.panel({ title: 'Ostatnie Projekty', blocks: [ui.numery('Twoje Projekty', lista.map((s) => `${ui.tnij(ui.clean(s.product) || 'Projekt', 80)} . ${ui.zl(s.amountGr)} . ${ui.ts(s.createdAt)}`))], ephemeral: true, footer: TX.title });
 }
 const WIDOKI = { zarobki, ostatnie, dane: (i) => require('./payments.js').widokDanych(i) };
-// specjalizacje na kartę w #nasza-kadra (administracja nie jest na liście developerów, więc nie ma czego ustawiać)
+// specjalizacje na kartę w #nasza_kadra (administracja nie jest na liście developerów, więc nie ma czego ustawiać)
 const SKILLE = config.kadra.skills;
 const okienkoSpecjalizacji = (s) =>
   ui.modal('sp:skillsM', 'Moja Specjalizacja', [

@@ -1,14 +1,14 @@
 // 🤖 FluxCode︲TICKETY: menu z kategoriami → formularz → kanał w kategorii działu → przypięte podsumowanie z awatarem i ping działu nad ramką
 // → Zamknij / Ustawienia / Przejmij albo „Dodaj Developerów” (jeden pod drugim).
 // POWIADOMIENIA: nikt nie odpisał przez X min → „Nikt jeszcze nie odpisał?” z przyciskiem „Powiadom Zespół”.
-// 🔒 Po „Przejmij Ticketa” kanał dostaje kłódkę w nazwie i przechodzi do kategorii tego developera (reszta ekipy: „Przejęte”), a pisać mogą tylko klient, osoba przejmująca, dodane osoby i administracja.
+// 🔗 Po „Przejmij Ticketa” kanał dostaje ogniwo w nazwie i przechodzi do kategorii tego developera (reszta ekipy: „Przejęte”), a pisać mogą tylko klient, osoba przejmująca, dodane osoby i administracja.
 // ZAMÓWIENIA (modules/zamowienie.js): po przejęciu bot sam wysyła dane developera („Kopiuj” i „Ping”) → Ustawienia Ticketa → „Projekt Oddany”.
 // Cena „Do Ustalenia”: developer wpisuje ją w Ustawieniach Ticketa („Ustal Cenę”) i dopiero wtedy lecą dane do płatności.
 // Wpłatę sprawdza developer u siebie – bot niczego o niej nie pisze.
 // Projekt liczy się developerowi, a klient dostaje rangę za wydaną kwotę i gotowy wzór legit checka; po +rep ticket zamyka się sam (modules/lc.js).
 // ZAMYKANIE: tylko administracja i role z config.tickets.closeBy – klient, Użytkownik i developer nie zamkną ticketu.
 // ZWROT (Ustawienia Ticketa i /zwrot, moderacja): projekt przestaje się liczyć – znika z obrotu, legit checków i rang klienta.
-// Zamknięcie: karta z transkryptem HTML w środku na #transkrypty-zamówień albo #transkrypty-pomocy i PV klienta. Wszystkie automaty liczą od dat w bazie, więc działają po restarcie.
+// Zamknięcie: karta z transkryptem HTML w środku na #transkrypty_projektów albo #transkrypty_pomocy i PV klienta. Wszystkie automaty liczą od dat w bazie, więc działają po restarcie.
 const { ChannelType, MessageFlags } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');

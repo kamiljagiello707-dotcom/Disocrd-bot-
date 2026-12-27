@@ -24,7 +24,7 @@ join.index({ guildId: 1, inviterId: 1 });
 const bonus = new Schema({ guildId: id(), userId: id(), bonus: { type: Number, default: 0 } }, { timestamps: true });
 bonus.index({ guildId: 1, userId: 1 }, { unique: true });
 
-// opinia: karta na #opinie-klientów (3 oceny 1–5 + treść + co poprawić)
+// opinia: karta na #opinie (3 oceny 1–5 + treść + co poprawić)
 const ocena = { type: Number, min: 1, max: 5, required: true };
 const review = new Schema(
   {

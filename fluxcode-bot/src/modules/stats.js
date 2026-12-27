@@ -1,4 +1,4 @@
-// 🤖 FluxCode︲STATYSTYKI: #statystyki (żywe liczby całego serwera) i #dzienne-lc (legitki i projekty z dzisiaj + rekordy).
+// 🤖 FluxCode︲STATYSTYKI: #statystyki (żywe liczby całego serwera) i #dzienne_lc (legitki i projekty z dzisiaj + rekordy).
 // Panele i liczniki na górze serwera odświeżają się same co config.stats.everyMin min – o „okrągłych” godzinach (12:05, 12:10…),
 // więc po restarcie nic się nie przesuwa. O północy dzień liczy się od nowa. Wiersz pojawia się dopiero, gdy jest co pokazać.
 const config = require('../config.js');
@@ -40,7 +40,7 @@ registry.register('stats', async (guild) => {
   });
 });
 
-// ───────────── #dzienne-lc ─────────────
+// ───────────── #dzienne_lc ─────────────
 // projekty z danego dnia i z najlepszego dnia → { dzis: { gr, n }, naj: { gr, day } | null }
 async function obrot(guildId, dzis) {
   const dni = [{ $match: { guildId } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: config.timezone } }, gr: { $sum: '$amountGr' }, n: { $sum: 1 } } }];

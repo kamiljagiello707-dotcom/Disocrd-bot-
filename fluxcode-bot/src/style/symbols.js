@@ -4,9 +4,8 @@ const config = require('../config.js');
 const SYM = {
   sep: config.sep || '︲', // emotka︲tekst
   times: '×', // marka × tytuł
-  dot: '·', // zamiast spacji w nazwach kanałów
+  dot: config.channelJoin || '_', // zamiast spacji w nazwach kanałów
   copy: '©',
-  link: '➔', // licznik w nazwie kanału („🌟︲opιnιε·klιεntów➔12”)
 };
 
 // ozdobne litery: „panel klienta” → „pɑnεl klιεntɑ” (polskie znaki zostają) – nazwy kanałów, kategorii i rang
@@ -58,25 +57,40 @@ const naglowek = (s) => {
   return config.headerLetters === 'zwykle' ? litery(t) : kapitaliki(ozdob(t.toLowerCase()));
 };
 
-// słowa do nazwy kanału: „topka zaproszeń” → „topkɑ·zɑproszεń”
+// słowa do nazwy kanału: „topka zaproszeń” → „topkɑ_zɑproszεń”
 const slowa = (nazwa) => stylizuj(String(nazwa ?? '').trim().toLowerCase().split(/[\s_-]+/).filter(Boolean).join(SYM.dot));
+// „Zamów” → „<Zamów/>” (config.categoryStyle)
+const tag = (nazwa) => String(config.categoryStyle || '{name}').replace('{name}', () => nazwa);
 
-// „🍓︲zɑproszεnιɑ”
+// „✉️︲zɑproszεnιɑ”
 const channelName = (emoji, nazwa) => `${emoji}${config.channelSep}${slowa(nazwa)}`.slice(0, 100);
-// „✅︲lεgιt·chεckι➔12”, a gdy nazwa ma w sobie {n} (statystyki na kanałach głosowych) – „👥︲Klιεncι: 12”
-const counterName = (emoji, nazwa, liczba) => (nazwa.includes('{n}') ? voiceName(emoji, nazwa.replace('{n}', liczba)) : `${channelName(emoji, nazwa)}${SYM.link}${liczba}`).slice(0, 100);
+// „🤍︲lεgιt_chεckι「12」”, a gdy nazwa ma w sobie {n} (statystyki na kanałach głosowych) – „👽︲klιεncι = 12”
+const counterName = (emoji, nazwa, liczba) => (nazwa.includes('{n}') ? voiceName(emoji, nazwa.replace('{n}', liczba)) : `${channelName(emoji, nazwa)}${config.counterStyle.replace('{n}', liczba)}`).slice(0, 100);
+// ta sama nazwa bez żywej liczby (i bez znaku FE0F przy emotce, który Discord potrafi zgubić) – po niej /setup poznaje swój kanał
+const bezLicznika = (nazwa) => {
+  const [przed, po] = config.counterStyle.split('{n}');
+  const s = String(nazwa).replace(/\uFE0F/g, '');
+  const i = s.lastIndexOf(przed);
+  const liczba = i > 0 && s.endsWith(po) ? s.slice(i + przed.length, s.length - po.length) : '';
+  return /^\d+$/.test(liczba) ? s.slice(0, i) : s.replace(/ = \d+$/, '');
+};
 // kanał głosowy może mieć duże litery i spacje
 const voiceName = (emoji, nazwa) => `${emoji}${config.channelSep}${String(nazwa).split(/(\d[\d .,]*(?:[A-Z]{3})?)/).map((k, i) => (i % 2 ? k : stylizuj(k))).join('')}`.slice(0, 100);
-// „🛟︲pomoc-nick”
+// „🪽︲pomoc-nick”
 const ticketChannelName = (emoji, typ, nick) => `${emoji}${config.ticketSep}${typ}-${nick}`.slice(0, 100);
-// „🧭︲/Ogłoszεnιɑ”
-const categoryName = (emoji, nazwa) => `${emoji || config.brandEmoji}${config.channelSep}/${stylizuj(nazwa)}`.slice(0, 100);
-// kategoria developera: „🧑‍💻︲FluxCodε × Fala”
-const ownCategoryName = (nick) => `🧑‍💻${config.channelSep}${stylizuj(config.name)} ${SYM.times} ${nick}`.slice(0, 100);
-// „👑︲Włɑścιcιεl”
+// „🛒︲<Zɑmów/>”
+const categoryName = (emoji, nazwa) => `${emoji || config.brandEmoji}${config.channelSep}${tag(stylizuj(nazwa))}`.slice(0, 100);
+// kategoria developera: „🦾︲<Fala/>”
+const ownCategoryName = (nick) => `${config.roles.find((r) => r.key === 'seller').emoji}${config.channelSep}${tag(nick)}`.slice(0, 100);
+// czy to nazwa kategorii developera (kto by to nie był)
+const isOwnCategory = (nazwa) => {
+  const [przed, po] = ownCategoryName('\0').split('\0');
+  return String(nazwa).startsWith(przed) && String(nazwa).endsWith(po);
+};
+// „♔︲Włɑścιcιεl”
 const roleName = (nazwa, emoji, raw = false) => (raw ? String(nazwa) : `${emoji || config.brandEmoji}${SYM.sep}${stylizuj(nazwa)}`).slice(0, 100);
-// „🤖︲FluxCodε”
-const serverName = (nazwa) => `${config.brandEmoji}${config.channelSep}${stylizuj(nazwa)}`.slice(0, 100);
+// „🤖︲<FluxCodε/>”
+const serverName = (nazwa) => `${config.brandEmoji}${config.channelSep}${tag(stylizuj(nazwa))}`.slice(0, 100);
 // marka w tekście, nagłówku i stopce: „FluxCode™”
 const brandText = () => `${config.brandText || config.name}${config.brandMark || ''}`;
 
@@ -85,4 +99,4 @@ const bezOgonkow = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u0
 // nick do nazwy kanału: małe litery, bez znaków specjalnych
 const cleanNick = (nick) => bezOgonkow(nick).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'klient';
 
-module.exports = { SYM, litery, doslownie, naglowek, channelName, counterName, voiceName, ticketChannelName, categoryName, ownCategoryName, roleName, serverName, brandText, bezOgonkow, cleanNick };
+module.exports = { SYM, litery, doslownie, naglowek, channelName, counterName, bezLicznika, voiceName, ticketChannelName, categoryName, ownCategoryName, isOwnCategory, roleName, serverName, brandText, bezOgonkow, cleanNick };

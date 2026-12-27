@@ -84,7 +84,7 @@ async function zmienRange(guild, member, klucz, { byId, powod = '', awans }) {
 const powitanie = (guild) => [
   ui.quote(`**Witaj** w __naszej ekipie__! Od teraz jesteś u nas jako **${nazwa('seller')}**.`, e('konfetti')),
   '',
-  ui.cta(ui.fill(config.texts.seller.start, { channel: ids.channelMention(guild.id, 'sellerPanel', '#panel-developera') })),
+  ui.cta(ui.fill(config.texts.seller.start, { channel: ids.channelMention(guild.id, 'sellerPanel', '#panel_developera') })),
 ];
 const RANGA = () => ui.row('Ranga', ui.code(nazwa('seller')), e('medal'));
 async function dodaj(guild, member, byId, limitGr = 0) {

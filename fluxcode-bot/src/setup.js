@@ -8,7 +8,7 @@ const path = require('path');
 const { ChannelType, PermissionFlagsBits } = require('./lib.js');
 const config = require('./config.js');
 const state = require('./state.js');
-const { SYM, channelName, categoryName, roleName, serverName } = require('./style/symbols.js');
+const { channelName, categoryName, roleName, serverName, bezLicznika } = require('./style/symbols.js');
 const registry = require('./panels/registry.js');
 const ui = require('./style/ui.js');
 const { log } = require('./logs.js');
@@ -140,8 +140,6 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
 }
 
 // ───────────── KANAŁY ─────────────
-// kanał z licznikiem poznajemy po nazwie bez liczby („🌟︲opιnιε·klιεntów➔12”, „👥︲Klιεncι: 12”)
-const bezLicznika = (n) => String(n).split(SYM.link)[0].split(': ')[0];
 async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, extra }, mapa, wynik, role, auto) {
   const perms = uprawnienia(guild, typ, role, guild.client.user.id, extra);
   let ch = mapa[key] && (await guild.channels.fetch(mapa[key]).catch(() => null));

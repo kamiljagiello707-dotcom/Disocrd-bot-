@@ -47,7 +47,7 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers, // powitalnia, weryfikacja, zaproszenia (uprzywilejowany – „Server Members Intent”)
     GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.GuildMessageReactions, // #zaznacz-reakcję (✔ / ✖ pod panelem)
+    GatewayIntentBits.GuildMessageReactions, // #czy_legit (✔ / ✖ pod panelem)
     GatewayIntentBits.MessageContent, // cisza w ticketach, transkrypty i logi wiadomości (uprzywilejowany – „Message Content Intent”)
     GatewayIntentBits.GuildInvites, // kto kogo zaprosił
     GatewayIntentBits.GuildModeration, // logi: bany

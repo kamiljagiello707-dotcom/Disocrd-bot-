@@ -13,7 +13,7 @@ const seller = new Schema(
     since: { type: Date, default: Date.now }, // od kiedy jest w ekipie
     addedBy: id(false),
     limitGr: { type: Number, default: 0, min: 0 }, // największe zamówienie (0 = bez limitu)
-    skills: [String], // co robi (id z config.kadra.skills) – widać to na #nasza-kadra
+    skills: [String], // co robi (id z config.kadra.skills) – widać to na #nasza_kadra
     categoryId: { type: String, default: null }, // jego kategoria na przejęte tickety (bot tworzy ją przy pierwszym)
     // zawieszenie: nie weźmie nowego ticketa, dopóki ktoś go nie zdejmie
     suspendedAt: { type: Date, default: null },

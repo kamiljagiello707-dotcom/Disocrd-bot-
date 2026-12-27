@@ -9,7 +9,7 @@ const { log, kto, KANAL } = require('../logs.js');
 const { swojBan } = require('../services/moderacja.js');
 const { bezLimitu } = require('../services/sellers.js');
 const { przeniesione } = require('../services/webhook.js');
-const { ownCategoryName } = require('../style/symbols.js');
+const { isOwnCategory } = require('../style/symbols.js');
 const { ChannelType } = require('../lib.js');
 
 const { e } = ui;
@@ -25,7 +25,7 @@ async function kanalBota(ch) {
   const gid = ch.guild.id;
   if (wTrakcie(gid)) return true;
   if (ch.parentId && config.ticketCategories.map((k) => k.key).some((k) => ids.categoryId(gid, k) === ch.parentId)) return true;
-  if (ch.type === ChannelType.GuildCategory && ch.name.startsWith(ownCategoryName(''))) return true;
+  if (ch.type === ChannelType.GuildCategory && isOwnCategory(ch.name) && ch.id !== ids.categoryId(gid, 'catSeller')) return true;
   return Boolean(await Ticket.exists({ channelId: ch.id }));
 }
 

@@ -1,4 +1,4 @@
-// 🤖 FluxCode︲PINGI (#wybierz-pingi): menu włącza i wyłącza role pingów – dzięki nim ogłoszenia, restock i konkursy
+// 🤖 FluxCode︲PINGI (#wybierz_pingi): menu włącza i wyłącza role pingów – dzięki nim ogłoszenia, restock i konkursy
 // pingują tylko chętnych, a nie cały serwer. Ten sam przełącznik jest pod ogłoszeniem o restocku („Otrzymuj Pingi”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');

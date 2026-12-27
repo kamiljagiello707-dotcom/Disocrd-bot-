@@ -85,7 +85,7 @@ const kartaProsby = (guild, tytul, zdanie, opcje) => {
   const url = ids.channelUrl(guild.id, 'lc');
   return ui.panel({
     title: tytul,
-    blocks: [ui.zaczepka({ body: zdanie, cta: `**Skopiuj** wzór **__poniżej__** i **wyślij** go na ${ids.channelMention(guild.id, 'lc', '#legit-checki')}!` }, 'tak')],
+    blocks: [ui.zaczepka({ body: zdanie, cta: `**Skopiuj** wzór **__poniżej__** i **wyślij** go na ${ids.channelMention(guild.id, 'lc', '#legit_checki')}!` }, 'tak')],
     rows: url ? [ui.buttons(ui.linkButton(url, 'Przejdź Do Legit Checków', e('legit')))] : [],
     footer: 'Legit Check',
     ...opcje,

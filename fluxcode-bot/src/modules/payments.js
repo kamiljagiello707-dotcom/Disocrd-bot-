@@ -1,4 +1,4 @@
-// 🤖 FluxCode︲PŁATNOŚCI: włączone metody na #metody-płatności (Panel Ownera → Metody Płatności; prowizja dolicza się sama do „Do Zapłaty”)
+// 🤖 FluxCode︲PŁATNOŚCI: włączone metody na #metody_płatności (Panel Ownera → Metody Płatności; prowizja dolicza się sama do „Do Zapłaty”)
 // i DANE DO PŁATNOŚCI ekipy (Panel Developera, /dane): BLIK, PayPal, PSC, LTC i reszta – każda osoba ma swoje.
 // Dane developera bot sam wysyła klientowi na tickecie, gdy tylko ktoś go przejmie (klient widzi tylko metodę, którą wybrał).
 const config = require('../config.js');
@@ -12,7 +12,7 @@ const { log } = require('../logs.js');
 const { e } = ui;
 const TX = config.texts.payments;
 
-// ───────────── #metody-płatności ─────────────
+// ───────────── #metody_płatności ─────────────
 // zaczepka, wiersze „ikona︲Blik - 0% Prowizji” i szare zdanie z drogą na ticket
 const prowizja = (p) => ui.fill(TX.fee, { pct: String(p.fee).replace('.', ',') }) + (p.minGr ? ui.fill(TX.min, { min: ui.zl(p.minGr) }) : '');
 registry.register('payments', async (guild) =>

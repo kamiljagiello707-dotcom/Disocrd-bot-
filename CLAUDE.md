@@ -584,3 +584,24 @@ ten sam design, ale **każdy bot ma własne zaczepki** pod swoją tematykę.
 
 **Przed oddaniem:** wypisz wszystkie wiadomości z testu na atrapie posortowane po liczbie słów i przejdź od góry.
 Każdą za długą skracasz albo umiesz powiedzieć, czemu musi taka być.
+
+---
+
+## 19. WZORZEC Z FILMIKÓW – TAK ROBISZ PANELE OD TERAZ (NAJNOWSZE, WYGRYWA Z 4.x)
+Spisane z filmików z serwerów BearShop, Space Shop, AquaStore i WymieniajPLN. **Zanim zaczniesz nowego bota albo panel,
+przeczytaj `WZORZEC-PANELI.md`** – tam jest każdy panel, ticket, układ kanałów i lista przed oddaniem.
+Układ i design 1:1, słowa własne pod tematykę. Limity długości z sekcji 18 dalej obowiązują, w razie wątpliwości krócej.
+
+- **Kolejność:** (cienki pasek) → nagłówek w ramce → biała zaczepka → pusta linia → szare `-#` „Wybierz… / Kliknij… / Skorzystaj…” → menu albo przycisk → baner → stopka. Separator między częściami.
+- **Separator `︲`** bez spacji po każdej ikonie, wszędzie. Custom ikony w jednym kolorze marki.
+- **Nagłówek:** jeden styl na cały bot – kapitaliki (Bear), zwykłe litery z `ɑ ɛ ɩ` (Space) albo pasek + kapitaliki (Aqua).
+- **Bez banera:** odpowiedzi prywatne, sukces, wyniki, powiadomienia, przejęcie. **Mały nagłówek w 1 linii:** oferta i lista produktów.
+- **Awatar po prawej**, gdy panel jest o osobie (nowa osoba, ticket, opinia, sprzedawca, partnerstwo).
+- **Menu:** opcja = ikona + nazwa + opis 3–6 słów (tu inaczej niż w 4.13, gdzie opisów nie było). Placeholder z wielkich liter: `🐻︲Wybierz Interesującą Cię Kategorię!`.
+- **Liczniki** jako wyłączone przyciski: „W konkursie wzięło udział 45 osób!”.
+- **Produkty w trzech krokach:** kategoria → oferta → produkty z przyciskiem → formularz z wpisanym już produktem → ticket.
+- **Ticket:** SUKCES (prywatnie) → przypięte PODSUMOWANIE (o użytkowniku + o zamówieniu, przyciski jeden pod drugim) → POWIADOMIENIE „Powiadom sprzedawców” → PRZEJĘCIE → ticket idzie do kategorii tego sprzedawcy → transkrypt na kanał swojego typu. Zamyka tylko ekipa.
+- **Statystyki klienta:** 3 wiersze – ile wydane, ranga, ile brakuje.
+- **Kanały:** `🎫ヽstwórz·ticketa`, liczniki `➔346`, kategorie `🐻ヽBɛar Shop™ • Zakupy!`. Emotka każdego kanału inna i pod tematykę sklepu.
+- **Samo się robi:** panel LC i opinii zawsze na dole, dzienne statystyki od 00:00 co 15 min, „Czat to nie rynek”, liczniki w nazwach.
+- **Nie kopiuj** cudzych logo, maskotek, banerów, nicków ani ID.

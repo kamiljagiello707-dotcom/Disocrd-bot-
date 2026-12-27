@@ -21,3 +21,7 @@ Bot ticketów do Discorda (discord.js v14) w nowym układzie wiadomości Discord
 6. `npm start`, a potem na wybranym kanale wpisz `/panel`.
 
 > Rola bota musi być **wyżej** niż role obsługi na liście ról.
+
+## ✦ Jak robić panele
+- [`WZORZEC-PANELI.md`](WZORZEC-PANELI.md) – wygląd paneli, tickety, produkty, kanały i lista przed oddaniem (spisane z filmików)
+- [`CLAUDE.md`](CLAUDE.md) – stała instrukcja dla Claude, skrót wzorca jest w sekcji 19

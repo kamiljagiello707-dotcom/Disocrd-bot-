@@ -1,0 +1,19 @@
+{
+  "name": "fluxcode-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FluxCode – bot Discord dla ekipy robiącej boty, strony, grafiki i serwery: cennik z wolnymi miejscami, tickety z wyceną, restock, legit checki, opinie, nasza kadra, panel klienta, developera i ownera, rozliczenia LTC sprawdzane w blockchainie, konkursy, zaproszenia, propozycje, blacklista, oszuści, logi. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^9.13.6"
+  }
+}

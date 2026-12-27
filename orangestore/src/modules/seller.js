@@ -34,8 +34,8 @@ registry.register('seller', async () =>
 
 // ───────────── SPRZEDAŻ ─────────────
 const sprzedaz = async (guildId, sellerId, od) => {
-  const [r] = await Sale.aggregate([{ $match: { guildId, sellerId, ...(od ? { createdAt: { $gte: od } } : {}) } }, { $group: { _id: null, gr: { $sum: '$amountGr' }, n: { $sum: 1 } } }]);
-  return { gr: r?.gr || 0, n: r?.n || 0 };
+  const [r] = await Sale.aggregate([{ $match: { guildId, sellerId, ...(od ? { createdAt: { $gte: od } } : {}) } }, { $group: { _id: null, gr: { $sum: '$amountGr' }, zarobek: { $sum: '$profitGr' }, n: { $sum: 1 } } }]);
+  return { gr: r?.gr || 0, zarobek: r?.zarobek || 0, n: r?.n || 0 };
 };
 // poniedziałek, 00:00 w strefie serwera
 const poczatekTygodnia = () => {
@@ -50,6 +50,7 @@ async function zarobki(i) {
     title: 'Twoja Sprzedaż',
     blocks: [[
       ui.row('Łączny Obrót', ui.code(ui.zl(razem.gr)), e('pieniadze')),
+      razem.zarobek ? ui.row('Łączny Zarobek', ui.code(ui.zl(razem.zarobek)), e('portfel')) : null,
       okres ? ui.row('W Tym Okresie', ui.code(ui.zl(teraz.gr)), e('kalendarz')) : null,
       ui.row('Zrealizowane Zamówienia', ui.code(razem.n), e('koszyk')),
       ui.row('W Tym Tygodniu', ui.code(tydzien.n), e('zegar')),

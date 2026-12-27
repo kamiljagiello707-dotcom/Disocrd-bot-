@@ -5,7 +5,7 @@
 // ZAMÓWIENIA (modules/zamowienie.js): po przejęciu bot sam wysyła dane sprzedawcy („Kopiuj” i „Ping”) → Ustawienia Ticketa → „Zrealizowano”.
 // Wpłatę sprawdza sprzedawca u siebie – bot niczego o niej nie pisze.
 // Sprzedaż idzie na konto sprzedawcy, a klient dostaje rangę za wydaną kwotę i „Potwierdź Odbiór”; po kliknięciu leci legit check, a ticket zamyka się sam (modules/lc.js).
-// ZAMYKANIE: tylko administracja i role z config.tickets.closeBy – klient, Zweryfikowany i sprzedawca nie zamkną ticketu.
+// ZAMYKANIE: administracja i role z config.tickets.closeBy, a sprzedawca tylko swój ticket po „Zrealizowano” (wpisuje wtedy zarobek, modules/zarobki.js). Klient i Zweryfikowany nigdy.
 // ZWROT (Ustawienia Ticketa i /zwrot, moderacja): zakup przestaje się liczyć – znika ze sprzedaży, legit checków i rang klienta.
 // Zamknięcie: karta z transkryptem HTML w środku na #transkrypty-zamówień albo #transkrypty-pomocy i PV klienta. Wszystkie automaty liczą od dat w bazie, więc działają po restarcie.
 const { ChannelType, MessageFlags } = require('../lib.js');
@@ -21,6 +21,7 @@ const katalog = require('../services/katalog.js');
 const sellers = require('../services/sellers.js');
 const { pingnij } = require('../services/ping.js');
 const lc = require('./lc.js');
+const zarobki = require('./zarobki.js');
 const { Ticket, Guild, Sale } = require('../db/models');
 const { log, kto } = require('../logs.js');
 const { renderTranscript, fetchAllMessages } = require('../transcript.js');
@@ -43,8 +44,9 @@ const rejestrujTyp = (id, def) => TYPY.set(id, { ...(TYPY.get(id) || {}), ...def
 const typ = (id) => TYPY.get(id) || TYPY.get(T.fallback);
 // kto obsługuje dany ticket = kto widzi jego kategorię (config.ticketCategories → roles) + sprzedawcy, gdy ktoś ich dodał
 const obsluga = (member, t) => ids.isAdmin(member) || ids.maRole(member, [...(config.ticketCategories.find((k) => k.key === typ(t.type).category)?.roles || ['admin']), ...(t.sellersIn ? ['seller'] : [])]);
-// kto może zamknąć: administracja i role z config.tickets.closeBy; własny ticket – tylko administracja
-const mozeZamknac = (member, t) => ids.canClose(member) && (member.id !== t.userId || ids.isAdmin(member));
+// kto może zamknąć: administracja i role z config.tickets.closeBy (własny ticket – tylko administracja) oraz sprzedawca po swoim „Zrealizowano”
+const zamykaKazdy = (member, t) => ids.canClose(member) && (member.id !== t.userId || ids.isAdmin(member));
+const mozeZamknac = (member, t) => zamykaKazdy(member, t) || zarobki.moj(t, member.id);
 // ticket przejęty przez kogoś innego → klika tylko ta osoba i administracja, a po wydaniu zamówienia też moderacja (np. zwrot)
 const cudzy = (member, t) => Boolean(T.lockOnClaim && t.claimedBy && t.claimedBy !== member.id && !ids.isAdmin(member) && !(t.realizedAt && ids.isMod(member)));
 // kogo pingować: przejęty → ta osoba, reszta → rola działu
@@ -443,6 +445,7 @@ async function zakoncz(i, t, { priceGr, method, pliki }) {
   await katalog.sprzedane(guild, t.order).catch((err) => console.error('⚠️ Stan produktu:', err.message));
   await sellers.zapiszSprzedaz(guild.id, sellerId, t).catch((err) => console.error('⚠️ Sprzedaż:', err.message)); // klient i tak dostaje „Potwierdź Odbiór”
   await require('./client.js').poZakupie(guild, t.userId).catch((err) => console.error('⚠️ Rangi klienta:', err.message));
+  await i.channel.send(zarobki.karta(t)).catch((err) => console.error('⚠️ Ticket Rozliczony:', err.message));
   await lc.popros(guild, i.channel, t);
   await log(guild, 'finanse', 'Nowa Sprzedaż', [ui.row('Kupione', ui.code(t.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(method)), e('karta')), ui.row('Sprzedawca', `<@${sellerId}>`, e('osoba')), ui.row('Klient', `<@${t.userId}>`, e('konto')), sellerId === i.user.id ? null : ui.row('Klika', `<@${i.user.id}>`, e('tarcza')), proofs.length ? ui.row('Screen', proofy.linki(proofs), e('obraz')) : null, ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: sprzedawca });
   await odswiezPodsumowanie(guild, t);
@@ -579,6 +582,25 @@ async function wezwij(guild, ch, t) {
   return poszlo ? '**Klient** dostał wezwanie na tickecie i na __PV__.' : '**Klient** dostał wezwanie na tickecie (ma __zamknięte PV__).';
 }
 
+// zamykanie zrealizowanego zamówienia: sprzedawca wpisuje zarobek, a ticket czeka na „Potwierdź Odbiór” (inaczej legitka poszłaby jako niepotwierdzona)
+async function zamknijRozliczony(i, t) {
+  const musi = zarobki.moj(t, i.user.id);
+  const wpis = ui.wartosc(i, 'profit');
+  const gr = wpis ? ui.grosze(wpis) : null;
+  const stop = wpis || musi ? zarobki.blad(t, gr) : null;
+  if (stop) return i.reply(ODP(stop, 'err'));
+  await i.deferReply({ flags: ui.EPH });
+  await zarobki.zapisz(i.guild, t, gr, i.user);
+  const teraz = await Ticket.findById(t._id, { lcDone: 1, waitingSince: 1, closeAt: 1 }).lean(); // klient mógł właśnie potwierdzić
+  const kazdy = zamykaKazdy(i.member, t);
+  const kwotaTxt = ui.code(ui.zl(t.profitGr || 0));
+  if (musi && !teraz.lcDone && !teraz.closeAt)
+    return i.editReply(ui.forReply(ui.notice(ui.fill(config.texts.settled.saved, { amount: kwotaTxt }), 'ok', undefined, kazdy ? [ui.buttons(ui.button('tk:closeNow', 'Zamknij Od Razu', e('klodka')))] : [])));
+  if (musi && teraz.waitingSince && !kazdy) return i.editReply(ui.forReply(ODP(ui.fill(config.texts.settled.waiting, { amount: kwotaTxt }), 'info')));
+  await i.editReply(ui.forReply(ODP('**Zamykamy** ten __ticket__.')));
+  return zaplanujZamkniecie(i.guild, t, { by: i.user.id, reason: 'Ticket rozliczony' });
+}
+
 // ───────────── PRZYCISKI, MENU, OKIENKA ─────────────
 async function handle(i) {
   const [, akcja, a1, a2] = i.customId.split(':');
@@ -598,8 +620,11 @@ async function handle(i) {
   const BRAK = () => i.reply(ODP(config.texts.errors.noStaff, 'err'));
   const zajety = () => i.reply(ODP(`Tym ticketem **zajmuje się** <@${t.claimedBy}>.`, 'err'));
 
-  // ── zamykanie: tylko administracja (config.tickets.closeBy); nieskończone zamówienie → pytanie, reszta → powód
-  if (['close', 'closeNo', 'closeM'].includes(akcja) && !mozeZamknac(i.member, t)) return i.reply(ODP(config.texts.errors.noClose, 'err'));
+  // ── zamykanie: nieskończone zamówienie → pytanie, zrealizowane → zarobek sprzedawcy, reszta → powód
+  if (['close', 'closeNo', 'closeM', 'closeNow'].includes(akcja) && !mozeZamknac(i.member, t)) {
+    if (akcja !== 'close' || !ty.order || autor || t.claimedBy !== i.user.id) return i.reply(ODP(config.texts.errors.noClose, 'err'));
+    return i.reply(ui.panel({ title: 'Zamykanie Ticketa', blocks: [ui.quote(config.texts.settled.first, e('koszyk'))], rows: [ui.buttons(ui.button('tk:done', WYDANA, e('koszyk')))], ephemeral: true, footer: 'Ticket' }));
+  }
   if (akcja === 'close') {
     if (ty.order && !t.realizedAt)
       return i.reply(
@@ -611,10 +636,13 @@ async function handle(i) {
           footer: 'Ticket',
         }),
       );
+    if (zarobki.rozliczany(t)) return i.showModal(zarobki.okienko(t, zarobki.moj(t, i.user.id)));
     return i.showModal(ui.modal('tk:closeM', 'Zamknij Ticketa', [{ id: 'reason', label: 'Powód (Opcjonalnie)', placeholder: 'np. wszystko ogarnięte', required: false, max: 200 }]));
   }
   if (akcja === 'closeNo') return i.showModal(ui.modal('tk:closeM', 'Zamknij Ticketa', [{ id: 'reason', label: 'Powód', placeholder: 'np. klient zrezygnował', max: 200 }]));
-  if (akcja === 'closeM') {
+  if (akcja === 'closeM' && zarobki.rozliczany(t)) return zamknijRozliczony(i, t);
+  if (akcja === 'closeNow' && !zamykaKazdy(i.member, t)) return i.reply(ODP(config.texts.errors.noClose, 'err'));
+  if (akcja === 'closeM' || akcja === 'closeNow') {
     await i.reply(ODP('**Zamykamy** ten __ticket__.'));
     return zaplanujZamkniecie(i.guild, t, { by: i.user.id, reason: ui.wartosc(i, 'reason') });
   }
@@ -851,6 +879,7 @@ async function zKomendy(i) {
   if (!t) return STOP('To działa tylko na **otwartym** __tickecie__.');
   if (sub === 'zamknij') {
     if (!mozeZamknac(i.member, t)) return STOP(config.texts.errors.noClose);
+    if (zarobki.rozliczany(t)) return i.showModal(zarobki.okienko(t, zarobki.moj(t, i.user.id)));
     await i.reply(ODP('**Zamykamy** ten __ticket__.'));
     return zaplanujZamkniecie(i.guild, t, { by: i.user.id, reason: ui.clean(i.options.getString('powod')) });
   }
@@ -944,7 +973,7 @@ async function tick(guild) {
       if (t.realizedAt) {
         if (!t.refundedAt) await lc.pilnuj(guild, ch, t);
         const cisza = teraz - Math.max(t.lastUserAt?.getTime() || 0, t.lastStaffAt?.getTime() || 0, t.realizedAt.getTime());
-        if (cisza >= T.autoCloseH * H) await zaplanujZamkniecie(guild, t, { reason: 'Wszystko załatwione' });
+        if (cisza >= T.autoCloseH * H && !zarobki.czeka(t)) await zaplanujZamkniecie(guild, t, { reason: 'Wszystko załatwione' });
         continue;
       }
       // cisza klienta (obsługa odpisała, klient nie) → przypomnienia → samo zamknięcie; po „Ping” pod danymi do płatności bot nie zamyka sam (kaska mogła już pójść)

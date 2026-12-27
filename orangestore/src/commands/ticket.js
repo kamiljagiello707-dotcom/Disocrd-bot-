@@ -8,7 +8,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('ticket')
     .setDescription('Ticket, na którym jesteś')
-    .addSubcommand((s) => s.setName('zamknij').setDescription('Zamyka ticketa (administracja)').addStringOption((o) => o.setName('powod').setDescription('np. klient zrezygnował').setMaxLength(200)))
+    .addSubcommand((s) => s.setName('zamknij').setDescription('Zamyka ticketa (ekipa)').addStringOption((o) => o.setName('powod').setDescription('np. klient zrezygnował').setMaxLength(200)))
     .addSubcommand((s) => s.setName('przejmij').setDescription('Przejmuje ticketa albo go oddaje'))
     .addSubcommand((s) => s.setName('dodaj').setDescription('Dodaje osobę do ticketa').addUserOption(osoba))
     .addSubcommand((s) => s.setName('usun').setDescription('Usuwa osobę z ticketa').addUserOption(osoba))

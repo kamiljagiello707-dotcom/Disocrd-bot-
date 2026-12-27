@@ -15,7 +15,19 @@ Dane siedzą w **MongoDB**.
 3. Powstaje ticket. Sprzedawca klika `Przejmij Ticketa`, ticket wskakuje do jego kategorii `🧺︲OrɑngεStorε • Nick`, a klient dostaje dane do wpłaty z przyciskami `Kopiuj` i `Ping`.
 4. Wpłatę sprzedawca sprawdza u siebie. Jak produkt jest wysłany: `Ustawienia Ticketa` → `Zrealizowano`.
 
-**Klient nigdy nie zamknie ticketa.** Robi to tylko ekipa albo sam bot po zakupie.
+5. Na ticket leci **Ticket Rozliczony** (niepotwierdzony legit check albo cofnięta wpłata = blacklista), a pod nim **Potwierdź Odbiór**.
+6. Sprzedawca klika `Zamknij Ticketa` i **musi wpisać, ile na nim zarabia**. Bez tego ticket się nie zamknie.
+
+**Klient nigdy nie zamknie ticketa.** Sprzedawca zamyka tylko swój i dopiero po `Zrealizowano`, a administracja każdy.
+
+## 💵 Zarobki sprzedawców
+- Sprzedawca może wpisać zarobek od razu. Ticket zamknie się wtedy sam, gdy klient potwierdzi odbiór albo miną 2 godziny.
+- Nie zamyka ticketa? Co 6 godzin dostaje przypomnienie na PV.
+- Każdy wpis widać na `#logi-finansów`, a podsumowanie na `#panel-ownera` → `Zarobki Sprzedawców` (dzisiaj, tydzień, miesiąc, łącznie). Klient nigdzie tego nie widzi.
+- Gdy ticket zamyka administracja, pole może zostać puste. W logach jest wtedy „Nie wpisany”.
+- Zwrot kasuje zarobek z podsumowania.
+- **Na blackliście bot sam nikogo nie umieszcza.** Robisz to przez `/blacklista`.
+- Nie chcesz pytania o zarobek? `src/config.js` → `tickets.askProfit: false`.
 
 ## 🧃 Jak działają legitki
 Po `Zrealizowano` na tickecie ląduje **Potwierdź Odbiór** z zielonym przyciskiem.
@@ -26,7 +38,7 @@ Po `Zrealizowano` na tickecie ląduje **Potwierdź Odbiór** z zielonym przycisk
 | nie klika przez **2 godziny** | ta sama karta, ale z dopiskiem **Zakup nie został potwierdzony** |
 
 - Przycisk działa tylko u osoby, która kupiła. Po godzinie bot raz jej przypomina.
-- Po potwierdzeniu ticket zamyka się sam po minucie, a transkrypt leci na kanał i na PV klienta.
+- Po potwierdzeniu ticket zamyka się minutę później (o ile sprzedawca wpisał już zarobek), a transkrypt leci na kanał i na PV klienta.
 - **Klient napisał, że coś nie gra?** Karta i tak poleci jako niepotwierdzona, ale ticket zostaje otwarty. Jak klient kliknie później, karta sama zmieni się na potwierdzoną.
 - **Zwrot** (`/zwrot`) usuwa kartę z kanału, z liczników i ze statystyk.
 - Na `#legit-checki` pisze tylko bot, więc nikt nie wrzuci fałszywej legitki.
@@ -138,7 +150,7 @@ Czatu pilnuje [ochrona serwera](#️-ochrona-serwera), a karta „Czat to nie ry
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, rekrutacja, ochrona serwera, wstrzymanie zamówień |
+| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, rekrutacja, ochrona serwera, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
 | Logi (11 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
 

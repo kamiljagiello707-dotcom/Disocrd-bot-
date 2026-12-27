@@ -1,6 +1,6 @@
 // 🍊 OrangeStore︲tickety (zamówienie, pomoc, reklamacja, współpraca, odbiór nagrody, zgłoszenia, odwołania)
 const { Schema, model } = require('mongoose');
-const { id, grosze } = require('./wspolne.js');
+const { id, grosze, groszeAlboNic } = require('./wspolne.js');
 
 const schema = new Schema(
   {
@@ -54,6 +54,10 @@ const schema = new Schema(
     confirmedAt: { type: Date, default: null }, // klient kliknął „Potwierdzam Odebranie Produktu”
     lcRemindedAt: { type: Date, default: null }, // przypomnienie wysłane
     lcDone: { type: Boolean, default: false }, // legitka jest już na kanale
+    // rozliczenie ticketa: ile sprzedawca na nim zarabia (wpisuje to przy zamykaniu, widzi zarząd)
+    profitGr: groszeAlboNic(),
+    settleAskedAt: { type: Date, default: null }, // legitka już wisi, bot prosi sprzedawcę o zamknięcie
+    settleRemindedAt: { type: Date, default: null },
     refundedAt: { type: Date, default: null }, // zwrot: zakup przestaje się liczyć
     refundedBy: { type: String, default: null },
     // powiadomienia i cisza

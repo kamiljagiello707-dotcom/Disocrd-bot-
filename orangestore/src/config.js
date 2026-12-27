@@ -302,8 +302,10 @@ module.exports = {
     pingCooldownMin: 5, // jak często klient może kliknąć „Ping” pod danymi do płatności
     closeDelaySec: 5,
     proofRequired: false, // true = przy „Zrealizowano” screen jest obowiązkowy (trafia na #dowody)
-    // kto zamyka tickety (oprócz administratorów i właścicieli). Klient i Użytkownik nigdy. Dopisz 'seller', jeśli sprzedawcy też mają zamykać.
+    // kto zamyka tickety (oprócz administratorów i właścicieli). Klient i Zweryfikowany nigdy, a sprzedawca tylko swój, i to dopiero po „Zrealizowano”.
     closeBy: ['mod', 'support'],
+    askProfit: true, // sprzedawca musi przy zamykaniu wpisać, ile zarabia (Panel Ownera → Zarobki Sprzedawców); false = ticket po legitce zamyka się sam
+    profitRemindH: 6, // sprzedawca nie zamyka ticketa → co tyle h dostaje przypomnienie na PV (0 = bez)
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
     // short = początek nazwy kanału („🛒︲zakup-nick”) • own: true = formularz jest w osobnym module • hidden: true = nie ma jej w menu na #stwórz·ticketa (ma swój przycisk)
     // sellers: false = sprzedawcy nie widzą ticketa, dopóki ktoś nie kliknie „Dodaj Sprzedawców”
@@ -537,7 +539,7 @@ module.exports = {
     { id: 'ogolny', title: 'Regulamin Ogólny', text: 'Zasady na całym serwerze', icon: 'regulamin', pages: [
       { title: 'Serwer', lines: ['Szanuj __innych__ - bez wyzwisk i prowokacji.', 'Bez __spamu__, floodu i reklam.', 'Reklama na PV = __ban__.', 'Nie podszywaj się pod __naszą ekipę__.'] },
       { title: 'Czat', lines: ['Czat to __nie rynek__ - zakupy tylko na ticketach.', 'Bez __linków__ i pingowania wszystkich.', 'Problem? Pisz na __tickecie__, nie na PV.'] },
-      { title: 'Tickety', lines: ['Najwyżej `{maxOpen}` __naraz__.', 'Pusty ticket dla żartu = __przerwa__.', 'Ticket zamyka tylko __administracja__.'] },
+      { title: 'Tickety', lines: ['Najwyżej `{maxOpen}` __naraz__.', 'Pusty ticket dla żartu = __przerwa__.', 'Ticket zamyka tylko __ekipa__.'] },
       { title: 'Konkursy I Reakcje', lines: ['Jedna osoba = __jedno konto__.', 'Fałszywe zaproszenia się __nie liczą__.', '„Nie legit” bez dowodu = __przerwa__ `{breakDays}`.'] },
     ] },
     { id: 'zakupy', title: 'Regulamin Zakupów', text: 'Płatność, odbiór i reklamacje', icon: 'koszyk', pages: [
@@ -560,7 +562,7 @@ module.exports = {
       noMod: 'To jest **tylko dla __moderacji__**.',
       noSeller: 'To jest **tylko dla __sprzedawców__**.',
       noTeam: 'To jest **tylko dla __naszej ekipy__**.',
-      noClose: 'Ticket zamyka **tylko __administracja__**.',
+      noClose: 'Ticket zamyka **tylko __nasza ekipa__**.',
       blacklisted: 'Jesteś na naszej **__blackliście__**.',
       self: 'Na **swoim koncie** tego __nie zrobisz__.',
       cooldown: '**Wolniej!** Możesz znowu {when}.',
@@ -691,6 +693,24 @@ module.exports = {
       remind: '{user}, produkt **śmiga**? Na __potwierdzenie__ zostało Ci {when}!',
       dm: '**Produkt** czeka na __odbiór__! Sprawdź go i **potwierdź** na tickecie do {time}!',
       expired: '**Legit check** poleciał jako __niepotwierdzony__.',
+    },
+    // „Ticket Rozliczony” (leci na ticket zaraz po „Zrealizowano”) i zamykanie przez sprzedawcę
+    settled: {
+      title: 'Ticket Rozliczony',
+      body: '{user}, Twój zakup jest już **__rozliczony__**. Dzięki za **zaufanie**!',
+      points: [
+        { icon: 'zakaz', text: '**Niepotwierdzony** legit check = __blacklista__.' },
+        { icon: 'zwrot', text: '**Cofnięta** wpłata = __blacklista__.' },
+        { icon: 'support', text: '**Produkt** padnie? Zgłoś to na {channel}.' },
+      ],
+      close: '{user}, możesz już **zamknąć** ten __ticket__!', // do sprzedawcy, gdy legitka już wisi
+      dmCta: '**Zamknij** ticket i wpisz, __ile zarabiasz__!', // dopisek pod „Nowy Legit Check” na PV
+      dm: '**Legitka** już wisi. Zamknij ticket i wpisz, __ile zarabiasz__!', // przypomnienie na PV sprzedawcy
+      first: '**Najpierw** oznacz zamówienie jako __zrealizowane__!',
+      bad: '**Zarobek** wpisz jako liczbę, np. __12.50__.',
+      tooMuch: '**Zarobek** nie może być większy niż kwota od klienta, czyli {amount}.',
+      saved: '**Zarobek zapisany:** {amount}. Ticket zamknie się __sam__ po **potwierdzeniu odbioru** albo gdy minie czas.',
+      waiting: '**Zarobek zapisany:** {amount}. Klient czeka na __odpowiedź__ - odpisz mu i zamknij ticket **jeszcze raz**.',
     },
     reviews: {
       title: 'Wystaw Opinię',

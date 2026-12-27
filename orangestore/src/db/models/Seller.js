@@ -1,6 +1,6 @@
 // 🍊 OrangeStore︲sprzedawcy, ich sprzedaż i rozliczenia (ta sama kwota co X dni) razem z wpłatami LTC
 const { Schema, model } = require('mongoose');
-const { id, grosze } = require('./wspolne.js');
+const { id, grosze, groszeAlboNic } = require('./wspolne.js');
 
 const DZIEN = { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ };
 
@@ -33,6 +33,7 @@ const sale = new Schema(
     product: { type: String, default: '' },
     clientId: id(false),
     amountGr: grosze(1), // ile zapłacił klient
+    profitGr: groszeAlboNic(), // ile z tego zarabia sprzedawca (null = jeszcze nie wpisane)
     method: { type: String, default: '' },
   },
   { timestamps: true },

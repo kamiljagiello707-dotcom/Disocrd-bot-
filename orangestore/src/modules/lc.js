@@ -10,6 +10,7 @@ const ids = require('../ids.js');
 const liczniki = require('../services/liczniki.js');
 const ustawienia = require('../services/ustawienia.js');
 const { LegitCheck, Counter, Ticket } = require('../db/models');
+const zarobki = require('./zarobki.js');
 const { log } = require('../logs.js');
 
 const { e } = ui;
@@ -94,7 +95,7 @@ async function wystaw(guild, t, confirmed) {
   await Ticket.updateOne({ _id: t._id }, { lcDone: true });
   if (nowa) {
     await poLc(guild, ch);
-    await powiadomSprzedawce(guild, lc);
+    await powiadomSprzedawce(guild, lc, t);
   }
   await log(guild, 'lc', nowa ? `Legit Check #${lc.number}` : `Potwierdzony Legit Check #${lc.number}`, [
     ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Sprzedawca', `<@${lc.sellerId}>`, e('kadra')), ui.row('Produkt', ui.code(lc.text), e('koszyk')),
@@ -120,18 +121,24 @@ const kartaOdbioru = (t, { klikniete = false } = {}) =>
     footer: ui.MARKA,
     mentions: { users: [t.userId] },
   });
-const doTicketa = (t) => [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź Do Ticketa', e('ticket')))];
 async function popros(guild, ch, t) {
   t.set({ confirmUntil: new Date(Date.now() + L.confirmH * H) });
   await t.save();
   const msg = await ch.send(kartaOdbioru(t));
   await Ticket.updateOne({ _id: t._id }, { confirmMsgId: msg.id });
   const user = await guild.client.users.fetch(t.userId).catch(() => null);
-  await user?.send(ui.panel({ title: TX.confirmTitle, blocks: [ui.quote(ui.fill(TX.dm, { time: ui.ts(t.confirmUntil, 't') }), e('pudelko'))], rows: doTicketa(t), footer: TX.title })).catch(() => {});
+  await user?.send(ui.panel({ title: TX.confirmTitle, blocks: [ui.quote(ui.fill(TX.dm, { time: ui.ts(t.confirmUntil, 't') }), e('pudelko'))], rows: zarobki.doTicketa(t), footer: TX.title })).catch(() => {});
 }
 const kartaOdbioruMsg = async (ch, t) => (t.confirmMsgId && (await ch.messages.fetch(t.confirmMsgId).catch(() => null))) || null;
-// ostatnia wiadomość na tickecie: co się stało + kiedy się zamknie
+// ostatnia wiadomość na tickecie: co się stało + kiedy się zamknie; sprzedawca nie wpisał jeszcze zarobku → ticket czeka, aż sam go zamknie
 async function koniec(guild, ch, t, linie, { title, reason }) {
+  const { profitGr } = (await Ticket.findById(t._id, { profitGr: 1 }).lean()) || {};
+  t.profitGr = profitGr ?? null;
+  if (zarobki.czeka(t)) {
+    await Ticket.updateOne({ _id: t._id }, { settleAskedAt: new Date() });
+    await ch.send(ui.info([...linie, ui.linia(e('klodka'), ui.fill(config.texts.settled.close, { user: `<@${t.realizedBy}>` }))], { title, footer: ui.MARKA, rows: zarobki.przyciskZamknij(), mentions: { users: [t.userId, t.realizedBy] } })).catch(() => {});
+    return;
+  }
   const kiedy = new Date(Date.now() + L.closeAfterSec * 1000);
   await ch.send(ui.info([...linie, ui.linia(e('zegar'), ui.fill(TX.closing, { when: ui.ts(kiedy) }))], { title, footer: ui.MARKA, mentions: { users: [t.userId] } })).catch(() => {});
   await require('./tickets.js').zaplanujZamkniecie(guild, t, { reason, delaySec: L.closeAfterSec, cicho: true });
@@ -159,8 +166,8 @@ const pilnuj = (guild, ch, stary) =>
     const t = await Ticket.findOne({ _id: stary._id, status: 'open', closeAt: null, refundedAt: null, realizedAt: { $ne: null } });
     if (!t) return;
     const teraz = Date.now();
-    if (t.confirmedAt) return dokonczPotwierdzone(guild, ch, t); // przerwane w połowie (restart bota) → dokańczamy
-    if (t.lcDone) return;
+    if (t.confirmedAt && !t.settleAskedAt) return dokonczPotwierdzone(guild, ch, t); // przerwane w połowie (restart bota) → dokańczamy
+    if (t.lcDone) return zarobki.przypomnij(guild, ch, t);
     if (!t.confirmUntil) return teraz - t.realizedAt.getTime() > 2 * MIN ? popros(guild, ch, t) : null;
     if (t.confirmUntil.getTime() <= teraz) {
       await wystaw(guild, t, false);
@@ -177,11 +184,12 @@ const pilnuj = (guild, ch, stary) =>
 const przyZamknieciu = (guild, t) => (t.realizedAt && !t.refundedAt && !t.lcDone ? poKolei(t.code, () => wystaw(guild, t, Boolean(t.confirmedAt))) : null);
 
 // PV dla sprzedawcy: „Nowy Legit Check”
-async function powiadomSprzedawce(guild, lc) {
+async function powiadomSprzedawce(guild, lc, t) {
   if (L.notifySeller === false) return;
+  const zamknij = t.status === 'open' && zarobki.czeka(t); // ticket czeka już tylko na sprzedawcę
   const [ile, user] = await Promise.all([LegitCheck.countDocuments({ guildId: guild.id, sellerId: lc.sellerId }), guild.client.users.fetch(lc.sellerId).catch(() => null)]);
   await user
-    ?.send(ui.panel({ title: 'Nowy Legit Check', blocks: [[ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Produkt', ui.code(lc.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)), e('pieniadze')), ui.row('Masz Już', ui.code(lcTxt(ile)), e('legit'))].join('\n')], footer: TX.title }))
+    ?.send(ui.panel({ title: 'Nowy Legit Check', blocks: [[ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Produkt', ui.code(lc.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)), e('pieniadze')), ui.row('Masz Już', ui.code(lcTxt(ile)), e('legit')), ...(zamknij ? ['', ui.cta(config.texts.settled.dmCta)] : [])].join('\n')], rows: zamknij ? zarobki.doTicketa(t) : [], footer: TX.title }))
     .catch(() => {});
 }
 

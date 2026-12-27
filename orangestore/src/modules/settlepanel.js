@@ -73,7 +73,7 @@ async function ktoWisi(i, akcja) {
   const lista = [...(await rozliczenia.dlugi(i.guildId))].filter(([id]) => !ids.swojeKonto(i.member, id)).slice(0, 25);
   if (!lista.length) return ODP('**Wszystko** jest już __opłacone__!', 'info');
   const opcje = await Promise.all(lista.map(async ([id, gr]) => ({ label: `${ui.tnij(await nick(i.guild, id), 60)} (${ui.zl(gr)})`, value: id })));
-  return karteczka(A.tytul, [ui.zaczepka({ body: A.tresc, cta: '**Wybierz** osobę z listy **__poniżej__**!' }, A.ikona)], [ui.select(`pr:${akcja}`, 'Wybierz osobę z listy!', opcje)]);
+  return karteczka(A.tytul, [ui.zaczepka({ body: A.tresc, cta: '**Wybierz** osobę z listy **__poniżej__**!' }, A.ikona)], [ui.select(`pr:${akcja}`, 'Wybierz Osobę Z Listy!', opcje)]);
 }
 async function odhacz(i, akcja, id) {
   const A = ODHACZ[akcja];
@@ -93,7 +93,7 @@ async function ktoPlaci(i) {
   const lista = await wszyscy(i);
   if (!lista.length) return ODP(config.texts.settlements.empty, 'info');
   const opcje = await Promise.all(lista.map(async (s) => ({ label: ui.tnij(await nick(i.guild, s.userId), 100), value: s.userId, default: !s.free })));
-  return karteczka('Kto Płaci', [ui.zaczepka({ body: '**Zaznacz** osoby, które płacą __rozliczenia__.', cta: '**Odznacz** kogoś w menu **__poniżej__**, a następne rozliczenie go **ominie**!' }, 'osoby')], [ui.select('pr:who', 'Wybierz osoby, które płacą!', opcje, { min: 0, max: opcje.length })]);
+  return karteczka('Kto Płaci', [ui.zaczepka({ body: '**Zaznacz** osoby, które płacą __rozliczenia__.', cta: '**Odznacz** kogoś w menu **__poniżej__**, a następne rozliczenie go **ominie**!' }, 'osoby')], [ui.select('pr:who', 'Wybierz, Kto Płaci!', opcje, { min: 0, max: opcje.length })]);
 }
 async function zapiszKtoPlaci(i) {
   const zmiany = [];

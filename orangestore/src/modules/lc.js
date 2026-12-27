@@ -110,6 +110,7 @@ async function wystaw(guild, t, confirmed) {
 const kartaOdbioru = (t, { klikniete = false } = {}) =>
   ui.panel({
     title: TX.confirmTitle,
+    small: true,
     blocks: [
       [ui.linia(e('tak'), ui.fill(TX.done, { user: `<@${t.userId}>` })), ui.row('Sprzedający', `<@${t.realizedBy}>`, e('kadra')), ui.row('Produkt', ui.code(t.product), e('pudelko'))].join('\n'),
       'sep',
@@ -130,7 +131,7 @@ async function popros(guild, ch, t) {
   const msg = await ch.send(kartaOdbioru(t));
   await Ticket.updateOne({ _id: t._id }, { confirmMsgId: msg.id });
   const user = await guild.client.users.fetch(t.userId).catch(() => null);
-  await user?.send(ui.panel({ title: TX.confirmTitle, blocks: [ui.quote(ui.fill(TX.dm, { time: ui.ts(t.confirmUntil, 't') }), e('pudelko'))], rows: doTicketa(t), footer: TX.title })).catch(() => {});
+  await user?.send(ui.panel({ title: TX.confirmTitle, small: true, blocks: [ui.quote(ui.fill(TX.dm, { time: ui.ts(t.confirmUntil, 't') }), e('pudelko'))], rows: doTicketa(t), footer: TX.title })).catch(() => {});
 }
 const kartaOdbioruMsg = async (ch, t) => (t.confirmMsgId && (await ch.messages.fetch(t.confirmMsgId).catch(() => null))) || null;
 // ostatnia wiadomość na tickecie: co się stało + kiedy się zamknie
@@ -184,7 +185,7 @@ async function powiadomSprzedawce(guild, lc) {
   if (L.notifySeller === false) return;
   const [ile, user] = await Promise.all([LegitCheck.countDocuments({ guildId: guild.id, sellerId: lc.sellerId }), guild.client.users.fetch(lc.sellerId).catch(() => null)]);
   await user
-    ?.send(ui.panel({ title: 'Nowy Legit Check', blocks: [[ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Produkt', ui.code(lc.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)), e('pieniadze')), ui.row('Masz Już', ui.code(lcTxt(ile)), e('legit'))].join('\n')], footer: TX.title }))
+    ?.send(ui.panel({ title: 'Nowy Legit Check', small: true, blocks: [[ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Produkt', ui.code(lc.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)), e('pieniadze')), ui.row('Masz Już', ui.code(lcTxt(ile)), e('legit'))].join('\n')], footer: TX.title }))
     .catch(() => {});
 }
 

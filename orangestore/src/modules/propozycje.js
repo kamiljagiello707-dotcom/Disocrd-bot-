@@ -66,7 +66,7 @@ async function decyzja(i, p) {
   await i.update(ui.forEdit(karta(nowy, autor)));
   const [nazwa, ikona] = DECYZJE[status];
   const wiersze = [ui.row('Propozycja', ui.code(ui.tnij(p.text, 300)), e('zarowka')), ui.row('Decyzja', ui.code(nazwa), e(ikona)), nowy.answer ? ui.row('Odpowiedź', ui.code(nowy.answer), e('czat')) : null].filter(Boolean);
-  await autor?.send(ui.panel({ title: 'Decyzja W Sprawie Propozycji', blocks: [wiersze.join('\n')], footer: TX.title })).catch(() => {});
+  await autor?.send(ui.panel({ title: 'Decyzja W Sprawie Propozycji', small: true, blocks: [wiersze.join('\n')], footer: TX.title })).catch(() => {});
   return log(i.guild, 'serwer', `Propozycja #${p.number}`, [...wiersze, ui.row('Decyduje', `<@${i.user.id}>`, e('korona'))], { user: i.user });
 }
 

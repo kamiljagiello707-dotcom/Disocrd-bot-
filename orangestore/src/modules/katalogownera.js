@@ -31,7 +31,7 @@ async function start(guildId) {
   return karta(
     STOPKA,
     [lista.length ? ui.zaczepka({ body: '**Co** dziś __zmieniamy__?', cta: '**Wybierz** kategorię **__poniżej__** albo dodaj __nową__!' }, 'metka') : pusto('kategoria')],
-    [lista.length ? ui.select('kt:kat', 'Wybierz kategorię z menu!', opcje(lista)) : null, ui.buttons(ui.button('kt:nowa:kategoria', 'Dodaj Kategorię', e('plus')))],
+    [lista.length ? ui.select('kt:kat', 'Wybierz Kategorię Z Menu!', opcje(lista)) : null, ui.buttons(ui.button('kt:nowa:kategoria', 'Dodaj Kategorię', e('plus')))],
   );
 }
 const zarzadzaj = (x, wstecz) => ui.buttons(ui.button(`kt:zm:${x.key}`, `Zmień ${KOGO[x.kind]}`, e('olowek')), ui.button(`kt:us:${x.key}`, `Usuń ${KOGO[x.kind]}`, e('kosz')), ui.button(wstecz, 'Wróć', e('powrot')));
@@ -41,7 +41,7 @@ async function widokKategorii(guildId, k) {
   return karta(
     k.name,
     [oferty.length ? oferty.map((o, n) => ui.li(`**${o.name}** - ${ui.code(ui.odm(ile[n], ...ILE.produkt))}`, e(o.icon))).join('\n') : pusto('oferta')],
-    [oferty.length ? ui.select('kt:of', 'Wybierz ofertę z menu!', opcje(oferty)) : null, ui.buttons(ui.button(`kt:nowa:oferta:${k.key}`, 'Dodaj Ofertę', e('plus'))), zarzadzaj(k, 'kt:start')],
+    [oferty.length ? ui.select('kt:of', 'Wybierz Ofertę Z Menu!', opcje(oferty)) : null, ui.buttons(ui.button(`kt:nowa:oferta:${k.key}`, 'Dodaj Ofertę', e('plus'))), zarzadzaj(k, 'kt:start')],
   );
 }
 async function widokOferty(guildId, o) {
@@ -50,7 +50,7 @@ async function widokOferty(guildId, o) {
     o.name,
     [lista.length ? lista.map((p) => ui.li(`**${p.name}** - ${ui.code(ui.zl(p.priceGr))}${p.stock === null ? '' : ` ${ui.code(sztukiTxt(p.stock))}`}`, e(p.stock === 0 ? 'nie' : 'tak'))).join('\n') : pusto('produkt')],
     [
-      lista.length ? ui.select('kt:pr', 'Wybierz produkt z menu!', lista.map((p) => ({ label: p.name, value: p.key, emoji: e(o.icon) }))) : null,
+      lista.length ? ui.select('kt:pr', 'Wybierz Produkt Z Menu!', lista.map((p) => ({ label: p.name, value: p.key, emoji: e(o.icon) }))) : null,
       ui.buttons(ui.button(`kt:nowa:produkt:${o.key}`, 'Dodaj Produkt', e('plus')), lista.length ? ui.button(`kt:ceny:${o.key}`, 'Zmień Ceny', e('metka')) : null),
       zarzadzaj(o, `kt:wroc:${o.parent}`),
     ],

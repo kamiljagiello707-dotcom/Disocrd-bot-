@@ -16,6 +16,7 @@ const karta = (member) =>
       `-# ${ui.S(e('pinezka'))}${TX.remind}`,
       ...sekcja(member.guild.id),
     ],
+    rows: [ui.buttons(ui.button('x:osoba', ui.fill(TX.count, { n: member.guild.memberCount }), e('osoby'), 'gray', true))],
     banner: 'lobby',
     footer: TX.title,
     mentions: { users: [member.id] },

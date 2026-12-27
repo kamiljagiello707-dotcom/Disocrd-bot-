@@ -200,7 +200,7 @@ async function bezDowodu(guild, glos) {
   const powod = 'Reakcja „Nie Legit” bez dowodu';
   const wiersze = [ui.row('Powód', ui.code(powod), e('info')), ui.row('Do', ui.ts((Date.now() + PRZERWA) / 1000, 'f'), e('zegar'))];
   const ok = KARY.timeout.moze(member) && (await KARY.timeout.zrob(member, powod, PRZERWA).then(() => true, (err) => console.error('⚠️ Przerwa za reakcję:', err.message)));
-  if (ok) await member.send(ui.panel({ title: KARY.timeout.tytul, blocks: [wiersze.join('\n')], footer: TX.title })).catch(() => {});
+  if (ok) await member.send(ui.panel({ title: KARY.timeout.tytul, small: true, blocks: [wiersze.join('\n')], footer: TX.title })).catch(() => {});
   await log(guild, 'kary', ok ? KARY.timeout.tytul : 'Brak Dowodu', [ui.row('Osoba', kto(member.user), e('osoba')), ...(ok ? wiersze : wiersze.slice(0, 1))], { user: member.user, color: ui.KOLORY.err });
 }
 async function tick(guild) {

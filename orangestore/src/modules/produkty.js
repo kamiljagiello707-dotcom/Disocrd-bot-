@@ -15,13 +15,18 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const opcje = (lista) => lista.map((x) => ({ label: x.name, value: x.key, emoji: e(x.icon) }));
 
 // ───────────── PANELE ─────────────
+// pod ramką „Nasze Produkty”: gdzie szukać, gdy czegoś nie widać, i gdzie lecą nowości
+const dopisek = (guildId) =>
+  [['lupa', TX.under.search, 'search', '#wyszukaj-produkt'], ['restock', TX.under.restock, 'restock', '#restock']]
+    .map(([ikona, tekst, kanal, zapas]) => ui.linia(e(ikona), ui.fill(tekst, { channel: ids.channelMention(guildId, kanal, zapas) })))
+    .join('\n');
 registry.register('products', async (guild) =>
-  ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'koszyk')], rows: [ui.select('np:kat', TX.placeholder, opcje(await katalog.kategorie(guild.id)))], banner: 'products', footer: TX.title }),
+  ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'koszyk')], rows: [ui.select('np:kat', TX.placeholder, opcje(await katalog.kategorie(guild.id)))], banner: 'products', footer: TX.title, pod: dopisek(guild.id) }),
 );
 registry.register('search', async () => ui.panel({ title: SZ.title, blocks: [ui.zaczepka(SZ, 'lupa')], rows: [ui.buttons(ui.button('np:szukaj', SZ.button, e('lupa')))], banner: 'search', footer: SZ.title }));
 
 // ───────────── WIDOKI ─────────────
-const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks, rows, ephemeral: true, footer, strip: true });
+const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks, rows, ephemeral: true, small: true, footer, strip: true });
 async function widokKategorii(guildId) {
   const lista = await katalog.kategorie(guildId);
   if (!lista.length) return ODP(TX.none, 'info');
@@ -35,7 +40,7 @@ async function widokKategoria(guildId, key) {
   const powrot = ui.buttons(ui.button('np:start', TX.back, e('powrot')));
   const tytul = ui.fill(TX.offer, { name: k.name });
   if (!oferty.length) return karta(tytul, [ui.quote(TX.none, e('info'))], [powrot], k.name);
-  return karta(tytul, [oferty.map((o, n) => ui.li(`**${o.name}**${ceny[n] ? ` - od ${ui.code(ui.zl(ceny[n]))}` : ''}`, e(o.icon))).join('\n')], [ui.select('np:of', TX.placeholder, opcje(oferty)), powrot], k.name);
+  return karta(tytul, [oferty.map((o, n) => ui.punkt(`**${o.name}**${ceny[n] ? ` - od ${ui.code(ui.zl(ceny[n]))}` : ''}`, e(o.icon))).join('\n')], [ui.select('np:of', TX.placeholderOffer, opcje(oferty)), powrot], k.name);
 }
 // jeden produkt: nazwa z przyciskiem obok, a pod spodem cena, czas, co zawiera, sztuki i zdjęcia
 function wiersz(p, z) {
@@ -43,7 +48,7 @@ function wiersz(p, z) {
   const { czas, zawiera } = katalog.opis(p.info, p.name);
   const [slowo, ikona] = p.stock === 0 ? [TX.sold, 'nie'] : zostalo === 0 ? [TX.reserved, 'klodka'] : [TX.buy, 'koszyk'];
   return [
-    { text: `### ${ui.S(e(p.oferta.icon))}${p.name}`, button: ui.button(`np:kup:${p.key}`, slowo, e(ikona), 'gray', !zostalo) },
+    { text: `**[ ${e(p.oferta.icon)} ] × ${ui.doslownie(ui.clean(p.name))}**`, button: ui.button(`np:kup:${p.key}`, slowo, e(ikona), 'gray', !zostalo) },
     [
       ui.row('Cena', ui.code(ui.zl(p.priceGr)), e('pieniadze')),
       czas ? ui.row('Czas Trwania', ui.code(czas), e('kalendarz')) : null,

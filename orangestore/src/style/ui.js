@@ -1,6 +1,6 @@
 // 🍊 OrangeStore︲system stylu. Panel = pasek, duży nagłówek, zaczepka, szare „Wybierz…”, menu albo przycisk, baner i stopka.
-// Linie są tylko pod nagłówkiem i nad menu – obrazki oddziela sama przerwa.
-// Wszystko bez banera (odpowiedzi prywatne, wiadomości na ticketach, PV, logi) ma mały nagłówek w jednej linii, żeby nie był większy od treści.
+// Między każdą częścią stoi kreska: pasek ─ nagłówek ─ treść ─ menu ─ baner ─ stopka.
+// Mały nagłówek w jednej linii mają tylko: oferta i produkty, legitki, PV i logi.
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
 const fs = require('fs');
@@ -113,12 +113,10 @@ const tekst = (tresc) => ciasno(wRamce(tresc)); // treść w ostatecznej postaci
 const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
-const przerwa = () => divider().setDivider(false); // sam odstęp, bez linii
 
-// nagłówek: duży „# ```🍊︲ᴏʀɑɴɢεsᴛᴏʀε™ × sᴛᴡóʀᴢ ᴛɪᴄᴋᴇᴛᴀ```” (panele z banerem) albo mały „```🍊︲OrɑngεStorε™ × Zwrot```” (cała reszta)
+// nagłówek: duży „# ```🍊︲ᴏʀɑɴɢεsᴛᴏʀε™ × sᴛᴡóʀᴢ ᴛɪᴄᴋᴇᴛᴀ```” albo mały, tymi samymi literami: „```🍊︲ᴏʀɑɴɢεsᴛᴏʀε™ × ᴢᴡʀᴏᴛ```”
 // (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
-const headerText = (title, small = false) =>
-  small ? `\`\`\`${S(config.brandEmoji)}${litery(`${brandText()} ${SYM.times} ${clean(title)}`)}\`\`\`` : `# \`\`\`${S(config.brandEmoji)}${naglowek(brandText())} ${SYM.times} ${naglowek(title)}\`\`\``;
+const headerText = (title, small = false) => `${small ? '' : '# '}\`\`\`${S(config.brandEmoji)}${naglowek(brandText())} ${SYM.times} ${naglowek(title)}\`\`\``;
 
 // linia w cytacie: > ikonka︲tekst
 const linia = (ikona, tresc) => `> ${S(ikona)}${String(tresc).replace(/\n/g, '\n> ')}`;
@@ -135,6 +133,8 @@ const cta = (tresc, ikona = e('strzalki')) => `> -# ${S(ikona)}${String(tresc).r
 const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${etykieta}:** ${wartosc}`;
 // wiersz listy: > »︲tekst
 const li = (tresc, ikona = e('strzalki')) => linia(ikona, tresc);
+// punkt listy z kropką (oferta): > • ikona︲tekst
+const punkt = (tresc, ikona = e('strzalki')) => `> - ${S(ikona)}${tresc}`;
 // ponumerowana lista (ostatnie legitki, zamówienia, wpłaty): > »︲**Tytuł:** i szare > -# **1.** …
 const numery = (tytul, lista) => [linia(e('strzalki'), `**${tytul}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
 // nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
@@ -206,19 +206,19 @@ const bezRamki = (out) => {
 
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
-//         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia), { odstep: true } (pusta przerwa)
-// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • small: mały nagłówek (domyślnie wszystko bez banera) • banner: obrazek na dole i cienki pasek na górze • strip: true = pasek także bez banera (oferta), false = baner bez paska (legitki) • frame: false = bez ramki i kolorowego paska
+//         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
+// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • small: mały nagłówek • banner: obrazek na dole i cienki pasek na górze • strip: true = pasek także bez banera (oferta), false = baner bez paska (legitki) • frame: false = bez ramki i kolorowego paska
 // footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, frame = true, strip }) {
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, pod, frame = true, strip }) {
   const obraz = ephemeral ? null : bannerOf(banner);
   const pasek = (strip ?? Boolean(obraz)) && frame ? bannerOf('strip') : null;
-  const glowa = title === null ? '' : headerText(title, small ?? !obraz);
+  const glowa = title === null ? '' : headerText(title, small);
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
   const teksty = klocki.filter((b) => b.text !== undefined);
   for (const b of teksty) b.text = tekst(b.text);
-  let nadmiar = glowa.length + stopka.length + (top?.length || 0) + teksty.reduce((n, b) => n + b.text.length, 0) - (MAX_TEKSTU - 20);
+  let nadmiar = glowa.length + stopka.length + (top?.length || 0) + (pod?.length || 0) + teksty.reduce((n, b) => n + b.text.length, 0) - (MAX_TEKSTU - 20);
   while (nadmiar > 0 && teksty.length) {
     const b = teksty.reduce((a, x) => (x.text.length > a.text.length ? x : a));
     const przed = b.text.length;
@@ -237,7 +237,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   };
   if (pasek) {
     wstaw(pasek);
-    c.addSeparatorComponents(przerwa());
+    c.addSeparatorComponents(divider());
   }
   if (glowa) {
     c.addTextDisplayComponents(wyswietl(glowa));
@@ -245,7 +245,6 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   }
   for (const b of klocki) {
     if (b === 'sep') c.addSeparatorComponents(divider());
-    else if (b.odstep) c.addSeparatorComponents(przerwa());
     else if (b.row) c.addActionRowComponents(b.row);
     else if (b.file) {
       c.addFileComponents(new FileBuilder().setURL(`attachment://${b.file.name}`));
@@ -263,14 +262,15 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     for (const r of wiersze.slice(0, 5)) c.addActionRowComponents(r);
   }
   if (obraz) {
-    c.addSeparatorComponents(przerwa());
+    c.addSeparatorComponents(divider());
     wstaw(obraz);
   }
   if (stopka) {
-    if (frame) c.addSeparatorComponents(obraz ? przerwa() : divider());
+    if (frame) c.addSeparatorComponents(divider());
     c.addTextDisplayComponents(wyswietl(stopka));
   }
   if (frame) out.push(c);
+  if (pod) out.push(wyswietl(tekst(pod)));
   return { components: out, files, flags: ephemeral ? EPH : V2, allowedMentions: mentions || { parse: [] } };
 }
 
@@ -363,6 +363,6 @@ function osoby(interaction, id) {
 
 module.exports = {
   V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, gruby, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
-  doslownie, reakcja, text, divider, linia, quote, cta, row, li, numery, sekcja, zaczepka, bannerOf,
+  doslownie, reakcja, text, divider, linia, quote, cta, row, li, punkt, numery, sekcja, zaczepka, bannerOf,
   select, button, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
 };

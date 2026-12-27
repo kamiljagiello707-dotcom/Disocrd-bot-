@@ -48,7 +48,7 @@ function wyniki(guild, komu) {
     : '**Nikt** się tu nie __zapisał__. Następnym razem **wbijajcie**!';
   return ui.panel({
     title: null,
-    blocks: [{ text: `${ui.sekcja(e('prezent'), 'Zakończono konkurs!', 2)}\n${ui.linia(e('osoba'), tresc)}`, thumbnail: guild.client.user.displayAvatarURL({ size: 256 }) }, { odstep: true }],
+    blocks: [{ text: `${ui.sekcja(e('prezent'), 'Zakończono konkurs!', 2)}\n${ui.linia(e('osoba'), tresc)}`, thumbnail: guild.client.user.displayAvatarURL({ size: 256 }) }],
     footer: komu.length ? 'Gratulujemy' : 'Konkurs',
     mentions: { users: komu },
   });
@@ -113,7 +113,7 @@ async function rozdaj(guild, k, komu) {
   const ch = await kanal(guild, k);
   await ch?.send({ ...wyniki(guild, komu), reply: { messageReference: k.messageId, failIfNotExists: false } }).catch((err) => console.error('⚠️ Wyniki konkursu:', err.message));
   const url = ids.channelUrl(guild.id, 'tickets');
-  const pv = ui.panel({ title: 'Wygrany Konkurs', blocks: [ui.quote(`**Gratulacje!** To Ty __zgarniasz__ **${k.prize}**!`, e('konfetti'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz Nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
+  const pv = ui.panel({ title: 'Wygrany Konkurs', small: true, blocks: [ui.quote(`**Gratulacje!** To Ty __zgarniasz__ **${k.prize}**!`, e('konfetti'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz Nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
   for (const id of komu) await (await guild.client.users.fetch(id).catch(() => null))?.send(pv).catch(() => {});
 }
 const koncze = new Set(); // tick i ręczne zakończenie naraz = jedno losowanie
@@ -169,8 +169,8 @@ async function widok(guild) {
     title: 'Konkurs',
     blocks: [trwaja.length ? trwaja.map((k) => ui.quote(`**${ui.tnij(k.prize, 60)}** - ${ui.code(osob(k.entrants.length))}, koniec ${ui.ts(k.endAt)}`)).join('\n') : ui.quote('**Nie ma** teraz żadnego __konkursu__.', e('info'))],
     rows: [
-      trwaja.length ? ui.select('ks:end', 'Zakończ konkurs teraz...', opcje(trwaja)) : null,
-      stare.length ? ui.select('ks:los', 'Wylosuj nową osobę...', opcje(stare)) : null,
+      trwaja.length ? ui.select('ks:end', 'Zakończ Konkurs Teraz!', opcje(trwaja)) : null,
+      stare.length ? ui.select('ks:los', 'Wylosuj Nową Osobę!', opcje(stare)) : null,
       ui.buttons(ui.button('ks:new', 'Nowy Konkurs', e('plus'))),
     ],
     ephemeral: true,

@@ -22,6 +22,7 @@ async function ogloszenie(guild, userId, { nowe, byId, powod }) {
   await osoba?.send(
     ui.panel({
       title: TYTUL[nowe],
+    small: true,
       blocks: [[ui.quote(nowe ? '**Masz** teraz __zawieszenie__ - nie weźmiesz nowych **ticketów**.' : '**Zawieszenie** jest już __zdjęte__!', e(nowe ? 'uwaga' : 'tak')), nowe && powod ? ui.row('Powód', ui.code(powod), e('olowek')) : null].filter(Boolean).join('\n')],
       rows: url ? [ui.buttons(ui.linkButton(url, 'Zapłać Rozliczenie', e('ltc')))] : [],
       footer: 'Ekipa',

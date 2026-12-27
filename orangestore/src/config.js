@@ -29,9 +29,9 @@ module.exports = {
   brandMark: '™', // znak za nazwą w nagłówku i stopce ('' = bez)
   brandEmoji: '🍊', // emotka marki: nagłówki, kategorie, nazwa serwera, status
   serverName: 'OrangeStore™', // nazwa serwera („🍊ヽOrɑngεStorε™”). Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
-  letters: 'czasem', // ozdobne litery ɑ ε ι w panelach: 'czasem' = po 1–2 w wyróżnionych słowach i małych nagłówkach • 'zawsze' = każde a, e, i • false = zwykłe. Przyciski, menu, nazwy danych, linki i kody zawsze zwykłe
+  letters: 'czasem', // ozdobne litery ɑ ε ι w panelach: 'czasem' = po 1–2 w wyróżnionych słowach • 'zawsze' = każde a, e, i • false = zwykłe. Przyciski, menu, nazwy danych, linki i kody zawsze zwykłe
   headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ɴᴀsᴢᴇ ᴘʀᴏᴅᴜᴋᴛʏ”) • 'zwykle'
-  menuEmoji: '💡', // emotka przy „Wybierz…” w menu
+  menuEmoji: '🍊', // emotka przy „Wybierz…” w menu
   color: 0xff8a00, // kolor paska przy wiadomościach
   year: null, // rok w stopce (null = bieżący)
   sep: '︲', // separator „emotka︲tekst” (bez spacji) – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
@@ -533,7 +533,7 @@ module.exports = {
       title: 'Regulamin Serwera',
       body: '**Zanim** coś u nas __zgarniesz__, rzuć okiem na **zasady** - to __minutka__, a oszczędza **nerwów**!',
       cta: '**Wybierz** regulamin z listy **__poniżej__**!',
-      placeholder: 'Wybierz opcję z rozwijanego menu!',
+      placeholder: 'Wybierz Regulamin Z Listy!',
       prev: 'Poprzednia',
       next: 'Następna',
       // sekcja z przyciskiem na #witamy i #zaproszenia
@@ -546,6 +546,7 @@ module.exports = {
       body: '**Siemka {user}**! Fajnie, że **wpadasz** do __naszego sadu__!',
       body2: '**Rozejrzyj się** na {channel} - __świeże zbiory__ już na Ciebie **czekają**!',
       remind: '**Pamiętaj**, że __łamanie__ **regulaminu** może skończyć się __banem__.',
+      count: 'Witamy w sadzie! Osoba nr {n}', // wyłączony przycisk pod powitaniem
     },
     invites: {
       title: 'Zaproszenie',
@@ -565,7 +566,12 @@ module.exports = {
       offer: 'Oferta {name}', // nagłówek po wybraniu kategorii
       body: '**Brakuje Ci** __Nitro__ albo miejsca na **seansik**? A może **polujesz** na __tani klucz__ do gry? U nas **__wszystko świeżutkie__**!',
       cta: '**Wybierz** kategorię produktu, który Cię **__interesuje__**!',
-      placeholder: 'Wybierz opcję z rozwijanego menu!',
+      placeholder: 'Wybierz Kategorię Produktu!',
+      placeholderOffer: 'Wybierz Ofertę Dla Siebie!', // menu po wybraniu kategorii
+      under: { // dopisek pod panelem
+        search: '**Nie widzisz** swojego produktu? Wpisz go na {channel}!',
+        restock: '**Świeże dostawy** wpadają na {channel}!',
+      },
       // widoki po kliknięciu (prywatne)
       buy: 'Zakupić',
       reserved: 'Rezerwacja', // ostatnie sztuki są właśnie na czyimś tickecie
@@ -601,7 +607,7 @@ module.exports = {
       title: 'Stwórz Ticketa',
       body: '**Masz chrapkę** na coś z naszej __oferty__? A może **zakup** __nie śmiga__ tak, jak **powinien**?',
       cta: '**Wybierz** kategorię **__poniżej__**, a my **zajmiemy się __resztą__**!',
-      placeholder: 'Wybierz opcję z rozwijanego menu!',
+      placeholder: 'Wybierz Kategorię Ticketa!',
     },
     lc: {
       title: 'Legit Check',
@@ -633,7 +639,7 @@ module.exports = {
       button: 'Kliknij, aby wystawić opinię!',
       none: '**Opinię** wystawisz po swoim __pierwszym zakupie__!',
       pick: '**Wybierz** sprzedawcę, u którego były __zakupy__!',
-      placeholder: 'Wybierz sprzedawcę z listy!',
+      placeholder: 'Wybierz Sprzedawcę Z Listy!',
     },
     kadra: {
       title: 'Nasza Kadra',
@@ -641,7 +647,7 @@ module.exports = {
       cta: '**Kliknij** przycisk **__poniżej__** i wybierz osobę z __listy__!',
       button: 'Kliknij, aby poznać naszą kadrę!',
       pick: '**Wybierz** sprzedawcę z listy **__poniżej__**!',
-      placeholder: 'Wybierz sprzedawcę z listy!',
+      placeholder: 'Wybierz Sprzedawcę Z Listy!',
       gone: 'Ta osoba **już** u nas __nie sprzedaje__.',
     },
     restock: {
@@ -654,7 +660,7 @@ module.exports = {
       title: 'Panel Klienta',
       body: '**Ile PLN-ów** poszło już u nas na __świeże zakupy__? A może **chcesz podejrzeć** __topkę__ **klientów**?',
       cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
-      placeholder: 'Wybierz opcję z rozwijanego menu!',
+      placeholder: 'Wybierz, Co Chcesz Sprawdzić!',
     },
     drop: {
       title: 'Wylosuj Zniżkę',
@@ -672,7 +678,7 @@ module.exports = {
     pings: {
       title: 'Wybierz Pingi',
       body: '**Nie chcesz** przespać __restocku__ albo darmowego **Nitro**? Weź swoje __pingi__ **poniżej**!',
-      placeholder: 'Wybierz role, które Cię interesują!',
+      placeholder: 'Wybierz Swoje Pingi!',
     },
     trust: {
       title: 'Czy Legit',
@@ -711,7 +717,7 @@ module.exports = {
       title: 'Panel Sprzedawcy',
       body: '**Ciekawi Cię**, ile już __sprzedane__? A może **trzeba zmienić** __dane__ do płatności?',
       cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
-      placeholder: 'Wybierz opcję z rozwijanego menu!',
+      placeholder: 'Wybierz, Co Chcesz Zrobić!',
       start: '**Dodaj** swoje dane do płatności na {channel}, a klienci będą mieli __gdzie płacić__!', // PV dla nowej osoby
     },
     settlements: {
@@ -723,13 +729,13 @@ module.exports = {
     settlePanel: {
       title: 'Panel Rozliczeń',
       cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
-      placeholder: 'Wybierz opcję z rozwijanego menu!',
+      placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
     owner: {
       title: 'Panel Ownera',
       body: '**Wjechała** nowa __dostawa__ do oferty? A może **chcesz dodać** kogoś do **__naszej ekipy__**?',
       cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
-      placeholder: 'Wybierz opcję z rozwijanego menu!',
+      placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
   },
 };

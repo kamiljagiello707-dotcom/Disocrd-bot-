@@ -50,7 +50,7 @@ const PCT = (txt) => Math.round(Number(String(txt).replace(',', '.').replace('%'
 const pct = (n) => ui.code(`${String(n).replace('.', ',')}%`);
 function widokMetod(guildId) {
   const metody = ustawienia.metody(guildId);
-  return karteczka('Metody Płatności', [metody.map((m) => ui.li(`**${m.name}** - ${m.on ? `prowizja ${pct(m.fee)}${m.minGr ? `, min. ${ui.code(ui.zl(m.minGr))}` : ''}` : 'wyłączona'}`, e(m.on ? 'tak' : 'nie'))).join('\n')], [ui.select('ow:metoda', 'Wybierz metodę, którą chcesz zmienić!', metody.map((m) => ({ label: m.name, value: m.id, emoji: e(m.emoji) })))]);
+  return karteczka('Metody Płatności', [metody.map((m) => ui.li(`**${m.name}** - ${m.on ? `prowizja ${pct(m.fee)}${m.minGr ? `, min. ${ui.code(ui.zl(m.minGr))}` : ''}` : 'wyłączona'}`, e(m.on ? 'tak' : 'nie'))).join('\n')], [ui.select('ow:metoda', 'Wybierz Metodę Do Zmiany!', metody.map((m) => ({ label: m.name, value: m.id, emoji: e(m.emoji) })))]);
 }
 const okienkoMetody = (m) =>
   ui.modal(`ow:metodaM:${m.id}`, m.name, [
@@ -116,7 +116,7 @@ async function widokSprzedawcow(i, co) {
   const lista = (await sellers.aktywni(i.guildId)).filter((s) => !ids.swojeKonto(i.member, s.userId)).slice(0, 25);
   if (!lista.length) return ODP(config.texts.settlements.empty, 'info');
   const opcje = await Promise.all(lista.map(async (s) => ({ label: `${await nick(i.guild, s.userId)}${W.dopisek(s) ? ` (${W.dopisek(s)})` : ''}`, value: s.userId })));
-  return karteczka(W.tytul, [ui.zaczepka({ body: W.body, cta: '**Wybierz** osobę z listy **__poniżej__**!' }, W.ikona)], [ui.select(`ow:${co}`, 'Wybierz osobę z listy!', opcje)]);
+  return karteczka(W.tytul, [ui.zaczepka({ body: W.body, cta: '**Wybierz** osobę z listy **__poniżej__**!' }, W.ikona)], [ui.select(`ow:${co}`, 'Wybierz Osobę Z Listy!', opcje)]);
 }
 // wybrana osoba: limit i usuwanie → okienko • zawieszenie → okienko z powodem albo (gdy już je ma) zdejmujemy
 async function wybranySprzedawca(i, co) {

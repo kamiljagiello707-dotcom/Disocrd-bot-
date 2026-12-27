@@ -1,5 +1,6 @@
 // 🍊 OrangeStore︲połączenie z MongoDB (Mongoose): ponawianie przy starcie, logi zerwania/powrotu, indeksy, zamykanie
 const mongoose = require('mongoose');
+const { dbName } = require('../config.js');
 
 mongoose.set('strictQuery', true); // filtr z polem spoza schematu = błąd zamiast cichego „znajdź wszystko”
 
@@ -27,10 +28,10 @@ async function polacz(uri, { proby = 5, przerwaMs = 3000 } = {}) {
   require('./models'); // rejestruje modele przed init()
   for (let i = 1; i <= proby; i += 1) {
     try {
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000, maxPoolSize: 10 });
+      await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 8000, maxPoolSize: 10 });
       await Promise.all(Object.values(mongoose.models).map((m) => m.init())); // indeksy (m.in. unikalne) przed pierwszym zapisem
       dzialala = true;
-      console.log(`✅ MongoDB połączona: ${bezHasla(uri)}`);
+      console.log(`✅ MongoDB połączona: ${bezHasla(uri).replace(/\?.*$/, '')} (baza: ${mongoose.connection.name})`);
       return mongoose.connection;
     } catch (e) {
       console.error(`⚠️ MongoDB (próba ${i}/${proby}): ${e.message}`);

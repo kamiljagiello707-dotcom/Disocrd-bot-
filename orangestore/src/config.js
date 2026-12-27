@@ -24,11 +24,12 @@ const baner = (plik) => `assets/banery/${plik}.jpg`;
 module.exports = {
   // ───────────── MARKA ─────────────
   name: 'OrangeStore',
+  dbName: 'orangestore', // nazwa bazy – link w MONGODB_URI może być ten sam co w innym bocie, dane i tak trafią tutaj
   slogan: 'Świeże Ceny I Szybkie Zakupy',
   brandText: 'OrangeStore', // marka w tekście i stopce („© 2026 OrangeStore™”)
   brandMark: '™', // znak za nazwą w nagłówku i stopce ('' = bez)
   brandEmoji: '🍊', // emotka marki: nagłówki, kategorie, nazwa serwera, status
-  serverName: 'OrangeStore™', // nazwa serwera („🍊ヽOrɑngεStorε™”). Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
+  serverName: '🍊ヽOrɑngεStorε™ヽŚwieże Oferty', // nazwa serwera, dokładnie taka. Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
   letters: 'nazwy', // ozdobne litery ɑ ε ι: 'nazwy' = nagłówki, tytuły działów i nazwy danych („Mεtodɑ Płɑtnoścι:”), a zdania zwykłe • 'zawsze' = każde a, e, i • false = zwykłe wszędzie. Przyciski, menu, linki i kody zawsze zwykłe
   headerWidth: { big: 54, small: 64 }, // ile znaków mieści nagłówek na komputerze – z tego bot liczy, ile spacji dać, żeby stał na środku (0 = od lewej)
   menuEmoji: '🍊', // emotka przy „Wybierz…” w menu
@@ -44,7 +45,7 @@ module.exports = {
   ticketSep: '︲', // kanały ticketów „🛒︲zakup-nick”
   timezone: 'Europe/Warsaw',
   currency: 'PLN', // waluta, w której liczą się kwoty
-  botNick: 'OrɑngεStorε™︲Bot', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
+  botNick: 'OrɑngεStorε™ヽBot', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
   autoAvatar: true, // bot sam ustawia sobie avatar z assets/avatar.gif (animowany) albo avatar.png (false = zostaje ten z Developer Portal)
 
   // ───────────── START (.env) ─────────────

@@ -72,8 +72,6 @@ const isOwnCategory = (nazwa) => {
 const roleName = (nazwa, emoji, raw = false) => (raw ? String(nazwa) : `${config.roleStyle.replace('{name}', () => nazwa)}${emoji ? ` ${emoji}` : ''}`).slice(0, 100);
 // poprzedni wygląd: „👑︲Włɑścιcιεl” – po nim bot poznaje swoje starsze rangi
 const oldRoleName = (nazwa, emoji) => `${emoji || config.brandEmoji}${SYM.sep}${stylizuj(nazwa)}`;
-// „🍊ヽOrɑngεStorε™”
-const serverName = (nazwa) => `${config.brandEmoji}${config.channelSep}${stylizuj(nazwa)}`.slice(0, 100);
 // marka w tekście, nagłówku i stopce: „OrangeStore™”
 const brandText = () => `${config.brandText || config.name}${config.brandMark || ''}`;
 
@@ -82,4 +80,4 @@ const bezOgonkow = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u0
 // nick do nazwy kanału: małe litery, bez znaków specjalnych
 const cleanNick = (nick) => bezOgonkow(nick).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'klient';
 
-module.exports = { SYM, litery, etykieta, doslownie, naglowek, channelName, counterName, bezLicznika, voiceName, ticketChannelName, categoryName, ownCategoryName, isOwnCategory, roleName, oldRoleName, serverName, brandText, bezOgonkow, cleanNick };
+module.exports = { SYM, litery, etykieta, doslownie, naglowek, channelName, counterName, bezLicznika, voiceName, ticketChannelName, categoryName, ownCategoryName, isOwnCategory, roleName, oldRoleName, brandText, bezOgonkow, cleanNick };

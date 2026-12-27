@@ -8,7 +8,7 @@ const path = require('path');
 const { ChannelType, PermissionFlagsBits } = require('./lib.js');
 const config = require('./config.js');
 const state = require('./state.js');
-const { channelName, bezLicznika, categoryName, serverName } = require('./style/symbols.js');
+const { channelName, bezLicznika, categoryName } = require('./style/symbols.js');
 const rangi = require('./services/rangi.js');
 const registry = require('./panels/registry.js');
 const ui = require('./style/ui.js');
@@ -185,7 +185,7 @@ async function ulozKanaly(guild, categories, channels) {
 
 // nazwa serwera i jego ikona: nazwa tylko raz po każdej zmianie w configu (zmienisz ją na Discordzie → bot jej nie cofa), ikona tylko gdy serwer nie ma żadnej
 async function nazwijSerwer(guild) {
-  const nazwa = config.serverName ? serverName(config.serverName) : '';
+  const nazwa = String(config.serverName || '').slice(0, 100);
   if (nazwa && state.get(guild.id).settings.serverName !== nazwa) {
     const ok = guild.name === nazwa || (await guild.setName(nazwa, POWOD).then(() => true, (e) => console.error('⚠️ Nazwa serwera:', e.message)));
     if (ok) await state.ustaw(guild.id, 'settings', 'serverName', nazwa);

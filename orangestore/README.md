@@ -4,7 +4,7 @@ Nasze produkty jak na AquaStore, tickety, legitki z przyciskiem **Potwierdzam Od
 sprzedawcy i ownera, losowanie zniżek, restock, rozliczenia LTC, konkursy, zaproszenia, blacklista, oszuści, weryfikacja i logi.
 Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **18 ról, 54 kanały, 17 kategorii i 24 panele**. Ustawia też nazwę `🍊ヽOrɑngεStorε™`, a jak serwer nie ma ikony, to wrzuca logo.
+`/setup` stawia cały serwer sam: **18 ról, 54 kanały, 17 kategorii i 24 panele**. Ustawia też nazwę `🍊ヽOrɑngεStorε™ヽŚwieże Oferty`, a jak serwer nie ma ikony, to wrzuca logo.
 
 ---
 
@@ -160,8 +160,8 @@ Bot działa tylko na serwerze z `GUILD_ID`. Ktoś doda go gdzie indziej → wych
 2. Zakładka **Bot** → wyłącz **Public Bot** → **Save Changes**.
 
 ### 3. Baza MongoDB
-- **Masz już bazę od innego bota?** Weź ten sam link i zmień tylko nazwę na końcu na `/orangestore`. Każdy bot musi mieć swoją, inaczej dane się pomieszają.
-- **Nie masz?** https://cloud.mongodb.com → plan **M0** (za darmo) → **Database Access** (login i hasło) → **Network Access** (IP hostingu) → **Connect → Drivers** → skopiuj adres i dopisz `/orangestore` przed `?`.
+- **Masz już bazę od innego bota?** Wklej dokładnie ten sam link. Bot sam trzyma dane w osobnej bazie `orangestore`, więc nic się nie pomiesza.
+- **Nie masz?** https://cloud.mongodb.com → plan **M0** (za darmo) → **Database Access** (login i hasło) → **Network Access** (IP hostingu) → **Connect → Drivers** → skopiuj adres.
 
 ### 4. Plik `.env`
 Skopiuj `.env.example` jako `.env` i wpisz:

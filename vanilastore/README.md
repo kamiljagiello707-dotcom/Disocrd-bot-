@@ -11,13 +11,13 @@ propozycje, blacklista, oszuści, weryfikacja i logi serwera. Dane siedzą w **M
 1. Klient na `#cennik` wybiera kategorię, potem ofertę i widzi produkty z ceną. Przy koncie może kliknąć `Zobacz Zdjęcia` (np. szafka ze skinami).
 2. Klika `Kup Teraz`, wpisuje liczbę sztuk i metodę płatności. Prowizja dolicza się sama.
 3. Powstaje ticket z gotową kwotą, a sztuka jest zarezerwowana. Reszta widzi przy niej `Rezerwacja`.
-4. Sprzedawca klika `Przejmij Ticketa`. Ticket wskakuje do jego kategorii `🛒︲VɑnιlɑStorε × Nick`, a klient dostaje dane do wpłaty.
-5. Po wpłacie sprzedawca wysyła produkt i oznacza zamówienie jako zrealizowane. Sztuka schodzi z cennika.
+4. Sprzedawca klika `Przejmij Ticketa`. Ticket wskakuje do jego kategorii `🛒︲VɑnιlɑStorε × Nick`, a klient dostaje dane do wpłaty z przyciskami `Kopiuj` i `Ping`.
+5. Wpłatę sprzedawca sprawdza u siebie, bot nic o niej nie pisze. Jak konto jest wysłane: `Ustawienia Ticketa` → `Zamówienie Wydane`. Sztuka schodzi z cennika.
 6. Klient dostaje gotowy wzór legit checka. Po `+rep` ticket zamyka się sam, a transkrypt leci na kanał i na PV klienta.
 
 - **Klient nigdy nie zamknie ticketa.** Robi to tylko ekipa.
 - **Nikt nie odpisuje?** Po 5 minutach klient dostaje przycisk `Powiadom Zespół`.
-- **Klient milczy?** Bot przypomina po 12 i 24 godzinach, a po 48 zamyka ticket sam. Opłaconego zamówienia nie zamknie nigdy.
+- **Klient milczy?** Bot przypomina po 12 i 24 godzinach, a po 48 zamyka ticket sam. Wyjątek: gdy klient kliknął `Ping` pod danymi do wpłaty, zamyka już tylko ekipa.
 
 ## 💰 Jak zmienić ceny i produkty
 Wszystko na `#panel-ownera` → `Ceny I Produkty`, bez grzebania w plikach:

@@ -2,7 +2,8 @@
 // → Zamknij / Ustawienia / Przejmij albo „Dodaj Sprzedawców” (jeden pod drugim).
 // POWIADOMIENIA: nikt nie odpisał przez X min → „Nikt jeszcze nie odpisał?” z przyciskiem „Powiadom Zespół”.
 // 🔒 Po „Przejmij Ticketa” kanał dostaje kłódkę w nazwie i przechodzi do kategorii tego sprzedawcy (reszta ekipy: „Przejęte”), a pisać mogą tylko klient, osoba przejmująca, dodane osoby i administracja.
-// ZAMÓWIENIA (modules/zamowienie.js): po przejęciu bot sam wysyła dane sprzedawcy („Kopiuj” i „Ping”) → „Potwierdź Wpłatę” → „Zamówienie Wydane”.
+// ZAMÓWIENIA (modules/zamowienie.js): po przejęciu wpada jedna karta z danymi sprzedawcy („Kopiuj” i „Ping”) → Ustawienia Ticketa → „Zamówienie Wydane”.
+// Wpłatę sprawdza sprzedawca u siebie – bot niczego o niej nie pisze. Na tickecie są tylko rzeczy, które ktoś musi znać.
 // Sprzedaż idzie na konto sprzedawcy, a klient dostaje rangę za wydaną kwotę i gotowy wzór legit checka; po +rep ticket zamyka się sam (modules/lc.js).
 // ZAMYKANIE: tylko administracja i role z config.tickets.closeBy – klient, Użytkownik i sprzedawca nie zamkną ticketu.
 // ZWROT (Ustawienia Ticketa i /zwrot, moderacja): zakup przestaje się liczyć – znika ze sprzedaży, legit checków i rang klienta.
@@ -35,8 +36,7 @@ const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 // ───────────── typy ticketów ─────────────
 // publiczne z configu + rozszerzane przez moduły (zamowienie.js):
 //   sprawdz(i) → powód odmowy • pokaz(i, pre) → własne okienko • wiersze(t) → dane w podsumowaniu (zamiast odpowiedzi z formularza)
-//   dodatek(t) → osobny blok pod danymi • przyciski(t) → własny rząd przycisków nad „Zamknij Ticketa”
-//   policz(t, tekst) → nowa ilość • wydaj(t) → co oddać klientowi
+//   policz(t, tekst) → nowa ilość
 const TYPY = new Map(T.types.map((t) => [t.id, { ...t }]));
 const rejestrujTyp = (id, def) => TYPY.set(id, { ...(TYPY.get(id) || {}), ...def, id });
 const typ = (id) => TYPY.get(id) || TYPY.get(T.fallback);
@@ -168,35 +168,31 @@ async function utworz(guild, user, typId, dane = {}) {
 }
 
 // ───────────── PODSUMOWANIE (przypięta wiadomość) ─────────────
+// jeden krótki blok: klient (z awatarem), odpowiedzi z formularza i kwota. ID, kategoria i osoba zajmująca się ticketem są w logach i na transkrypcie
 const etykieta = (l) => String(l).replace(/\s*\(opcjonalnie\)\s*/i, '').replace(/[?:]\s*$/, '').trim();
 const punkt = (l, wartosc) => ui.li(`**${l}:** ${wartosc}`);
 async function podsumowanie(guild, t, { ping = false } = {}) {
   const ty = typ(t.type);
   const user = await guild.client.users.fetch(t.userId).catch(() => null);
   const pingi = kogoPingowac(guild, t);
-  const klient = [ui.sekcja(e('osoba'), 'Informacje O Użytkowniku:'), punkt('Ping', `<@${t.userId}>`), punkt('TAG', ui.code(t.userTag)), punkt('ID Użytkownika', ui.code(t.userId))].join('\n');
-  const info = [
-    ui.sekcja(e('info'), 'Informacje O Tickecie:'),
-    punkt('ID Ticketa', ui.code(t.code)),
-    punkt('Kategoria Ticketa', ui.code(ty.label)),
-    ...((await ty.wiersze?.(t)) || t.answers).filter((a) => a.value).map((a) => punkt(etykieta(a.label), a.gotowe ? a.value : ui.code(ui.tnij(a.value, 600)))),
-    ty.order && t.priceGr ? punkt(t.refundedAt ? 'Zwrócone' : t.paidAt || t.realizedAt ? 'Opłacone' : 'Do Zapłaty', ui.code(ui.zl(t.priceGr))) : null, // po wpłacie zmienia się w „Opłacone”
-    t.claimedBy ? punkt('Zajmuje Się', `<@${t.claimedBy}>`) : null,
+  const dane = [
+    ui.row('Klient', `<@${t.userId}>`, e('osoba')),
+    ...((await ty.wiersze?.(t)) || t.answers).filter((a) => a.value).map((a) => ui.row(etykieta(a.label), ui.code(ui.tnij(a.value, 600)), e(a.icon || ty.questions?.find((q) => (q.short || q.label) === a.label)?.icon || 'strzalki'))),
+    ty.order && t.priceGr ? ui.row(t.realizedAt ? 'Kwota' : 'Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze')) : null,
   ];
-  const [dodatek, przyciski] = [await ty.dodatek?.(guild, t), await ty.przyciski?.(t)];
   return ui.panel({
-    title: 'Podsumowanie Ticketa',
-    blocks: [{ text: klient, thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }, 'sep', info.filter(Boolean).join('\n'), ...(dodatek ? ['sep', dodatek] : [])],
-    rows: [przyciski, ...ui.stack(
+    title: ty.label,
+    blocks: [{ text: dane.filter(Boolean).join('\n'), thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }],
+    rows: ui.stack(
       ui.button('tk:close', 'Zamknij Ticketa', e('nie')),
       ui.button('tk:set', 'Ustawienia Ticketa', e('ustawienia')),
       // na tickecie, którego sprzedawcy nie widzą, trzeci przycisk ich woła (przejmowanie jest wtedy w Ustawieniach)
       ty.sellers === false
         ? ui.button('tk:sellers', t.sellersIn ? 'Zabierz Sprzedawców' : 'Dodaj Sprzedawców', e(t.sellersIn ? 'usun_osobe' : 'osoba'))
         : ui.button('tk:claim', t.claimedBy ? 'Odprzejmij Ticketa' : 'Przejmij Ticketa', e(t.claimedBy ? 'otwarta' : 'klodka')),
-    )],
+    ),
     banner: 'summary',
-    footer: 'Podsumowanie Ticketa',
+    footer: 'Ticket',
     top: [pingTekst(pingi), `<@${t.userId}>`].filter(Boolean).join(' | '),
     mentions: ping ? { users: [...new Set([t.userId, ...pingi.users])], roles: pingi.roles } : { parse: [] },
   });
@@ -209,10 +205,19 @@ async function odswiezPodsumowanie(guild, t) {
 
 // ───────────── POWIADOMIENIA „NIKT JESZCZE NIE ODPISAŁ?” ─────────────
 const powiadomienie = (wyslane = false) =>
-  ui.info([ui.quote('**Nikt** z naszego zespołu jeszcze Ci __nie odpisał__?', e('dzwonek')), '', ui.cta('**Kliknij** przycisk __**poniżej**__, a **damy im znać**!')], {
+  ui.info([ui.quote('**Nikt** jeszcze Ci __nie odpisał__?', e('dzwonek'))], {
     title: 'Powiadomienie',
     rows: ui.stack(ui.button('tk:notify', wyslane ? 'Zespół Powiadomiony' : 'Powiadom Zespół', e('dzwonek'), 'gray', wyslane)),
   });
+// ping, który znika z kanału, i PV do osoby, która prowadzi ten ticket
+async function zawolajObsluge(guild, ch, t) {
+  const pingi = kogoPingowac(guild, t);
+  await pingnij(ch, pingi);
+  for (const uid of pingi.users) {
+    const u = await guild.client.users.fetch(uid).catch(() => null);
+    if (u) await u.send(ui.panel({ title: 'Klient Czeka', small: true, blocks: [ui.quote(`<@${t.userId}> **czeka** na Twoją __odpowiedź__!`, e('dzwonek'))], rows: przejdz(t), footer: 'Powiadomienie' })).catch(() => {});
+  }
+}
 // klient czeka za długo → pokaż powiadomienie (jedno naraz)
 async function sprawdzCzekanie(guild, ticketId, ch) {
   const t = await Ticket.findOne({ _id: ticketId, status: 'open' });
@@ -245,22 +250,40 @@ async function zaplanujZamkniecie(guild, t, { by, reason = '', delaySec = T.clos
   const ch = await guild.channels.fetch(t.channelId).catch(() => null);
   if (ch)
     await ch
-      .send(ui.info([ui.quote(`**Zamykamy** ten ticket ${ui.ts(closeAt)}. Dzięki, że jesteś __z nami__!`, e('klodka')), reason && !t.realizedAt ? ui.row('Powód', ui.code(reason), e('info')) : null], { title: 'Zamykanie Ticketa', footer: 'Ticket' }))
+      .send(ui.info([ui.quote(`**Zamykamy** ten ticket ${ui.ts(closeAt)}.`, e('klodka'))], { title: 'Zamykanie', footer: 'Ticket' }))
       .catch(() => {});
   if (delaySec <= 600) setTimeout(() => zamknij(guild, t._id).catch((err) => console.error('⚠️ Zamykanie ticketu:', err.message)), delaySec * 1000).unref?.();
   return true;
 }
 
-// karta z transkryptem: na PV klienta z podziękowaniem, na #transkrypty z klientem; plik HTML siedzi w środku ramki
+// karta z transkryptem, plik HTML siedzi w środku ramki: na PV klienta krótka (co kupione, ID do reklamacji), na #transkrypty pełna
 function kartaTranskryptu(t, ty, plik, pv) {
+  const kupione = t.realizedAt && ty.order;
+  const powod = t.closeReason && !t.realizedAt ? t.closeReason : ''; // po udanym zakupie powód jest oczywisty
+  if (pv)
+    return ui.panel({
+      title: 'Zamknięto Ticketa',
+      blocks: [
+        [
+          ui.quote('**Hejka!** Twój ticket jest już **__zamknięty__**. Do **następnego razu**!', e('serce')),
+          '',
+          kupione ? ui.row(t.refundedAt ? 'Zwrócone' : 'Kupione', ui.code(t.product), e('koszyk')) : null,
+          powod ? ui.row('Powód', ui.code(powod), e('info')) : null,
+          ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
+        ].filter((x) => x !== null).join('\n'),
+        ...(plik ? ['sep', { file: plik }] : []),
+      ],
+      banner: 'transcript',
+      footer: 'Ticket',
+    });
   const ticket = [
     ui.sekcja(e('info'), 'Informacje O Tickecie:'),
     punkt('ID Ticketa', ui.code(t.code)),
-    pv ? null : punkt('Klient', `<@${t.userId}> ${ui.code(t.userTag)}`),
+    punkt('Klient', `<@${t.userId}> ${ui.code(t.userTag)}`),
     punkt('Zamknięto Ticketa', ui.ts(t.closedAt, 'F')),
     punkt('Kategoria Ticketa', ui.code(ty.label)),
     t.claimedBy ? punkt('Obsługa Ticketa', `<@${t.claimedBy}>`) : null,
-    t.closeReason && !t.realizedAt ? punkt('Powód', ui.code(t.closeReason)) : null, // po udanym zakupie powód jest oczywisty
+    powod ? punkt('Powód', ui.code(powod)) : null,
     punkt('Czas Trwania', ui.code(ui.trwanie(t.closedAt - t.createdAt))),
   ];
   const zakup = [
@@ -269,18 +292,7 @@ function kartaTranskryptu(t, ty, plik, pv) {
     punkt(t.refundedAt ? 'Zwrócone' : 'Wydano', ui.code(ui.zl(t.priceGr))),
     punkt('Metoda Płatności', ui.code(ustawienia.nazwaMetody(t.method))),
   ];
-  const nazwa = pv ? 'Zamknięto Twojego Ticketa' : 'Transkrypt';
-  return ui.panel({
-    title: nazwa,
-    blocks: [
-      ...(pv ? [ui.quote(`**Hejka** <@${t.userId}>! Twój ticket został **__zamknięty__**. Dzięki za __zaufanie__ i **do następnego razu**!`, e('serce')), 'sep'] : []),
-      ticket.filter(Boolean).join('\n'),
-      ...(t.realizedAt && ty.order ? ['sep', zakup.join('\n')] : []),
-      ...(plik ? ['sep', { file: plik }] : []),
-    ],
-    banner: 'transcript',
-    footer: pv ? nazwa : 'Transkrypty',
-  });
+  return ui.panel({ title: 'Transkrypt', blocks: [ticket.filter(Boolean).join('\n'), ...(kupione ? ['sep', zakup.join('\n')] : []), ...(plik ? ['sep', { file: plik }] : [])], banner: 'transcript', footer: 'Transkrypty' });
 }
 
 async function zamknij(guild, ticketId) {
@@ -332,45 +344,50 @@ async function danePlatnosci(t, sellerId, id) {
   const dane = pole && (await paydata.pobierz(t.guildId, sellerId))?.[pole.id];
   return dane ? { id: pole.id, name: metodaPola(t, pole).name, dane } : null;
 }
-// „Dane płatności sprzedawcy: @osoba”, dane w ramce i „Kopiuj” + „Ping” oraz ile wysłać
-const kartaPlatnosci = (t, sellerId, p, ping) => {
+// „Dane sprzedawcy: @osoba”, dane w ramce, ile wysłać i „Kopiuj” + „Ping” (pingi = kogo ta karta woła)
+const kartaPlatnosci = (t, sellerId, p, pingi) => {
   const czyje = ui.linia(e('karta'), ui.fill(TP.seller, { seller: `<@${sellerId}>` }));
   return ui.panel({
     title: `${TP.data} ${p.name}`,
-    blocks: [
-      p.how ? `${czyje}\n\n${ui.quote(p.how, e('info'))}` : `${czyje}\n\n\`\`\`\n${p.dane}\n\`\`\``,
-      ui.cta(`**Wyślij** dokładnie ${ui.code(ui.zl(t.priceGr))}, a potem **kliknij** __${TP.ping}__!`),
-    ],
+    blocks: [p.how ? `${czyje}\n\n${ui.quote(p.how, e('info'))}` : `${czyje}\n\n\`\`\`\n${p.dane}\n\`\`\``, ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze'))],
     rows: [ui.buttons(p.how ? null : ui.button('tk:copy', TP.copy, e('kopiuj')), ui.button('tk:ping', TP.ping, e('dzwonek')))],
-    footer: TP.data,
-    ...(ping ? { top: `<@${t.userId}>`, mentions: { users: [t.userId] } } : {}),
+    footer: 'Ticket',
+    top: pingi.map((x) => `<@${x}>`).join(' '),
+    mentions: { users: pingi },
   });
 };
-// dane osoby z obsługi pasujące do metody klienta → prosto na ticket (true = poszło); ping: zaraz po przejęciu klient i tak dostał już powiadomienie
-async function wyslijDane(ch, t, sellerId, { pole, ping = true } = {}) {
+// dane osoby z obsługi pasujące do metody klienta → prosto na ticket (true = poszło)
+async function wyslijDane(ch, t, sellerId, { pole, pingi = [t.userId] } = {}) {
   const p = await danePlatnosci(t, sellerId, pole);
   if (!p) return false;
   const stara = t.payMsgId && (await ch.messages.fetch(t.payMsgId).catch(() => null));
-  const msg = await ch.send(kartaPlatnosci(t, sellerId, p, ping));
+  const msg = await ch.send(kartaPlatnosci(t, sellerId, p, pingi));
   if (stara) await stara.delete().catch(() => {}); // na tickecie wisi zawsze jedna karta z danymi
-  const zapis = { paidClaimAt: null, payMsgId: msg.id, payField: p.id, payBy: sellerId };
+  const zapis = { payPingAt: null, payMsgId: msg.id, payField: p.id, payBy: sellerId };
   Object.assign(t, zapis);
   await Ticket.updateOne({ _id: t._id }, zapis);
   return true;
 }
-// zmieniła się kwota → krótka karta dla klienta
-const nowaKwota = (ch, t, tytul) =>
-  ch.send(ui.info([typ(t.type).policz ? ui.row('Zamówienie', ui.code(t.product), e('koszyk')) : null, ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze'))], { title: tytul, footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
+// zmieniła się kwota → podsumowanie i karta z danymi mają od razu nową, a klient dostaje krótką wiadomość z pingiem
+async function nowaKwota(guild, ch, t, tytul) {
+  await odswiezPodsumowanie(guild, t);
+  const p = t.payBy && (await danePlatnosci(t, t.payBy, t.payField));
+  const karta = p && t.payMsgId && (await ch.messages.fetch(t.payMsgId).catch(() => null));
+  if (karta) await ui.edytuj(karta, kartaPlatnosci(t, t.payBy, p, [t.userId])).catch((err) => console.error('⚠️ Dane do płatności:', err.message));
+  return ch.send(ui.info([typ(t.type).policz ? ui.row('Zamówienie', ui.code(t.product), e('koszyk')) : null, ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze'))], { title: tytul, footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
+}
+// po „Ping” klienta wpłata mogła już pójść – drugie dane same nie wpadną (ręcznie: Ustawienia Ticketa)
+const czekaNaDane = (t) => Boolean(typ(t.type).order && !t.payPingAt && !t.realizedAt);
 // dane uzupełnione dopiero na tickecie, który ktoś prowadzi → klient dostaje je od razu
 async function dosylijDane(i) {
   const t = await zKanalu(i.channelId);
-  if (!t || t.claimedBy !== i.user.id || !typ(t.type).order || t.paidAt || t.paidClaimAt || t.realizedAt) return false;
+  if (!t || t.claimedBy !== i.user.id || !czekaNaDane(t)) return false;
   return wyslijDane(i.channel, t, i.user.id);
 }
 const brakDanych = () =>
   ui.panel({
     title: 'Dane Do Płatności',
-    blocks: [ui.zaczepka({ body: '**Nie masz** jeszcze zapisanych __danych do płatności__.', cta: '**Kliknij** przycisk __**poniżej**__ i **uzupełnij** je!' }, 'karta')],
+    blocks: [ui.quote('**Nie masz** jeszcze zapisanych __danych do płatności__.', e('karta'))],
     rows: [ui.buttons(ui.button('pd:data', 'Uzupełnij Dane', e('olowek')))],
     ephemeral: true,
     footer: 'Dane Do Płatności',
@@ -462,8 +479,14 @@ async function przejmij(i, t, naKogo) {
   await odswiezPodsumowanie(i.guild, t);
   return true;
 }
-const kartaPrzejecia = (t, uid, pingi = [t.userId]) =>
-  ui.info([ui.quote(`Ticket **przejęty** przez <@${uid}>.`, e('tak'))], { title: 'Przejęcie', footer: ui.MARKA, top: pingi.map((x) => `<@${x}>`).join(' '), mentions: { users: pingi } });
+// po przejęciu zawsze jedna wiadomość: przy zamówieniu od razu dane do płatności, a jak ich nie ma (albo to inny ticket) – samo „przejęty przez”
+// → false = to zamówienie, a ta osoba nie ma jeszcze zapisanych danych
+async function oglosPrzejecie(ch, t, uid, pingi = [t.userId]) {
+  const daneTeraz = czekaNaDane(t);
+  if (daneTeraz && (await wyslijDane(ch, t, uid, { pingi }))) return true;
+  await ch.send(ui.info([ui.quote(`Ticket **przejęty** przez <@${uid}>.`, e('tak'))], { title: 'Przejęcie', footer: ui.MARKA, top: pingi.map((x) => `<@${x}>`).join(' '), mentions: { users: pingi } }));
+  return !daneTeraz;
+}
 
 // czemu ta osoba nie może wziąć ticketa sprzedawców (zawieszenie, za duża kwota) → tekst albo null; administracji to nie dotyczy
 async function blokadaSprzedawcy(member, t, ja = true) {
@@ -473,7 +496,7 @@ async function blokadaSprzedawcy(member, t, ja = true) {
   return s?.limitGr && t.priceGr > s.limitGr ? `${ja ? '**Twój limit**' : '**Limit** tej osoby'} to ${ui.code(ui.zl(s.limitGr))}.` : null;
 }
 
-const nieDaSie = (t) => (!typ(t.type).order ? 'To działa tylko przy **zamówieniach**.' : 'To zamówienie jest **już zrealizowane**.');
+const nieDaSie = (t) => (!typ(t.type).order ? 'To działa tylko przy **zamówieniach**.' : 'To zamówienie jest **już** __wydane__.');
 // Przejmij / Odprzejmij (przycisk i /ticket przejmij) → odpowiedź dla osoby, która kliknęła, albo null (wszystko widać na kanale)
 async function zmienOpiekuna(i, t, przejmuje) {
   if (!(await przejmij(i, t, przejmuje ? i.user.id : null))) {
@@ -481,9 +504,9 @@ async function zmienOpiekuna(i, t, przejmuje) {
     return ODP(teraz?.claimedBy ? `Tym ticketem **zajmuje się** <@${teraz.claimedBy}>.` : 'Ten ticket jest **już** __wolny__.', 'info');
   }
   await log(i.guild, 'tickety', przejmuje ? 'Ticket Przejęty' : 'Ticket Odprzejęty', [ui.row('Zespół', `<@${i.user.id}>`, e('support')), ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ui.row('Klient', `<@${t.userId}>`, e('osoba'))], { user: i.user });
-  await i.channel.send(przejmuje ? kartaPrzejecia(t, i.user.id) : ui.info([ui.quote('Ticket jest **znowu** wolny.', e('otwarta'))], { title: 'Odprzejęcie', footer: ui.MARKA }));
-  // zamówienie: dane do płatności lecą same, sprzedawca nic nie klika
-  return przejmuje && typ(t.type).order && !t.paidAt && !t.realizedAt && !(await wyslijDane(i.channel, t, i.user.id, { ping: false })) ? brakDanych() : null;
+  if (przejmuje) return (await oglosPrzejecie(i.channel, t, i.user.id)) ? null : brakDanych();
+  await i.channel.send(ui.info([ui.quote('Ticket jest **znowu** wolny.', e('otwarta'))], { title: 'Odprzejęcie', footer: ui.MARKA }));
+  return null;
 }
 // nowa cena zamówienia (Ustawienia Ticketa i /ticket cena)
 async function zmienCene(i, t, gr) {
@@ -492,8 +515,7 @@ async function zmienCene(i, t, gr) {
   await i.deferReply({ flags: ui.EPH });
   t.set({ baseGr: gr, priceGr: ustawienia.zProwizja(gr, ustawienia.metoda(i.guildId, t.method)) });
   await t.save();
-  await odswiezPodsumowanie(i.guild, t);
-  await nowaKwota(i.channel, t, 'Nowa Cena');
+  await nowaKwota(i.guild, i.channel, t, 'Nowa Cena');
   return i.editReply(ui.forReply(ODP(`**Nowa cena:** ${ui.code(ui.zl(t.priceGr))}`)));
 }
 
@@ -550,7 +572,7 @@ async function handle(i) {
       return i.reply(
         ui.panel({
           title: 'Zamykanie Ticketa',
-          blocks: [ui.quote('**Zamówienie** nie jest jeszcze __zrealizowane__. Co robimy?', e('pytajnik'))],
+          blocks: [ui.quote('**Zamówienie** nie jest jeszcze __wydane__. Co robimy?', e('pytajnik'))],
           rows: [ui.buttons(cudzy(i.member, t) ? null : ui.button('tk:done', WYDANA, e('koszyk')), ui.button('tk:closeNo', 'Zamknij Ticketa', e('nie')))],
           ephemeral: true,
           footer: 'Ticket',
@@ -572,12 +594,7 @@ async function handle(i) {
     t.set({ teamPingedAt: new Date(), notifyDisabled: true });
     await t.save();
     await i.update(ui.forEdit(powiadomienie(true)));
-    const pingi = kogoPingowac(i.guild, t);
-    await pingnij(i.channel, pingi);
-    for (const uid of pingi.users) {
-      const u = await i.client.users.fetch(uid).catch(() => null);
-      if (u) await u.send(ui.panel({ title: 'Klient Czeka', small: true, blocks: [ui.quote(`<@${t.userId}> **czeka** na Twoją __odpowiedź__!`, e('dzwonek'))], rows: przejdz(t), footer: 'Powiadomienie' })).catch(() => {});
-    }
+    await zawolajObsluge(i.guild, i.channel, t);
     await log(i.guild, 'tickety', 'Zespół Powiadomiony', [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ui.row('Kanał', `<#${t.channelId}>`, e('hashtag'))], { user: i.user });
     return i.followUp(ODP('**Zespół** już o Tobie __wie__!')).catch(() => {});
   }
@@ -587,26 +604,19 @@ async function handle(i) {
     const p = t.payBy && (await danePlatnosci(t, t.payBy, t.payField));
     return p?.dane ? i.reply({ content: p.dane, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } }) : i.reply(ODP('Tych danych **już nie ma**.', 'err'));
   }
-  // „Ping”: klient woła sprzedawcę do sprawdzenia wpłaty, a obsługa – klienta
+  // „Ping”: klient woła sprzedawcę (np. po wysłaniu kaski), a obsługa – klienta. Na kanale nic nie zostaje
   if (akcja === 'ping' && (autor || !czyObsluga)) {
     if (!autor) return i.reply(ODP('To przycisk dla **klienta**.', 'err'));
-    if (t.paidAt || t.realizedAt) return i.reply(ODP('Ta wpłata jest **już przyjęta**.', 'info'));
-    // jedno zgłoszenie = jedna karta dla sprzedawcy (kolejne dopiero po ponownym wysłaniu danych do płatności)
-    // od tej chwili klient czeka: sprzedawca milczy za długo → wraca przycisk „Powiadom Zespół”
+    // od tej chwili klient czeka: sprzedawca milczy za długo → wraca przycisk „Powiadom Zespół”, a ticket nie zamknie się sam
     const teraz = new Date();
-    const r = await Ticket.updateOne({ _id: t._id, paidClaimAt: null }, { paidClaimAt: teraz, lastUserAt: teraz, waitingSince: t.waitingSince || teraz });
-    if (!r.modifiedCount) return i.reply(ODP('**Już wiemy** o Twojej wpłacie - sprzedawca ją __sprawdza__.', 'info'));
-    await i.reply(ODP('**Dzięki!** Sprzedawca zaraz __sprawdzi__ wpłatę.'));
-    const pingi = kogoPingowac(i.guild, t);
-    return i.channel.send(
-      ui.info([ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(t.method)), e(ustawienia.metoda(t.guildId, t.method)?.emoji || 'karta')), '', ui.cta('**Kliknij** przycisk __**poniżej**__, gdy wpłata **dojdzie**!')], {
-        title: 'Wpłata Klienta',
-        rows: [ui.buttons(ui.button('tk:received', 'Potwierdź Wpłatę', e('tak'), 'green'))],
-        footer: 'Płatność',
-        top: pingTekst(pingi) || undefined,
-        mentions: pingi,
-      }),
-    );
+    const odKiedy = new Date(teraz.getTime() - T.pingCooldownMin * MIN);
+    const r = await Ticket.updateOne({ _id: t._id, $or: [{ payPingAt: null }, { payPingAt: { $lte: odKiedy } }] }, { payPingAt: teraz, lastUserAt: teraz, waitingSince: t.waitingSince || teraz });
+    if (!r.modifiedCount) {
+      const swiezy = await Ticket.findById(t._id, { payPingAt: 1 }).lean();
+      return i.reply(ODP(ui.fill(config.texts.errors.cooldown, { when: ui.ts((swiezy?.payPingAt || teraz).getTime() / 1000 + T.pingCooldownMin * 60) }), 'err'));
+    }
+    await i.reply(ODP('**Sprzedawca** już o Tobie __wie__!'));
+    return zawolajObsluge(i.guild, i.channel, t);
   }
 
   // od tego miejsca – tylko obsługa, a przy przejętym tickecie tylko osoba przejmująca i administracja
@@ -656,7 +666,7 @@ async function handle(i) {
     return i.reply(
       ui.panel({
         title: 'Ustawienia Ticketa',
-        blocks: [ui.zaczepka({ body: '**Co** chcesz zrobić z tym __ticketem__?', cta: '**Wybierz** opcję z menu __**poniżej**__!' }, 'ustawienia')],
+        blocks: [ui.quote('**Co** chcesz zrobić z tym __ticketem__?', e('ustawienia'))],
         rows: [ui.select('tk:opt', 'Wybierz opcję...', opcje)],
         ephemeral: true,
         footer: 'Ustawienia Ticketa',
@@ -686,7 +696,7 @@ async function handle(i) {
         ui.forEdit(
           ui.panel({
             title: 'Zmień Kategorię',
-            blocks: [ui.zaczepka({ body: '**Gdzie** przenieść ten __ticket__?', cta: '**Wybierz** kategorię z menu __**poniżej**__!' }, 'folder')],
+            blocks: [ui.quote('**Gdzie** przenieść ten __ticket__?', e('folder'))],
             rows: [ui.select('tk:move', 'Wybierz kategorię...', lista.map((x) => ({ label: x.label, value: x.id, emoji: e(x.emoji) })))],
             ephemeral: true,
             footer: 'Ustawienia Ticketa',
@@ -711,7 +721,7 @@ async function handle(i) {
         ui.forEdit(
           ui.panel({
             title: 'Dane Do Płatności',
-            blocks: [ui.zaczepka({ body: `**Klient** chce zapłacić przez ${ui.code(ustawienia.nazwaMetody(t.method))}.`, cta: '**Wybierz** dane z menu __**poniżej**__!' }, 'karta')],
+            blocks: [ui.quote(`**Klient** chce zapłacić przez ${ui.code(ustawienia.nazwaMetody(t.method))}.`, e('karta'))],
             rows: [ui.select('tk:details', 'Wybierz dane do płatności...', [...(m?.how ? [wybor(m.name, m.id, m.emoji, true)] : []), ...zapisane.filter((p) => !m?.how || p.id !== m.id).map((p) => wybor(metodaPola(t, p).name, p.id, metodaPola(t, p).emoji, p.id === pasuje?.id))])],
             ephemeral: true,
             footer: 'Ustawienia Ticketa',
@@ -729,22 +739,6 @@ async function handle(i) {
     return i.update(ui.forEdit(poszlo ? ODP('**Dane** do płatności __wysłane__.') : ODP('Tych danych **już nie ma**.', 'err')));
   }
 
-  if (akcja === 'received') {
-    const karta = ui.info(ty.wydaj ? ty.wydaj(t) : [ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze'))], {
-      title: 'Wpłata Przyjęta',
-      rows: t.realizedAt ? [] : [ui.buttons(ui.button('tk:done', WYDANA, e('koszyk'), 'green'))],
-      footer: 'Płatność',
-    });
-    const teraz = new Date();
-    const r = await Ticket.updateOne({ _id: t._id, paidAt: null }, { paidAt: teraz, lastStaffAt: teraz, waitingSince: null });
-    await i.update(ui.forEdit(karta));
-    if (!r.modifiedCount) return null; // już potwierdzona (np. drugie kliknięcie)
-    t.paidAt = teraz;
-    await schowajPowiadomienie(i.channel, t);
-    await odswiezPodsumowanie(i.guild, t);
-    return log(i.guild, 'tickety', 'Wpłata Klienta', [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(t.method)), e('karta')), ui.row('Przyjmuje', `<@${i.user.id}>`, e('tarcza')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: i.user });
-  }
-
   if (akcja === 'member') return zmienOsoby(i, t, ui.osoby(i, 'user')[0], a1);
 
   if (akcja === 'transferM') {
@@ -756,8 +750,7 @@ async function handle(i) {
     if (stop) return i.reply(ODP(stop, 'err'));
     await i.deferReply({ flags: ui.EPH });
     if (!(await przejmij(i, t, uid))) return i.editReply(ui.forReply(ODP('Ktoś **właśnie** zmienił opiekuna tego __ticketa__.', 'err')));
-    await i.channel.send(kartaPrzejecia(t, uid, [t.userId, uid]));
-    if (ty.order && !t.paidAt && !t.realizedAt) await wyslijDane(i.channel, t, uid, { ping: false });
+    await oglosPrzejecie(i.channel, t, uid, [t.userId, uid]);
     await log(i.guild, 'tickety', 'Ticket Przekazany', [ui.row('Przekazuje', `<@${i.user.id}>`, e('osoba')), ui.row('Przejmuje', `<@${uid}>`, e('support')), ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: i.user });
     return i.editReply(ui.forReply(ODP(`**Ticket** przejmuje <@${uid}>.`)));
   }
@@ -772,8 +765,7 @@ async function handle(i) {
     t.order.qty = w.qty;
     t.set({ product: w.product, baseGr: w.baseGr, priceGr: ustawienia.zProwizja(w.baseGr, ustawienia.metoda(i.guildId, t.method)) });
     await t.save();
-    await odswiezPodsumowanie(i.guild, t);
-    await nowaKwota(i.channel, t, 'Nowa Ilość');
+    await nowaKwota(i.guild, i.channel, t, 'Nowa Ilość');
     return i.editReply(ui.forReply(ODP(`**Nowe zamówienie:** ${ui.code(t.product)}`)));
   }
 
@@ -918,8 +910,8 @@ async function tick(guild) {
         else if (naLc) await lc.przypomnij(guild, ch, t);
         continue;
       }
-      // cisza klienta (obsługa odpisała, klient nie) → przypomnienia → samo zamknięcie; opłacone zamówienie czeka na sprzedawcę, nie na klienta
-      if (t.paidAt || t.paidClaimAt || !t.lastStaffAt || t.lastStaffAt <= t.lastUserAt) continue;
+      // cisza klienta (obsługa odpisała, klient nie) → przypomnienia → samo zamknięcie; po „Ping” pod danymi do płatności bot nie zamyka sam (kaska mogła już pójść)
+      if (t.payPingAt || !t.lastStaffAt || t.lastStaffAt <= t.lastUserAt) continue;
       const cisza = teraz - t.lastStaffAt.getTime();
       // termin minął (także wtedy, gdy bot był wyłączony) → zamykamy; wcześniej jedno przypomnienie na każdy próg
       if (cisza >= T.autoCloseH * H) {
@@ -929,7 +921,7 @@ async function tick(guild) {
       const prog = (T.clientRemindH || []).filter((h) => cisza >= h * H).length;
       if (prog > t.remindersSent) {
         const zdanie = ui.quote(`**Halo, jesteś tam?** Ticket zamknie się __sam__ ${ui.ts((t.lastStaffAt.getTime() + T.autoCloseH * H) / 1000)}.`, e('zegar'));
-        await ch.send(ui.info([zdanie, '', ui.cta('**Odpisz**, żeby został __otwarty__!')], { title: 'Przypomnienie', top: `<@${t.userId}>`, mentions: { users: [t.userId] }, footer: 'Ticket' }));
+        await ch.send(ui.info([zdanie], { title: 'Przypomnienie', top: `<@${t.userId}>`, mentions: { users: [t.userId] }, footer: 'Ticket' }));
         const u = await guild.client.users.fetch(t.userId).catch(() => null);
         if (u) await u.send(ui.panel({ title: 'Przypomnienie', small: true, blocks: [zdanie], rows: przejdz(t), footer: 'Ticket' })).catch(() => {});
         await Ticket.updateOne({ _id: t._id }, { remindersSent: prog });

@@ -132,7 +132,7 @@ async function handle(i) {
 tickets.rejestrujTyp('odwolanie', {
   wiersze: async (t) => {
     const b = LISTY[t.refId] && (await Blacklist.findOne({ guildId: t.guildId, userId: t.userId, kind: t.refId }).lean());
-    return [...(b ? [{ label: 'Lista', value: LISTY[b.kind].nazwa }, { label: 'Powód', value: b.reason }] : []), ...t.answers];
+    return [...(b ? [{ label: 'Lista', value: LISTY[b.kind].nazwa, icon: 'folder' }, { label: 'Powód', value: b.reason, icon: 'info' }] : []), ...t.answers];
   },
 });
 

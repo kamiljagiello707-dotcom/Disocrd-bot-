@@ -157,7 +157,7 @@ async function losujNowa(guild, code) {
 tickets.rejestrujTyp('nagroda', {
   wiersze: async (t) => {
     const lista = await Giveaway.find({ guildId: t.guildId, status: 'ended', winnerIds: t.userId, endAt: { $gte: new Date(t.createdAt.getTime() - 30 * DZIEN) } }).sort({ endAt: -1 }).limit(3).lean();
-    return [...t.answers, { label: 'Wygrana W Konkursie', value: lista.map((k) => k.prize).join(', ') || 'Bot jej nie widzi' }];
+    return [...t.answers, { label: 'Wygrana W Konkursie', value: lista.map((k) => k.prize).join(', ') || 'Bot jej nie widzi', icon: 'topka' }];
   },
 });
 

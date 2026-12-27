@@ -270,7 +270,8 @@ module.exports = {
     notifyAgainMin: 60, // to samo później: klient napisał, a przez tyle min nikt nie odpisał
     notifyCooldownMin: 30, // jak często można klikać „Powiadom Zespół”
     clientRemindH: [12, 24], // przypomnienia, gdy klient milczy (kanał + PV)
-    autoCloseH: 48, // samo zamknięcie po tylu h ciszy klienta (po przypomnieniach) – opłacone zamówienia się nie zamykają
+    autoCloseH: 48, // samo zamknięcie po tylu h ciszy klienta (po przypomnieniach) – nie działa, gdy klient kliknął „Ping” pod danymi do płatności
+    pingCooldownMin: 5, // jak często klient może kliknąć „Ping” pod danymi do płatności
     closeDelaySec: 5,
     proofRequired: false, // true = przy „Zamówienie Wydane” screen jest obowiązkowy (trafia na #dowody)
     // kto zamyka tickety (oprócz administratorów i właścicieli). Klient i Użytkownik nigdy. Dopisz 'seller', jeśli sprzedawcy też mają zamykać.
@@ -278,36 +279,36 @@ module.exports = {
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
     // short = początek nazwy kanału („🛒︲zakup-nick”) • own: true = formularz jest w osobnym module • hidden: true = nie ma jej w menu na #stwórz-ticket (ma swój przycisk)
     // sellers: false = sprzedawcy nie widzą ticketa, dopóki ktoś nie kliknie „Dodaj Sprzedawców”
-    // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select
+    // questions: max 5 na okienko; short = etykieta w podsumowaniu; icon = ikonka wiersza w podsumowaniu; type: text (domyślnie) | select
     types: [
       { id: 'zamowienie', label: 'Zamówienie', menu: 'Chcę Coś Kupić', text: 'Konta, V-Bucks i reszta cennika', short: 'zakup', emoji: 'koszyk', chEmoji: '🛒', category: 'tkOrder', notify: ['seller'], order: true, own: true },
       { id: 'pomoc', label: 'Pomoc', menu: 'Potrzebuję Pomocy', text: 'Masz pytanie albo problem? Pisz!', short: 'pomoc', emoji: 'support', chEmoji: '🛟', category: 'tkHelp', notify: ['support', 'helper'], sellers: false,
-        questions: [{ id: 'text', label: 'W Czym Możemy Pomóc?', short: 'Treść Pomocy', style: 'paragraph', placeholder: 'np. nie wiem, które konto wybrać', max: 900 }] },
+        questions: [{ id: 'text', icon: 'olowek', label: 'W Czym Możemy Pomóc?', short: 'Treść Pomocy', style: 'paragraph', placeholder: 'np. nie wiem, które konto wybrać', max: 900 }] },
       { id: 'reklamacja', label: 'Reklamacja', menu: 'Coś Nie Działa', text: 'Konto nie śmiga? Naprawimy to!', short: 'reklamacja', emoji: 'gwarancja', chEmoji: '♻️', category: 'tkHelp', notify: ['support', 'seller'],
         questions: [
-          { id: 'co', label: 'Co Nie Działa?', short: 'Produkt', placeholder: 'np. Konto 100-199 Skinów', max: 120 },
-          { id: 'kiedy', label: 'Kiedy Kupione?', placeholder: 'np. 3 dni temu u @sprzedawca', max: 100 },
-          { id: 'opis', label: 'Co Się Dzieje?', short: 'Opis', style: 'paragraph', placeholder: 'np. hasło przestało pasować', max: 900 },
+          { id: 'co', icon: 'koszyk', label: 'Co Nie Działa?', short: 'Produkt', placeholder: 'np. Konto 100-199 Skinów', max: 120 },
+          { id: 'kiedy', icon: 'kalendarz', label: 'Kiedy Kupione?', placeholder: 'np. 3 dni temu u @sprzedawca', max: 100 },
+          { id: 'opis', icon: 'olowek', label: 'Co Się Dzieje?', short: 'Opis', style: 'paragraph', placeholder: 'np. hasło przestało pasować', max: 900 },
         ] },
       { id: 'sprzedaj', label: 'Sprzedaj Konto', menu: 'Chcę Sprzedać Konto', text: 'Odkupimy Twoje konto z gry', short: 'skup', emoji: 'pieniadze', chEmoji: '💰', category: 'tkOrder', notify: ['seller'],
         questions: [
-          { id: 'gra', label: 'Jaka Gra?', short: 'Gra', placeholder: 'np. Fortnite', max: 60 },
-          { id: 'zawiera', label: 'Co Jest Na Koncie?', short: 'Na Koncie', style: 'paragraph', placeholder: 'np. 120 skinów, 2 skiny OG, 1500 V-Bucks', max: 600 },
-          { id: 'email', label: 'Oddajesz Pierwszego Maila?', short: 'Pierwszy Mail', type: 'select', options: ['Tak', 'Nie'] },
-          { id: 'cena', label: 'Ile Chcesz Za Konto?', short: 'Oczekiwana Kwota', placeholder: 'np. 100 PLN', max: 60 },
+          { id: 'gra', icon: 'p_gry', label: 'Jaka Gra?', short: 'Gra', placeholder: 'np. Fortnite', max: 60 },
+          { id: 'zawiera', icon: 'p_skiny', label: 'Co Jest Na Koncie?', short: 'Na Koncie', style: 'paragraph', placeholder: 'np. 120 skinów, 2 skiny OG, 1500 V-Bucks', max: 600 },
+          { id: 'email', icon: 'klucz', label: 'Oddajesz Pierwszego Maila?', short: 'Pierwszy Mail', type: 'select', options: ['Tak', 'Nie'] },
+          { id: 'cena', icon: 'pieniadze', label: 'Ile Chcesz Za Konto?', short: 'Oczekiwana Kwota', placeholder: 'np. 100 PLN', max: 60 },
         ] },
       { id: 'nagroda', label: 'Odbiór Nagrody', menu: 'Odbieram Nagrodę', text: 'Konkurs wygrany? Zgarnij swoje!', short: 'nagroda', emoji: 'prezent', chEmoji: '🎁', category: 'tkHelp', notify: ['support'],
         questions: [
-          { id: 'co', label: 'Jaka Jest Nagroda?', short: 'Nagroda', placeholder: 'np. 1000 V-Bucks z konkursu', max: 120 },
-          { id: 'skad', label: 'Skąd Jest?', placeholder: 'np. konkurs albo nagroda za zaproszenia', max: 100 },
+          { id: 'co', icon: 'prezent', label: 'Jaka Jest Nagroda?', short: 'Nagroda', placeholder: 'np. 1000 V-Bucks z konkursu', max: 120 },
+          { id: 'skad', icon: 'info', label: 'Skąd Jest?', placeholder: 'np. konkurs albo nagroda za zaproszenia', max: 100 },
         ] },
       { id: 'oszust', label: 'Zgłoś Oszusta', menu: 'Zgłaszam Oszusta', text: 'Ktoś Cię oszukał? Zgłoś to!', short: 'oszust', emoji: 'oszust', chEmoji: '🥷', category: 'tkReport', notify: ['mod'], sellers: false,
         questions: [
-          { id: 'kto', label: 'Kto Oszukał? (Nick Albo ID)', short: 'Oszust', placeholder: 'np. 123456789012345678', max: 100 },
-          { id: 'opis', label: 'Co Się Stało?', short: 'Opis', style: 'paragraph', placeholder: 'np. konto wróciło do starego właściciela', max: 900 },
+          { id: 'kto', icon: 'oszust', label: 'Kto Oszukał? (Nick Albo ID)', short: 'Oszust', placeholder: 'np. 123456789012345678', max: 100 },
+          { id: 'opis', icon: 'olowek', label: 'Co Się Stało?', short: 'Opis', style: 'paragraph', placeholder: 'np. konto wróciło do starego właściciela', max: 900 },
         ] },
       { id: 'odwolanie', label: 'Odwołanie', short: 'odwolanie', emoji: 'pinezka', chEmoji: '⛔', category: 'tkReport', notify: ['mod'], sellers: false, hidden: true,
-        questions: [{ id: 'text', label: 'Dlaczego Mamy Zdjąć Wpis?', short: 'Treść Odwołania', style: 'paragraph', placeholder: 'np. to pomyłka, mam na to screeny', max: 900 }] },
+        questions: [{ id: 'text', icon: 'olowek', label: 'Dlaczego Mamy Zdjąć Wpis?', short: 'Treść Odwołania', style: 'paragraph', placeholder: 'np. to pomyłka, mam na to screeny', max: 900 }] },
     ],
   },
 
@@ -531,7 +532,7 @@ module.exports = {
       fee: '{pct}% Prowizji',
       min: ', min. {min}',
       // karta z danymi sprzedawcy na tickecie
-      data: 'Dane Do Płatności',
+      data: 'Płatność',
       seller: 'Dane **sprzedawcy**: {seller}',
       copy: 'Kopiuj',
       ping: 'Ping',

@@ -41,8 +41,7 @@ const schema = new Schema(
     payMsgId: { type: String, default: null }, // karta „Dane Płatności” (zawsze jedna)
     payField: { type: String, default: '' }, // które dane na niej są (blik, bank…)
     payBy: { type: String, default: null }, // czyje to dane
-    paidClaimAt: { type: Date, default: null }, // klient kliknął „Ping” pod danymi (sprzedawca ma sprawdzić wpłatę)
-    paidAt: { type: Date, default: null }, // sprzedawca potwierdził wpłatę
+    payPingAt: { type: Date, default: null }, // klient kliknął „Ping” pod danymi (kaska mogła już pójść – ticket nie zamknie się sam)
     locked: { type: Boolean, default: false }, // 🔒 po przejęciu
     realizedAt: { type: Date, default: null },
     realizedBy: { type: String, default: null },

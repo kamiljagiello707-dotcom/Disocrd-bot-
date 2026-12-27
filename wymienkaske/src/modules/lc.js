@@ -22,7 +22,7 @@ const lcTxt = (n) => ui.odm(n, 'legit check', 'legit checki', 'legit checków');
 
 // +rep @exchanger Exchanged LTC to BLIK 200.00 PLN (nawiasy przy walutach i kwocie mogą zostać, „to” może być „na” albo strzałką)
 const POCZATEK = /^\+rep\s+(?:<@!?(\d{17,20})>|@([a-z0-9_.]{2,32}))\s+(.+)$/i;
-const KWOTA = '\\d{1,7}(?:[.,]\\d{1,2})?\\s*(?:pln|zł|zl)';
+const KWOTA = '(?:\\d{1,3}(?: \\d{3})+|\\d{1,7})(?:[.,]\\d{1,2})?\\s*(?:pln|zł|zl)'; // „200.00 PLN”, „50zł”, „1 500 PLN”
 const WYMIANA = new RegExp(`^(?:exchanged\\s+)?[([]?\\s*(?<z>[^()[\\]]{2,40}?)\\s*[)\\]]?\\s+(?:to|na|->|=>|→|➜)\\s+[([]?\\s*(?<na>[^()[\\]]{2,40}?)\\s*[)\\]]?\\s+[([]?\\s*(?<kwota>${KWOTA})\\s*[)\\]]?$`, 'i');
 function parsuj(txt) {
   const p = POCZATEK.exec(String(txt || '').replace(/\s+/g, ' ').trim());

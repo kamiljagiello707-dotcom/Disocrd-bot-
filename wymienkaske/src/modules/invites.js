@@ -85,6 +85,7 @@ function karta(guild, member, { inviterId, razem, fake }) {
       `-# ${ui.S(e('iskry'))}${TX.hope}`,
       ...sekcja(guild.id),
     ],
+    banner: 'invites',
     mentions: { users: [...new Set([member.id, inviterId].filter(Boolean))] },
   });
 }

@@ -28,7 +28,7 @@ async function maHistorie(guild, ch, klucz) {
 async function przejrzyj(guild) {
   const s = state.get(guild.id);
   const klucze = new Map(Object.entries(s.channels).map(([k, id]) => [id, k]));
-  const kategorie = new Set([...Object.values(s.categories), ...Object.values(config.ids.categories), ...(await Seller.distinct('categoryId', { guildId: guild.id, active: true })).filter(Boolean)]);
+  const kategorie = new Set([...Object.values(s.categories), ...Object.values(config.ids.categories), ...(await Seller.distinct('categoryId', { guildId: guild.id })).filter(Boolean)]);
   const tickety = new Set(await Ticket.distinct('channelId', { guildId: guild.id, status: 'open' }));
   const nietykalne = new Set([guild.rulesChannelId, guild.publicUpdatesChannelId, guild.safetyAlertsChannelId, ...Object.values(config.ids.channels)].filter(Boolean));
   const out = { obce: [], nasze: [], zostaja: [] };

@@ -6,11 +6,11 @@ const { PayData } = require('../db/models');
 const { e } = ui;
 // kolejność = kolejność w okienku (max 5 pól); waluty = które waluty z config.waluty pasują do pola
 const POLA = [
-  { id: 'blik', label: 'Blik (Numer, Tytuł, Odbiorca)', nazwa: 'Blik', emoji: 'blik', placeholder: '123 456 789\nTytuł za usługę\nOdbiorca Jan', max: 200, waluty: ['blik'], linie: true },
-  { id: 'paypal', label: 'PayPal (Link Albo E-mail)', nazwa: 'PayPal', emoji: 'paypal', placeholder: 'np. paypal.me/nazwa', max: 200, waluty: ['paypal'], linie: true },
-  { id: 'mypsc', label: 'MyPSC (E-mail Albo ID)', nazwa: 'MyPSC', emoji: 'mypsc', placeholder: 'np. nazwa@poczta.pl', max: 200, waluty: ['mypsc', 'psc'] },
-  { id: 'ltc', label: 'LTC I Inne Crypto (Adresy)', nazwa: 'Crypto', emoji: 'ltc', placeholder: 'LTC: ltc1q...\nBTC: bc1q... (każdy w nowej linii)', max: 400, waluty: ['ltc', 'krypto'], linie: true },
-  { id: 'bank', label: 'Skrill / Zen / Revolut / Przelew', nazwa: 'Inne', emoji: 'karta', placeholder: 'np. Revolut @nazwa (każda metoda w nowej linii)', max: 300, waluty: ['skrill', 'zen', 'revolut', 'przelew'], linie: true },
+  { id: 'blik', label: 'BLIK (Numer, Tytuł, Odbiorca)', nazwa: 'BLIK', emoji: 'blik', placeholder: '123 456 789\nTytuł za usługę\nOdbiorca Jan', max: 200, waluty: ['blik'], linie: true },
+  { id: 'paypal', label: 'PayPal (Link Albo E-mail)', nazwa: 'PAYPAL', emoji: 'paypal', placeholder: 'np. paypal.me/nazwa', max: 200, waluty: ['paypal'], linie: true },
+  { id: 'mypsc', label: 'MyPSC (E-mail Albo ID)', nazwa: 'MYPSC', emoji: 'mypsc', placeholder: 'np. nazwa@poczta.pl', max: 200, waluty: ['mypsc', 'psc'] },
+  { id: 'ltc', label: 'LTC I Inne Crypto (Adresy)', nazwa: 'CRYPTO', emoji: 'ltc', placeholder: 'LTC: ltc1q...\nBTC: bc1q... (każdy w nowej linii)', max: 400, waluty: ['ltc', 'krypto'], linie: true },
+  { id: 'bank', label: 'Skrill / ZEN / Revolut / Przelew', nazwa: 'Inne', emoji: 'karta', placeholder: 'np. Revolut @nazwa (każda metoda w nowej linii)', max: 300, waluty: ['skrill', 'zen', 'revolut', 'przelew'], linie: true },
 ];
 const LINIE = 6; // tyle linii może mieć jedno pole
 const pole = (id) => POLA.find((p) => p.id === id);

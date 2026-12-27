@@ -9,6 +9,8 @@ const { log, kto, KANAL } = require('../logs.js');
 const { swojBan } = require('../services/moderacja.js');
 const { bezLimitu } = require('../services/sellers.js');
 const { przeniesione } = require('../services/webhook.js');
+const { ownCategoryName } = require('../style/symbols.js');
+const { ChannelType } = require('../lib.js');
 
 const { e } = ui;
 const L = config.serverLogs;
@@ -18,11 +20,12 @@ const kanalLogow = (guildId, channelId) => Object.values(KANAL).some((k) => ids.
 const tresc = (s) => ui.code(ui.tnij(s || 'Bez tekstu (sam załącznik)', 900));
 const lista = (kolekcja) => kolekcja.map((r) => ui.code(r.name)).join(' ');
 const osoba = (u) => ui.row('Osoba', kto(u), e('osoba'));
-// kanał, który robi sam bot: w trakcie /setup i tickety (mają swoje logi)
+// kanał, który robi sam bot: w trakcie /setup, kategorie exchangerów i tickety (mają swoje logi)
 async function kanalBota(ch) {
   const gid = ch.guild.id;
   if (wTrakcie(gid)) return true;
   if (ch.parentId && config.ticketCategories.map((k) => k.key).some((k) => ids.categoryId(gid, k) === ch.parentId)) return true;
+  if (ch.type === ChannelType.GuildCategory && ch.name.startsWith(ownCategoryName(''))) return true;
   return Boolean(await Ticket.exists({ channelId: ch.id }));
 }
 
@@ -42,7 +45,7 @@ async function messageUpdate(stara, nowa) {
 
 // ───────────── LUDZIE ─────────────
 // wejścia i wyjścia osób loguje modules/invites.js (od razu z tym, kto zaprosił) – tu zostają same boty
-const bot = (tytul, color) => async (m) => (L.members && m.user.bot ? log(m.guild, 'wejscia', tytul, [ui.row('Bot', kto(m.user), e('bot'))], { user: m.user, color }) : null);
+const bot = (tytul, color) => async (m) => (L.members && m.user.bot ? log(m.guild, 'wejscia', tytul, [ui.row('Bot', kto(m.user), e('ustawienia'))], { user: m.user, color }) : null);
 const guildMemberAdd = bot('Nowy Bot', ZIELONY);
 const guildMemberRemove = bot('Usunięty Bot', CZERWONY);
 async function guildMemberUpdate(stary, nowy) {

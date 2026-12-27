@@ -46,10 +46,10 @@ const odm = (n, jeden, kilka, wiele) => `${n} ${forma(n, jeden, kilka, wiele)}`;
 const stars = (n) => '⭐'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(5 - Math.max(0, Math.min(5, n)));
 // „12.50”, „12,5 PLN”, „€12” → setne części waluty (null = zła kwota)
 const WALUTY = [...new Set(['pln', 'zł', 'zl', 'eur', 'euro', 'usd', 'gbp', '€', '\\$', '£', config.currency.toLowerCase()])].join('|');
-const KWOTA_RE = new RegExp(`^\\s*(?:${WALUTY})?\\s*(\\d{1,7})(?:[.,](\\d{1,2}))?\\s*(?:${WALUTY})?\\s*$`, 'i');
+const KWOTA_RE = new RegExp(`^\\s*(?:${WALUTY})?\\s*(\\d{1,3}(?:\\s\\d{3})+|\\d{1,7})(?:[.,](\\d{1,2}))?\\s*(?:${WALUTY})?\\s*$`, 'i');
 const grosze = (txt) => {
   const m = KWOTA_RE.exec(String(txt ?? ''));
-  return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : null;
+  return m ? Number(m[1].replace(/\s/g, '')) * 100 + Number((m[2] || '0').padEnd(2, '0')) : null;
 };
 // „24h”, „3d”, „90m”, „2d 12h” → milisekundy (sama liczba = godziny; null = zły zapis)
 const czas = (txt) => {

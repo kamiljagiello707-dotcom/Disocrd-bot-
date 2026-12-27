@@ -56,7 +56,7 @@ function wyglad(linie, przyciski) {
     title: TX.title,
     blocks: [[...linie.slice(0, NA_LISCIE), ...reszta].join('\n')],
     rows: przyciski ? [ui.buttons(ui.button('st:ltc', TX.pay, e('ltc')), ui.button('st:txid', TX.txid, e('lupa')))] : [],
-   
+    banner: 'settlements',
     footer: TX.title,
   });
 }
@@ -300,7 +300,7 @@ async function podanyTxid(i) {
   const { wynik, p, wplynelo } = await ocen(platnosci, tx);
   if (wynik === 'ok') return (await przyjmij(i.guild, p, tx, wplynelo)) ? ODP(`**Wpłata przyjęta!** Rozliczenie ${ui.code(ui.zl(p.amountGr))} jest __opłacone__.`) : ODP(POWOD.uzyty, 'err');
   if (wynik === 'czeka') {
-    await log(i.guild, 'finanse', 'Wpłata LTC', [...opisLogu(i.user.id, txid, wplynelo), ui.row('Status', ui.code('Czeka na potwierdzenie'), e('klepsydra'))], { user: i.user });
+    await log(i.guild, 'finanse', 'Wpłata LTC', [...opisLogu(i.user.id, txid, wplynelo), ui.row('Status', ui.code('Czeka na potwierdzenie'), e('zegar'))], { user: i.user });
     return dalej(p, { receivedLitoshi: wplynelo, confirmations: tx.confirmations });
   }
   await log(i.guild, 'finanse', 'Wpłata LTC Odrzucona', [...opisLogu(i.user.id, txid, wplynelo), ui.row('Miało Wpłynąć', ui.code(ltc.ltcTxt(platnosci[0].litoshi)), e('ltc')), ui.row('Powód', ui.code(goly(POWOD[wynik])), e('nie'))], { user: i.user, color: ui.KOLORY.err });

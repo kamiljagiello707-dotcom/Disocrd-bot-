@@ -9,13 +9,13 @@ const env = process.env;
 const IKONY = {
   logo: '🌊', strzalki: '»', strzalka: '➡️', powrot: '↩️', dalej: '▶️', tak: '✅', nie: '❌', info: 'ℹ️', pytajnik: '❓', uwaga: '⚠️', plus: '➕', minus: '➖',
   osoba: '👤', osoby: '👥', usun_osobe: '🚷', konto: '🪪', korona: '👑', medal: '🏅', tarcza: '🛡️', support: '🛟', serce: '💙', kciuk: '👍', partner: '🤝', kadra: '💼', gwiazda: '⭐',
-  wymiana: '💱', pieniadze: '💵', portfel: '👛', procent: '💯', kalkulator: '🧮', wplata: '📥', wyplata: '📤', zwrot: '↩️', metka: '🏷️', karta: '💳',
+  wymiana: '💱', pieniadze: '💵', portfel: '👛', procent: '💯', kalkulator: '🧮', wplata: '📥', wyplata: '📤', zwrot: '↩️', karta: '💳',
   blik: '📱', kodblik: '🔢', ltc: '🪙', krypto: '🪙', paypal: '🅿️', psc: '🎟️', mypsc: '🎟️', skrill: '👛', zen: '💳', revolut: '💳', bank: '🏦',
-  ticket: '🎫', folder: '📁', hashtag: '#️⃣', czat: '💬', opinie: '📝', olowek: '✏️', kopiuj: '📋', link: '🔗', pudelko: '📦', oferta: '🛍️',
+  ticket: '🎫', folder: '📁', hashtag: '#️⃣', czat: '💬', opinie: '📝', olowek: '✏️', kopiuj: '📋', link: '🔗',
   klodka: '🔒', otwarta: '🔓', weryfikacja: '✅', legit: '✅', ustawienia: '⚙️', odswiez: '🔄', przelacz: '🔀', kosz: '🗑️', dzwonek: '🔔',
   zegar: '🕐', kalendarz: '📅', statystyki: '📊', zaproszenie: '📬', topka: '🏆', nr1: '🥇', nr2: '🥈', nr3: '🥉', regulamin: '📜', pinezka: '📌',
   megafon: '📢', gazeta: '📰', lupa: '🔍', klucz: '🔑', obraz: '🖼️', zarowka: '💡', prezent: '🎁', konfetti: '🎉', iskry: '✨', ogien: '🔥', boost: '💎', zakaz: '🚫', mlotek: '🔨',
-  awans: '⏫', degradacja: '⏬', zmiana: '🔁', dowod: '📎', oszust: '🥷', fala: '🌊',
+  awans: '⏫', degradacja: '⏬', zmiana: '🔁', dowod: '📎', oszust: '🥷',
 };
 const baner = (plik) => `assets/banery/${plik}.jpg`;
 

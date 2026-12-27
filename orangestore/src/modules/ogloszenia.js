@@ -1,4 +1,4 @@
-// 🍊 OrangeStore︲OGŁOSZENIA (/ogloszenie): jedno okienko, dwa kanały (klienci i ekipa), ping do wyboru i do 4 zdjęć.
+// 🍊 OrangeStore︲OGŁOSZENIA (/ogloszenie): jedno okienko, trzy kanały (klienci, VIP-y i ekipa), ping do wyboru i do 4 zdjęć.
 // Zdjęcia bot wgrywa od nowa, więc nie znikną.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -11,6 +11,7 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 // role = kogo woła „Ping Kanału” na tym kanale, znika = ping leci osobną wiadomością, która zaraz znika (cała ekipa to za dużo ról nad ramką)
 const CELE = [
   { key: 'news', label: 'Ogłoszenia', emoji: 'megafon', role: ['pingNews'] },
+  { key: 'vipNews', label: 'Oferty VIP', emoji: 'gwiazda', role: config.vipZone },
   { key: 'teamNews', label: 'Ogłoszenia Ekipy', emoji: 'osoby', role: config.roles.filter((r) => r.team).map((r) => r.key), znika: true },
 ];
 const OBRAZ = /\.(png|jpe?g|gif|webp)$/i;

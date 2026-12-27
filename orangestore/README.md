@@ -1,10 +1,10 @@
 # 🍊 OrangeStore – bot Discord dla sklepu
 
-Nasze produkty jak na AquaStore, tickety, legitki z przyciskiem **Potwierdzam Odebranie Produktu**, opinie, kadra, rekrutacja, panel klienta,
+Nasze produkty jak na AquaStore, tickety, legitki z przyciskiem **Potwierdzam Odebranie Produktu**, opinie, kadra, rekrutacja, ekipa Media, panel klienta,
 sprzedawcy i ownera, losowanie zniżek, restock, rozliczenia LTC, konkursy, zaproszenia, blacklista, oszuści, weryfikacja i logi.
 Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **18 ról, 54 kanały, 17 kategorii i 24 panele**. Ustawia też nazwę `🍊ヽOrɑngεStorε™ヽŚwieże Oferty`, a jak serwer nie ma ikony, to wrzuca logo.
+`/setup` stawia cały serwer sam: **20 ról, 64 kanały, 19 kategorii i 26 paneli**. Ustawia też nazwę `🍊ヽOrɑngεStorε™ヽŚwieże Oferty`, a jak serwer nie ma ikony, to wrzuca logo.
 
 ---
 
@@ -67,7 +67,7 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 
 ## 💼 Jak leci rekrutacja
 1. Na `#rekrutacja` ktoś wybiera stanowisko i wypełnia krótkie okienko.
-2. Bot sam sprawdza wymagania. Za mało legitek, lat albo za świeże konto = podanie nie przechodzi, a próba trafia na logi ekipy.
+2. Bot sam sprawdza wymagania. Za mało legitek, lat, obserwujących albo za świeże konto = podanie nie przechodzi, a próba trafia na logi ekipy.
 3. Powstaje prywatny ticket. Widzi go tylko ta osoba, administracja i właściciele.
 4. Klikasz `Przyjmij` albo `Odrzuć`. Ranga, karta na `#awanse` albo `#zmiany` i PV lecą same, a ticket zamyka się po 10 minutach.
 
@@ -75,11 +75,31 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 |---|---|---|
 | **Pomocnik** | 14 lat, konto Discord 14 dni | rangę **Pomocnik** albo **Okres Próbny** (wybierasz) |
 | **Sprzedawca** | **50 legit checków**, 16 lat, konto Discord 30 dni + screeny legitek | rangę **Sprzedawca** i limit, który bot podpowiada z liczby legitek |
+| **Media** | **100 obserwujących**, 14 lat, konto Discord 14 dni + link do profilu | rangę **Media** i dostęp do Strefy Media |
 
 - **Liczbę legitek kandydat wpisuje sam**, więc przed przyjęciem zerknij na screeny i link. Kopia screenów zostaje na `#dowody`.
+- **Media:** liczbę obserwujących też wpisuje kandydat. Link do profilu na tickecie da się kliknąć, więc sprawdzisz to w sekundę.
+- Przy przyjmowaniu na Media możesz wpisać, co ta osoba dostaje, np. `Nitro za 3 filmy w tygodniu`. Widać to tylko na tickecie, na PV i w logach.
 - **Zmiana wymagań:** `#panel-ownera` → `Rekrutacja`. Tam też zamkniesz stanowisko albo wpiszesz, ile osób szukasz (po ostatniej zamknie się samo).
 - Po odrzuceniu następne podanie można wysłać za 7 dni.
 - Pytania, limity i czasy: `src/config.js` → `recruit`.
+
+## 🎬 Ekipa Media
+1. Osoba z rangą **Media** wybiera na `#panel-media` → `Dodaj Film` i wkleja link oraz tytuł.
+2. Film leci na `#nasze-filmy` z przyciskiem `Obejrzyj Film` i pingiem dla chętnych (`#wybierz-pingi` → `Filmy`).
+3. Przy filmie z YouTube bot sam bierze miniaturkę. Przy innych stronach można dodać własne zdjęcie.
+
+- Pasują linki z TikToka, YouTube, Instagrama, Twitcha i Kicka. Ten sam film nie wejdzie drugi raz, a między filmami jednej osoby jest 30 minut przerwy.
+- Usuniesz kartę filmu? Zniknie też z liczb i z licznika w nazwie kanału.
+- **Kto ile nagrywa:** `#panel-ownera` → `Ekipa Media`. Tam też dodasz i usuniesz osobę bez podania.
+- Strony i przerwa: `src/config.js` → `media`.
+
+## 🍹 Strefa VIP
+`#oferty-vip`, `#czat-vip` i głosowy widzą rangi **Stały Klient**, **VIP** i **Legenda**, czyli od 150 PLN wydanych w sklepie.
+
+- Ofertę tylko dla nich wrzucisz przez `/ogloszenie` → `Oferty VIP`.
+- Blacklista zabiera te rangi. Po zdjęciu z listy wracają same, a rangę Media dajesz od nowa.
+- Kto tam wchodzi: `src/config.js` → `vipZone`.
 
 ## 👑 Jak wyglądają rangi
 Nazwa to `ヽOrɑngεStorε™ • Właściciel`, a na końcu stoi ikonka.
@@ -131,7 +151,11 @@ Wszystko działa od razu po starcie, a włączysz i wyłączysz to na `#panel-ow
 | `#zaznacz-reakcje` | głosowanie, czy jesteście legit. Reakcja „nie” bez dowodu przez 10 min = przerwa na 7 dni |
 | `#dzienne-statystyki`, `#statystyki` | dzisiejszy dzień, rekordy i liczby całego sklepu, odświeżane co 5 min |
 | `#nasza-kadra` | sprzedawcy: co sprzedają, ile mają zamówień i legitek |
-| `#rekrutacja` | podania na Pomocnika i Sprzedawcę |
+| `#rekrutacja` | podania na Pomocnika, Sprzedawcę i Media |
+| `#partnerstwa` | przycisk otwiera ticket o współpracę, a reklamy partnerów wklejasz tu ręcznie. Panel sam wraca na dół |
+| `#nasze-filmy` | filmy o sklepie od ekipy Media, liczbę widać w nazwie kanału |
+| `#oferty-vip`, `#czat-vip` | strefa dla stałych klientów |
+| `#czat`, `#media`, `#memy`, `#szukam-do-gry` + 3 głosowe | miejsce dla ludzi |
 | `#panel-klienta` | statystyki, historia, topka, ukrywanie rang, przenoszenie konta |
 | `#wylosuj-zniżkę` | raz na dobę losowanie kodu na tańsze zakupy (od 3% do 15%) |
 | `#restock`, `#konkursy`, `#ogłoszenia`, `#wybierz-pingi` | pingi tylko dla chętnych |
@@ -143,6 +167,7 @@ Czatu pilnuje [ochrona serwera](#️-ochrona-serwera), a karta „Czat to nie ry
 ### 🧺 Dla ekipy
 | Kanał | Co tam jest |
 |---|---|
+| `#panel-media`, `#czat-media` | dodawanie filmów, `Moje Filmy`, `Topka Media` i czat dla nagrywających |
 | `#panel-sprzedawcy` | obrót, ostatnie zamówienia, `Co Sprzedaję` (to widać w kadrze) i dane do płatności |
 | `#rozliczenia` | lista, kto nie zapłacił + `Zapłać LTC` i `Podaj TXID` |
 | `#zmiany`, `#awanse` | nowe osoby, limity, zawieszenia, awanse i degradacje |
@@ -150,7 +175,7 @@ Czatu pilnuje [ochrona serwera](#️-ochrona-serwera), a karta „Czat to nie ry
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, rekrutacja, ochrona serwera, wstrzymanie zamówień |
+| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, ekipa Media, rekrutacja, ochrona serwera, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
 | Logi (11 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
 
@@ -240,7 +265,7 @@ Te liczby są na start, zmień je na swoje:
 | Rozliczenia | 5 PLN co 5 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
 | Losowanie zniżek | 3% / 5% / 10% / 15%, połowa losów pusta, kod ważny 72 h | `src/config.js` → `drop` |
 | Rangi klientów | Klient od 1 PLN, Stały Klient 150, VIP 400, Legenda 1000 | `src/config.js` → `clientRanks` |
-| Rekrutacja | Pomocnik: 14 lat. Sprzedawca: 16 lat i 50 legit checków | `#panel-ownera` → `Rekrutacja` |
+| Rekrutacja | Pomocnik: 14 lat. Sprzedawca: 16 lat i 50 legit checków. Media: 14 lat i 100 obserwujących | `#panel-ownera` → `Rekrutacja` |
 | Weryfikacja | konto na Discordzie musi mieć 3 dni | `src/config.js` → `verify` |
 | Regulamin | ogólny i zakupów | `src/config.js` → `rules` |
 
@@ -255,7 +280,7 @@ Te liczby są na start, zmień je na swoje:
 | `logo-bez-tla.png` | sama pomarańcza bez tła, do czego chcesz |
 
 - **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1500×500**) i zrestartuj bota. Wiszące panele same dostaną nowy.
-- **Emotki:** bot przy starcie sam wgrywa 104 ikonki z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze. Podmienisz plik i zrestartujesz bota? Nowa ikonka wejdzie sama, także do wiszących paneli.
+- **Emotki:** bot przy starcie sam wgrywa 105 ikonek z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze. Podmienisz plik i zrestartujesz bota? Nowa ikonka wejdzie sama, także do wiszących paneli.
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
 - **Literki `ɑ ε ι`:** są w nagłówkach, tytułach i nazwach wierszy, a zdania, przyciski, menu i dane mają zwykłe litery, żeby dobrze się czytało. Ustawisz to w `src/config.js` → `letters`: `'nazwy'`, `'zawsze'` (też w zdaniach) albo `false` (tylko nazwa sklepu).
 - **Nagłówek na środku:** bot sam dolicza odstęp pod komputer. Gdy zmienisz nazwę sklepu na dużo dłuższą, popraw `src/config.js` → `headerWidth`.

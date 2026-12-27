@@ -1,5 +1,5 @@
 // 🍊 OrangeStore︲PANEL OWNERA (właściciel i współwłaściciel). Menu: ceny i produkty (modules/katalogownera.js), metody płatności, dodaj i usuń
-// sprzedawcę, jego limit i zawieszenie, zarobki sprzedawców (modules/zarobki.js), rekrutacja (modules/recruit.js), ochrona serwera (modules/ochrona.js), wstrzymaj zamówienia.
+// sprzedawcę, jego limit i zawieszenie, zarobki sprzedawców (modules/zarobki.js), ekipa Media (modules/media.js), rekrutacja (modules/recruit.js), ochrona serwera (modules/ochrona.js), wstrzymaj zamówienia.
 // Ceny, produkty, skład i wstrzymane zamówienia trafiają też na #zmiany, żeby cała ekipa wiedziała od razu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -35,6 +35,7 @@ registry.register('owner', async (guild) => {
         { label: 'Zmień Limit Sprzedawcy', description: 'Największe zamówienie, jakie weźmie', value: 'limit', emoji: e('statystyki') },
         { label: 'Zawieś Sprzedawcę', description: 'Albo zdejmij zawieszenie', value: 'zawies', emoji: e('zakaz') },
         { label: 'Zarobki Sprzedawców', description: 'Kto, ile zarabia i na ilu zamówieniach', value: 'zarobki', emoji: e('pieniadze') },
+        { label: 'Ekipa Media', description: 'Kto nagrywa filmy i ile ich jest', value: 'media', emoji: e('film') },
         { label: 'Rekrutacja', description: 'Kogo szukamy i jakie są wymagania', value: 'rekrutacja', emoji: e('kadra') },
         { label: 'Ochrona Serwera', description: 'Linki, reklamy, RAID i czat', value: 'ochrona', emoji: e('tarcza') },
         { label: stop ? 'Wznów Zamówienia' : 'Wstrzymaj Zamówienia', description: stop ? 'Klienci znowu mogą kupować' : 'Na chwilę bez nowych zakupów', value: 'zamowienia', emoji: e(stop ? 'otwarta' : 'klodka') },
@@ -164,6 +165,7 @@ async function opcja(i, v) {
   if (v === 'metody') return i.reply(widokMetod(i.guildId));
   if (v === 'rekrutacja') return i.reply(require('./recruit.js').widokOwnera(i.guildId));
   if (v === 'ochrona') return i.reply(require('./ochrona.js').widok(i.guildId));
+  if (v === 'media') return i.reply(await require('./media.js').widokOwnera(i.guild));
   if (v === 'zarobki') return i.reply(await require('./zarobki.js').widok(i.guildId));
   await i.deferReply({ flags: ui.EPH });
   return i.editReply(ui.forReply(await (SPRZEDAWCA[v] ? widokSprzedawcow(i, v) : przelacz(i))));

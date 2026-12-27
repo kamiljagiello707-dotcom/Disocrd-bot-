@@ -15,7 +15,7 @@ const A = config.automod;
 const TX = config.texts.automod;
 const MIN = 60 * 1000;
 // pilnujemy tylko kanałów, na których pisze każdy (na ticketach link do PayPala jest w porządku, a #legit-checki sprawdza lc.js)
-const PILNOWANE = config.categories.flatMap((k) => k.channels).filter((c) => c.type === 'write' && c.key !== 'lc').map((c) => c.key);
+const PILNOWANE = config.categories.flatMap((k) => k.channels).filter((c) => ['write', 'vipWrite'].includes(c.type) && c.key !== 'lc').map((c) => c.key);
 const pilnowany = (msg) => PILNOWANE.some((k) => ids.channelId(msg.guild.id, k) === msg.channelId);
 // treść razem z przekazanymi dalej wiadomościami („Przekaż”)
 const tresc = (msg) => [msg.content, ...[...(msg.messageSnapshots?.values?.() || [])].map((m) => m.content)].filter(Boolean).join('\n');

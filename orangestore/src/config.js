@@ -15,7 +15,7 @@ const IKONY = {
   klodka: '🔒', otwarta: '🔓', weryfikacja: '✅', legit: '✅', ustawienia: '⚙️', odswiez: '🔄', kosz: '🗑️', dzwonek: '🔔',
   zegar: '🕐', kalendarz: '📅', statystyki: '📊', zaproszenie: '📬', wyjscie: '🚪', topka: '🏆', nr1: '🥇', nr2: '🥈', nr3: '🥉', regulamin: '📜', pinezka: '📌',
   megafon: '📢', lupa: '🔍', klucz: '🔑', obraz: '🖼️', zarowka: '💡', prezent: '🎁', konfetti: '🎉', kostka: '🎲', ogien: '🔥', zakaz: '🚫', mlotek: '🔨',
-  awans: '⏫', degradacja: '⏬', zmiana: '🔁', dowod: '📎', oszust: '🥷',
+  awans: '⏫', degradacja: '⏬', zmiana: '🔁', dowod: '📎', oszust: '🥷', film: '🎬',
   // ikonki produktów (Panel Ownera → Ceny I Produkty → do wyboru przy kategorii i ofercie)
   p_nitro: '🚀', p_boost: '💎', p_discord: '💬', p_dekoracje: '🎨', p_stream: '📺', p_muzyka: '🎧', p_vpn: '🌐', p_konta: '🎮', p_monety: '🪙', p_social: '📈', p_klucze: '🔑', p_gry: '🕹️', p_minecraft: '⛏️', p_uslugi: '🛠️', p_ai: '✨', p_inne: '🧩',
 };
@@ -73,6 +73,7 @@ module.exports = {
     news: baner('ogloszenia'), giveaway: baner('konkursy'), scam: baner('oszusci'), blacklist: baner('blacklista'), pings: baner('wybierz-pingi'), kadra: baner('nasza-kadra'), recruit: baner('rekrutacja'),
     products: baner('nasze-produkty'), search: baner('wyszukaj-produkt'), payments: baner('metody-platnosci'), tickets: baner('stworz-ticket'), summary: baner('podsumowanie-ticketa'), transcript: baner('transkrypt'), restock: baner('restock'),
     lc: baner('legit-check'), reviews: baner('opinie'), legit: baner('zaznacz-reakcje'), trust: baner('czy-legit'), dzienne: baner('dzienne-statystyki'), stats: baner('statystyki'),
+    media: baner('panel-media'), partners: baner('partnerstwa'),
     client: baner('panel-klienta'), drop: baner('wylosuj-znizke'), proposals: baner('propozycje'),
     seller: baner('panel-sprzedawcy'), settlements: baner('rozliczenia'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'), changes: baner('zmiany'), promotions: baner('awanse'),
   },
@@ -94,6 +95,7 @@ module.exports = {
     { key: 'helper', emoji: '🍋', name: 'Pomocnik', color: 0xffd166, hoist: true, team: true },
     { key: 'trial', emoji: '🌱', name: 'Okres Próbny', color: 0x8bc34a, hoist: true, team: true },
     { key: 'seller', emoji: '🧺', name: 'Sprzedawca', color: 0xffa94d, hoist: true, team: true },
+    { key: 'media', emoji: '🎬', name: 'Media', color: 0xff6b4a, hoist: true }, // nagrywa filmy o sklepie: widzi Strefę Media, ale nie tickety i kanały ekipy
     // rangi klientów za wydaną kwotę (config.clientRanks) – bot daje je sam po zakupie
     { key: 'legend', emoji: '🏆', name: 'Legenda', color: 0x6ad5ff, hoist: true },
     { key: 'vip', emoji: '🍹', name: 'VIP', color: 0xff5e78, hoist: true },
@@ -105,6 +107,7 @@ module.exports = {
     { key: 'pingGiveaway', name: 'ping.konkursy', color: 0, raw: true },
     { key: 'pingRestock', name: 'ping.restock', color: 0, raw: true },
     { key: 'pingNews', name: 'ping.ogłoszenia', color: 0, raw: true },
+    { key: 'pingFilms', name: 'ping.filmy', color: 0, raw: true },
     { key: 'blacklisted', emoji: '⛔', name: 'Blacklista', color: 0x4b5563 },
     { key: 'scammer', emoji: '🥷', name: 'Oszust', color: 0x7f1d1d },
   ],
@@ -113,6 +116,7 @@ module.exports = {
   // typ: gate = widzą tylko osoby bez weryfikacji • start = widzą wszyscy (bez pisania) • public = widzą zweryfikowani (bez pisania) • write = zweryfikowani piszą
   //      list = jak public, ale widzą go też osoby z blacklisty i oszuści (mogą się odwołać) • stat = licznik na kanale głosowym (nikt nie wejdzie)
   //      seller / sellerWrite = sprzedawcy czytają / piszą • team / teamWrite = cała ekipa czyta / pisze
+  //      media / mediaWrite = ranga Media czyta / pisze • vip / vipWrite / vipVoice = rangi z config.vipZone czytają / piszą / gadają
   //      mod = administracja i moderatorzy czytają • admin = administracja czyta • owner = tylko właściciele • voice, teamVoice = głosowe dla wszystkich i dla ekipy
   // counter = żywa liczba w nazwie: „🧃ヽlεgιt·chεckι➔165”, a przy typie stat w miejscu {n}; emotka kategorii: emoji (brak = 🍊)
   categories: [
@@ -135,6 +139,7 @@ module.exports = {
       { key: 'scam', emoji: '🥷', name: 'oszuści', type: 'list' },
       { key: 'kadra', emoji: '🌟', name: 'nasza kadra', type: 'public' },
       { key: 'recruit', emoji: '💼', name: 'rekrutacja', type: 'public' },
+      { key: 'partners', emoji: '🤝', name: 'partnerstwa', type: 'public' },
     ] },
     { key: 'catShop', name: 'Zakupki', type: 'public', channels: [
       { key: 'tickets', emoji: '🎫', name: 'stwórz ticketa', type: 'public' },
@@ -158,12 +163,25 @@ module.exports = {
       { key: 'drop', emoji: '🎲', name: 'wylosuj zniżkę', type: 'public' },
       { key: 'inviteTop', emoji: '🏆', name: 'topka zaproszeń', type: 'public' },
     ] },
+    { key: 'catMedia', name: 'Strefa Media', type: 'public', channels: [
+      { key: 'films', emoji: '🎬', name: 'nasze filmy', type: 'public', counter: 'films' },
+      { key: 'mediaPanel', emoji: '🎥', name: 'panel media', type: 'media' },
+      { key: 'mediaChat', emoji: '🎤', name: 'czat media', type: 'mediaWrite' },
+    ] },
+    { key: 'catVip', name: 'Strefa VIP', type: 'vip', channels: [
+      { key: 'vipNews', emoji: '🍒', name: 'oferty vip', type: 'vip' },
+      { key: 'vipChat', emoji: '🍓', name: 'czat vip', type: 'vipWrite' },
+      { key: 'vipVoice', emoji: '🥥', name: 'głosowy vip', type: 'vipVoice', voice: true },
+    ] },
     { key: 'catChat', name: 'Społeczność', type: 'write', channels: [
       { key: 'chat', emoji: '💬', name: 'czat', type: 'write' },
       { key: 'media', emoji: '📸', name: 'media', type: 'write' },
+      { key: 'memes', emoji: '🤣', name: 'memy', type: 'write' },
+      { key: 'lfg', emoji: '🎮', name: 'szukam do gry', type: 'write' },
       { key: 'proposals', emoji: '💡', name: 'propozycje', type: 'public' },
       { key: 'voice1', emoji: '🍉', name: 'głosowy 1', type: 'voice', voice: true },
       { key: 'voice2', emoji: '🍍', name: 'głosowy 2', type: 'voice', voice: true },
+      { key: 'voice3', emoji: '🍇', name: 'głosowy 3', type: 'voice', voice: true },
     ] },
     { key: 'catSeller', name: 'Strefa Sprzedawców', type: 'seller', channels: [
       { key: 'sellerPanel', emoji: '🧺', name: 'panel sprzedawcy', type: 'seller' },
@@ -205,12 +223,12 @@ module.exports = {
     { key: 'tkClaimed', emoji: '🔒', name: 'Przejęte', roles: ['admin'] }, // przejęte przez resztę ekipy (sprzedawcy mają swoje kategorie – tickets.ownCategory)
   ],
   // „Usuń Stare Kanały” (przycisk po /setup): te kanały zostają, jeśli coś już w nich jest – to historia, której nie da się odzyskać
-  oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'giveaways', 'settlements', 'proposals', 'trOrder', 'transcripts', 'proofs'] },
+  oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'giveaways', 'settlements', 'proposals', 'films', 'partners', 'trOrder', 'transcripts', 'proofs'] },
 
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
     verify: 'verify', rules: 'rules', pings: 'pings', kadra: 'kadra', recruit: 'recruit', blacklist: 'blacklist', scam: 'scam', tickets: 'tickets', products: 'products', search: 'search', payments: 'payments', reviews: 'reviews', trust: 'trust', legit: 'legit', dailyStats: 'dailyStats', stats: 'stats',
-    client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', proposals: 'proposals', seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
+    media: 'mediaPanel', partners: 'partners', client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', proposals: 'proposals', seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
   },
 
   // ───────────── NASZE PRODUKTY ─────────────
@@ -455,6 +473,16 @@ module.exports = {
     { key: 'legend', min: 1000 },
   ],
 
+  vipZone: ['regular', 'vip', 'legend'], // te rangi klientów widzą Strefę VIP
+
+  // ───────────── MEDIA (filmy o sklepie: #panel·media → #nasze·filmy) ─────────────
+  media: {
+    cooldownMin: 30, // tyle minut przerwy między filmami jednej osoby
+    top: 10, // ile osób na topce
+    // z tych stron można wrzucić film (nazwa: adresy), te same są do wyboru w podaniu na Media
+    sites: { TikTok: ['tiktok.com'], YouTube: ['youtube.com', 'youtu.be'], Instagram: ['instagram.com'], Twitch: ['twitch.tv'], Kick: ['kick.com'] },
+  },
+
   // ───────────── EKIPA ─────────────
   team: {
     ladder: ['owner', 'coowner', 'admin', 'mod', 'support', 'helper', 'trial'], // rangi od najwyższej (kto kogo może awansować)
@@ -486,6 +514,14 @@ module.exports = {
           { id: 'link', label: 'Gdzie Są Twoje Legitki?', short: 'Gdzie Są Legitki', placeholder: 'np. https://discord.gg/...', max: 200 },
           { id: 'screeny', label: 'Screeny Legitek', type: 'file', maxValues: 5 },
           { id: 'produkty', label: 'Co Chcesz Sprzedawać?', short: 'Co Sprzedaje', placeholder: 'np. Nitro, boosty i konta Netflix', max: 200 },
+        ] },
+      { id: 'media', name: 'Media', role: 'media', icon: 'film', text: 'Nagrywasz filmy o naszym sklepie', open: true, slots: 0, minAge: 14, minFollow: 100, accountDays: 14,
+        questions: [
+          { id: 'wiek', label: 'Ile Masz Lat?', short: 'Wiek', placeholder: 'np. 16', max: 3 },
+          { id: 'platforma', label: 'Gdzie Nagrywasz?', short: 'Platforma', type: 'select', maxValues: 5, options: ['TikTok', 'YouTube', 'Instagram', 'Twitch', 'Kick'] },
+          { id: 'profil', label: 'Link Do Twojego Profilu', short: 'Profil', placeholder: 'np. https://tiktok.com/@nick', max: 200 },
+          { id: 'obserwujacy', label: 'Ile Osób Cię Obserwuje?', short: 'Obserwujący', placeholder: 'np. 1500', max: 12 },
+          { id: 'pomysl', label: 'Co Chcesz U Nas Nagrywać?', short: 'Pomysł', style: 'paragraph', placeholder: 'np. rozpakowanie Nitro i pokazanie zakupu krok po kroku', max: 500 },
         ] },
     ],
   },
@@ -521,6 +557,7 @@ module.exports = {
     { role: 'pingGiveaway', label: 'Konkursy', emoji: 'prezent', text: '**Darmowe** nagrody smakują __najlepiej__!' },
     { role: 'pingRestock', label: 'Restocki', emoji: 'restock', text: '**Świeża** dostawa? Wiesz o niej jako __pierwsza osoba__!' },
     { role: 'pingNews', label: 'Ogłoszenia', emoji: 'megafon', text: '**Wszystkie** nowości ze sklepu w __jednym miejscu__!' },
+    { role: 'pingFilms', label: 'Filmy', emoji: 'film', text: '**Wpadł** nowy film? Obejrzysz go __przed resztą__!' },
   ],
 
   // ───────────── KONKURSY ─────────────
@@ -732,7 +769,7 @@ module.exports = {
     },
     recruit: {
       title: 'Rekrutacja',
-      body: '**Lubisz** __pomagać ludziom__? A może **masz legitki** i szukasz miejsca do **__sprzedaży__**?',
+      body: '**Lubisz** __pomagać__, **sprzedajesz** albo **nagrywasz** __filmiki__? Szukamy właśnie **__Ciebie__**!',
       cta: '**Wybierz** stanowisko z listy **__poniżej__**!',
       placeholder: 'Wybierz Stanowisko Dla Siebie!',
       open: 'Szukamy',
@@ -749,9 +786,13 @@ module.exports = {
       badAge: '**Wiek** wpisz jako liczbę, np. __17__.',
       badLc: '**Ilość legitek** wpisz jako liczbę, np. __80__.',
       badFile: '**Screeny** dodaj jako __zdjęcia__.',
+      minFollow: '**Na to stanowisko** potrzebujesz min. {n}.',
+      badFollow: '**Liczbę obserwujących** wpisz jako liczbę, np. __1500__.',
+      badProfile: '**Link** wklej w całości, np. __https://tiktok.com/@nick__.',
       // decyzja
       accepted: '**Gratulacje!** Od teraz jesteś w __naszej ekipie__ jako **{name}**!',
       sellerCta: '**Dodaj** swoje dane do płatności na {channel}, a klienci będą mieli __gdzie płacić__!',
+      mediaCta: '**Wrzucaj** swoje filmy na {channel}!',
       rejected: '**Dzięki** za podanie, ale tym razem __się nie udało__.',
     },
     restock: {
@@ -772,6 +813,27 @@ module.exports = {
       cta: '**Kliknij** przycisk **__poniżej__** i sprawdź, co __spadnie z drzewa__!',
       button: 'Kliknij, aby wylosować zniżkę!',
       count: 'Losuje z nami już {n}!',
+    },
+    media: {
+      title: 'Panel Media',
+      body: '**Masz** nowy film o __OrangeStore__? **Pokaż go** całemu **__serwerowi__**!',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
+      placeholder: 'Wybierz, Co Chcesz Zrobić!',
+      films: 'Nasze Filmy',
+      noMedia: 'To jest **tylko dla rangi __Media__**.',
+      badLink: '**Wklej** cały link do filmu z: {sites}.',
+      badTitle: '**Wpisz** __tytuł__ filmu.',
+      badImage: '**Miniaturkę** dodaj jako __zdjęcie__.',
+      double: '**Ten film** już u nas __wisi__.',
+      sent: '**Film** jest już na {channel}!',
+      empty: '**Nie ma** tu jeszcze żadnego __filmu__.',
+      noTeam: '**Nikt** nie ma jeszcze rangi __Media__.',
+    },
+    partners: {
+      title: 'Partnerstwa',
+      body: '**Masz** swój serwer i szukasz __nowych ludzi__? **Wymieńmy się** **__reklamą__**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i opowiedz o __swoim serwerze__!',
+      button: 'Kliknij, aby zgłosić partnerstwo!',
     },
     proposals: {
       title: 'Propozycje',

@@ -14,10 +14,10 @@ const czeka = new Map(); // channelId → { nazwa, timer }
 
 const definicje = () => config.categories.flatMap((k) => k.channels).filter((c) => c.counter);
 
-// aktualna wartość licznika z bazy (config: counter: 'lc' | 'today' | 'reviews' | 'legit' | 'members' | 'clients' | 'sold' | 'spent')
+// aktualna wartość licznika z bazy (config: counter: 'lc' | 'today' | 'reviews' | 'legit' | 'members' | 'clients' | 'sold' | 'spent' | 'films')
 async function wartosc(guild, licznik) {
   const guildId = guild.id;
-  const { LegitCheck, Review, LegitVote, Sale } = require('../db/models');
+  const { LegitCheck, Review, LegitVote, Sale, Film } = require('../db/models');
   if (licznik === 'lc') return LegitCheck.countDocuments({ guildId });
   if (licznik === 'today') return LegitCheck.countDocuments({ guildId, day: dzien() });
   if (licznik === 'members') return guild.memberCount;
@@ -27,6 +27,7 @@ async function wartosc(guild, licznik) {
     const [s] = await Sale.aggregate([{ $match: { guildId } }, { $group: { _id: null, gr: { $sum: '$amountGr' } } }]);
     return zl(s?.gr);
   }
+  if (licznik === 'films') return Film.countDocuments({ guildId });
   if (licznik === 'reviews') return Review.countDocuments({ guildId });
   // tyle samo, ile Discord pokazuje przy reakcji ✔ (razem z reakcją bota)
   if (licznik === 'legit') return (await LegitVote.countDocuments({ guildId, vote: 'tak' })) + (state.get(guildId).panels.legit ? 1 : 0);

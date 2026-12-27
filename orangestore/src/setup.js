@@ -18,7 +18,7 @@ const { Seller } = require('./db/models');
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
 const IKONA = path.join(__dirname, '..', 'assets', 'avatar.png');
-const WERSJA = 3; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const WERSJA = 4; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -118,6 +118,16 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
       return [ukryty, ...czyta(['seller']), ...zarzad, bot];
     case 'sellerWrite':
       return [ukryty, ...pisze(['seller']), ...zarzad, bot];
+    case 'media': // ekipa Media czyta
+      return [ukryty, ...czyta(['media']), ...zarzad, bot];
+    case 'mediaWrite':
+      return [ukryty, ...pisze(['media']), ...zarzad, bot];
+    case 'vip': // stali klienci (config.vipZone) czytają
+      return [ukryty, ...czyta(config.vipZone), ...zarzad, bot];
+    case 'vipWrite':
+      return [ukryty, ...pisze(config.vipZone), ...zarzad, bot];
+    case 'vipVoice':
+      return mowi(config.vipZone);
     case 'team': // cały zespół czyta
       return [ukryty, ...czyta(ZESPOL), ...zarzad, bot];
     case 'teamWrite':

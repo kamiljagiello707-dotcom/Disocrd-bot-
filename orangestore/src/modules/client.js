@@ -45,9 +45,10 @@ async function wydane(guildId, userId) {
 const rangaDla = (gr) => ({ obecna: RANGI.filter((r) => gr >= r.min * 100).pop() || null, nastepna: RANGI.find((r) => r.min * 100 > gr) || null });
 
 // po zamówieniu i po zwrocie: „Klient” + najwyższa zdobyta ranga (ukryte rangi = zostaje samo „Klient”); bez zakupów – bez rangi
-async function nadajRangi(guild, userId) {
+// (osoba z blacklisty rang nie dostaje; zdjeta = właśnie z niej schodzi)
+async function nadajRangi(guild, userId, zdjeta = false) {
   const member = await guild.members.fetch(userId).catch(() => null);
-  if (!member) return null;
+  if (!member || (!zdjeta && ids.maRole(member, ['blacklisted', 'scammer']))) return null;
   const [{ gr }, pref] = await Promise.all([wydane(guild.id, userId), ClientPref.findOne({ guildId: guild.id, userId }).lean()]);
   const { obecna } = rangaDla(gr);
   let nowa = null;
@@ -67,7 +68,7 @@ async function nadajRangi(guild, userId) {
 async function poZakupie(guild, userId) {
   const w = await nadajRangi(guild, userId);
   if (!w?.nowa) return;
-  await w.member.send(ui.panel({ title: 'Nowa Ranga', blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__!`, e('medal'))], footer: config.texts.client.title })).catch(() => {});
+  await w.member.send(ui.panel({ title: 'Nowa Ranga', blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__!`, e('medal')), config.vipZone.includes(w.nowa) && ids.channelId(guild.id, 'vipChat') ? ui.cta(`**Strefa VIP** jest już otwarta: <#${ids.channelId(guild.id, 'vipChat')}>`) : null], footer: config.texts.client.title })).catch(() => {});
   await log(guild, 'serwer', 'Nowa Ranga', [ui.row('Klient', kto(w.member.user), e('osoba')), ui.row('Ranga', ui.code(nazwaRangi(w.nowa)), e('medal')), ui.row('Wydane', ui.code(ui.zl(w.gr)), e('pieniadze'))], { user: w.member.user });
 }
 

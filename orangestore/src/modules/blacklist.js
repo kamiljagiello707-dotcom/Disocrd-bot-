@@ -99,10 +99,10 @@ async function ukarz(guild, b) {
   if (akcja === 'ban' || akcja === 'kick') return KARY[akcja].zrob(member, powod).then(ok, blad);
   if (akcja !== 'role') return KARA.nic;
   const rola = ids.roleId(guild.id, LISTY[b.kind].rola);
-  const uzytkownik = ids.roleId(guild.id, 'member');
   if (!rola) return 'Brak rangi - wpisz /setup';
-  // „Zweryfikowany” daje dostęp do kanałów, więc musi zniknąć (samo dołożenie rangi niczego by nie zasłoniło)
-  if (uzytkownik && member.roles.cache.has(uzytkownik)) await member.roles.remove(uzytkownik, powod).catch(blad);
+  // te rangi dają dostęp do kanałów, więc muszą zniknąć (samo dołożenie rangi niczego by nie zasłoniło)
+  const dostep = ['member', 'media', ...config.vipZone].map((k) => ids.roleId(guild.id, k)).filter((r) => r && member.roles.cache.has(r));
+  if (dostep.length) await member.roles.remove(dostep, powod).catch(blad);
   return member.roles.add(rola, powod).then(ok, blad);
 }
 async function oddajDostep(guild, userId, kind) {
@@ -115,8 +115,9 @@ async function oddajDostep(guild, userId, kind) {
   if (!member || !rola || !member.roles.cache.has(rola)) return null;
   await member.roles.remove(rola, 'Zdjęcie z listy').catch(() => {});
   const uzytkownik = ids.roleId(guild.id, 'member');
-  if (uzytkownik && !(await naLiscie(guild.id, userId)).length) await member.roles.add(uzytkownik, 'Zdjęcie z listy').catch(() => {});
-  return null;
+  if (!uzytkownik || (await naLiscie(guild.id, userId)).length) return null;
+  await member.roles.add(uzytkownik, 'Zdjęcie z listy').catch(() => {});
+  return require('./client.js').nadajRangi(guild, userId, true); // ranga za wydaną kwotę wraca (Media daje się od nowa)
 }
 
 // ───────────── DODAJ / USUŃ ─────────────

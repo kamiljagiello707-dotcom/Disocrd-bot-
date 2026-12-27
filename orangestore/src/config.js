@@ -73,7 +73,7 @@ module.exports = {
     news: baner('ogloszenia'), giveaway: baner('konkursy'), scam: baner('oszusci'), blacklist: baner('blacklista'), pings: baner('wybierz-pingi'), kadra: baner('nasza-kadra'), recruit: baner('rekrutacja'),
     products: baner('nasze-produkty'), search: baner('wyszukaj-produkt'), payments: baner('metody-platnosci'), tickets: baner('stworz-ticket'), summary: baner('podsumowanie-ticketa'), transcript: baner('transkrypt'), restock: baner('restock'),
     lc: baner('legit-check'), reviews: baner('opinie'), legit: baner('zaznacz-reakcje'), trust: baner('czy-legit'), dzienne: baner('dzienne-statystyki'), stats: baner('statystyki'),
-    media: baner('panel-media'), partners: baner('partnerstwa'),
+    media: baner('panel-media'), partners: baner('partnerstwa'), faq: baner('faq'), donate: baner('wplaty-na-projekt'),
     client: baner('panel-klienta'), drop: baner('wylosuj-znizke'), proposals: baner('propozycje'),
     seller: baner('panel-sprzedawcy'), settlements: baner('rozliczenia'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'), changes: baner('zmiany'), promotions: baner('awanse'),
   },
@@ -100,6 +100,7 @@ module.exports = {
     { key: 'legend', emoji: '🏆', name: 'Legenda', color: 0x6ad5ff, hoist: true },
     { key: 'vip', emoji: '🍹', name: 'VIP', color: 0xff5e78, hoist: true },
     { key: 'booster', emoji: '💎', name: 'Booster', booster: true },
+    { key: 'donor', emoji: '💛', name: 'Wspierający', color: 0xffd23f, hoist: true }, // podziękowanie za wpłatę na projekt (niczego nie odblokowuje)
     { key: 'regular', emoji: '🥭', name: 'Stały Klient', color: 0xffc078, hoist: true },
     { key: 'client', emoji: '🧃', name: 'Klient', color: 0xffe0b2, hoist: true },
     { key: 'member', emoji: '🍃', name: 'Zweryfikowany', old: ['Użytkownik'], color: 0x99aab5 },
@@ -130,6 +131,7 @@ module.exports = {
       { key: 'welcome', emoji: '👋', name: 'witamy', type: 'start' },
       { key: 'invites', emoji: '📬', name: 'zaproszenia', type: 'public' },
       { key: 'rules', emoji: '📜', name: 'regulamin', type: 'start' },
+      { key: 'faq', emoji: '❓', name: 'faq', type: 'start' },
     ] },
     { key: 'catInfo', name: 'Ogłoszenia', type: 'public', channels: [
       { key: 'news', emoji: '📣', name: 'ogłoszenia', type: 'public' },
@@ -140,6 +142,7 @@ module.exports = {
       { key: 'kadra', emoji: '🌟', name: 'nasza kadra', type: 'public' },
       { key: 'recruit', emoji: '💼', name: 'rekrutacja', type: 'public' },
       { key: 'partners', emoji: '🤝', name: 'partnerstwa', type: 'public' },
+      { key: 'donate', emoji: '💛', name: 'wpłaty na projekt', type: 'public' },
     ] },
     { key: 'catShop', name: 'Zakupki', type: 'public', channels: [
       { key: 'tickets', emoji: '🎫', name: 'stwórz ticketa', type: 'public' },
@@ -220,15 +223,16 @@ module.exports = {
     { key: 'tkHelp', emoji: '🛟', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'helper', 'trial'] },
     { key: 'tkReport', emoji: '🥷', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
     { key: 'tkRecruit', emoji: '💼', name: 'Rekrutacja', roles: ['admin'] }, // podania czyta tylko administracja
+    { key: 'tkDonate', emoji: '💛', name: 'Wpłaty', roles: ['admin'] }, // wpłaty na projekt – sprzedawcy i reszta ekipy ich nie widzą
     { key: 'tkClaimed', emoji: '🔒', name: 'Przejęte', roles: ['admin'] }, // przejęte przez resztę ekipy (sprzedawcy mają swoje kategorie – tickets.ownCategory)
   ],
   // „Usuń Stare Kanały” (przycisk po /setup): te kanały zostają, jeśli coś już w nich jest – to historia, której nie da się odzyskać
-  oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'giveaways', 'settlements', 'proposals', 'films', 'partners', 'trOrder', 'transcripts', 'proofs'] },
+  oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'giveaways', 'settlements', 'proposals', 'films', 'partners', 'donate', 'trOrder', 'transcripts', 'proofs'] },
 
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
-    verify: 'verify', rules: 'rules', pings: 'pings', kadra: 'kadra', recruit: 'recruit', blacklist: 'blacklist', scam: 'scam', tickets: 'tickets', products: 'products', search: 'search', payments: 'payments', reviews: 'reviews', trust: 'trust', legit: 'legit', dailyStats: 'dailyStats', stats: 'stats',
-    media: 'mediaPanel', partners: 'partners', client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', proposals: 'proposals', seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
+    verify: 'verify', rules: 'rules', faq: 'faq', pings: 'pings', kadra: 'kadra', recruit: 'recruit', blacklist: 'blacklist', scam: 'scam', tickets: 'tickets', products: 'products', search: 'search', payments: 'payments', reviews: 'reviews', trust: 'trust', legit: 'legit', dailyStats: 'dailyStats', stats: 'stats',
+    media: 'mediaPanel', partners: 'partners', donate: 'donate', client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', proposals: 'proposals', seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
   },
 
   // ───────────── NASZE PRODUKTY ─────────────
@@ -357,6 +361,8 @@ module.exports = {
         questions: [{ id: 'text', label: 'Dlaczego Mamy Zdjąć Wpis?', short: 'Treść Odwołania', style: 'paragraph', placeholder: 'np. to pomyłka, mam na to screeny', max: 900 }] },
       // podanie z #rekrutacja (modules/recruit.js) – pytania i wymagania są niżej, w „recruit”
       { id: 'rekrutacja', label: 'Rekrutacja', short: 'podanie', emoji: 'kadra', chEmoji: '💼', category: 'tkRecruit', notify: ['owner', 'coowner', 'admin'], notifyAfterMin: 12 * 60, own: true, hidden: true },
+      // wpłata z #wpłaty·na·projekt (modules/wplaty.js); project: true = kaska idzie na „Dane Do Wpłat” z Panelu Ownera, a nie na dane osoby z ekipy
+      { id: 'wplata', label: 'Wpłata Na Projekt', short: 'wplata', emoji: 'serce', chEmoji: '💛', category: 'tkDonate', notify: ['owner', 'coowner'], notifyAfterMin: 60, own: true, hidden: true, project: true },
     ],
   },
 
@@ -483,6 +489,16 @@ module.exports = {
     sites: { TikTok: ['tiktok.com'], YouTube: ['youtube.com', 'youtu.be'], Instagram: ['instagram.com'], Twitch: ['twitch.tv'], Kick: ['kick.com'] },
   },
 
+  // ───────────── WPŁATY NA PROJEKT ─────────────
+  // Cel zbiórki i dane do wpłat ustawia na Discordzie Panel Ownera → Wpłaty Na Projekt. Wpłaty nie liczą się do zakupów, rang za wydatki ani statystyk sklepu.
+  donate: {
+    min: 5, // najmniejsza wpłata w PLN
+    max: 10000, // największa (literówka nie wpadnie do zbiórki)
+    top: 10, // ile osób na topce
+    closeAfterSec: 60, // po tylu sekundach od potwierdzenia ticket zamyka się sam
+    reaction: '🧡', // reakcja bota pod każdą wpłatą (bot daje swoją emotkę „serce”, a jak jej brak – tę; '' = bez reakcji)
+  },
+
   // ───────────── EKIPA ─────────────
   team: {
     ladder: ['owner', 'coowner', 'admin', 'mod', 'support', 'helper', 'trial'], // rangi od najwyższej (kto kogo może awansować)
@@ -585,6 +601,25 @@ module.exports = {
       { title: 'Po Zakupie', lines: ['Sprawdź produkt __od razu__.', 'Potwierdź __odbiór__ w ciągu `{confirmH}`.', 'Nie zmieniaj danych na __współdzielonych__ kontach.', 'Nie oddawaj produktu __nikomu__.'] },
       { title: 'Reklamacje', lines: ['Zgłaszasz je na __tickecie__.', 'Dodaj __screen__ albo nagranie.', 'Nie dostarczymy? Oddajemy __całą wpłatę__.', 'Ban za __Twoje działania__ to nie reklamacja.'] },
     ] },
+  ],
+
+  // ───────────── FAQ ─────────────
+  // Pytania na start. Na Discordzie dodajesz, zmieniasz i usuwasz je w Panel Ownera → FAQ (od pierwszej zmiany bot bierze je z bazy, a nie stąd).
+  // a = odpowiedź, każda linia osobno • channel = przycisk do kanału pod odpowiedzią • icon = ikonka w menu
+  // {confirmH} = czas na potwierdzenie odbioru, {dropH} i {dropMax} = losowanie zniżek, {regular} i {vip} = od ilu PLN wpada ranga
+  faq: [
+    { id: 'kupno', q: 'Jak Coś Kupić?', icon: 'koszyk', channel: 'products', a: '**Wybierz** produkt z naszej __oferty__ i kliknij **Kup Teraz**.\nResztę **dogadasz** na __swoim tickecie__.' },
+    { id: 'platnosc', q: 'Jak Mogę Zapłacić?', icon: 'karta', channel: 'payments', a: '**Metody** i prowizje masz na __kanale z płatnościami__.\nPłacisz **tylko** na dane z __ticketa__!' },
+    { id: 'czas', q: 'Kiedy Dostanę Produkt?', icon: 'zegar', a: '**Produkt** wpada po __wpłacie__, prosto na Twój **ticket**.\nNikt nie odpisuje? Kliknij tam __Powiadom Zespół__.' },
+    { id: 'odbior', q: 'Co Zrobić Po Odebraniu?', icon: 'tak', a: '**Sprawdź** produkt __od razu__ i kliknij **Potwierdzam Odebranie Produktu**.\nMasz na to {confirmH}.' },
+    { id: 'reklamacja', q: 'Produkt Nie Działa, Co Teraz?', icon: 'gwarancja', channel: 'tickets', a: '**Otwórz** ticket __Produkt Nie Działa__ i dodaj **screen** albo nagranie.' },
+    { id: 'zwrot', q: 'Czy Dostanę Zwrot?', icon: 'zwrot', channel: 'rules', a: '**Nie dostarczymy** produktu? Oddajemy __całą wpłatę__.\nBan za **Twoje działania** to __nie reklamacja__.' },
+    { id: 'legit', q: 'Skąd Mam Wiedzieć, Że To Legit?', icon: 'legit', channel: 'trust', a: '**Zerknij** na legitki i opinie __innych klientów__.\nMy **nigdy** nie bierzemy wpłat na __PV__!' },
+    { id: 'znizka', q: 'Jak Zgarnąć Zniżkę?', icon: 'procent', channel: 'drop', a: '**Losuj** kod raz na {dropH}, a do zgarnięcia jest nawet __{dropMax}__!' },
+    { id: 'ranga', q: 'Jak Zdobyć Wyższą Rangę?', icon: 'medal', channel: 'clientPanel', a: '**Rangi** wpadają same za __łączne zakupy__.\n**Stały Klient** jest od {regular}, a **VIP** od {vip}.' },
+    { id: 'ekipa', q: 'Jak Dołączyć Do Ekipy?', icon: 'kadra', channel: 'recruit', a: '**Wybierz** stanowisko na __rekrutacji__ i wyślij **podanie**.' },
+    { id: 'oszust', q: 'Jak Zgłosić Oszusta?', icon: 'oszust', channel: 'tickets', a: '**Otwórz** ticket __Zgłaszam Oszusta__ i opisz, **co się stało**.' },
+    { id: 'wplaty', q: 'Po Co Są Wpłaty Na Projekt?', icon: 'serce', channel: 'donate', a: '**Dobrowolnie** wspierasz __rozwój serwera__.\nTo **nie jest** zakup, więc nie dostajesz za to __produktu__.' },
   ],
 
   // ───────────── TEKSTY ─────────────
@@ -834,6 +869,39 @@ module.exports = {
       body: '**Masz** swój serwer i szukasz __nowych ludzi__? **Wymieńmy się** **__reklamą__**!',
       cta: '**Kliknij** przycisk **__poniżej__** i opowiedz o __swoim serwerze__!',
       button: 'Kliknij, aby zgłosić partnerstwo!',
+    },
+    faq: {
+      title: 'FAQ',
+      body: '**Coś** Cię __zastanawia__? Spokojnie, na **najczęstsze pytania** mamy już __gotowe odpowiedzi__!',
+      cta: '**Wybierz** pytanie z listy **__poniżej__**!',
+      placeholder: 'Wybierz Pytanie Z Listy!',
+      other: 'Mam Inne Pytanie', // otwiera ticket „Pomoc”
+      open: 'Zobacz Kanał',
+      gone: '**Tego pytania** już __nie ma__.',
+      empty: '**Nie ma** jeszcze żadnych __pytań__.',
+      full: '**Więcej** niż `25` pytań __się nie zmieści__.',
+    },
+    donate: {
+      title: 'Wpłaty Na Projekt',
+      body: '**Podoba Ci się** w __naszym sadzie__? **Dorzuć** się do projektu i pomóż nam **__rosnąć__**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i wesprzyj __projekt__!',
+      button: 'Wesprzyj Projekt',
+      top: 'Topka Wspierających',
+      goal: 'Zbieramy Na',
+      raised: 'Zebrane',
+      note: 'To dobrowolne wsparcie, a nie zakup produktu',
+      anon: 'Anonimowo',
+      data: 'Dane do **wpłaty** na __projekt__:',
+      badAmount: '**Kwotę** wpisz jako liczbę od {min} do {max}.',
+      noLinks: 'Wpisz wiadomość **bez** __linków__.',
+      thanks: '**Dzięki!** Z takim wsparciem __rośniemy__ jeszcze **szybciej**!', // pod kartą na kanale
+      ticket: '**Wielkie dzięki** <@{user}>! Twoje wsparcie {amount} jest już __na liście__: {channel}',
+      closing: 'Ticket **zamknie się** {when}.',
+      reached: '**Mamy to!** Zebraliśmy {amount} na {goal}. Dzięki **__wszystkim__** za wsparcie!',
+      empty: '**Lista** jest jeszcze __pusta__. **Zacznij** ją jako __pierwsza osoba__!',
+      double: '**Ta wpłata** jest już __potwierdzona__.',
+      noData: '**Dodaj** dane do wpłat, a bot sam __wyśle__ je na **ticket**.',
+      noField: '**Brakuje** danych do {method}. Uzupełnisz je w __Panelu Ownera__.',
     },
     proposals: {
       title: 'Propozycje',

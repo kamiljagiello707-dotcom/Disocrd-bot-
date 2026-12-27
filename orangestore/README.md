@@ -1,10 +1,10 @@
 # 🍊 OrangeStore – bot Discord dla sklepu
 
-Nasze produkty jak na AquaStore, tickety, legitki z przyciskiem **Potwierdzam Odebranie Produktu**, opinie, kadra, rekrutacja, ekipa Media, panel klienta,
+Nasze produkty jak na AquaStore, tickety, legitki z przyciskiem **Potwierdzam Odebranie Produktu**, opinie, kadra, rekrutacja, ekipa Media, wpłaty na projekt, FAQ, panel klienta,
 sprzedawcy i ownera, losowanie zniżek, restock, rozliczenia LTC, konkursy, zaproszenia, blacklista, oszuści, weryfikacja i logi.
 Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **20 ról, 64 kanały, 19 kategorii i 26 paneli**. Ustawia też nazwę `🍊ヽOrɑngεStorε™ヽŚwieże Oferty`, a jak serwer nie ma ikony, to wrzuca logo.
+`/setup` stawia cały serwer sam: **21 ról, 66 kanałów, 20 kategorii i 28 paneli**. Ustawia też nazwę `🍊ヽOrɑngεStorε™ヽŚwieże Oferty`, a jak serwer nie ma ikony, to wrzuca logo.
 
 ---
 
@@ -101,6 +101,28 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 - Blacklista zabiera te rangi. Po zdjęciu z listy wracają same, a rangę Media dajesz od nowa.
 - Kto tam wchodzi: `src/config.js` → `vipZone`.
 
+## 💛 Wpłaty na projekt
+Kto chce, może dorzucić się do rozwoju serwera. To dobrowolne wsparcie, a nie zakup, więc nie liczy się do sprzedaży ani rang za wydatki.
+
+**Ustaw raz:** `#panel-ownera` → `Wpłaty Na Projekt`
+1. `Dodaj Dane` – numer BLIK, PayPal, adres LTC i reszta. Klient widzi potem tylko metody, do których są dane (i PSC, bo tam wystarczy kod).
+2. `Ustaw Cel` (opcjonalnie) – np. `Boosty na serwer` i `200`. Na panelu widać wtedy, ile już jest, a po dobiciu do celu bot sam to ogłasza.
+
+**Jak to leci:**
+1. Ktoś klika `Wesprzyj Projekt`, wpisuje kwotę, metodę i wiadomość. Może też wpłacić **anonimowo**.
+2. Powstaje ticket, który widzi tylko administracja, a bot od razu wysyła na niego dane do wpłaty.
+3. Sprawdzasz u siebie, czy kaska doszła, i klikasz `Potwierdź Wpłatę` (może to tylko właściciel i współwłaściciel).
+4. Na `#wpłaty-na-projekt` wpada karta z podziękowaniem, osoba dostaje rangę **Wspierający**, a ticket zamyka się sam.
+
+- Kaska przyszła poza ticketem? `Dodaj Wpłatę` w tym samym panelu.
+- Zwrot albo pomyłka? Usuń kartę z kanału – wpłata zniknie z liczb i z topki.
+- Najmniejsza i największa kwota: `src/config.js` → `donate`.
+
+## ❓ FAQ
+Na `#faq` klient wybiera pytanie z listy i od razu dostaje odpowiedź, którą widzi tylko on. Nie ma jego pytania? `Mam Inne Pytanie` otwiera ticket.
+
+**Twoje pytania:** `#panel-ownera` → `FAQ`. Tam dodasz, zmienisz i usuniesz pytanie (zmieści się 25), a pod odpowiedź możesz dać przycisk do kanału. Na start jest 12 pytań, które pasują do ustawień bota. Zmienisz potem regulamin albo progi rang? Zerknij też tutaj.
+
 ## 👑 Jak wyglądają rangi
 Nazwa to `ヽOrɑngεStorε™ • Właściciel`, a na końcu stoi ikonka.
 
@@ -143,6 +165,7 @@ Wszystko działa od razu po starcie, a włączysz i wyłączysz to na `#panel-ow
 | `#weryfikacja` | przycisk + proste działanie, potem odsłania się reszta serwera |
 | `#witamy`, `#zaproszenia` | powitanie z awatarem i karta, kto kogo zaprosił |
 | `#regulamin` | ogólny i zakupów, strony przełączasz przyciskami |
+| `#faq` | najczęstsze pytania z gotowymi odpowiedziami |
 | `#nasze-produkty`, `#wyszukaj-produkt` | kategorie → oferty → produkty z przyciskiem `Kup Teraz` i wyszukiwarka |
 | `#stwórz-ticketa` | zakup, pomoc, coś nie działa, współpraca, odbiór nagrody, zgłoszenie oszusta |
 | `#metody-płatności` | czym można zapłacić i jaka jest prowizja |
@@ -153,6 +176,7 @@ Wszystko działa od razu po starcie, a włączysz i wyłączysz to na `#panel-ow
 | `#nasza-kadra` | sprzedawcy: co sprzedają, ile mają zamówień i legitek |
 | `#rekrutacja` | podania na Pomocnika, Sprzedawcę i Media |
 | `#partnerstwa` | przycisk otwiera ticket o współpracę, a reklamy partnerów wklejasz tu ręcznie. Panel sam wraca na dół |
+| `#wpłaty-na-projekt` | dobrowolne wsparcie serwera, cel zbiórki i topka wspierających |
 | `#nasze-filmy` | filmy o sklepie od ekipy Media, liczbę widać w nazwie kanału |
 | `#oferty-vip`, `#czat-vip` | strefa dla stałych klientów |
 | `#czat`, `#media`, `#memy`, `#szukam-do-gry` + 3 głosowe | miejsce dla ludzi |
@@ -175,7 +199,7 @@ Czatu pilnuje [ochrona serwera](#️-ochrona-serwera), a karta „Czat to nie ry
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, ekipa Media, rekrutacja, ochrona serwera, wstrzymanie zamówień |
+| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, ekipa Media, rekrutacja, wpłaty na projekt, FAQ, ochrona serwera, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
 | Logi (11 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
 
@@ -266,6 +290,8 @@ Te liczby są na start, zmień je na swoje:
 | Losowanie zniżek | 3% / 5% / 10% / 15%, połowa losów pusta, kod ważny 72 h | `src/config.js` → `drop` |
 | Rangi klientów | Klient od 1 PLN, Stały Klient 150, VIP 400, Legenda 1000 | `src/config.js` → `clientRanks` |
 | Rekrutacja | Pomocnik: 14 lat. Sprzedawca: 16 lat i 50 legit checków. Media: 14 lat i 100 obserwujących | `#panel-ownera` → `Rekrutacja` |
+| Wpłaty na projekt | od 5 do 10 000 PLN, bez celu i bez danych do wpłat | `#panel-ownera` → `Wpłaty Na Projekt` |
+| FAQ | 12 pytań na start | `#panel-ownera` → `FAQ` |
 | Weryfikacja | konto na Discordzie musi mieć 3 dni | `src/config.js` → `verify` |
 | Regulamin | ogólny i zakupów | `src/config.js` → `rules` |
 

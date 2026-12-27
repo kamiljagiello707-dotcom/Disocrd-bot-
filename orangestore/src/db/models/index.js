@@ -14,4 +14,5 @@ module.exports = {
   Application: require('./Application.js'),
   Strike: require('./Strike.js'),
   Film: require('./Film.js'),
+  Donation: require('./Donation.js'),
 };

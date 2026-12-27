@@ -357,7 +357,7 @@ async function danePlatnosci(t, sellerId, id) {
 }
 // „Dane płatności sprzedawcy: @osoba”, dane w ramce i „Kopiuj” + „Ping” oraz ile wysłać
 const kartaPlatnosci = (t, sellerId, p, ping) => {
-  const czyje = ui.linia(e('karta'), ui.fill(TP.seller, { seller: `<@${sellerId}>` }));
+  const czyje = ui.linia(e('karta'), typ(t.type).project ? config.texts.donate.data : ui.fill(TP.seller, { seller: `<@${sellerId}>` }));
   return ui.panel({
     title: `${TP.data} ${p.name}`,
     blocks: [
@@ -420,6 +420,9 @@ const brakDanych = () =>
     ephemeral: true,
     footer: 'Dane Do Płatności',
   });
+
+// czyje dane idą na ticket: wpłata na projekt = „Dane Do Wpłat” z Panelu Ownera (zapisane pod ID serwera), zamówienie = osoba, która je prowadzi
+const czyjeDane = (t, userId) => (typ(t.type).project ? t.guildId : sprzedawcaTicketu(t, userId));
 
 // ───────────── KONIEC ZAMÓWIENIA („ZREALIZOWANO”) ─────────────
 // sprzedawca = osoba, która zajmuje się ticketem (administracja może kliknąć za nią, ale sprzedaż i LC zostają u sprzedawcy)
@@ -676,7 +679,7 @@ async function handle(i) {
       const swiezy = await Ticket.findById(t._id, { payPingAt: 1 }).lean();
       return i.reply(ODP(ui.fill(config.texts.errors.cooldown, { when: ui.ts((swiezy?.payPingAt || teraz).getTime() / 1000 + T.pingCooldownMin * 60) }), 'err'));
     }
-    await i.reply(ODP('**Sprzedawca** już o Tobie __wie__!'));
+    await i.reply(ODP(ty.order ? '**Sprzedawca** już o Tobie __wie__!' : '**Zespół** już o Tobie __wie__!'));
     return zawolajObsluge(i.guild, i.channel, t);
   }
 
@@ -716,6 +719,7 @@ async function handle(i) {
       ...(ty.order && !t.realizedAt
         ? [{ label: WYDANA, description: 'Produkt jest już u klienta', value: 'done', emoji: e('koszyk') }, { label: 'Wyślij Dane Do Płatności', description: 'Numer albo adres do wpłaty', value: 'details', emoji: e('karta') }, ...(ty.policz ? [{ label: 'Zmień Ilość', description: 'Cena przeliczy się sama', value: 'amount', emoji: e('pieniadze') }] : []), { label: t.priceGr ? 'Zmień Cenę' : 'Ustaw Cenę', description: t.priceGr ? 'Nowa kwota za zamówienie' : 'Ile klient ma zapłacić', value: 'price', emoji: e('metka') }]
         : []),
+      ...(ty.project ? [{ label: 'Wyślij Dane Do Płatności', description: 'Numer albo adres do wpłaty', value: 'details', emoji: e('karta') }] : []),
       ...(ty.sellers === false ? [{ label: t.claimedBy ? 'Odprzejmij Ticketa' : 'Przejmij Ticketa', description: t.claimedBy ? 'Wróci do całej ekipy' : 'Zajmiesz się tą sprawą', value: 'claim', emoji: e(t.claimedBy ? 'otwarta' : 'klodka') }] : []),
       { label: 'Wezwij Klienta', description: 'Ping na tickecie i PV', value: 'call', emoji: e('dzwonek') },
       { label: 'Dodaj Osobę', description: 'Zobaczy tego ticketa', value: 'add', emoji: e('plus') },
@@ -766,15 +770,16 @@ async function handle(i) {
       );
     }
     if (v === 'refund') return bezZwrotu(t) ? ZMIEN(bezZwrotu(t)) : i.showModal(okienkoZwrotu());
-    if (!ty.order || t.realizedAt) return ZMIEN(nieDaSie(t));
+    if (!(ty.order || (ty.project && v === 'details')) || t.realizedAt) return ZMIEN(nieDaSie(t));
     if (v === 'amount' && ty.policz) return i.showModal(ui.modal('tk:amountM', 'Zmień Ilość', [{ id: 'amount', label: 'Ilość', placeholder: 'np. 2', value: String(t.order?.qty || 1), max: 4 }]));
     if (v === 'price') return i.showModal(okienkoCeny(t));
     if (v === 'done') return i.showModal(okienkoZakonczenia(t));
     if (v === 'details') {
       if (!t.priceGr) return i.update(ui.forEdit(brakCeny()));
-      const sellerId = sprzedawcaTicketu(t, i.user.id);
+      const sellerId = czyjeDane(t, i.user.id);
       const zapisane = paydata.zapisane(await paydata.pobierz(i.guildId, sellerId));
       const m = ustawienia.metoda(i.guildId, t.method);
+      if (!zapisane.length && !m?.how && ty.project) return ZMIEN(ui.fill(config.texts.donate.noField, { method: ui.code(ustawienia.nazwaMetody(t.method)) }));
       if (!zapisane.length && !m?.how && sellerId !== i.user.id) return ZMIEN(`<@${sellerId}> **nie ma** jeszcze zapisanych __danych do płatności__.`);
       if (!zapisane.length && !m?.how) return i.update(ui.forEdit(brakDanych()));
       const pasuje = paydata.dlaMetody(t.method);
@@ -798,7 +803,7 @@ async function handle(i) {
   if (akcja === 'done') return !ty.order || t.realizedAt ? i.reply(ODP(nieDaSie(t), 'err')) : i.showModal(okienkoZakonczenia(t));
 
   if (akcja === 'details') {
-    const poszlo = await wyslijDane(i.channel, t, sprzedawcaTicketu(t, i.user.id), { pole: i.values[0] });
+    const poszlo = await wyslijDane(i.channel, t, czyjeDane(t, i.user.id), { pole: i.values[0] });
     return i.update(ui.forEdit(poszlo ? ODP('**Dane** do płatności __wysłane__.') : ODP('Tych danych **już nie ma**.', 'err')));
   }
 
@@ -1007,5 +1012,5 @@ async function onReady() {
 
 module.exports = {
   name: 'tickety', prefix: 'tk', handle, tick, onReady, events: { messageCreate, channelDelete },
-  rejestrujTyp, punkt, odswiezPodsumowanie, schowajPowiadomienie, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
+  rejestrujTyp, punkt, odswiezPodsumowanie, schowajPowiadomienie, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, wyslijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
 };

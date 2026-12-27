@@ -8,6 +8,8 @@ const DOMYSLNE = {
   pay: () => ({}), // metody płatności: { blik: { on, fee, min } }
   ochrona: () => ({}), // Ochrona Serwera: { links, ads, raid, rynek, allow }
   recruit: () => ({}), // stanowiska z #rekrutacja: { sprzedawca: { open, slots, minAge, minLc, accountDays } }
+  faq: () => null, // własna lista pytań z #faq (null = ta z config.js)
+  goal: () => null, // cel wpłat na projekt: { name, amountGr, since, doneAt }
   settleGr: () => Math.round(config.settlements.amount * 100), // ile płaci każda osoba przy rozliczeniu (grosze)
   settleDays: () => config.settlements.everyDays, // co ile dni jest rozliczenie
 };

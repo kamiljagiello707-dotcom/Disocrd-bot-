@@ -21,7 +21,7 @@ const zapisz = (guildId, userId, dane) => PayData.findOneAndUpdate({ guildId, us
 const usun = (guildId, userId) => PayData.deleteOne({ guildId, userId });
 const zapisane = (d) => (d ? POLA.filter((p) => d[p.id]) : []);
 
-const okienko = (customId, d) => ui.modal(customId, 'Twoje Dane Do Płatności', POLA.map((p) => ({ id: p.id, label: p.label, placeholder: p.placeholder, value: d?.[p.id] || '', max: p.max, required: false, style: p.linie ? 'paragraph' : undefined })));
+const okienko = (customId, d, tytul = 'Twoje Dane Do Płatności') => ui.modal(customId, tytul, POLA.map((p) => ({ id: p.id, label: p.label, placeholder: p.placeholder, value: d?.[p.id] || '', max: p.max, required: false, style: p.linie ? 'paragraph' : undefined })));
 const linijki = (s) => String(s || '').replace(/`/g, '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, LINIE);
 const zOkienka = (i) => Object.fromEntries(POLA.map((p) => [p.id, linijki(ui.wartosc(i, p.id)).join(p.linie ? '\n' : ' ')]));
 // tylko uzupełnione metody (puste nic nie mówią)

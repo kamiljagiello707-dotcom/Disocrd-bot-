@@ -37,6 +37,8 @@ const schema = new Schema(
       ),
       default: null,
     },
+    // wpłata na projekt: co ma być na karcie z podziękowaniem
+    donation: { type: new Schema({ message: { type: String, default: '', maxlength: 200 }, anonymous: { type: Boolean, default: false } }, { _id: false }), default: null },
     product: { type: String, default: '', maxlength: 200 }, // co kupuje klient – idzie do LC
     method: { type: String, default: '' },
     baseGr: grosze(), // cena produktu (bez prowizji metody płatności)

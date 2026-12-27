@@ -81,9 +81,17 @@ async function poLc(guild) {
 
 // ───────────── PO WYDANIU ZAMÓWIENIA: gotowy wzór na ticket i PV ─────────────
 const wzorDla = (sprzedawca, t) => `+rep @${sprzedawca.username} x${t.order?.qty || 1} ${t.order?.name || t.product} [${ustawienia.nazwaMetody(t.method)}] [${ui.zl(t.priceGr)}]`;
-const kartaProsby = (guild, tytul, zdanie, opcje) =>
-  ui.panel({ title: tytul, blocks: [ui.quote(ui.fill(zdanie, { lc: ids.channelMention(guild.id, 'lc', '#legit-checki') }), e('legit'))], footer: 'Legit Check', ...opcje });
-async function popros(guild, ch, t, sprzedawca, { tytul = 'Legit Check', zdanie = '**Dzięki za zakup!** Wyślij wzór __poniżej__ na {lc}!' } = {}) {
+const kartaProsby = (guild, tytul, zdanie, opcje) => {
+  const url = ids.channelUrl(guild.id, 'lc');
+  return ui.panel({
+    title: tytul,
+    blocks: [ui.zaczepka({ body: zdanie, cta: `**Skopiuj** wzór **__poniżej__** i **wyślij** go na ${ids.channelMention(guild.id, 'lc', '#legit-checki')}!` }, 'tak')],
+    rows: url ? [ui.buttons(ui.linkButton(url, 'Przejdź Do Legit Checków', e('legit')))] : [],
+    footer: 'Legit Check',
+    ...opcje,
+  });
+};
+async function popros(guild, ch, t, sprzedawca, { tytul = 'Zamówienie Zrealizowane', zdanie = '**Wszystko śmiga?** **Zostaw** nam jeszcze __legit checka__!' } = {}) {
   const wzor = { content: wzorDla(sprzedawca, t), allowedMentions: { parse: [] } }; // goły tekst – łatwo skopiować na telefonie
   await ch.send(kartaProsby(guild, tytul, zdanie, { banner: 'lc', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
   await ch.send(wzor);
@@ -95,7 +103,7 @@ async function przypomnij(guild, ch, t) {
   if (!L.remindH || t.lcRemindedAt || Date.now() - t.realizedAt.getTime() < L.remindH * H) return;
   const r = await Ticket.updateOne({ _id: t._id, lcRemindedAt: null }, { lcRemindedAt: new Date() });
   const sprzedawca = r.modifiedCount && (await guild.client.users.fetch(t.realizedBy).catch(() => null));
-  if (sprzedawca) await popros(guild, ch, t, sprzedawca, { tytul: 'Przypomnienie', zdanie: '**Czekamy** na Twojego __legit checka__! Wyślij wzór __poniżej__ na {lc}!' });
+  if (sprzedawca) await popros(guild, ch, t, sprzedawca, { tytul: 'Przypomnienie', zdanie: '**Czekamy** jeszcze na Twojego __legit checka__!' });
 }
 // ticket klienta zamyka się po LC (najpierw ten, który robiła oznaczona osoba)
 async function zamknijTicketPoLc(guild, userId, sellerId, numer) {

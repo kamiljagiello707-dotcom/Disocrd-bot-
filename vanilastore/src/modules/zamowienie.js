@@ -76,12 +76,15 @@ async function przygotuj(i, key) {
 }
 
 // ───────────── podpięcie do ticketów ─────────────
-const wiersz = (label, value, icon) => ({ label, value, icon });
+const wiersz = (label, value) => ({ label, value });
 tickets.rejestrujTyp('zamowienie', {
   sprawdz: async (i) => (ustawienia.wlaczone(i.guildId).length ? ((await katalog.produkty(i.guildId)).length ? null : TX.none) : config.texts.errors.closed),
   pokaz,
   policz: nowaIlosc,
-  wiersze: (t) => [wiersz('Produkt', t.product, 'koszyk'), wiersz('Płatność', ustawienia.nazwaMetody(t.method), 'karta'), wiersz('Dla Sprzedawcy', t.order?.info, 'olowek')],
+  wiersze: (t) => [
+    wiersz('Produkt', t.order?.name), wiersz('Zawiera', t.order?.contents), wiersz('Sztuki', t.order?.qty > 1 ? String(t.order.qty) : ''),
+    wiersz('Dla Sprzedawcy', t.order?.info), wiersz('Metoda Płatności', ustawienia.nazwaMetody(t.method)),
+  ],
 });
 
 async function handle(i) {

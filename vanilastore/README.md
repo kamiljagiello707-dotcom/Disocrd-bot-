@@ -12,7 +12,7 @@ propozycje, blacklista, oszuści, weryfikacja i logi serwera. Dane siedzą w **M
 2. Klika `Kup Teraz`, wpisuje liczbę sztuk i metodę płatności. Prowizja dolicza się sama.
 3. Powstaje ticket z gotową kwotą, a sztuka jest zarezerwowana. Reszta widzi przy niej `Rezerwacja`.
 4. Sprzedawca klika `Przejmij Ticketa`. Ticket wskakuje do jego kategorii `🛒︲VɑnιlɑStorε × Nick`, a klient dostaje dane do wpłaty z przyciskami `Kopiuj` i `Ping`.
-5. Wpłatę sprzedawca sprawdza u siebie, bot nic o niej nie pisze. Jak konto jest wysłane: `Ustawienia Ticketa` → `Zamówienie Wydane`. Sztuka schodzi z cennika.
+5. Wpłatę sprzedawca sprawdza u siebie. Jak konto jest wysłane: `Ustawienia Ticketa` → `Zamówienie Wydane`. Sztuka schodzi z cennika.
 6. Klient dostaje gotowy wzór legit checka. Po `+rep` ticket zamyka się sam, a transkrypt leci na kanał i na PV klienta.
 
 - **Klient nigdy nie zamknie ticketa.** Robi to tylko ekipa.

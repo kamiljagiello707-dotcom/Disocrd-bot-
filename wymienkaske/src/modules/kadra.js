@@ -43,7 +43,6 @@ async function karta(guild, userId) {
         : []),
     ],
     ephemeral: true,
-    indent: 3,
     footer: TX.title,
   });
 }

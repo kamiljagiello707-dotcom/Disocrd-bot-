@@ -57,7 +57,7 @@ function flattenComps(comps, out = []) {
     else if (c.type === 2) out.push({ kind: 'button', label: c.label || '', emoji: c.emoji });
     if (c.type === 17) {
       const items = flattenComps(c.components);
-      while (items[0]?.kind === 'sep') items.shift(); // pasek z logo znika razem z linią pod nim
+      while (items[0]?.kind === 'sep') items.shift(); // linia na samej górze ramki niczego nie oddziela
       out.push({ kind: 'container', color: c.accent_color, items });
     } else if (c.type === 9) {
       out.push({ kind: 'section', items: flattenComps(c.components), thumb: c.accessory?.media?.url });
@@ -103,7 +103,7 @@ function makeMd(nazwy, role, kanaly) {
     String(src)
       .split(/```(?:\w*\n)?([\s\S]*?)```/g)
       .forEach((p, i) => {
-        if (i % 2) return out.push(`<pre>${esc(p.replace(/\n$/, ''))}</pre>`);
+        if (i % 2) return out.push(`<pre>${esc(p.trim())}</pre>`); // spacje przed 🌊 w nagłówku są potrzebne tylko na Discordzie
         let cytat = [];
         const zamknij = () => {
           if (cytat.length) out.push(`<blockquote>${cytat.join('')}</blockquote>`);

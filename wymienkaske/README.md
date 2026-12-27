@@ -1,94 +1,98 @@
-# 🔮 WizardShop – bot Discord sklepu
+# 🌊 Wymień Kaskę – bot Discord pod exchange
 
-Nasze Produkty z kategoriami i wyszukiwarką, ceny zmieniane na Discordzie, tickety, legit checki, restock, promocje,
-panele klienta, sprzedawcy, realizatora i ownera, partnerstwa, propozycje, konkursy, zniżki, blacklista i logi. Dane siedzą w **MongoDB**.
+Prowizje z kalkulatorem, tickety wymiany, middleman, legit checki, opinie, panel klienta, exchangera i ownera,
+rozliczenia LTC, konkursy, zniżki, rekrutacja, blacklista i logi. Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **20 ról, 53 kanały, 17 kategorii i 23 panele**. Nazwy serwera nie rusza, a jak serwer nie ma ikony, to wrzuca logo.
+`/setup` stawia cały serwer sam: **19 ról, 54 kanały, 19 kategorii i 21 paneli**. Ustawia też nazwę `🌊︲Wymιεń Kɑskę`, a jak serwer nie ma ikony, to wrzuca logo.
 
 ---
 
-## 🛒 Jak leci zamówienie
-1. Klient na `#nasze-produkty` wybiera kategorię (np. `Nitro`), potem ofertę (`Nitro Gift`) i klika `Kliknij, aby zakupić!` przy produkcie. Szybciej? `#wyszukaj-produkt`: wpisuje „spotify rok” i od razu ma wynik.
-2. Podaje, ile sztuk, metodę płatności i ewentualnie kod zniżkowy. Bot liczy cenę razem z promocją i prowizją.
-3. Sprzedawca klika `Przejmij Ticketa`: ticket wskakuje do kategorii **Przejęte**, a klient dostaje dane do płatności z przyciskami `Kopiuj` i `Ping`.
-4. Klient płaci i klika `Ping`, sprzedawca potwierdza wpłatę i oddaje produkt. Klient dostaje gotowy wzór legit checka.
-5. Po `+rep` ticket zamyka się sam, a transkrypt leci na kanał i na PV klienta.
+## 💱 Jak leci wymiana
+1. Klient na `#prowizje` wybiera walutę i widzi, ile procent bierzecie. Na `#oblicz-prowizję` policzy dokładnie, ile dostanie albo ile musi wysłać.
+2. Klika `Kliknij, aby wymienić!` (albo wchodzi przez `#stwórz-ticket`), wpisuje kwotę, waluty i gdzie wysłać kaskę.
+3. Exchanger klika `Przejmij Ticketa`. Ticket wskakuje do jego własnej kategorii `💱︲/Wymιεń Kɑskę × Nick`, a klient dostaje dane do wpłaty z przyciskami `Kopiuj` i `Ping`.
+4. Klient wysyła kaskę i klika `Ping`. Exchanger potwierdza wpłatę, robi wypłatę i daje `Wymiana Zrealizowana`.
+5. Klient dostaje gotowy wzór legit checka. Po `+rep` ticket zamyka się sam, a transkrypt leci na kanał i na PV klienta.
 
 - **Klient nigdy nie zamknie ticketa.** Robi to tylko ekipa.
-- **Nikt nie odpisuje?** Po 5 minutach klient dostaje przycisk `Powiadom zespół`.
-- **Klient milczy?** Bot przypomina po 12 i 24 godzinach, a po 48 zamyka ticket sam. Opłaconego zamówienia nie zamknie nigdy.
+- **Nikt nie odpisuje?** Po 5 minutach klient dostaje przycisk `Powiadom Zespół`.
+- **Klient milczy?** Bot przypomina po 12 i 24 godzinach, a po 48 zamyka ticket sam. Opłaconej wymiany nie zamknie nigdy.
+- **Wszystkie kwoty są w PLN.** Przy LTC i krypto klient też wpisuje wartość w złotówkach.
 
-## 🏷️ Jak zmienić ceny i produkty
-Wszystko robisz na `#panel-ownera` → `Zmień ceny i produkty`, bez grzebania w plikach:
-1. Wybierz kategorię, potem ofertę.
-2. **Jeden produkt:** wybierz go z menu. Zmienisz nazwę, cenę, czas trwania, ilość i status (`Dostępny` / `Chwilowo Brak`).
-3. **Wszystkie ceny naraz:** `Zmień Ceny` pokazuje listę `produkt = cena`, zmieniasz same kwoty po znaku `=`.
-4. `Dodaj Kategorię`, `Dodaj Ofertę`, `Dodaj Produkt` i usuwanie masz obok. Karta ze zmianą sama wpada na `#zmiany`.
+## 💯 Jak zmienić prowizje
+Wszystko na `#panel-ownera`, bez grzebania w plikach:
+1. **Zmień Prowizje:** wybierz, co wysyła klient, potem na co wymieniacie (możesz zaznaczyć kilka naraz) i wpisz procent. `0` to wymiana 1:1, a puste pole znaczy „takiej wymiany nie robimy”.
+2. **Zmień Najmniejszą Prowizję:** kwota, poniżej której nie schodzicie (na start `1.50 PLN`).
+3. **Włącz Albo Wyłącz Waluty:** odznaczona waluta znika z menu klientów.
 
-- **Zmiana ceny** działa od następnego zamówienia. Otwarte tickety zostają przy starej.
-- **Produkt wrócił?** Zmień status na `Dostępny` albo wpisz `/restock`, a ogłoszenie z przyciskiem zakupu wpadnie na `#restock`.
-- Na start jest **9 kategorii i 50 produktów z przykładowymi cenami**. Przejrzyj je, zanim otworzysz sklep.
+Karta ze zmianą sama wpada na `#zmiany`. Otwarte tickety zostają przy starej prowizji.
+**Prowizje na start są przykładowe** – przejrzyj je, zanim otworzysz serwer.
+
+## 🤝 Jak działa middleman
+1. Ktoś na `#middleman` wybiera drugą osobę, wpisuje przedmiot i kwotę.
+2. Druga strona potwierdza warunki przyciskiem.
+3. Middleman pilnuje kaski i klika `Transakcja Zakończona`. Prowizja to **5%**, ale nie mniej niż `5.00 PLN`.
 
 ## 💻 Jak lecą rozliczenia
-1. Co **5 dni** na `#rozliczenia` wpada lista, kto ma do zapłaty **5 PLN**.
-2. Sprzedawca klika `Zapłać LTC` i dostaje adres z dokładną kwotą.
+1. Co **5 dni** na `#rozliczenia` wpada lista, kto z exchangerów ma do zapłaty **5 PLN**.
+2. Exchanger klika `Zapłać LTC` i dostaje adres z dokładną kwotą.
 3. Po przelewie klika `Podaj TXID` (numer transakcji z portfela).
 4. Bot sprawdza przelew w sieci Litecoin: adres, kwotę, datę i czy ten TXID nie był już użyty. Jak wszystko gra, sam odhacza wpłatę.
 5. Kto nie zapłacił, dostaje przypomnienie na PV. Możesz go też zawiesić.
 
 Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybierz, kto płaci`.
 
-## 📶 Limity i zawieszenia sprzedawców
-- **Limit** to największe zamówienie, jakie sprzedawca może wziąć. Bot sam dopisuje go do nicku: `Steve [Limit 100PLN]`, a bez limitu `Steve [Limit NL]`.
-- Ustawisz go przy dodawaniu osoby, na `#panel-ownera` → `Zmień limit sprzedawcy` albo przez `/sprzedawca limit`.
-- **Zawieszony** sprzedawca nie przejmie żadnego ticketa. Zawieszenie za brak wpłaty schodzi samo, gdy przelew dojdzie.
+## 📶 Limity i zawieszenia exchangerów
+- **Limit** to największa wymiana, jaką exchanger może wziąć. Bot sam dopisuje go do nicku: `Fala [ MAX 100 PLN ]`, a bez limitu `Fala [ MAX ∞ ]`.
+- Ustawisz go przy dodawaniu osoby, na `#panel-ownera` → `Zmień Limit Exchangera` albo przez `/exchanger limit`.
+- **Zawieszony** exchanger nie przejmie żadnego ticketa. Zawieszenie za brak wpłaty schodzi samo, gdy przelew dojdzie.
 - Nicku **właściciela serwera** bot nie zmieni, bo Discord na to nie pozwala.
 
-## 📝 Jak leci rekrutacja
-1. Ktoś wybiera stanowisko na `#rekrutacja` i wypełnia formularz. Sprzedawca dodaje też screeny legitek.
-2. Bot sprawdza wymagania (wiek, wiek konta, liczba LC). Kto ich nie spełnia, dostaje odmowę.
-3. Powstaje ticket, który widzi tylko administracja: `Przyjmij` daje rangę (i limit), `Odrzuć` wysyła powód na PV.
+## ⛵ Jak leci rekrutacja
+1. Ktoś na `#rekrutacja` wypełnia formularz: wiek, legit checki, budżet, screeny legitek i doświadczenie.
+2. Bot sprawdza wymagania. Kto ich nie spełnia, dostaje odmowę.
+3. Powstaje ticket, który widzi tylko administracja: `Przyjmij` daje rangę i limit, `Odrzuć` wysyła powód na PV.
 
-**Liczby legitek z innych serwerów bot nie sprawdzi**, dlatego przed `Przyjmij` zerknij na screeny i link.
+Na start otwarte jest stanowisko **Exchanger**. **Pomocnika** otworzysz na `#panel-ownera` → `Zmień Rekrutację`.
+**Legitek z innych serwerów bot nie sprawdzi**, dlatego przed `Przyjmij` zerknij na screeny.
 
 ---
 
 ## ✨ Co umie
 
-### 👤 Dla klientów
+### 🐟 Dla klientów
 | Kanał | Co tam jest |
 |---|---|
 | `#weryfikacja` | przycisk + proste działanie, potem odsłania się reszta serwera |
-| `#powitalnia`, `#zaproszenia` | powitanie z awatarem i karta, kto kogo zaprosił |
-| `#regulamin-serwera` | przycisk z zasadami i `Kliknij, aby zgłosić problem` |
-| `#nasze-produkty`, `#wyszukaj-produkt` | cała oferta z zakupem jednym kliknięciem i wyszukiwarka, która łapie literówki |
-| `#stwórz-ticketa` | zamówienie, pomoc, reklamacja, odbiór nagrody, zgłoszenie oszusta, partnerstwo |
-| `#legit-checki`, `#zaznacz-reakcję` | wzór `+rep` i głosowanie, czy sklep jest legit. Obie liczby widać w nazwie kanału |
+| `#nowe-osoby`, `#zaproszenia` | powitanie z awatarem i karta, kto kogo zaprosił |
+| `#regulamin` | menu z regulaminami, strony przełączasz przyciskami |
+| `#prowizje`, `#oblicz-prowizję` | prowizje dla każdej waluty i kalkulator w obie strony |
+| `#stwórz-ticket` | wymiana, pomoc, odbiór nagrody, zgłoszenie oszusta |
+| `#middleman` | bezpieczny deal z kimś, kogo nie znasz |
+| `#legit-checki`, `#zaznacz-reakcję` | wzór `+rep` i głosowanie, czy jesteście legit. Obie liczby widać w nazwie kanału |
 | `#opinie-klientów` | opinia z trzema ocenami |
+| `#dzienne-lc` | dzisiejsze legit checki, kwota i rekordy |
 | `#panel-klienta` | statystyki, historia, topka, ukrywanie rang, przenoszenie konta |
-| `#wylosuj-zniżkę` | raz na 24 h kod od 3% do 15% albo pudło |
-| `#propozycje` | pomysł klienta, głosy innych i decyzja ekipy |
-| `#restock`, `#promocje`, `#konkursy`, `#wybierz-pingi` | ogłoszenia z pingiem tylko dla chętnych |
-| `#nasza-kadra`, `#statystyki`, `#dzienne-lc` | sprzedawcy z legitkami i liczby na żywo |
-| `#metody-płatności`, `#topka-zaproszeń` | włączone metody i ranking zaproszeń |
+| `#zniżki` | raz na 24 h kod na niższą prowizję albo pudło |
+| `#promocje`, `#konkursy`, `#wybierz-pingi` | ogłoszenia z pingiem tylko dla chętnych |
+| `#nasza-kadra`, `#topka-zaproszeń`, `#boosty`, `#propozycje` | exchangerzy z obrotem, ranking, podziękowania za boost, pomysły z głosowaniem |
 | `#blacklista`, `#oszuści` | listy z powodem, dowodem i przyciskiem odwołania |
 
-### 💼 Dla ekipy
-| Kanał | Co tam jest |
-|---|---|
-| `#panel-sprzedawcy` | zarobki, ostatnie sprzedaże, dane do płatności |
-| `#panel-realizatora` | zarobki z partnerstw, wypłata, topka i gotowa reklama do skopiowania |
-| `#partnerstwa` | realizator wkleja reklamę z linkiem, a bot sam liczy partnerstwo (0.60 PLN, do 6 dziennie) |
-| `#rozliczenia` | lista, kto nie zapłacił + `Zapłać LTC` i `Podaj TXID` |
-| `#zmiany`, `#awanse` | nowe ceny i produkty, limity, zawieszenia, nowe osoby, awanse i degradacje |
+Na czacie bot sam kasuje linki i `@everyone`, a co 30 minut przypomina, że czat to nie rynek (tylko gdy ktoś pisze).
 
-### 👑 Dla zarządu
+### 💱 Dla ekipy
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny i produkty, metody płatności, rekrutacja, osoby w ekipie, limity i zawieszenia, wstrzymanie zamówień |
+| `#panel-exchangera` | zarobki, ostatnie wymiany, dane do wpłat |
+| `#rozliczenia` | lista, kto nie zapłacił + `Zapłać LTC` i `Podaj TXID` |
+| `#zmiany`, `#awanse` | nowe prowizje, limity, zawieszenia, nowe osoby, awanse i degradacje |
+
+### 🔱 Dla zarządu
+| Kanał | Co tam jest |
+|---|---|
+| `#panel-ownera` | prowizje, waluty, osoby w ekipie, limity i zawieszenia, rekrutacja, wstrzymanie wymian |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
-| `#wypłaty` | wypłaty realizatorów: `Wypłacono` / `Odrzuć Wypłatę` |
-| Logi (10 kanałów) | transkrypty, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
+| Logi (11 kanałów) | transkrypty wymian i pomocy, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
 
 ---
 
@@ -98,9 +102,9 @@ Każdy widzi tylko to, czego może użyć. Listę dla swojej rangi pokazuje `/po
 | Kto | Komendy |
 |---|---|
 | **Każdy** | `/klient` `/zaproszenia sprawdz` `/pomoc` |
-| **Ekipa** | `/ticket zamknij, przejmij, dodaj, usun, cena, wezwij` `/restock` `/dane` |
+| **Ekipa** | `/ticket zamknij, przejmij, dodaj, usun, kwota, wezwij` `/dane` |
 | **Moderacja** | `/blacklista dodaj, usun` `/oszust dodaj, usun` `/zwrot` |
-| **Administracja** | `/awans` `/degradacja` `/sprzedawca dodaj, usun, limit` `/zawieszenie ustaw, zdejmij` `/realizator dodaj, usun` `/zmiana` `/ogloszenie` `/promocja` `/konkurs` `/zaproszenia bonus` |
+| **Administracja** | `/awans` `/degradacja` `/exchanger dodaj, usun, limit` `/middleman dodaj, usun` `/zawieszenie ustaw, zdejmij` `/zmiana` `/ogloszenie` `/promocja` `/konkurs` `/zaproszenia bonus` |
 | **Administrator serwera** | `/setup` `/panel` |
 
 ---
@@ -108,7 +112,7 @@ Każdy widzi tylko to, czego może użyć. Listę dla swojej rangi pokazuje `/po
 ## 🚀 Odpalenie krok po kroku
 
 ### 1. Bot w Developer Portal
-1. Wejdź na https://discord.com/developers/applications → **New Application** → nazwa `WizardShop`.
+1. Wejdź na https://discord.com/developers/applications → **New Application** → nazwa `Wymień Kaskę`.
 2. Zakładka **Bot** → **Reset Token** → skopiuj token (to „hasło” bota, nikomu go nie dawaj).
 3. Na tej samej stronie włącz **Server Members Intent** i **Message Content Intent**, zapisz. Bez tego bot nie wstanie.
 4. **OAuth2 → URL Generator** → zaznacz `bot` + `applications.commands` → **Administrator** → otwórz link i dodaj bota.
@@ -122,8 +126,8 @@ Bot działa tylko na serwerze z `GUILD_ID`. Ktoś doda go gdzie indziej → wych
 2. Zakładka **Bot** → wyłącz **Public Bot** → **Save Changes**.
 
 ### 3. Baza MongoDB
-- **Masz już bazę od innego bota?** Weź ten sam link i zmień tylko nazwę na końcu na `/wizardshop`. Każdy bot musi mieć swoją, inaczej dane się pomieszają.
-- **Nie masz?** https://cloud.mongodb.com → plan **M0** (za darmo) → **Database Access** (login i hasło) → **Network Access** (IP hostingu) → **Connect → Drivers** → skopiuj adres i dopisz `/wizardshop` przed `?`.
+- **Masz już bazę od innego bota?** Weź ten sam link i zmień tylko nazwę na końcu na `/wymienkaske`. Każdy bot musi mieć swoją, inaczej dane się pomieszają.
+- **Nie masz?** https://cloud.mongodb.com → plan **M0** (za darmo) → **Database Access** (login i hasło) → **Network Access** (IP hostingu) → **Connect → Drivers** → skopiuj adres i dopisz `/wymienkaske` przed `?`.
 
 ### 4. Plik `.env`
 Skopiuj `.env.example` jako `.env` i wpisz:
@@ -133,12 +137,12 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 | `TOKEN` | token bota |
 | `GUILD_ID` | ID serwera (tryb dewelopera → prawy klik na serwer → Kopiuj ID) |
 | `MONGODB_URI` | adres bazy |
-| `LTC_ADDRESS` | adres LTC, na który sprzedawcy płacą rozliczenia |
+| `LTC_ADDRESS` | adres LTC, na który exchangerzy płacą rozliczenia |
 | `BLOCKCYPHER_TOKEN` | nie musisz, wpłaty sprawdzają się i bez tego |
 
 ### 5. Start (Node.js 18.17 albo nowszy)
 **NestHost / Pterodactyl:**
-1. Zatrzymaj serwer i wgraj zawartość folderu `wizardshop-bot` prosto do **głównego katalogu** (`index.js`, `package.json` i `.env` obok siebie, nie w podfolderze).
+1. Zatrzymaj serwer i wgraj zawartość folderu `wymienkaske` prosto do **głównego katalogu** (`index.js`, `package.json` i `.env` obok siebie, nie w podfolderze).
 2. **Startup:** `MAIN_FILE` = `index.js`, Node.js **20 albo nowszy**.
 3. **Start**. Paczki zainstalują się same.
 
@@ -148,18 +152,18 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 1. Przeciągnij **rolę bota NA SAMĄ GÓRĘ** listy ról (inaczej nie nada rang).
 2. Wpisz **`/setup`**. Kanałów i ról, które już masz, nie rusza, a odpalony drugi raz niczego nie dubluje.
 3. Daj sobie rangę **Właściciel**, a ekipę ustaw przez `/awans`.
-4. `#panel-ownera` → `Zmień ceny i produkty` i ustaw swoje ceny.
-5. Sprzedawcy i realizatorzy: `#panel-ownera` → `Dodaj osobę do ekipy`. Każdy sprzedawca wpisuje swój BLIK itd. na `#panel-sprzedawcy` → `Zarządzaj Swoimi Danymi`.
+4. `#panel-ownera` → `Zmień Prowizje` i ustaw swoje.
+5. Exchangerzy i middlemani: `#panel-ownera` → `Dodaj Osobę Do Ekipy`. Każdy exchanger wpisuje swój BLIK itd. na `#panel-exchangera` → `Moje Dane Do Wpłat`.
 
 ### 7. Aktualizacja na nowszą wersję
-Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam odświeży panele, `/setup` nie trzeba. Twoje ceny i produkty siedzą w bazie, więc zostają.
+Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam odświeży panele, `/setup` nie trzeba. Twoje prowizje siedzą w bazie, więc zostają.
 
 ### 8. Czysty start: stare kanały won, nowe stają
 1. Wpisz `/setup` i kliknij `Usuń Stare Kanały`.
 2. Bot pokaże, ile kanałów zniknie, które są spoza bota i co zostaje. Dopóki nie klikniesz dalej, nic się nie dzieje.
 3. `Usuń I Postaw Nowe` usuwa stare i stawia świeże. `Usuń Tylko Te Spoza Bota` czyści resztki po starym serwerze, a kanały bota zostawia.
 
-**Uwaga:** wiadomości z usuniętych kanałów przepadają na zawsze. Zostają otwarte tickety oraz legitki, opinie, blacklista, oszuści, konkursy, partnerstwa, wypłaty, transkrypty i dowody (jeśli coś w nich jest). Listę zostawianych kanałów zmienisz w `src/config.js` → `oldChannels`.
+**Uwaga:** wiadomości z usuniętych kanałów przepadają na zawsze. Listę zostawianych kanałów zmienisz w `src/config.js` → `oldChannels`.
 
 ---
 
@@ -168,22 +172,24 @@ Te liczby są na start, zmień je na swoje:
 
 | Co | Teraz | Gdzie |
 |---|---|---|
-| Produkty i ceny | 9 kategorii, 50 produktów | `#panel-ownera` → `Zmień ceny i produkty` |
-| Metody płatności | Blik, PayPal, LTC, inne krypto, Skrill, Zen i Revolut 0%, PSC 15%, MyPSC 20% (od 30 PLN). Kod Blik i Przelew są wyłączone | `#panel-ownera` → `Zmień metody płatności` |
-| Rekrutacja | Pomocnik: 14 lat, konto 14 dni. Sprzedawca: 16 lat, 20 LC, konto 30 dni | `#panel-ownera` → `Zmień rekrutację` |
+| Prowizje | np. BLIK → LTC 6%, LTC → BLIK 0%, PSC → BLIK 15%, nie mniej niż 1.50 PLN | `#panel-ownera` → `Zmień Prowizje` |
+| Waluty | BLIK, Kod BLIK, LTC, Crypto, PayPal, PSC, MyPSC, Skrill, ZEN i Revolut. Przelew jest wyłączony | `#panel-ownera` → `Włącz Albo Wyłącz Waluty` |
+| Rekrutacja | Exchanger: 16 lat, 20 LC, konto 30 dni. Pomocnik: 14 lat, konto 14 dni (zamknięty) | `#panel-ownera` → `Zmień Rekrutację` |
 | Rozliczenia | 5 PLN co 5 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
-| Partnerstwa i treść reklamy | 0.60 PLN, do 6 dziennie, wypłata od 10 PLN | `src/config.js` → `partners` |
-| Rangi klientów | Klient od 1 PLN, Stały Klient 100, VIP 300, Legenda 1000 | `src/config.js` → `clientRanks` |
-| Losowanie zniżek | 50% pudło, 25% −3%, 15% −5%, 8% −10%, 2% −15% | `src/config.js` → `drop` |
-| Regulamin | 5 działów po kilka punktów | `src/config.js` → `rules` |
+| Kwota wymiany | od 5 do 10 000 PLN | `src/config.js` → `wymiana` |
+| Middleman | 5%, minimum 5 PLN | `src/config.js` → `middleman` |
+| Rangi klientów | Klient od 1 PLN, Stały Klient 500, VIP 2 000, Wieloryb 10 000 | `src/config.js` → `clientRanks` |
+| Losowanie zniżek | 50% pudło, 25% prowizja niższa o 10%, 15% o 20%, 8% o 35%, 2% o połowę | `src/config.js` → `drop` |
+| Regulamin | ogólny i wymian, razem 7 stron | `src/config.js` → `rules` |
 
-**Usuniesz zły legit check ręcznie?** Bot zdejmie go też z licznika i statystyk sprzedawcy.
+**Usuniesz zły legit check ręcznie?** Bot zdejmie go też z licznika i statystyk exchangera.
 
 ## 🎨 Zmiany wyglądu
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
-- **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1600×467**, a `pasek.jpg` **2000×146**) i zrestartuj bota. Wiszące panele same dostaną nowy.
+- **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1600×467**) i zrestartuj bota. Wiszące panele same dostaną nowy.
 - **Literki `ɑ ε ι`:** bot sam wstawia je w wyróżnionych słowach, więc w kodzie piszesz normalnie. Ile ich ma być, ustawisz w `src/config.js` → `letters`: `'czasem'`, `'zawsze'` albo `false` (wcale).
-- **Emotki:** bot przy starcie sam wgrywa 142 pliki z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze. Ikonkę kategorii albo oferty wybierasz przy dodawaniu.
+- **Emotki:** bot przy starcie sam wgrywa 91 wodnych ikonek z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze.
+- **Skąd grafiki:** symbole na ikonkach to [Phosphor Icons](https://phosphoricons.com) (licencja MIT), a napisy na banerach to font Lilita One (SIL OFL). Obu możesz używać za darmo.
 
 ## 🗄️ Dane
 Wszystko jest w MongoDB, kwoty w groszach. Rób kopię bazy (`mongodump`), a hasła trzymaj tylko w `.env`.

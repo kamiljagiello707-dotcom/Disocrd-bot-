@@ -13,8 +13,8 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj, TX.title);
 registry.register('pings', async () =>
   ui.panel({
     title: TX.title,
-    // nazwa pingu w cytacie, a pod nią szare zdanie
-    blocks: [[ui.quote(TX.body), ...PINGI.map((p) => `${ui.linia(e(p.emoji), `**${p.label}**`)}\n-# ${p.text}`)].join('\n\n')],
+    // nazwa pingu, a pod nią szare zdanie
+    blocks: [[ui.quote(TX.body, e('dzwonek')), ...PINGI.map((p) => `${ui.linia(e(p.emoji), `**${p.label}**`)}\n${ui.cta(p.text, '')}`)].join('\n\n')],
     rows: [ui.select('pg:sel', TX.placeholder, PINGI.map((p) => ({ label: p.label, value: p.role, emoji: e(p.emoji) })), { min: 1, max: PINGI.length })],
     banner: 'pings',
     footer: TX.title,

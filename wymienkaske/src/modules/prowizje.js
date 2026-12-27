@@ -40,9 +40,9 @@ const wybor = (lista, wybrana) => lista.map((w) => ({ label: w.name, value: w.id
 
 // ───────────── LISTA PROWIZJI ─────────────
 async function lista(guildId, id) {
-  const z = ustawienia.waluta(id);
+  const z = ustawienia.wlaczone(guildId).find((w) => w.id === id); // w starym menu może jeszcze wisieć wyłączona waluta
   const pary = z ? ustawienia.wymiany(guildId, z.id) : [];
-  if (!pary.length) return ui.notice(ui.fill(BLEDY.offCurrency, { name: z?.name || 'Ta waluta' }), 'info');
+  if (!pary.length) return ui.notice(ui.fill(BLEDY.offCurrency, { name: ustawienia.waluta(id)?.name || 'To' }), 'info');
   const promo = await promocje.dla(guildId, z.id);
   const min = ustawienia.wez(guildId, 'minFeeGr');
   const wiersz = ({ waluta, pct: p }) => ui.linia(e(waluta.emoji), ui.fill(p ? TF.row : TF.free, { from: z.name, to: waluta.name, pct: pct(p) }));
@@ -77,7 +77,7 @@ async function sprawdz(guildId, zId, naId) {
   const [z, na] = [ustawienia.waluta(zId), ustawienia.waluta(naId)];
   const wlaczone = new Set(ustawienia.wlaczone(guildId).map((w) => w.id));
   const wylaczona = [z, na].find((w) => !w || !wlaczone.has(w.id));
-  if (!z || !na || wylaczona) return { stop: ui.fill(BLEDY.offCurrency, { name: wylaczona?.name || 'Ta waluta' }) };
+  if (!z || !na || wylaczona) return { stop: ui.fill(BLEDY.offCurrency, { name: wylaczona?.name || 'To' }) };
   if (z.id === na.id) return { stop: BLEDY.samePair };
   const p = ustawienia.prowizja(guildId, z.id, na.id);
   if (p === null) return { stop: ui.fill(BLEDY.noPair, { from: z.name, to: na.name }) };

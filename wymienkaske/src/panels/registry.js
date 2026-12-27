@@ -16,14 +16,7 @@ const dokoncz = async (klucz, msg) => {
   await poWyslaniu[klucz]?.(msg).catch((e) => console.error(`⚠️ Panel ${klucz}:`, e.message));
   return msg;
 };
-// panele z kluczem „prefix:coś” (np. „oferta:nitro”): jeden builder na cały prefix
-const prefiksy = {}; // prefix → async (guild, reszta) => payload
-const registerPrefix = (prefix, build) => (prefiksy[prefix] = build);
-function builder(klucz) {
-  if (builders[klucz]) return builders[klucz];
-  const [p, ...reszta] = String(klucz).split(':');
-  return reszta.length && prefiksy[p] ? (guild) => prefiksy[p](guild, reszta.join(':')) : null;
-}
+const builder = (klucz) => builders[klucz] || null;
 
 // odcisk banerów: podmieniony obrazek w assets/banery (albo inny plik w configu) → panele po starcie bota dostają go same
 const BANERY = path.join(__dirname, '..', '..', 'assets', 'banery');
@@ -127,4 +120,4 @@ function refreshSoon(guild, klucz, ms = 5000) {
   czeka.set(id, t);
 }
 
-module.exports = { register, registerPrefix, builder, sendPanel, sprzatnij, refresh, refreshAll, refreshSoon, reset, zapamietajBanery };
+module.exports = { register, builder, sendPanel, sprzatnij, refresh, refreshAll, refreshSoon, reset, zapamietajBanery };

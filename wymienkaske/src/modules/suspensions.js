@@ -7,23 +7,17 @@ const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const sellers = require('../services/sellers.js');
 const { Seller } = require('../db/models');
-const { log } = require('../logs.js');
+const { log, kto } = require('../logs.js');
+const team = require('./team.js');
 
 const { e } = ui;
 const ROZLICZENIA = 'rozliczenia'; // powód, przy którym zawieszenie znika samo po wpłacie
 const TYTUL = { true: 'Zawieszenie', false: 'Zdjęte Zawieszenie' };
 
 async function ogloszenie(guild, userId, { nowe, byId, powod }) {
-  const wiersze = [
-    ui.row('Staff', `<@${byId}>`, e('osoba')),
-    ui.row('Exchanger', `<@${userId}>`, e('osoba')),
-    powod ? ui.row('Powód', ui.code(powod), e('olowek')) : null,
-    ui.row('Akcja', nowe ? 'ustawiono zawieszenie' : 'zdjęto zawieszenie', e('uwaga')),
-  ].filter(Boolean);
-  const id = ids.channelId(guild.id, 'changes');
-  const ch = id && (await guild.channels.fetch(id).catch(() => null));
-  await ch?.send(ui.panel({ title: TYTUL[nowe], blocks: [wiersze.join('\n')], footer: ui.MARKA, mentions: { users: [userId] } })).catch((err) => console.error('⚠️ Karta na #zmiany:', err.message));
   const osoba = await guild.client.users.fetch(userId).catch(() => null);
+  const dalej = [powod ? ui.row('Powód', ui.code(powod), e('olowek')) : null, ui.row('Zatwierdza', `<@${byId}>`, e('korona'))].filter(Boolean);
+  await team.karta(guild, 'changes', { tytul: TYTUL[nowe], osoba, wiersze: dalej });
   const url = nowe && powod === ROZLICZENIA && ids.channelUrl(guild.id, 'settlements');
   await osoba?.send(
     ui.panel({
@@ -34,7 +28,7 @@ async function ogloszenie(guild, userId, { nowe, byId, powod }) {
       footer: 'Ekipa',
     }),
   ).catch(() => {});
-  await log(guild, 'team', TYTUL[nowe], wiersze, { user: osoba, color: nowe ? ui.KOLORY.err : ui.KOLORY.ok });
+  await log(guild, 'team', TYTUL[nowe], [ui.row('Osoba', osoba ? kto(osoba) : `<@${userId}>`, e('osoba')), ...dalej], { user: osoba, color: nowe ? ui.KOLORY.err : ui.KOLORY.ok });
 }
 // → { tekst } albo { blad }; atomowo – dwa kliknięcia naraz dadzą jedną kartę
 async function ustaw(guild, userId, { byId, powod = '' }) {

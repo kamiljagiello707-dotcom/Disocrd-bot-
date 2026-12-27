@@ -8,7 +8,7 @@ const env = process.env;
 // 💧 wodne emotki: klucz = nazwa pliku w emotki/ (np. emotki/ticket.png), po prawej zwykłe emoji na zapas
 const IKONY = {
   logo: '🌊', strzalki: '»', strzalka: '➡️', powrot: '↩️', dalej: '▶️', tak: '✅', nie: '❌', info: 'ℹ️', pytajnik: '❓', uwaga: '⚠️', plus: '➕', minus: '➖',
-  osoba: '👤', osoby: '👥', usun_osobe: '🚷', konto: '🪪', korona: '👑', medal: '🏅', tarcza: '🛡️', support: '🛟', serce: '💙', kciuk: '👍', partner: '🤝', kadra: '💼', gwiazda: '⭐',
+  osoba: '👤', osoby: '👥', usun_osobe: '🚷', konto: '🪪', korona: '👑', medal: '🏅', tarcza: '🛡️', support: '🛟', serce: '💙', kciuk: '👍', kciuk_dol: '👎', partner: '🤝', kadra: '💼', gwiazda: '⭐',
   wymiana: '💱', pieniadze: '💵', portfel: '👛', procent: '💯', kalkulator: '🧮', wplata: '📥', wyplata: '📤', zwrot: '↩️', karta: '💳',
   blik: '📱', kodblik: '🔢', ltc: '🪙', krypto: '🪙', paypal: '🅿️', psc: '🎟️', mypsc: '🎟️', skrill: '👛', zen: '💳', revolut: '💳', bank: '🏦',
   ticket: '🎫', folder: '📁', hashtag: '#️⃣', czat: '💬', opinie: '📝', olowek: '✏️', kopiuj: '📋', link: '🔗',
@@ -508,7 +508,7 @@ module.exports = {
       next: 'Następna',
       // sekcja z przyciskiem na #nowe-osoby i #zaproszenia
       check: 'Sprawdź __nasz__ regulamin',
-      open: 'Sprawdź',
+      open: 'Otwórz',
       note: 'Zanim __zaczniesz__ wymieniać **kaskę** - obczaj __nasz__ **regulamin**.',
     },
     welcome: {
@@ -528,15 +528,15 @@ module.exports = {
       title: 'Topka Zaproszeń',
       body: '**Kto** zaprosił do nas __najwięcej osób__? A może **chcesz sprawdzić** __swoje__ **zaproszenia**?',
       cta: '**Kliknij** przycisk **__poniżej__** i zobacz swoje __miejsce__!',
-      button: 'Kliknij, aby sprawdzić swoje zaproszenia!',
+      button: 'Kliknij i sprawdź zaproszenia!',
     },
     fees: {
       title: 'Prowizje',
       body: '**Zastanawiasz się**, ile __zostaje__ dla Ciebie **po wymianie**? Nasze __prowizje__ masz **czarno na białym**!',
       cta: '**Wybierz** walutę, którą chcesz **__wymienić__**, poniżej!',
       placeholder: 'Wybierz, z czego chcesz wymienić!',
-      row: '**{from} ➜ {to}** - Prowizja wynosi: {pct}',
-      free: '**{from} ➜ {to}** to wymiana **1:1**!',
+      row: '**{from} → {to}** - Prowizja wynosi: {pct}',
+      free: '**{from} → {to}** to wymiana **1:1**!',
       min: '**Minimalna** prowizja wynosi __{min}__.',
       promo: '**Promocja** - prowizje niższe o {pct}, koniec {when}!',
       calc: 'Kliknij, aby obliczyć!',
@@ -622,7 +622,7 @@ module.exports = {
       title: 'Nasza Kadra',
       body: '**Ciekawi Cię**, kto stoi za __naszymi wymianami__? Zobacz **obroty** każdego __exchangera__!',
       cta: '**Kliknij** przycisk **__poniżej__** i wybierz osobę z __listy__!',
-      button: 'Kliknij, aby zobaczyć wszystkich exchangerów!',
+      button: 'Kliknij i poznaj exchangerów!',
       pick: '**Wybierz** exchangera z listy **__poniżej__**!',
       placeholder: 'Wybierz exchangera z listy!',
       empty: '**Kadra** dopiero się __zbiera__!',

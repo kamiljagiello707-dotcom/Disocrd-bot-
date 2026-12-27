@@ -54,15 +54,11 @@ tickets.rejestrujTyp('middleman', {
   przyciski: () => ui.buttons(ui.button('mm:done', 'Transakcja Zakończona', e('tak'))),
 });
 
-// karta, którą potwierdza druga strona
+// karta pod podsumowaniem, którą potwierdza druga strona
 const warunki = (t) =>
   ui.panel({
     title: TX.terms,
-    blocks: [
-      wiersze(t).map((w) => ui.row(w.label, w.gotowe ? w.value : ui.code(w.value))).join('\n'),
-      'sep',
-      t.order.confirmedAt ? ui.quote(`<@${t.order.sideId}> **potwierdza** warunki __transakcji__!`, e('tak')) : ui.zaczepka({ body: TX.ask, cta: TX.askCta }, 'pytajnik'),
-    ],
+    blocks: [t.order.confirmedAt ? ui.quote(`<@${t.order.sideId}> **potwierdza** warunki __transakcji__!`, e('tak')) : ui.zaczepka({ body: TX.ask, cta: TX.askCta }, 'pytajnik')],
     rows: [ui.buttons(ui.button('mm:ok', t.order.confirmedAt ? TX.confirmed : TX.confirm, e('tak'), t.order.confirmedAt ? 'gray' : 'green', Boolean(t.order.confirmedAt)))],
     footer: TX.title,
     top: `<@${t.order.sideId}>`,

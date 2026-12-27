@@ -124,7 +124,7 @@ async function zalozZFormularza(i, typId, przygotuj) {
       await cofnij?.();
       throw err;
     });
-    await i.editReply(ui.forReply(ui.panel({ title: 'Utworzono Ticketa', blocks: [ui.quote(`Utworzono ticket <#${wynik.channel.id}>.`, e('tak'))], ephemeral: true, indent: 3, footer: 'Tickety' })));
+    await i.editReply(ui.forReply(ui.panel({ title: 'Utworzono Ticketa', blocks: [ui.quote(`Utworzono ticket <#${wynik.channel.id}>.`, e('tak'))], ephemeral: true, footer: 'Tickety' })));
     return wynik;
   } finally {
     zakladane.delete(klucz);

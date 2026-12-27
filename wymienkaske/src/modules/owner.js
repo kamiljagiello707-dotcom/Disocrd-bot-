@@ -84,7 +84,7 @@ async function zapiszProwizje(i, zId, numery) {
   await i.editReply(ui.forEdit(widokWaluty(i.guildId, z)));
   if (!zmiany.length) return null;
   prowizje.odswiez(i.guild);
-  return oglos(i, 'Nowe Prowizje', zmiany.map((x) => ui.row(`${z.name} ➜ ${x.w.name}`, `${ui.code(opis(x.bylo))} ➜ ${ui.code(opis(pct))}`, e(x.w.emoji))));
+  return oglos(i, 'Nowe Prowizje', zmiany.map((x) => ui.row(`${z.name} → ${x.w.name}`, `${ui.code(opis(x.bylo))} ➜ ${ui.code(opis(pct))}`, e(x.w.emoji))));
 }
 
 // ───────────── NAJMNIEJSZA PROWIZJA ─────────────

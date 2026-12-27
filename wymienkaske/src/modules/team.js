@@ -34,17 +34,15 @@ const mozeDac = (ktoRobi, klucz) => ktoRobi.guild.ownerId === ktoRobi.id || RANG
 
 // ───────────── KARTY ─────────────
 const STOPKI = { changes: 'Zmiany', promotions: 'Awanse' };
-const IKONY = { changes: 'zmiana', promotions: 'awans' };
 // karta na #zmiany albo #awanse: co się stało, kogo dotyczy i szczegóły (osoba = z awatarem po prawej i pingiem)
 async function karta(guild, kanal, { tytul, osoba, wiersze }) {
   const id = ids.channelId(guild.id, kanal);
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
-  const naglowek = ui.sekcja(e(IKONY[kanal]), `${tytul}:`); // na górze jest pasek i baner, więc tytuł zmiany stoi w treści
   const tekst = wiersze.filter(Boolean).join('\n');
   await ch?.send(
     ui.panel({
       title: tytul,
-      blocks: [osoba ? { text: [naglowek, ui.row('Osoba', `<@${osoba.id}>`, e('osoba')), tekst].join('\n'), thumbnail: osoba.displayAvatarURL({ size: 256 }) } : [naglowek, tekst].join('\n')],
+      blocks: [osoba ? { text: [ui.row('Osoba', `<@${osoba.id}>`, e('osoba')), tekst].filter(Boolean).join('\n'), thumbnail: osoba.displayAvatarURL({ size: 256 }) } : tekst],
       banner: kanal,
       footer: STOPKI[kanal],
       mentions: osoba ? { users: [osoba.id] } : undefined,
@@ -189,7 +187,7 @@ async function handle(i) {
   if (!tresc) return i.reply(ui.notice('**Wpisz** co się __zmienia__.', 'err'));
   await i.deferReply({ flags: ui.EPH });
   const role = ui.wartosc(i, 'ping') === 'nie' ? [] : [...new Set(config.roles.filter((r) => r.team).map((r) => ids.roleId(i.guildId, r.key)).filter(Boolean))];
-  const msg = await ch.send(ui.panel({ title: 'Zmiana', blocks: [[ui.quote(tresc), '', ui.row('Dodaje', `<@${i.user.id}>`, e('korona'))].join('\n')], banner: 'changes', footer: STOPKI.changes }));
+  const msg = await ch.send(ui.panel({ title: 'Zmiana', blocks: [[ui.quote(tresc, e('zmiana')), '', ui.row('Dodaje', `<@${i.user.id}>`, e('korona'))].join('\n')], banner: 'changes', footer: STOPKI.changes }));
   await pingnij(ch, { roles: role });
   await log(i.guild, 'team', 'Zmiana', [ui.quote(tresc), ui.row('Dodaje', `<@${i.user.id}>`, e('korona')), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
   return i.editReply(ui.forReply(ui.notice(`**Zmiana** jest już na <#${ch.id}>.`)));

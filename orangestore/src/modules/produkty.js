@@ -26,7 +26,7 @@ registry.register('products', async (guild) =>
 registry.register('search', async () => ui.panel({ title: SZ.title, blocks: [ui.zaczepka(SZ, 'lupa')], rows: [ui.buttons(ui.button('np:szukaj', SZ.button, e('lupa')))], banner: 'search', footer: SZ.title }));
 
 // ───────────── WIDOKI ─────────────
-const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks, rows, ephemeral: true, small: true, footer, strip: true });
+const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks, rows, ephemeral: true, small: true, footer });
 async function widokKategorii(guildId) {
   const lista = await katalog.kategorie(guildId);
   if (!lista.length) return ODP(TX.none, 'info');
@@ -96,8 +96,8 @@ async function widokZdjec(guildId, key) {
 
 // ───────────── KLIKNIĘCIA ─────────────
 const prywatna = (i) => Boolean(i.message?.flags?.has?.(64));
-// z panelu na kanale: nowa prywatna odpowiedź • w prywatnej wiadomości: podmiana w miejscu (razem z paskiem na górze)
-const pokaz = (i, p) => (prywatna(i) ? i.update({ ...ui.forReply(p), attachments: [] }) : i.reply(p));
+// z panelu na kanale: nowa prywatna odpowiedź • w prywatnej wiadomości: podmiana w miejscu
+const pokaz = (i, p) => (prywatna(i) ? i.update(ui.forEdit(p)) : i.reply(p));
 async function handle(i) {
   const [, akcja, key, nr] = i.customId.split(':');
   const gid = i.guildId;

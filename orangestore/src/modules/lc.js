@@ -53,8 +53,6 @@ async function poLc(guild, ch) {
 }
 
 // ───────────── KARTA NA #legit·checki ─────────────
-// na dole wyłączone menu z wynikiem – na całą szerokość karty
-const wynik = (ok) => ui.select('lc:stan', TX.title, [{ label: ok ? TX.yes : TX.no, value: 'stan', emoji: e(ok ? 'tak' : 'nie'), default: true }], { disabled: true });
 const kartaLc = (lc) =>
   ui.panel({
     title: TX.title,
@@ -64,9 +62,8 @@ const kartaLc = (lc) =>
       'sep',
       [ui.row('Kupujący', `<@${lc.userId}>`, e('osoba')), ui.row('Sprzedający', `<@${lc.sellerId}>`, e('kadra'))].join('\n'),
     ],
-    rows: [wynik(lc.confirmed)],
+    rows: [ui.buttons(ui.wynik('lc:stan', lc.confirmed ? TX.yes : TX.no, e(lc.confirmed ? 'tak' : 'nie')))],
     banner: 'lc',
-    strip: false,
     footer: ui.MARKA,
   });
 // wystawia legitkę z ticketa (tylko raz) → { lc, nowa }; karta, której nie udało się wysłać przed restartem, leci teraz

@@ -1,5 +1,5 @@
-// 🍊 OrangeStore︲system stylu. Panel = pasek, duży nagłówek, zaczepka, szare „Wybierz…”, menu albo przycisk, baner i stopka.
-// Między każdą częścią stoi kreska: pasek ─ nagłówek ─ treść ─ menu ─ baner ─ stopka.
+// 🍊 OrangeStore︲system stylu. Panel = duży nagłówek, zaczepka, szare „Wybierz…”, menu albo przycisk, baner i stopka.
+// Między każdą częścią stoi kreska: nagłówek ─ treść ─ menu ─ baner ─ stopka.
 // Mały nagłówek w jednej linii mają tylko: oferta i produkty, legitki, PV i logi.
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
@@ -172,13 +172,13 @@ function opcja(o, wPanelu = true) {
   return opt;
 }
 // menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „🍊︲Wybierz…”
-function select(customId, placeholder, opcje, { min, max, disabled, emoji = config.menuEmoji } = {}) {
+function select(customId, placeholder, opcje, { min, max, emoji = config.menuEmoji } = {}) {
   const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(napis(`${S(emoji)}${ciasno(placeholder)}`), 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
   m.addOptions(lista.length ? lista : [{ label: 'Pusto', value: 'none' }]);
   if (min !== undefined) m.setMinValues(min);
   if (max !== undefined) m.setMaxValues(Math.max(1, Math.min(max, lista.length || 1)));
-  if (disabled || !lista.length) m.setDisabled(true);
+  if (!lista.length) m.setDisabled(true);
   return new ActionRowBuilder().addComponents(m);
 }
 const STYLE = { gray: ButtonStyle.Secondary, green: ButtonStyle.Success, red: ButtonStyle.Danger, blue: ButtonStyle.Primary };
@@ -187,6 +187,13 @@ function button(customId, label, emoji, styl = 'gray', disabled = false) {
   const em = parseEmoji(emoji);
   if (em) b.setEmoji(em);
   return b;
+}
+// wynik na całą szerokość panelu (jak „Zakup został potwierdzony.” na legitkach): wyłączony przycisk rozepchnięty niewidocznymi znakami.
+// Z przodu jest ich mało, żeby na telefonie zmieścił się cały tekst, a nie samo „Za…”.
+const PUSTY = '\u2800';
+function wynik(customId, label, emoji) {
+  const przed = PUSTY.repeat(Math.max(1, Math.round((32 - label.length) / 2)));
+  return button(customId, label, emoji, 'gray', true).setLabel(tnij(przed + label, 80).padEnd(80, PUSTY));
 }
 function linkButton(url, label, emoji) {
   const b = new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel(etykieta(label, 80));
@@ -207,11 +214,10 @@ const bezRamki = (out) => {
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
 //         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
-// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • small: mały nagłówek • banner: obrazek na dole i cienki pasek na górze • strip: true = pasek także bez banera (oferta), false = baner bez paska (legitki) • frame: false = bez ramki i kolorowego paska
+// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • small: mały nagłówek • banner: obrazek na dole • strip: true = pasek także bez banera (oferta), false = baner bez paska (legitki) • frame: false = bez ramki i kolorowego paska
 // footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, pod, frame = true, strip }) {
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, pod, frame = true }) {
   const obraz = ephemeral ? null : bannerOf(banner);
-  const pasek = (strip ?? Boolean(obraz)) && frame ? bannerOf('strip') : null;
   const glowa = title === null ? '' : headerText(title, small);
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
@@ -235,10 +241,6 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(b.url)));
     if (b.file) files.push(b.file);
   };
-  if (pasek) {
-    wstaw(pasek);
-    c.addSeparatorComponents(divider());
-  }
   if (glowa) {
     c.addTextDisplayComponents(wyswietl(glowa));
     if (frame) c.addSeparatorComponents(divider());
@@ -364,5 +366,5 @@ function osoby(interaction, id) {
 module.exports = {
   V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, gruby, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
   doslownie, reakcja, text, divider, linia, quote, cta, row, li, punkt, numery, sekcja, zaczepka, bannerOf,
-  select, button, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
+  select, button, wynik, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
 };

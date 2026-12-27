@@ -63,10 +63,9 @@ module.exports = {
     files: Object.fromEntries(Object.keys(IKONY).map((k) => [k, k])),
   },
 
-  // ───────────── BANERY (1500×500, pasek 1500×90) ─────────────
+  // ───────────── BANERY (1500×500) ─────────────
   // Podmień plik w assets/banery/ (ta sama nazwa) albo wpisz tu link https://… Brak pliku = panel po prostu bez banera.
   banners: {
-    strip: baner('pasek'), // cienki pasek na samej górze paneli z banerem
     verify: baner('weryfikacja'), lobby: baner('powitania'), rules: baner('regulamin'), invites: baner('zaproszenia'), inviteTop: baner('topka-zaproszen'),
     news: baner('ogloszenia'), giveaway: baner('konkursy'), scam: baner('oszusci'), blacklist: baner('blacklista'), pings: baner('wybierz-pingi'), kadra: baner('nasza-kadra'),
     products: baner('nasze-produkty'), search: baner('wyszukaj-produkt'), payments: baner('metody-platnosci'), tickets: baner('stworz-ticket'), summary: baner('podsumowanie-ticketa'), transcript: baner('transkrypt'), restock: baner('restock'),

@@ -26,7 +26,7 @@ registry.register('products', async (guild) =>
 registry.register('search', async () => ui.panel({ title: SZ.title, blocks: [ui.zaczepka(SZ, 'lupa')], rows: [ui.buttons(ui.button('np:szukaj', SZ.button, e('lupa')))], banner: 'search', footer: SZ.title }));
 
 // ───────────── WIDOKI ─────────────
-const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks, rows, ephemeral: true, small: true, footer });
+const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks, rows, ephemeral: true, footer });
 async function widokKategorii(guildId) {
   const lista = await katalog.kategorie(guildId);
   if (!lista.length) return ODP(TX.none, 'info');

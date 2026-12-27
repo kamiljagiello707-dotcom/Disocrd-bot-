@@ -136,7 +136,7 @@ async function wyslijListe(guild) {
 }
 
 // ───────────── PV ─────────────
-const pv = async (guild, userId, tytul, linie, rows = []) => (await guild.client.users.fetch(userId).catch(() => null))?.send(ui.panel({ title: tytul, small: true, blocks: [[].concat(linie).filter((x) => x !== null).join('\n')], rows, footer: TX.title })).catch(() => {});
+const pv = async (guild, userId, tytul, linie, rows = []) => (await guild.client.users.fetch(userId).catch(() => null))?.send(ui.panel({ title: tytul, blocks: [[].concat(linie).filter((x) => x !== null).join('\n')], rows, footer: TX.title })).catch(() => {});
 const doListy = (guild) => (ids.channelUrl(guild.id, 'settlements') ? [ui.buttons(ui.linkButton(ids.channelUrl(guild.id, 'settlements'), 'Zapłać Rozliczenie', e('ltc')))] : []);
 const przypomnienie = async (guild, id) => pv(guild, id, 'Przypomnienie', ui.quote(`**Czeka** na Ciebie __rozliczenie__: ${ui.code(ui.zl(await dlug(guild.id, id)))}`, e('dzwonek')), doListy(guild));
 // po X dniach w południe; bot był wyłączony dłużej → leci tylko jedno

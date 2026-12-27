@@ -8,13 +8,15 @@ const { Seller, Sale } = require('../db/models');
 
 const aktywni = (guildId, filtr = {}) => Seller.find({ guildId, active: true, ...filtr }).sort({ since: 1 }).lean();
 const aktywny = (guildId, userId) => Seller.findOne({ guildId, userId, active: true }).lean();
-// nick bez dopisku w nawiasie („Fala [ LIMIT 50 PLN ]” → „Fala”)
+// nick bez dopisku w nawiasie („Fala [LIMIT 50]” → „Fala”)
 const czysty = (nick) => String(nick || '').replace(/\s*\[[^\]]*\]\s*$/, '').trim() || 'Sprzedawca';
 
-// ───────────── limit w nicku: „Fala [ LIMIT 100 PLN ]” (bez limitu: „[ LIMIT ∞ ]”) ─────────────
-const limitTxt = (gr) => (gr ? `${gr % 100 ? (gr / 100).toFixed(2) : gr / 100} ${config.currency}` : config.sellers.noLimit);
-const [PRZED, PO] = config.sellers.nick.split('{limit}').map((s) => s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-const DOPISEK = new RegExp(`\\s*${PRZED}[^\\[\\]]*${PO || ''}\\s*$`);
+// ───────────── limit w nicku: „Fala [LIMIT 100]” (bez limitu: „[LIMIT ∞]”) ─────────────
+const limitTxt = (gr) => (gr ? String(gr % 100 ? (gr / 100).toFixed(2) : gr / 100) : config.sellers.noLimit);
+// spacje w środku mogą być inne niż w configu („[ LIMIT 100 PLN ]” z poprzedniej wersji) – bot i tak pozna swój dopisek
+const wzor = (s) => (s.match(/[\p{L}\d]+|\S/gu) || []).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*');
+const [PRZED, PO = ''] = config.sellers.nick.split('{limit}').map(wzor);
+const DOPISEK = new RegExp(`\\s*${PRZED}[^\\[\\]]*${PO}\\s*$`);
 const bezLimitu = (nick) => String(nick || '').replace(DOPISEK, '').trim();
 // s = wpis z bazy; ktoś nie jest już sprzedawcą → dopisek znika (nicku właściciela serwera i osób nad botem Discord nie da ruszyć)
 async function ustawNick(member, s) {

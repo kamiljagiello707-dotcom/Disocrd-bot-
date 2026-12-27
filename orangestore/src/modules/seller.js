@@ -1,6 +1,6 @@
 // 🍊 OrangeStore︲PANEL SPRZEDAWCY: obrót, ostatnie zamówienia, co sprzedaje (widać to na #nasza·kadra) i własne dane do płatności.
 // Rola „Sprzedawca” nadana albo zabrana ręcznie na Discordzie liczy się tak samo jak z Panelu Ownera (także gdy bot był wtedy wyłączony).
-// Pilnuje też dopisku z limitem w nicku sprzedawcy („Fala [ LIMIT 100 PLN ]”).
+// Pilnuje też dopisku z limitem w nicku sprzedawcy („Fala [LIMIT 100]”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');

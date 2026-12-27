@@ -1,6 +1,6 @@
 // 🍊 OrangeStore︲system stylu. Panel = duży nagłówek, zaczepka, szare „Wybierz…”, menu albo przycisk, baner i stopka.
 // Między każdą częścią stoi kreska: nagłówek ─ treść ─ menu ─ baner ─ stopka.
-// Mały nagłówek w jednej linii mają tylko: oferta i produkty, legitki, PV i logi.
+// Panel z banerem ma duży nagłówek, a wiadomość bez banera (tickety, odpowiedzi prywatne, PV, logi) i legitka – mniejszy.
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
 const fs = require('fs');
@@ -87,16 +87,14 @@ const trwanie = (ms) => {
   return [d && odm(d, 'dzień', 'dni', 'dni'), h && `${h} h`, !d && m && `${m} min`].filter(Boolean).join(' ');
 };
 
-// zwykłe emoji w ramce `🔥` i ozdobne litery w wyróżnionych słowach – poza kodem, wzmiankami i własnymi emotkami <:x:id>
+// zwykłe emoji w ramce `🔥` i ozdobne litery w nazwach (symbols.js → litery) – poza kodem, wzmiankami i własnymi emotkami <:x:id>
 const EMOTKA = /(?:[0-9#*]️?⃣|[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?)(?:️|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*)+/gu;
 const GW = new RegExp(`[⭐☆]*⭐[⭐☆]*|${EMOTKA.source}`, 'gu');
-const wRamce = (s) => {
-  const stan = {}; // pogrubienie potrafi zacząć się przed pigułką, a skończyć za nią
-  return String(s)
+const wRamce = (s) =>
+  litery(s)
     .split(/(```[\s\S]*?```|`[^`\n]*`|<a?:\w+:\d+>|<[@#][!&]?\d+>|<t:\d+(?::\w)?>)/)
-    .map((k, i) => (i % 2 ? k : litery(k, stan).replace(GW, (m) => (/^[©®™➜➔»]$/.test(m) ? m : `\`${m}\``))))
+    .map((k, i) => (i % 2 ? k : k.replace(GW, (m) => (/^[©®™➜➔»]$/.test(m) ? m : `\`${m}\``))))
     .join('');
-};
 
 function parseEmoji(s) {
   if (!s) return undefined;
@@ -114,9 +112,15 @@ const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
-// nagłówek: duży „# ```🍊︲ᴏʀɑɴɢεsᴛᴏʀε™ × sᴛᴡóʀᴢ ᴛɪᴄᴋᴇᴛᴀ```” albo mały, tymi samymi literami: „```🍊︲ᴏʀɑɴɢεsᴛᴏʀε™ × ᴢᴡʀᴏᴛ```”
+// nagłówek: „# ```      🍊︲OrɑngεStorε™ × Stwórz Tιckεtɑ      ```”, a mniejszy (small) tak samo, tylko z „##”.
+// Spacje z przodu ustawiają go na środku (na komputerze; na telefonie napis przechodzi do następnej linii, jak u innych shopów).
 // (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
-const headerText = (title, small = false) => `${small ? '' : '# '}\`\`\`${S(config.brandEmoji)}${naglowek(brandText())} ${SYM.times} ${naglowek(title)}\`\`\``;
+const KLEJ = '\u2060'; // niewidoczny znak – emotka marki nie zostaje sama w linii
+const headerText = (title, small = false) => {
+  const napisy = `${brandText()} ${SYM.times} ${title}`;
+  const zostaje = (small ? config.headerWidth?.small : config.headerWidth?.big) - S(config.brandEmoji).length - napisy.length;
+  return `${small ? '##' : '#'} \`\`\`${' '.repeat(Math.max(0, Math.floor(zostaje / 2) || 0))}${[...S(config.brandEmoji)].join(KLEJ)}${KLEJ}${naglowek(napisy)}\`\`\``;
+};
 
 // linia w cytacie: > ikonka︲tekst
 const linia = (ikona, tresc) => `> ${S(ikona)}${String(tresc).replace(/\n/g, '\n> ')}`;
@@ -214,11 +218,12 @@ const bezRamki = (out) => {
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
 //         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
-// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • small: mały nagłówek • banner: obrazek na dole • strip: true = pasek także bez banera (oferta), false = baner bez paska (legitki) • frame: false = bez ramki i kolorowego paska
+// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek na dole
+// small: mniejszy nagłówek (domyślnie wtedy, gdy panel nie ma banera ani zdjęć)
 // footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, pod, frame = true }) {
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, pod, frame = true }) {
   const obraz = ephemeral ? null : bannerOf(banner);
-  const glowa = title === null ? '' : headerText(title, small);
+  const glowa = title === null ? '' : headerText(title, small ?? !obraz);
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
@@ -282,7 +287,7 @@ function notice(tresc, typ = 'info', tytul, rows = []) {
   const ikona = { ok: e('tak'), err: e('nie'), info: e('info') }[typ] || e('info');
   return panel({ title: tytul || TYTULY[typ] || TYTULY.info, blocks: [quote(tresc, ikona)], rows, ephemeral: true, color: KOLORY[typ] ?? config.color });
 }
-// mały komunikat na kanale („TICKET  PRZEJĘTY”, „POWIADOMIENIE”…): nagłówek, treść, przyciski, stopka, bez banera
+// mały komunikat na kanale („Ticket Przejęty”, „Powiadomienie”…): nagłówek, treść, przyciski i stopka
 function info(linie, { title, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null } = {}) {
   return panel({ title: title || stopka, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner });
 }

@@ -34,7 +34,7 @@ async function start(guildId) {
     [lista.length ? ui.select('kt:kat', 'Wybierz Kategorię Z Menu!', opcje(lista)) : null, ui.buttons(ui.button('kt:nowa:kategoria', 'Dodaj Kategorię', e('plus')))],
   );
 }
-const zarzadzaj = (x, wstecz) => ui.buttons(ui.button(`kt:zm:${x.key}`, `Zmień ${KOGO[x.kind]}`, e('olowek')), ui.button(`kt:us:${x.key}`, `Usuń ${KOGO[x.kind]}`, e('kosz')), ui.button(wstecz, 'Wróć', e('powrot')));
+const zarzadzaj = (x, wstecz) => ui.buttons(ui.button(`kt:zm:${x.key}`, 'Edytuj', e('olowek')), ui.button(`kt:us:${x.key}`, 'Usuń', e('kosz')), ui.button(wstecz, 'Wróć', e('powrot')));
 async function widokKategorii(guildId, k) {
   const oferty = await katalog.dzieci(guildId, k.key);
   const ile = await Promise.all(oferty.map(async (o) => (await katalog.dzieci(guildId, o.key)).length));

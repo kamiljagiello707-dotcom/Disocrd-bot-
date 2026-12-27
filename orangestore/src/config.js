@@ -29,8 +29,8 @@ module.exports = {
   brandMark: '™', // znak za nazwą w nagłówku i stopce ('' = bez)
   brandEmoji: '🍊', // emotka marki: nagłówki, kategorie, nazwa serwera, status
   serverName: 'OrangeStore™', // nazwa serwera („🍊ヽOrɑngεStorε™”). Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
-  letters: 'czasem', // ozdobne litery ɑ ε ι w panelach: 'czasem' = po 1–2 w wyróżnionych słowach • 'zawsze' = każde a, e, i • false = zwykłe. Przyciski, menu, nazwy danych, linki i kody zawsze zwykłe
-  headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ɴᴀsᴢᴇ ᴘʀᴏᴅᴜᴋᴛʏ”) • 'zwykle'
+  letters: 'nazwy', // ozdobne litery ɑ ε ι: 'nazwy' = nagłówki, tytuły działów i nazwy danych („Mεtodɑ Płɑtnoścι:”), a zdania zwykłe • 'zawsze' = każde a, e, i • false = zwykłe wszędzie. Przyciski, menu, linki i kody zawsze zwykłe
+  headerWidth: { big: 54, small: 64 }, // ile znaków mieści nagłówek na komputerze – z tego bot liczy, ile spacji dać, żeby stał na środku (0 = od lewej)
   menuEmoji: '🍊', // emotka przy „Wybierz…” w menu
   color: 0xff8a00, // kolor paska przy wiadomościach
   year: null, // rok w stopce (null = bieżący)
@@ -59,7 +59,7 @@ module.exports = {
   emojis: IKONY,
   appEmojis: {
     enabled: true, // false = bot nie wgrywa emotek i zostaje przy zwykłych emoji
-    prefix: 'or_', // nazwy emotek aplikacji: or_ticket, or_koszyk…
+    prefix: 'or_', // nazwy emotek aplikacji: or_ticket_3f9a… (podmieniasz plik w emotki/ → bot sam wgra nową)
     files: Object.fromEntries(Object.keys(IKONY).map((k) => [k, k])),
   },
 
@@ -201,7 +201,7 @@ module.exports = {
 
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
-    verify: 'verify', rules: 'rules', pings: 'pings', kadra: 'kadra', tickets: 'tickets', products: 'products', search: 'search', payments: 'payments', reviews: 'reviews', trust: 'trust', legit: 'legit', dailyStats: 'dailyStats', stats: 'stats',
+    verify: 'verify', rules: 'rules', pings: 'pings', kadra: 'kadra', blacklist: 'blacklist', scam: 'scam', tickets: 'tickets', products: 'products', search: 'search', payments: 'payments', reviews: 'reviews', trust: 'trust', legit: 'legit', dailyStats: 'dailyStats', stats: 'stats',
     client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', proposals: 'proposals', seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
   },
 
@@ -431,9 +431,9 @@ module.exports = {
   },
 
   // ───────────── SPRZEDAWCY ─────────────
-  // Limit = największe zamówienie, jakie sprzedawca może wziąć (Panel Ownera → Zmień Limit Sprzedawcy). Bot dopisuje go do nicku: „Fala [ LIMIT 100 PLN ]”.
+  // Limit = największe zamówienie, jakie sprzedawca może wziąć (Panel Ownera → Zmień Limit Sprzedawcy). Bot dopisuje go do nicku: „Fala [LIMIT 100]”.
   sellers: {
-    nick: ' [ LIMIT {limit} ]', // dopisek w nicku ('' = bot nie rusza nicków)
+    nick: ' [LIMIT {limit}]', // dopisek w nicku ('' = bot nie rusza nicków)
     noLimit: '∞', // co wpisać, gdy sprzedawca nie ma limitu
   },
 
@@ -658,7 +658,7 @@ module.exports = {
     client: {
       title: 'Panel Klienta',
       body: '**Ile PLN-ów** poszło już u nas na __świeże zakupy__? A może **chcesz podejrzeć** __topkę__ **klientów**?',
-      cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __sprawdzić__!',
       placeholder: 'Wybierz, Co Chcesz Sprawdzić!',
     },
     drop: {
@@ -701,8 +701,31 @@ module.exports = {
     },
     stats: { title: 'Statystyki', thanks: '**Dzięki**, że __jesteście__ **z nami**!' },
     dailyStats: { title: 'Dzienne Statystyki', thanks: '**Dzięki**, że __wpadacie__ **do nas**!' },
-    blacklist: { title: 'Blacklista' },
-    scam: { title: 'Oszust' },
+    // title = nagłówek karty osoby, panel = wiadomość na dole kanału
+    blacklist: {
+      title: 'Blacklista',
+      panel: {
+        title: 'Blacklista',
+        body: '**Ktoś** proponuje Ci __deal__, a Ty **nie masz** __pewności__? Zobacz, czy nie siedzi na **naszej liście**!',
+        cta: '**Kliknij** przycisk **__poniżej__** i sprawdź tę __osobę__!',
+      },
+    },
+    scam: {
+      title: 'Oszust',
+      panel: {
+        title: 'Oszuści',
+        body: '**Ktoś** wziął __kasę__ i **zniknął**? Zgłoś go, zanim __natnie__ **następną osobę**!',
+        cta: '**Kliknij** przycisk **__poniżej__** i sprawdź albo __zgłoś__ osobę!',
+      },
+    },
+    check: {
+      title: 'Sprawdź Osobę',
+      button: 'Sprawdź Osobę',
+      report: 'Zgłoś Oszusta',
+      clean: '{user} **nie ma** na żadnej __liście__.',
+      empty: '**Wybierz** osobę albo wpisz jej __ID__.',
+      badId: '**ID** to same cyfry, np. `123456789012345678`.',
+    },
     rynek: {
       title: 'Czat To Nie Rynek',
       body: '**Nie kupuj** i nie sprzedawaj na __czacie__ ani na **PV** - tam nikt Ci __nie pomoże__!',
@@ -715,7 +738,7 @@ module.exports = {
     seller: {
       title: 'Panel Sprzedawcy',
       body: '**Ciekawi Cię**, ile już __sprzedane__? A może **trzeba zmienić** __dane__ do płatności?',
-      cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
       start: '**Dodaj** swoje dane do płatności na {channel}, a klienci będą mieli __gdzie płacić__!', // PV dla nowej osoby
     },
@@ -727,13 +750,13 @@ module.exports = {
     },
     settlePanel: {
       title: 'Panel Rozliczeń',
-      cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
     owner: {
       title: 'Panel Ownera',
       body: '**Wjechała** nowa __dostawa__ do oferty? A może **chcesz dodać** kogoś do **__naszej ekipy__**?',
-      cta: '**Wybierz** opcję, która Cię **__interesuje__**, poniżej!',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
   },

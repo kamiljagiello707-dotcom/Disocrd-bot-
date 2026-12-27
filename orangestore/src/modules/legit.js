@@ -10,6 +10,7 @@ const registry = require('../panels/registry.js');
 const liczniki = require('../services/liczniki.js');
 const proofy = require('../services/proofy.js');
 const { KARY } = require('../services/moderacja.js');
+const { toNasza } = require('../emojis.js');
 const { LegitVote } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
@@ -25,8 +26,9 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const ZWYKLE = { tak: '✅', nie: '❌' }; // gdy nasza emotka nie jest wgrana
 const emotka = (vote) => ui.reakcja(vote, ZWYKLE[vote]);
 const znak = (em) => /:(\d+)>$/.exec(em)?.[1] || em; // ID własnej emotki albo sam znak
-// emotka reakcji → 'tak' | 'nie' | null (obca reakcja)
-const glosZ = (emoji) => Object.keys(ZWYKLE).find((v) => [znak(emotka(v)), ZWYKLE[v]].includes(emoji.id || emoji.name)) || null;
+// emotka reakcji → 'tak' | 'nie' | null (obca reakcja); po zmianie obrazka liczą się też reakcje z poprzednią wersją emotki
+const obecna = (emoji, v) => [znak(emotka(v)), ZWYKLE[v]].includes(emoji.id || emoji.name);
+const glosZ = (emoji) => Object.keys(ZWYKLE).find((v) => obecna(emoji, v) || (emoji.id && toNasza(emoji.name, v))) || null;
 async function zdejmij(msg, vote, userId) {
   for (const r of msg?.reactions.cache.values() || []) if (glosZ(r.emoji) === vote) await r.users.remove(userId).catch(() => {});
 }
@@ -51,7 +53,9 @@ registry.register(
   // po wysłaniu panelu: ✔ i ✖ od bota, żeby wystarczyło kliknąć
   async (msg) => {
     for (const vote of Object.keys(ZWYKLE)) {
-      if (msg.reactions.cache.some((r) => r.me && glosZ(r.emoji) === vote)) continue;
+      const stara = msg.reactions.cache.find((r) => r.me && glosZ(r.emoji) === vote);
+      if (stara && (obecna(stara.emoji, vote) || stara.count > 1)) continue; // klikniętej przez kogoś nie ruszamy
+      await stara?.remove().catch(() => {});
       await msg.react(emotka(vote)).catch(() => msg.react(ZWYKLE[vote]));
     }
     await wyrownaj(msg);
@@ -200,7 +204,7 @@ async function bezDowodu(guild, glos) {
   const powod = 'Reakcja „Nie Legit” bez dowodu';
   const wiersze = [ui.row('Powód', ui.code(powod), e('info')), ui.row('Do', ui.ts((Date.now() + PRZERWA) / 1000, 'f'), e('zegar'))];
   const ok = KARY.timeout.moze(member) && (await KARY.timeout.zrob(member, powod, PRZERWA).then(() => true, (err) => console.error('⚠️ Przerwa za reakcję:', err.message)));
-  if (ok) await member.send(ui.panel({ title: KARY.timeout.tytul, small: true, blocks: [wiersze.join('\n')], footer: TX.title })).catch(() => {});
+  if (ok) await member.send(ui.panel({ title: KARY.timeout.tytul, blocks: [wiersze.join('\n')], footer: TX.title })).catch(() => {});
   await log(guild, 'kary', ok ? KARY.timeout.tytul : 'Brak Dowodu', [ui.row('Osoba', kto(member.user), e('osoba')), ...(ok ? wiersze : wiersze.slice(0, 1))], { user: member.user, color: ui.KOLORY.err });
 }
 async function tick(guild) {

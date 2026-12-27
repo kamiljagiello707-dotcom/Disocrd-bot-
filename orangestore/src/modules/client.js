@@ -67,7 +67,7 @@ async function nadajRangi(guild, userId) {
 async function poZakupie(guild, userId) {
   const w = await nadajRangi(guild, userId);
   if (!w?.nowa) return;
-  await w.member.send(ui.panel({ title: 'Nowa Ranga', small: true, blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__!`, e('medal'))], footer: config.texts.client.title })).catch(() => {});
+  await w.member.send(ui.panel({ title: 'Nowa Ranga', blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__!`, e('medal'))], footer: config.texts.client.title })).catch(() => {});
   await log(guild, 'serwer', 'Nowa Ranga', [ui.row('Klient', kto(w.member.user), e('osoba')), ui.row('Ranga', ui.code(nazwaRangi(w.nowa)), e('medal')), ui.row('Wydane', ui.code(ui.zl(w.gr)), e('pieniadze'))], { user: w.member.user });
 }
 
@@ -163,7 +163,7 @@ async function uzyjKlucza(i) {
   // właściciel starego konta dowiaduje się od razu (gdyby ktoś podkradł klucz)
   const url = ids.channelUrl(i.guildId, 'tickets');
   const stary = await i.client.users.fetch(t.userId).catch(() => null);
-  await stary?.send(ui.panel({ title: 'Konto Przeniesione', small: true, blocks: [ui.row('Nowe Konto', `<@${i.user.id}>`, e('konto'))], rows: url ? [ui.buttons(ui.linkButton(url, 'To Nie Ja', e('uwaga')))] : [], footer: config.texts.client.title })).catch(() => {});
+  await stary?.send(ui.panel({ title: 'Konto Przeniesione', blocks: [ui.row('Nowe Konto', `<@${i.user.id}>`, e('konto'))], rows: url ? [ui.buttons(ui.linkButton(url, 'To Nie Ja', e('uwaga')))] : [], footer: config.texts.client.title })).catch(() => {});
   return odp('**Wszystko** jest już na __tym koncie__!');
 }
 

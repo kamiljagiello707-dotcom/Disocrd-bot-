@@ -53,7 +53,7 @@ Wszystko na `#panel-ownera` → `Ceny I Produkty`, bez grzebania w plikach:
 Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybierz, kto płaci`.
 
 ## 📶 Limity i zawieszenia sprzedawców
-- **Limit** to największe zamówienie, jakie sprzedawca może wziąć. Bot sam dopisuje go do nicku: `Nick [ LIMIT 100 PLN ]`, a bez limitu `Nick [ LIMIT ∞ ]`.
+- **Limit** to największe zamówienie, jakie sprzedawca może wziąć. Bot sam dopisuje go do nicku: `Nick [LIMIT 100]`, a bez limitu `Nick [LIMIT ∞]`.
 - Ustawisz go przy dodawaniu osoby, na `#panel-ownera` → `Zmień Limit Sprzedawcy` albo przez `/sprzedawca limit`.
 - **Zawieszony** sprzedawca nie przejmie żadnego ticketa. Zawieszenie za brak wpłaty schodzi samo, gdy przelew dojdzie.
 - Nicku **właściciela serwera** bot nie zmieni, bo Discord na to nie pozwala.
@@ -80,7 +80,7 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 | `#wylosuj-zniżkę` | raz na dobę losowanie kodu na tańsze zakupy (od 3% do 15%) |
 | `#restock`, `#konkursy`, `#ogłoszenia`, `#wybierz-pingi` | pingi tylko dla chętnych |
 | `#topka-zaproszeń`, `#propozycje` | ranking zapraszających i pomysły z głosowaniem |
-| `#blacklista`, `#oszuści` | listy z powodem, dowodem i przyciskiem odwołania |
+| `#blacklista`, `#oszuści` | listy z powodem, dowodem i odwołaniem; `Sprawdź Osobę` mówi od razu, czy ktoś na nich jest, a `Zgłoś Oszusta` otwiera ticket |
 
 Na czacie bot sam kasuje linki i `@everyone`, a co 30 minut przypomina, że czat to nie rynek (tylko gdy ktoś pisze).
 
@@ -198,9 +198,10 @@ Te liczby są na start, zmień je na swoje:
 | `logo-bez-tla.png` | sama pomarańcza bez tła, do czego chcesz |
 
 - **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1500×500**) i zrestartuj bota. Wiszące panele same dostaną nowy.
-- **Emotki:** bot przy starcie sam wgrywa 104 ikonki z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze.
+- **Emotki:** bot przy starcie sam wgrywa 104 ikonki z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze. Podmienisz plik i zrestartujesz bota? Nowa ikonka wejdzie sama, także do wiszących paneli.
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
-- **Literki `ɑ ε ι`:** bot sam wstawia je w nazwie sklepu i wyróżnionych słowach zaczepek. Przyciski, menu, ceny i dane są zwykłymi literami, żeby dobrze się czytało. Ile ich ma być, ustawisz w `src/config.js` → `letters`: `'czasem'`, `'zawsze'` albo `false` (wcale).
+- **Literki `ɑ ε ι`:** są w nagłówkach, tytułach i nazwach wierszy, a zdania, przyciski, menu i dane mają zwykłe litery, żeby dobrze się czytało. Ustawisz to w `src/config.js` → `letters`: `'nazwy'`, `'zawsze'` (też w zdaniach) albo `false` (tylko nazwa sklepu).
+- **Nagłówek na środku:** bot sam dolicza odstęp pod komputer. Gdy zmienisz nazwę sklepu na dużo dłuższą, popraw `src/config.js` → `headerWidth`.
 - **Emotka przy „Wybierz…” w menu:** `src/config.js` → `menuEmoji` (teraz 🍊). Same teksty menu, zaczepki i dopisek pod „Nasze Produkty” są w `src/config.js` → `texts`.
 - **Skąd grafiki:** logo i tło banerów to Twoje obrazki. Symbole na ikonkach to [Phosphor Icons](https://phosphoricons.com) (licencja MIT), a napisy na banerach to font Unbounded (SIL OFL). Obu możesz używać za darmo.
 

@@ -2,10 +2,13 @@
 // usunięcie wpisu (moderacja), dowody i „Odwołaj Się” (tylko osoba z karty – otwiera ticket z odwołaniem).
 // Osoba z listy traci rangę Użytkownik i dostaje „Blacklista” albo „Oszust” (config.blacklist.onJoin) – także wtedy, gdy wejdzie jeszcze raz.
 // Zdjęcie z listy oddaje dostęp.
+// Na dole obu kanałów zawsze wisi panel: „Sprawdź Osobę” (z listy albo po ID) i na #oszuści „Zgłoś Oszusta” (ticket).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
+const registry = require('../panels/registry.js');
 const tickets = require('./tickets.js');
+const sticky = require('../services/sticky.js');
 const proofy = require('../services/proofy.js');
 const { KARY, oznacz } = require('../services/moderacja.js');
 const { Blacklist } = require('../db/models');
@@ -19,6 +22,44 @@ const LISTY = {
   oszust: { nazwa: config.texts.scam.title, kanal: 'scam', rola: 'scammer', usun: 'Usuń Oszusta' },
 };
 const naLiscie = (guildId, userId) => Blacklist.find({ guildId, userId }).lean();
+
+// ───────────── PANELE „SPRAWDŹ OSOBĘ” ─────────────
+const TX = config.texts.check;
+for (const { kanal } of Object.values(LISTY)) {
+  const tx = config.texts[kanal].panel;
+  registry.register(kanal, async () =>
+    ui.panel({
+      title: tx.title,
+      blocks: [ui.zaczepka(tx, kanal === 'scam' ? 'oszust' : 'zakaz')],
+      rows: [ui.buttons(ui.button('bl:kto', TX.button, e('lupa')), kanal === 'scam' ? ui.button('bl:zglos', TX.report, e('oszust')) : null)],
+      banner: kanal,
+      footer: tx.title,
+    }),
+  );
+}
+const okienkoOsoby = () =>
+  ui.modal('bl:ktoM', TX.button, [
+    { id: 'osoba', label: 'Osoba Z Serwera', type: 'user', placeholder: 'Wybierz osobę...', required: false },
+    { id: 'id', label: 'Albo ID (Gdy Nie Ma Tu Tej Osoby)', placeholder: 'np. 123456789012345678', required: false, max: 25 },
+  ]);
+async function sprawdz(i) {
+  const wpisane = ui.wartosc(i, 'id');
+  const id = wpisane ? /^<?@?!?(\d{17,20})>?$/.exec(wpisane)?.[1] : ui.osoby(i, 'osoba')[0];
+  if (!id) return i.reply(ODP(wpisane ? TX.badId : TX.empty, 'err'));
+  await i.deferReply({ flags: ui.EPH });
+  const wpisy = await naLiscie(i.guildId, id);
+  if (!wpisy.length) return i.editReply(ui.forReply(ui.notice(ui.fill(TX.clean, { user: `<@${id}>` }), 'ok', TX.title)));
+  const user = await i.client.users.fetch(id).catch(() => null);
+  const bloki = wpisy.flatMap((b, n) => [
+    n ? 'sep' : null,
+    {
+      text: [ui.row('Osoba', `<@${id}>`, e('osoba')), ui.row('Lista', ui.code(LISTY[b.kind].nazwa), e('zakaz')), ui.row('Powód', ui.code(b.reason), e('info')), ui.row('Data', ui.ts(b.createdAt, 'd'), e('kalendarz'))].join('\n'),
+      thumbnail: n ? undefined : user?.displayAvatarURL({ size: 256 }),
+    },
+  ]);
+  const dowody = wpisy.filter((b) => b.proofs?.length).map((b) => ui.button(`bl:dowody:${b.kind}:${id}`, wpisy.length > 1 ? `Dowody - ${LISTY[b.kind].nazwa}` : 'Zobacz Dowody', e('dowod')));
+  return i.editReply(ui.forReply(ui.panel({ title: TX.title, blocks: bloki, rows: dowody.length ? [ui.buttons(...dowody)] : [], ephemeral: true, color: ui.KOLORY.err })));
+}
 
 // ───────────── KARTA ─────────────
 async function karta(guild, b) {
@@ -96,6 +137,7 @@ async function dodaj(guild, { kind, user, reason, pliki = [], by }) {
     const stara = await wiadomosc(guild, b);
     if (stara) await ui.edytuj(stara, await karta(guild, b));
     else await Blacklist.updateOne({ _id: b._id }, { messageId: (await ch.send(await karta(guild, b))).id, channelId: ch.id });
+    sticky.poWiadomosci(ch, L.kanal, 1500);
   }
   const kara = await ukarz(guild, b);
   await log(guild, 'kary', L.nazwa, [osoba, ui.row('Powód', ui.code(reason), e('info')), dowody.length ? ui.row('Dowody', proofy.linki(dowody), e('dowod')) : null, ui.row('Kara', ui.code(kara), e('mlotek')), dodaje], { user, color: ui.KOLORY.err });
@@ -109,9 +151,12 @@ async function usun(guild, userId, kind, byId) {
   return ODP(`<@${userId}> **nie jest** już na __liście__.`);
 }
 
-// ───────────── PRZYCISKI POD KARTĄ ─────────────
+// ───────────── PRZYCISKI ─────────────
 async function handle(i) {
   const [, akcja, kind, userId] = i.customId.split(':');
+  if (akcja === 'kto') return i.showModal(okienkoOsoby());
+  if (akcja === 'ktoM') return sprawdz(i);
+  if (akcja === 'zglos') return tickets.pokazFormularz(i, 'oszust');
   if (!LISTY[kind]) return null;
   if (akcja === 'del') {
     if (!ids.isMod(i.member)) return i.reply(ODP(config.texts.errors.noMod, 'err'));
@@ -168,4 +213,10 @@ async function guildMemberAdd(member) {
   }
 }
 
-module.exports = { name: 'blacklista', prefix: 'bl', handle, events: { guildMemberAdd }, naLiscie, zKomendy, komenda };
+// ktoś z administracji pisze na kanale → panel wraca na dół
+async function messageCreate(msg) {
+  const L = msg.guild && !msg.author?.bot && Object.values(LISTY).find((l) => ids.channelId(msg.guild.id, l.kanal) === msg.channelId);
+  if (L) sticky.poWiadomosci(msg.channel, L.kanal);
+}
+
+module.exports = { name: 'blacklista', prefix: 'bl', handle, events: { guildMemberAdd, messageCreate }, naLiscie, zKomendy, komenda };

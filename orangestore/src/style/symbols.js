@@ -12,57 +12,31 @@ const SYM = {
 const LITERY = { a: 'ɑ', e: 'ε', i: 'ι' };
 const stylizuj = (s) => String(s ?? '').replace(/[aei]/g, (c) => LITERY[c]);
 
-// to samo w tekstach paneli, ale oszczędniej – żeby dało się czytać (config.letters):
-//   'czasem' = 1 litera w słowie, 2 w długim (od 8 liter), krótkie słowa bez zmian; w zdaniach tylko słowa **pogrubione** i __podkreślone__
-//   'zawsze' = każde a, e, i  •  false = zwykłe litery. Marka zawsze cała („OrɑngεStorε”).
-// Przyciski, menu, nazwy danych („**Cena:**”), szare zdania i duże nagłówki mają zwykłe litery (zostaje tylko marka) – to się czyta i klika.
-// Zwykłe zostaje wszystko, co się klika albo przepisuje: linki, adresy („play.serwer.pl”), wzmianki, słowa z cyfrą albo „_” (kody, nicki)
-// i to, co przejdzie przez doslownie()
+// to samo w wiadomościach (config.letters):
+//   'nazwy'  = nagłówki, tytuły działów („### …”) i nazwy danych („**Cεnɑ:**”), a zdania zwykłymi literami – tak czyta się najlepiej
+//   'zawsze' = każde a, e, i  •  false = zwykłe litery wszędzie. Marka zawsze cała („OrɑngεStorε”).
+// Przyciski i menu mają zwykłe litery. Tak samo wszystko, co się klika albo przepisuje: linki, adresy („play.serwer.pl”), wzmianki,
+// słowa z cyfrą albo „_” (kody, nicki) i to, co przejdzie przez doslownie()
 const [OD, DO] = ['\uE000', '\uE001'];
 const doslownie = (s) => `${OD}${s ?? ''}${DO}`;
 const ZOSTAJE = /(\uE000[^\uE001]*\uE001?|<[^<>\s]+>|\]\([^()\s]*\)|https?:\/\/\S+|@everyone|@here|[\p{L}\d-]+(?:\.[\p{L}\d-]+)+(?:\/\S*)?|\p{L}*\d[\p{L}\d_]*|\p{L}+_[\p{L}\d]+)/u;
-const SLOWA = new RegExp(`${[config.name, config.brandText].filter(Boolean).join('|')}|\\p{L}+`, 'giu');
-const MARKI = new Set([config.name, config.brandText].filter(Boolean).map((m) => m.toLowerCase()));
-function slowo(s, wyroznione) {
-  if (MARKI.has(s.toLowerCase())) return stylizuj(s);
-  let zostalo = !wyroznione || s.length < 4 ? 0 : s.length < 8 ? 1 : 2;
-  return s.replace(/[aei]/g, (c) => (zostalo-- > 0 ? LITERY[c] : c));
-}
-const samaMarka = (s) => (config.letters === false ? s : s.replace(SLOWA, (w) => slowo(w, false)));
-const ozdob = (s, wyroznione = true) => (config.letters === false ? s : config.letters === 'czasem' ? s.replace(SLOWA, (w) => slowo(w, wyroznione)) : stylizuj(s));
-// zdanie: stan = {} pamięta, czy jesteśmy w środku **pogrubienia**, __podkreślenia__ albo szarej linii „-# ” (tekst przychodzi w kawałkach, bo pigułki i emotki idą osobno)
-function wZdaniu(s, stan) {
-  return s
-    .split(/(\*\*|__|\n|(?<=^|\n)(?:> )?-# )/)
-    .map((k) => {
-      if (k === '**') stan.gruby = !stan.gruby;
-      else if (k === '__') stan.podkreslony = !stan.podkreslony;
-      else if (k === '\n') stan.gruby = stan.podkreslony = stan.szary = false;
-      else if (k.endsWith('-# ')) stan.szary = true;
-      else return stan.szary ? samaMarka(k) : ozdob(k, Boolean(stan.gruby || stan.podkreslony));
-      return k;
-    })
-    .join('');
-}
-// nazwa danych („**Do Zapłaty:** …” i „**Nitro Gift** - …”) – zwykłe litery
-const NAZWA_DANYCH = /\*\*([^*\n\uE000\uE001]+)(:\*\*|\*\*(?= - ))/g;
-// bez stanu = mały nagłówek: wszystkie słowa po równo
-const litery = (s, stan) => String(s ?? '').replace(NAZWA_DANYCH, (_, t, koniec) => `**${doslownie(t)}${koniec}`).split(ZOSTAJE).map((k, i) => (i % 2 ? k : stan ? wZdaniu(k, stan) : ozdob(k))).join('').replace(/[\uE000\uE001]/g, '');
-
+const pozaStalymi = (s, fn) => String(s ?? '').split(ZOSTAJE).map((k, i) => (i % 2 ? k : fn(k))).join('');
+const MARKA = new RegExp(`(?<!\\p{L})(?:${[config.name, config.brandText].filter(Boolean).join('|')})(?!\\p{L})`, 'giu');
+const samaMarka = (s) => (config.letters === false ? s : s.replace(MARKA, stylizuj));
+const ozdob = (s) => (config.letters === false ? s : stylizuj(s));
+// nazwa danych na początku linii („> ikona︲**Do Zapłaty:** …”) i tytuł działu („### ikona︲Informacje O Tickecie:”)
+const NAZWA_DANYCH = /\*\*([^*\n\uE000\uE001]+):\*\*/g;
+const TYTUL_DZIALU = /^(#{1,3} )(.+)$/gm;
+const KOD = /```[\s\S]*?```|`[^`\n]*`/g; // pigułki i ramki z kodem
+const litery = (s) => {
+  const t = String(s ?? '').replace(KOD, doslownie);
+  const gotowe = config.letters === 'zawsze' ? t : t.replace(NAZWA_DANYCH, (_, nazwa) => `**${pozaStalymi(nazwa, ozdob)}:**`).replace(TYTUL_DZIALU, (_, znak, tytul) => znak + pozaStalymi(tytul, ozdob));
+  return pozaStalymi(gotowe, config.letters === 'zawsze' ? ozdob : samaMarka).replace(/[\uE000\uE001]/g, '');
+};
 // przycisk, opcja menu, „Wybierz…”: zwykłe litery, a marka jak wszędzie
-const etykieta = (s) => String(s ?? '').split(ZOSTAJE).map((k, i) => (i % 2 ? k : samaMarka(k))).join('').replace(/[\uE000\uE001]/g, '');
-
-// duże nagłówki: „Panel Klienta” → „ᴘᴀɴᴇʟ ᴋʟɪᴇɴᴛᴀ” (polskie znaki zostają)
-const KAPITALIKI = {
-  a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ',
-  s: 's', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
-};
-const kapitaliki = (s) => String(s ?? '').toLowerCase().replace(/[a-z]/g, (c) => KAPITALIKI[c]);
-// litery w nagłówku (jeden przełącznik w configu)
-const naglowek = (s) => {
-  const t = String(s ?? '').replace(/`/g, 'ˋ').replace(/\s+/g, ' ').trim();
-  return config.headerLetters === 'zwykle' ? litery(t) : kapitaliki(samaMarka(t.toLowerCase()));
-};
+const etykieta = (s) => pozaStalymi(s, samaMarka).replace(/[\uE000\uE001]/g, '');
+// nagłówek: „Panel Klienta” → „Pɑnεl Klιεntɑ” (jedna linia, bez znaków, które rozbiłyby ramkę)
+const naglowek = (s) => pozaStalymi(String(s ?? '').replace(/`/g, 'ˋ').replace(/\s+/g, ' ').trim(), ozdob).replace(/[\uE000\uE001]/g, '');
 
 // słowa do nazwy kanału: „topka zaproszeń” → „topkɑ·zɑproszεń”
 const slowa = (nazwa) => stylizuj(String(nazwa ?? '').trim().toLowerCase().split(/[\s_-]+/).filter(Boolean).join(SYM.dot));

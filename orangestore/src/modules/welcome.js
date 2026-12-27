@@ -2,6 +2,7 @@
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
+const { wyrzucony } = require('./antyraid.js');
 const { sekcja } = require('./rules.js');
 
 const { e } = ui;
@@ -23,7 +24,7 @@ const karta = (member) =>
   });
 
 async function guildMemberAdd(member) {
-  if (member.user.bot) return;
+  if (member.user.bot || wyrzucony(member.id)) return;
   const id = ids.channelId(member.guild.id, 'welcome');
   const ch = id && (await member.guild.channels.fetch(id).catch(() => null));
   if (ch) await ch.send(karta(member)).catch((err) => console.error('⚠️ Powitanie:', err.message));

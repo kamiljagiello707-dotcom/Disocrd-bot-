@@ -1,11 +1,11 @@
 // 🍊 OrangeStore︲KARY, które bot daje sam: przerwa (reakcja „nie legit” bez dowodu), wyrzucenie i ban (osoba z blacklisty – config.blacklist.onJoin).
-// bany od bota mają pełny log, więc zdarzenie Discorda nie loguje ich drugi raz
-const swoje = new Set();
-const oznacz = (userId) => {
-  swoje.add(userId);
-  setTimeout(() => swoje.delete(userId), 30000).unref?.();
+// bany i wiadomości usunięte przez bota mają swój pełny log, więc zdarzenie Discorda nie loguje ich drugi raz
+const swoje = new Set(); // ID osób i wiadomości
+const oznacz = (id) => {
+  swoje.add(id);
+  setTimeout(() => swoje.delete(id), 30000).unref?.();
 };
-const swojBan = (userId) => swoje.delete(userId);
+const zrobilBot = (id) => swoje.delete(id);
 
 const KARY = {
   timeout: { tytul: 'Przerwa', moze: (m) => m.moderatable, zrob: (m, powod, ms) => m.timeout(ms, powod) },
@@ -20,4 +20,4 @@ const KARY = {
   },
 };
 
-module.exports = { KARY, swojBan, oznacz };
+module.exports = { KARY, zrobilBot, oznacz };

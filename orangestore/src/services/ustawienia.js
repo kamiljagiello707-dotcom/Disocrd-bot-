@@ -6,6 +6,7 @@ const ui = require('../style/ui.js');
 
 const DOMYSLNE = {
   pay: () => ({}), // metody płatności: { blik: { on, fee, min } }
+  ochrona: () => ({}), // Ochrona Serwera: { links, ads, raid, rynek, allow }
   recruit: () => ({}), // stanowiska z #rekrutacja: { sprzedawca: { open, slots, minAge, minLc, accountDays } }
   settleGr: () => Math.round(config.settlements.amount * 100), // ile płaci każda osoba przy rozliczeniu (grosze)
   settleDays: () => config.settlements.everyDays, // co ile dni jest rozliczenie
@@ -33,4 +34,8 @@ const zaMalo = (gr, m) => (m?.minGr && gr < m.minGr ? `**Minimalna kwota** przy 
 const stanowiska = (guildId) => config.recruit.positions.map((p) => ({ ...p, ...wez(guildId, 'recruit')[p.id] }));
 const zmienStanowisko = (guildId, id, zmiany) => ustaw(guildId, 'recruit', { ...wez(guildId, 'recruit'), [id]: { ...wez(guildId, 'recruit')[id], ...zmiany } });
 
-module.exports = { stanowiska, zmienStanowisko, wez, ustaw, metody, wlaczone, metoda, nazwaMetody, zProwizja, zaMalo };
+// ───────────── ochrona serwera ─────────────
+const ochrona = (guildId) => ({ ...config.ochrona, ...wez(guildId, 'ochrona') });
+const zmienOchrone = (guildId, zmiany) => ustaw(guildId, 'ochrona', { ...wez(guildId, 'ochrona'), ...zmiany });
+
+module.exports = { ochrona, zmienOchrone, stanowiska, zmienStanowisko, wez, ustaw, metody, wlaczone, metoda, nazwaMetody, zProwizja, zaMalo };

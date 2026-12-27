@@ -8,8 +8,8 @@ const KANAL = {
 };
 const MEDIA = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i;
 
-// log(guild, 'tickety', 'Ticket Zamknięty', [linie], { user, files, color, rows })
-async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows } = {}) {
+// log(guild, 'tickety', 'Ticket Zamknięty', [linie], { user, files, color, rows, top: '@Administrator', mentions })
+async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows, top, mentions } = {}) {
   try {
     const klucz = KANAL[rodzaj] || KANAL.serwer;
     const id = guild && (ids.channelId(guild.id, klucz) || ids.channelId(guild.id, KANAL.serwer));
@@ -28,6 +28,8 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows 
       rows: rows || [],
       footer: `${ui.ts(ui.now(), 'd')} ${ui.ts(ui.now(), 't')}`,
       color,
+      top: top || undefined,
+      mentions,
     });
     p.files = [...p.files, ...media];
     return await ch.send(p);

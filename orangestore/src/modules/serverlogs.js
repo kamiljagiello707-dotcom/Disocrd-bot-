@@ -6,7 +6,7 @@ const ids = require('../ids.js');
 const { wTrakcie } = require('../setup.js');
 const { Ticket } = require('../db/models');
 const { log, kto, KANAL } = require('../logs.js');
-const { swojBan } = require('../services/moderacja.js');
+const { zrobilBot } = require('../services/moderacja.js');
 const { bezLimitu } = require('../services/sellers.js');
 const { isOwnCategory } = require('../style/symbols.js');
 const { ChannelType } = require('../lib.js');
@@ -30,7 +30,7 @@ async function kanalBota(ch) {
 
 // ───────────── WIADOMOŚCI ─────────────
 async function messageDelete(msg) {
-  if (!L.messages || !msg.guild || msg.author?.bot || kanalLogow(msg.guild.id, msg.channelId)) return null;
+  if (!L.messages || !msg.guild || msg.author?.bot || zrobilBot(msg.id) || kanalLogow(msg.guild.id, msg.channelId)) return null;
   const kanal = ui.row('Kanał', `<#${msg.channelId}>`, e('hashtag'));
   if (!msg.author) return log(msg.guild, 'wiadomosci', 'Usunięta Wiadomość', [kanal, ui.row('Treść', ui.code('Nieznana (sprzed startu bota)'), e('czat'))]);
   const zal = [...(msg.attachments?.values() || [])].map((a) => a.name).join(', ');
@@ -59,12 +59,12 @@ async function guildMemberUpdate(stary, nowy) {
     await log(nowy.guild, 'serwer', 'Zmiana Nicku', [osoba(nowy.user), stary.nickname ? ui.row('Przed', ui.code(stary.nickname), e('minus')) : null, nowy.nickname ? ui.row('Po', ui.code(nowy.nickname), e('plus')) : null], { user: nowy.user });
 }
 async function guildBanAdd(ban) {
-  if (swojBan(ban.user.id) || !L.bans) return null;
+  if (zrobilBot(ban.user.id) || !L.bans) return null;
   const pelny = await ban.fetch().catch(() => ban);
   return log(ban.guild, 'kary', 'Ban', [osoba(ban.user), pelny.reason ? ui.row('Powód', ui.code(pelny.reason), e('info')) : null], { user: ban.user, color: CZERWONY });
 }
 async function guildBanRemove(ban) {
-  return !swojBan(ban.user.id) && L.bans ? log(ban.guild, 'kary', 'Zdjęty Ban', [osoba(ban.user)], { user: ban.user, color: ZIELONY }) : null;
+  return !zrobilBot(ban.user.id) && L.bans ? log(ban.guild, 'kary', 'Zdjęty Ban', [osoba(ban.user)], { user: ban.user, color: ZIELONY }) : null;
 }
 async function voiceStateUpdate(stary, nowy) {
   const u = nowy.member?.user;

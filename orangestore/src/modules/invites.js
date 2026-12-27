@@ -6,6 +6,7 @@ const ids = require('../ids.js');
 const state = require('../state.js');
 const registry = require('../panels/registry.js');
 const { InviteJoin, InviteBonus } = require('../db/models');
+const { wyrzucony } = require('./antyraid.js');
 const { sekcja } = require('./rules.js');
 const { log, kto } = require('../logs.js');
 
@@ -93,7 +94,7 @@ function karta(guild, member, { inviterId, razem, fake }) {
 // ───────────── ZDARZENIA ─────────────
 const kolejka = new Map(); // guildId → Promise (kilka osób naraz: każda porównuje licznik po poprzedniej)
 function guildMemberAdd(member) {
-  if (member.user.bot) return null;
+  if (member.user.bot || wyrzucony(member.id)) return null;
   const poprzednie = kolejka.get(member.guild.id) || Promise.resolve();
   const teraz = poprzednie.catch(() => {}).then(() => noweWejscie(member));
   kolejka.set(member.guild.id, teraz);
@@ -137,9 +138,9 @@ async function noweWejscie(member) {
 }
 async function guildMemberRemove(member) {
   if (member.user?.bot) return;
-  const z = await InviteJoin.findOneAndUpdate({ guildId: member.guild.id, userId: member.id }, { left: true, leftAt: new Date() }, { upsert: true, returnDocument: 'after' }).lean();
+  const z = await InviteJoin.findOneAndUpdate({ guildId: member.guild.id, userId: member.id }, { left: true, leftAt: new Date() }, { upsert: !wyrzucony(member.id), returnDocument: 'after' }).lean();
   if (z?.inviterId) registry.refreshSoon(member.guild, 'inviteTop');
-  if (!LOGI) return;
+  if (!LOGI || wyrzucony(member.id)) return;
   const role = member.roles?.cache?.filter((r) => r.id !== member.guild.id);
   await log(
     member.guild,

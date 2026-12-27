@@ -86,6 +86,23 @@ Nazwa to `ヽOrɑngεStorε™ • Właściciel`, a na końcu stoi ikonka.
 
 ---
 
+## 🛡️ Ochrona serwera
+Wszystko działa od razu po starcie, a włączysz i wyłączysz to na `#panel-ownera` → `Ochrona Serwera`.
+
+| Co | Co robi |
+|---|---|
+| **Anty Link** | kasuje linki do obcych stron. GIF-y z Tenora i Giphy zostają, resztę dopisujesz w `Dozwolone Strony` |
+| **Anty Reklama** | kasuje zaproszenia na inne serwery (także `discord . gg / kod`), teksty typu „wbijajcie na mój serwer” i `@everyone`. Zaproszenie na Twój serwer zostaje |
+| **Czat To Nie Rynek** | trzyma kartę z zasadami na `#czat` i kasuje oferty typu „sprzedam … 20 zł, pisz pw” |
+| **Anty RAID** | łapie falę wejść (8 osób w 20 s) i spam na czacie |
+
+- **Kary na czacie:** link i oferta to 1 punkt, reklama, `@everyone` i spam po 2. Za 3 punkty w ciągu doby jest 10 minut przerwy, za 5 godzina, za 7 cała doba. Za spam przerwa jest od razu.
+- **Tryb RAID** trwa 15 minut: stoją zaproszenia, weryfikacja i PV między osobami z serwera, a konta młodsze niż 7 dni bot od razu wyrzuca (mogą potem wrócić). Administracja dostaje ping na `#logi-kar` z przyciskiem do wyłączenia. Możesz go też włączyć ręcznie.
+- **Ekipy** bot nie rusza, a na ticketach linki są dozwolone.
+- Liczby zmienisz w `src/config.js` → `automod` i `raid`.
+
+---
+
 ## ✨ Co umie
 
 ### 🍹 Dla klientów
@@ -109,7 +126,7 @@ Nazwa to `ヽOrɑngεStorε™ • Właściciel`, a na końcu stoi ikonka.
 | `#topka-zaproszeń`, `#propozycje` | ranking zapraszających i pomysły z głosowaniem |
 | `#blacklista`, `#oszuści` | listy z powodem, dowodem i odwołaniem; `Sprawdź Osobę` mówi od razu, czy ktoś na nich jest, a `Zgłoś Oszusta` otwiera ticket |
 
-Na czacie bot sam kasuje linki i `@everyone`, a co 30 minut przypomina, że czat to nie rynek (tylko gdy ktoś pisze).
+Czatu pilnuje [ochrona serwera](#️-ochrona-serwera), a karta „Czat to nie rynek” wraca na dół co 30 minut, gdy ktoś pisze.
 
 ### 🧺 Dla ekipy
 | Kanał | Co tam jest |
@@ -121,7 +138,7 @@ Na czacie bot sam kasuje linki i `@everyone`, a co 30 minut przypomina, że czat
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, rekrutacja, wstrzymanie zamówień |
+| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, rekrutacja, ochrona serwera, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
 | Logi (11 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
 

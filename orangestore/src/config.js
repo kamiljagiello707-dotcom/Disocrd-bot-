@@ -402,11 +402,30 @@ module.exports = {
 
   // ───────────── CZAT ─────────────
   rynek: { everyMin: 30 }, // co ile minut bot przypomina „Czat to nie rynek” (tylko gdy ktoś w tym czasie pisał; poprzednia wiadomość znika). 0 = wyłączone
+
+  // ───────────── OCHRONA SERWERA ─────────────
+  // co jest włączone na start – na Discordzie zmienia to Panel Ownera → Ochrona Serwera
+  ochrona: {
+    links: true, // Anty Link: strony spoza „allow” znikają
+    ads: true, // Anty Reklama: zaproszenia na inne serwery, zachęty i @everyone
+    raid: true, // Anty RAID: fala wejść i spam
+    rynek: true, // „Czat to nie rynek”: karta na czacie i znikające oferty kupna / sprzedaży
+    allow: ['tenor.com', 'giphy.com', 'klipy.com', 'discordapp.net', 'cdn.discordapp.com'], // te strony wolno wrzucać (GIF-y i zdjęcia)
+  },
   automod: {
-    links: true, // linki od osób spoza ekipy znikają
-    everyone: true, // tak samo próby pingowania @everyone i @here
-    allow: ['tenor.com', 'giphy.com', 'media.discordapp.net', 'cdn.discordapp.com'], // te strony wolno wrzucać
     noticeSec: 6, // po ilu s znika upomnienie
+    memoryH: 24, // tyle godzin bot pamięta wpadki
+    points: { link: 1, handel: 1, everyone: 2, reklama: 2, spam: 2 }, // ile punktów za co
+    penalties: [{ at: 3, min: 10 }, { at: 5, min: 60 }, { at: 7, min: 24 * 60 }], // od tylu punktów → przerwa na tyle min
+    spam: { messages: 6, seconds: 5, same: 4, sameSeconds: 30, mentions: 5, timeoutMin: 10 }, // 6 wiadomości w 5 s, 4 takie same w 30 s albo 5 wzmianek = od razu przerwa
+  },
+  raid: {
+    joins: 8, // tyle wejść…
+    seconds: 20, // …w tyle s włącza Tryb RAID
+    minutes: 15, // na tyle min
+    youngDays: 7, // konta młodsze niż tyle dni bot wtedy wyrzuca (starsze zostają)
+    pauseInvites: true, // zaproszenia na serwer stoją
+    pauseDms: true, // osoby z serwera nie napiszą do siebie na PV (poza znajomymi) – reklamy na PV odpadają
   },
 
   // ───────────── PROPOZYCJE ─────────────
@@ -794,12 +813,41 @@ module.exports = {
     },
     rynek: {
       title: 'Czat To Nie Rynek',
-      body: '**Nie kupuj** i nie sprzedawaj na __czacie__ ani na **PV** - tam nikt Ci __nie pomoże__!',
-      cta: '**Bezpieczne** zakupy robisz tylko na {channel}!',
+      body: '**Na czacie __nie handlujemy__ - ani kupno, ani sprzedaż**',
+      points: [
+        '**Oferty kupna i sprzedaży** na czacie od razu **znikają**, a na **PV** nikt Ci __nie pomoże__.',
+        'Za **reklamę**, **podbieranie klientów** i **pośrednictwo** bez zgody administracji leci **przerwa albo ban**.',
+        '__Chcesz__ **coś zgarnąć**? Wpadaj na {channel}!',
+      ],
     },
     automod: {
-      links: '{user}, **linków** tu __nie wrzucamy__!',
+      link: '{user}, **linków** tu __nie wrzucamy__!',
+      reklama: '{user}, **reklamy** innych miejsc tu __nie przejdą__!',
       everyone: '{user}, **nie pingujemy** tu __wszystkich__!',
+      handel: '{user}, **czat** to __nie rynek__! Zakupy robisz na **tickecie**.',
+      spam: '{user}, **wolniej**! Spam tu __nie przejdzie__.',
+      names: { link: 'Anty Link', reklama: 'Anty Reklama', everyone: 'Ping Wszystkich', handel: 'Handel Na Czacie', spam: 'Spam' }, // tytuły na #logi-kar
+    },
+    raid: {
+      on: 'Tryb RAID',
+      off: 'Koniec RAIDu',
+      offButton: 'Wyłącz Tryb RAID',
+      offDone: '**Tryb RAID** jest __wyłączony__, serwer działa **normalnie**.',
+      offAlready: '**Tryb RAID** jest już __wyłączony__.',
+      verify: '**Weryfikacja** jest na chwilę __wstrzymana__. Wróć {when}.',
+    },
+    ochrona: {
+      title: 'Ochrona Serwera',
+      placeholder: 'Wybierz, Co Zmienić!',
+      items: {
+        links: { name: 'Anty Link', text: 'obce strony znikają' },
+        ads: { name: 'Anty Reklama', text: 'zaproszenia i @everyone znikają' },
+        raid: { name: 'Anty RAID', text: 'fala wejść i spam odpadają' },
+        rynek: { name: 'Czat To Nie Rynek', text: 'oferty na czacie znikają' },
+      },
+      sites: 'Dozwolone Strony',
+      raidOn: 'Włącz Tryb RAID',
+      raidOff: 'Wyłącz Tryb RAID',
     },
     seller: {
       title: 'Panel Sprzedawcy',

@@ -137,8 +137,6 @@ const cta = (tresc, ikona = e('strzalki')) => `> -# ${S(ikona)}${String(tresc).r
 const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${etykieta}:** ${wartosc}`;
 // wiersz listy: > »︲tekst
 const li = (tresc, ikona = e('strzalki')) => linia(ikona, tresc);
-// punkt listy z kropką (oferta): > • ikona︲tekst
-const punkt = (tresc, ikona = e('strzalki')) => `> - ${S(ikona)}${tresc}`;
 // ponumerowana lista (ostatnie legitki, zamówienia, wpłaty): > »︲**Tytuł:** i szare > -# **1.** …
 const numery = (tytul, lista) => [linia(e('strzalki'), `**${tytul}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
 // nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
@@ -218,6 +216,7 @@ const bezRamki = (out) => {
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
 //         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
+// rows: rzędy przycisków i menu pod treścią, 'sep' między nimi = kreska
 // top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek na dole
 // small: mniejszy nagłówek (domyślnie wtedy, gdy panel nie ma banera ani zdjęć)
 // footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
@@ -266,7 +265,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   const wiersze = rows.flat().filter(Boolean);
   if (wiersze.length) {
     if (frame) c.addSeparatorComponents(divider());
-    for (const r of wiersze.slice(0, 5)) c.addActionRowComponents(r);
+    for (const r of wiersze.slice(0, 9)) r === 'sep' ? c.addSeparatorComponents(divider()) : c.addActionRowComponents(r);
   }
   if (obraz) {
     c.addSeparatorComponents(divider());
@@ -370,6 +369,6 @@ function osoby(interaction, id) {
 
 module.exports = {
   V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, gruby, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
-  doslownie, reakcja, text, divider, linia, quote, cta, row, li, punkt, numery, sekcja, zaczepka, bannerOf,
+  doslownie, reakcja, text, divider, linia, quote, cta, row, li, numery, sekcja, zaczepka, bannerOf,
   select, button, wynik, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
 };

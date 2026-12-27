@@ -1,4 +1,4 @@
-// 🍊 OrangeStore︲NASZE PRODUKTY i WYSZUKAJ PRODUKT: kategoria → oferta → produkty z przyciskiem „Zakupić” przy każdym i zdjęciami.
+// 🍊 OrangeStore︲NASZE PRODUKTY i WYSZUKAJ PRODUKT: kategoria → oferta → produkty z przyciskiem „Kup Teraz” przy każdym i zdjęciami.
 // Wszystko po kliknięciu jest prywatne i podmienia się w jednej wiadomości. Sztuki liczą się na żywo: „Rezerwacja” = ostatnie są właśnie
 // na czyimś tickecie, „Wyprzedane” = zero na stanie. Klucze siedzą w przyciskach, więc działa też po restarcie bota.
 const config = require('../config.js');
@@ -12,7 +12,14 @@ const TX = config.texts.products;
 const SZ = config.texts.search;
 const K = config.katalog;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
-const opcje = (lista) => lista.map((x) => ({ label: x.name, value: x.key, emoji: e(x.icon) }));
+// opis pod nazwą w menu: co jest w środku („Nitro Gift, Nitro Basic i inne”)
+function wSrodku(lista) {
+  const nazwy = lista.map((x) => x.name);
+  let ile = nazwy.length;
+  while (ile > 1 && nazwy.slice(0, ile).join(', ').length > (ile < nazwy.length ? 38 : 46)) ile -= 1;
+  return nazwy.slice(0, ile).join(', ') + (ile < nazwy.length ? ' i inne' : '');
+}
+const opcje = (guildId, lista) => Promise.all(lista.map(async (x) => ({ label: x.name, description: wSrodku(await katalog.dzieci(guildId, x.key)), value: x.key, emoji: e(x.icon) })));
 
 // ───────────── PANELE ─────────────
 // pod ramką „Nasze Produkty”: gdzie szukać, gdy czegoś nie widać, i gdzie lecą nowości
@@ -21,7 +28,7 @@ const dopisek = (guildId) =>
     .map(([ikona, tekst, kanal, zapas]) => ui.linia(e(ikona), ui.fill(tekst, { channel: ids.channelMention(guildId, kanal, zapas) })))
     .join('\n');
 registry.register('products', async (guild) =>
-  ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'koszyk')], rows: [ui.select('np:kat', TX.placeholder, opcje(await katalog.kategorie(guild.id)))], banner: 'products', footer: TX.title, pod: dopisek(guild.id) }),
+  ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'koszyk')], rows: [ui.select('np:kat', TX.placeholder, await opcje(guild.id, await katalog.kategorie(guild.id)))], banner: 'products', footer: TX.title, pod: dopisek(guild.id) }),
 );
 registry.register('search', async () => ui.panel({ title: SZ.title, blocks: [ui.zaczepka(SZ, 'lupa')], rows: [ui.buttons(ui.button('np:szukaj', SZ.button, e('lupa')))], banner: 'search', footer: SZ.title }));
 
@@ -30,34 +37,39 @@ const karta = (title, blocks, rows, footer = title) => ui.panel({ title, blocks,
 async function widokKategorii(guildId) {
   const lista = await katalog.kategorie(guildId);
   if (!lista.length) return ODP(TX.none, 'info');
-  return karta(TX.title, [ui.zaczepka(TX, 'koszyk')], [ui.select('np:kat', TX.placeholder, opcje(lista))]);
+  return karta(TX.title, [ui.zaczepka(TX, 'koszyk')], [ui.select('np:kat', TX.placeholder, await opcje(guildId, lista))]);
 }
+const doKategorii = () => ui.button('np:start', TX.back, e('powrot'));
 async function widokKategoria(guildId, key) {
   const k = await katalog.jeden(guildId, key, 'kategoria');
   if (!k) return ODP(TX.gone, 'err');
   const oferty = await katalog.dzieci(guildId, key);
   const ceny = (await Promise.all(oferty.map((o) => katalog.dzieci(guildId, o.key)))).map((lista) => (lista.length ? Math.min(...lista.map((p) => p.priceGr)) : 0)); // najniższa w ofercie
-  const powrot = ui.buttons(ui.button('np:start', TX.back, e('powrot')));
+  const powrot = ui.buttons(doKategorii());
   const tytul = ui.fill(TX.offer, { name: k.name });
   if (!oferty.length) return karta(tytul, [ui.quote(TX.none, e('info'))], [powrot], k.name);
-  return karta(tytul, [oferty.map((o, n) => ui.punkt(`**${o.name}**${ceny[n] ? ` - od ${ui.code(ui.zl(ceny[n]))}` : ''}`, e(o.icon))).join('\n')], [ui.select('np:of', TX.placeholderOffer, opcje(oferty)), powrot], k.name);
+  const lista = oferty.map((o, n) => ui.linia(e(o.icon), `**${o.name}**${ceny[n] ? ` od ${ui.code(ui.zl(ceny[n]))}` : ''}`));
+  return karta(tytul, [[...lista, '', ui.cta(TX.ctaOffer)].join('\n')], [ui.select('np:of', TX.placeholderOffer, await opcje(guildId, oferty)), 'sep', powrot], k.name);
 }
-// jeden produkt: nazwa z przyciskiem obok, a pod spodem cena, czas, co zawiera, sztuki i zdjęcia
+// jeden produkt: nazwa z przyciskiem zakupu obok, a pod spodem cena, czas, co zawiera, sztuki i zdjęcia
 function wiersz(p, z) {
   const zostalo = katalog.wolne(p, z);
   const { czas, zawiera } = katalog.opis(p.info, p.name);
   const [slowo, ikona] = p.stock === 0 ? [TX.sold, 'nie'] : zostalo === 0 ? [TX.reserved, 'klodka'] : [TX.buy, 'koszyk'];
+  const dane = [
+    ui.row('Cena', ui.code(ui.zl(p.priceGr)), e('pieniadze')),
+    czas ? ui.row('Trwanie', ui.code(czas), e('kalendarz')) : null,
+    zawiera ? ui.row('Zawiera', ui.pigulki(zawiera), e('info')) : null,
+    p.stock && zostalo ? ui.row('Zostało', ui.code(ui.odm(zostalo, 'sztuka', 'sztuki', 'sztuk')), e('pudelko')) : null,
+  ];
   return [
-    { text: `**[ ${e(p.oferta.icon)} ] × ${ui.doslownie(ui.clean(p.name))}**`, button: ui.button(`np:kup:${p.key}`, slowo, e(ikona), 'gray', !zostalo) },
-    [
-      ui.row('Cena', ui.code(ui.zl(p.priceGr)), e('pieniadze')),
-      czas ? ui.row('Czas Trwania', ui.code(czas), e('kalendarz')) : null,
-      zawiera ? ui.row('Zawiera', ui.pigulki(zawiera), e('info')) : null,
-      p.stock && zostalo ? ui.row('Zostało', ui.code(ui.odm(zostalo, 'sztuka', 'sztuki', 'sztuk')), e('pudelko')) : null,
-    ].filter(Boolean).join('\n'),
+    { text: `**[ ${e(p.oferta.icon)} ] ${ui.doslownie(ui.clean(p.name))}**`, button: ui.button(`np:kup:${p.key}`, slowo, e(ikona), 'gray', !zostalo) },
+    dane.filter(Boolean).join('\n'),
     p.photos ? { row: ui.buttons(ui.button(`np:foto:${p.key}`, TX.photos, e('obraz'))) } : null,
   ].filter(Boolean);
 }
+// ile produktów wejdzie do jednej wiadomości: Discord pozwala na 40 klocków, a przycisk ze zdjęciami to dwa więcej
+const zmiesci = (produkty, ustawione, bezZdjec, zeZdjeciami) => Math.min(ustawione, produkty.some((p) => p.photos) ? zeZdjeciami : bezZdjec);
 async function lista(guildId, produkty) {
   const z = await katalog.zajete(guildId);
   return produkty.flatMap((p, n) => (n ? ['sep', ...wiersz(p, z)] : wiersz(p, z)));
@@ -67,12 +79,29 @@ async function widokOferta(guildId, key, strona = 0) {
   if (!o) return ODP(TX.gone, 'err');
   // wyprzedane na końcu
   const wszystkie = (await katalog.dzieci(guildId, key)).sort((a, b) => (a.stock === 0) - (b.stock === 0));
-  const stron = Math.max(1, Math.ceil(wszystkie.length / K.naStrone));
+  const naStrone = zmiesci(wszystkie, K.naStrone, 4, 3);
+  const stron = Math.max(1, Math.ceil(wszystkie.length / naStrone));
   const nr = Math.min(Math.max(0, strona), stron - 1);
-  const pelne = (await Promise.all(wszystkie.slice(nr * K.naStrone, (nr + 1) * K.naStrone).map((p) => katalog.produkt(guildId, p.key)))).filter(Boolean);
-  const bloki = pelne.length ? await lista(guildId, pelne) : [ui.quote(TX.none, e('info'))];
-  const strony = stron > 1 ? [ui.button(`np:str:${key}:${nr - 1}`, 'Wstecz', e('zwrot'), 'gray', nr === 0), ui.button(`np:str:${key}:${nr + 1}`, `Dalej (${nr + 1}/${stron})`, e('dalej'), 'gray', nr === stron - 1)] : [];
-  return karta(o.name, bloki, [ui.buttons(...strony, ui.button(`np:wroc:${o.parent}`, TX.backOffer, e('powrot')))]);
+  const pelne = (await Promise.all(wszystkie.slice(nr * naStrone, (nr + 1) * naStrone).map((p) => katalog.produkt(guildId, p.key)))).filter(Boolean);
+  const k = await katalog.jeden(guildId, o.parent, 'kategoria');
+  const gora = [
+    ui.row('Ścieżka', ui.code(`${k?.name || TX.title} › ${o.name}`), e('folder')),
+    ui.row('Oferta', ui.code(ui.odm(wszystkie.length, 'produkt', 'produkty', 'produktów')), e('koszyk')),
+    '',
+    ui.cta(TX.ctaBuy),
+  ].join('\n');
+  const bloki = pelne.length ? [gora, 'sep', ...(await lista(guildId, pelne))] : [ui.quote(TX.none, e('info'))];
+  const strony = ui.buttons(
+    ui.button(`np:str:${key}:${nr - 1}`, 'Wstecz', e('zwrot'), 'gray', nr === 0),
+    ui.button('np:nr', '', null, 'gray', true).setLabel(`${nr + 1}/${stron}`),
+    ui.button(`np:str:${key}:${nr + 1}`, 'Dalej', e('dalej'), 'gray', nr === stron - 1),
+  );
+  const inne = (await katalog.dzieci(guildId, o.parent)).filter((x) => x.key !== key); // inna oferta z tej kategorii bez cofania się
+  return karta(o.name, bloki, [
+    ...(stron > 1 ? [strony, 'sep'] : []),
+    ...(inne.length ? [ui.select('np:of', TX.placeholderOther, await opcje(guildId, inne)), 'sep'] : []),
+    ui.buttons(ui.button(`np:wroc:${o.parent}`, TX.backOffer, e('powrot')), doKategorii()),
+  ]);
 }
 async function widokWynikow(guildId, tekst) {
   const wyniki = await katalog.szukaj(guildId, tekst);
@@ -81,7 +110,7 @@ async function widokWynikow(guildId, tekst) {
     const url = ids.channelUrl(guildId, 'tickets');
     return karta('Wyniki Szukania', [ui.quote(ui.fill(SZ.none, { q: ui.code(ui.tnij(ui.clean(tekst), 60)) }), e('info'))], [ui.buttons(jeszcze, url ? ui.linkButton(url, config.texts.tickets.title, e('ticket')) : null)]);
   }
-  return karta('Wyniki Szukania', await lista(guildId, wyniki.slice(0, K.wyniki)), [ui.buttons(jeszcze)]);
+  return karta('Wyniki Szukania', await lista(guildId, wyniki.slice(0, zmiesci(wyniki.slice(0, K.wyniki), K.wyniki, 6, 4))), [ui.buttons(jeszcze)]);
 }
 const okienkoSzukania = () => ui.modal('np:szukajM', SZ.title, [{ id: 'q', label: 'Czego Szukasz?', placeholder: 'np. nitro na miesiąc', min: 2, max: 60 }]);
 // zdjęcia produktu z bazy (jako świeże pliki)
@@ -119,4 +148,4 @@ async function handle(i) {
   return null;
 }
 
-module.exports = { name: 'nasze produkty', prefix: 'np', handle, widokKategorii, widokZdjec };
+module.exports = { name: 'nasze produkty', prefix: 'np', handle, widokZdjec };

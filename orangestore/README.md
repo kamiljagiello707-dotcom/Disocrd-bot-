@@ -10,7 +10,8 @@ Dane siedzą w **MongoDB**.
 
 ## 🛒 Jak lecą zakupy
 1. Klient na `#nasze-produkty` wybiera kategorię, potem ofertę i widzi produkty z ceną. Może też wpisać nazwę na `#wyszukaj-produkt`.
-2. Klika `Zakupić`, wpisuje liczbę sztuk, metodę płatności i kod z losowania zniżek, jeśli go ma. Kwota liczy się sama.
+2. Klika `Kup Teraz` i produkt **wpisuje się sam**. Zostaje ilość, metoda płatności i kod z losowania zniżek, jeśli go ma. Kwota liczy się sama.
+   - **Zakup przez `#stwórz-ticketa`:** okienko jest puste i klient sam wpisuje, czego chce. Wpisze coś z oferty (np. `netflix`) → bot sam dobierze produkt i cenę. Wpisze coś innego → sprzedawca po przejęciu klika `Ustaw Cenę`, a klient od razu dostaje dane do wpłaty.
 3. Powstaje ticket. Sprzedawca klika `Przejmij Ticketa`, ticket wskakuje do jego kategorii `🧺︲OrɑngεStorε • Nick`, a klient dostaje dane do wpłaty z przyciskami `Kopiuj` i `Ping`.
 4. Wpłatę sprzedawca sprawdza u siebie. Jak produkt jest wysłany: `Ustawienia Ticketa` → `Zrealizowano`.
 
@@ -68,7 +69,7 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 | `#weryfikacja` | przycisk + proste działanie, potem odsłania się reszta serwera |
 | `#witamy`, `#zaproszenia` | powitanie z awatarem i karta, kto kogo zaprosił |
 | `#regulamin` | ogólny i zakupów, strony przełączasz przyciskami |
-| `#nasze-produkty`, `#wyszukaj-produkt` | kategorie → oferty → produkty z przyciskiem `Zakupić` i wyszukiwarka |
+| `#nasze-produkty`, `#wyszukaj-produkt` | kategorie → oferty → produkty z przyciskiem `Kup Teraz` i wyszukiwarka |
 | `#stwórz-ticketa` | zakup, pomoc, coś nie działa, współpraca, odbiór nagrody, zgłoszenie oszusta |
 | `#metody-płatności` | czym można zapłacić i jaka jest prowizja |
 | `#legit-checki`, `#opinie-klientów` | karty z zakupów i opinie z trzema ocenami. Liczbę widać w nazwie kanału |

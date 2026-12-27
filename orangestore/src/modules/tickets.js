@@ -383,16 +383,31 @@ async function nowaKwota(guild, ch, t, tytul) {
   const p = t.payBy && (await danePlatnosci(t, t.payBy, t.payField));
   const karta = p && t.payMsgId && (await ch.messages.fetch(t.payMsgId).catch(() => null));
   if (karta) await ui.edytuj(karta, kartaPlatnosci(t, t.payBy, p, false)).catch((err) => console.error('⚠️ Dane do płatności:', err.message));
-  return ch.send(ui.info([typ(t.type).policz ? ui.row('Zamówienie', ui.code(t.product), e('koszyk')) : null, ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze'))], { title: tytul, footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
+  return ch.send(ui.info([typ(t.type).policz ? ui.row('Zamówienie', ui.code(t.product), e('koszyk')) : null, t.priceGr ? ui.row('Do Zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze')) : null], { title: tytul, footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
 }
 // po „Ping” klienta wpłata mogła już pójść – drugie dane same nie wpadną (ręcznie: Ustawienia Ticketa)
-const czekaNaDane = (t) => Boolean(typ(t.type).order && !t.payPingAt && !t.realizedAt);
+const czekaNaDane = (t) => Boolean(typ(t.type).order && t.priceGr && !t.payPingAt && !t.realizedAt);
 // dane uzupełnione dopiero na tickecie, który ktoś prowadzi → klient dostaje je od razu
 async function dosylijDane(i) {
   const t = await zKanalu(i.channelId);
   if (!t || t.claimedBy !== i.user.id || !czekaNaDane(t)) return false;
   return wyslijDane(i.channel, t, i.user.id);
 }
+// klient wpisał produkt spoza oferty → zanim polecą dane do płatności, sprzedawca podaje cenę
+const bezCeny = (t) => Boolean(typ(t.type).order && !t.priceGr && !t.realizedAt);
+const okienkoCeny = (t) => {
+  const kwota = t.order?.itemKey ? t.baseGr : t.order?.fullGr || t.baseGr;
+  const znizka = t.order && !t.order.itemKey && t.order.codePct ? `Zniżka klienta (-${t.order.codePct}%) odejdzie sama` : '';
+  return ui.modal('tk:priceM', kwota ? 'Zmień Cenę' : 'Ustaw Cenę', [{ id: 'amount', label: `Cena Za Całość (${config.currency})`, description: znizka, placeholder: 'np. 50.00', value: kwota ? (kwota / 100).toFixed(2) : '', max: 12 }]);
+};
+const brakCeny = () =>
+  ui.panel({
+    title: 'Cena Zamówienia',
+    blocks: [ui.zaczepka({ body: '**Klient** chce coś __spoza oferty__. **Ile** ma zapłacić?', cta: '**Kliknij** przycisk __**poniżej**__ i **ustaw** cenę!' }, 'metka')],
+    rows: [ui.buttons(ui.button('tk:price', 'Ustaw Cenę', e('metka')))],
+    ephemeral: true,
+    footer: 'Ustawienia Ticketa',
+  });
 const brakDanych = () =>
   ui.panel({
     title: 'Dane Do Płatności',
@@ -509,7 +524,8 @@ async function zmienOpiekuna(i, t, przejmuje) {
   }
   await log(i.guild, 'tickety', przejmuje ? 'Ticket Przejęty' : 'Ticket Odprzejęty', [ui.row('Zespół', `<@${i.user.id}>`, e('support')), ui.row('ID Ticketa', ui.code(t.code), e('ticket')), ui.row('Klient', `<@${t.userId}>`, e('osoba'))], { user: i.user });
   await i.channel.send(przejmuje ? kartaPrzejecia(t, i.user.id) : ui.info([ui.quote('Ticket jest **znowu** wolny.', e('otwarta'))], { title: 'Odprzejęcie', footer: ui.MARKA }));
-  // zamówienie: dane do płatności lecą same, sprzedawca nic nie klika
+  // zamówienie: dane do płatności lecą same, sprzedawca nic nie klika (chyba że trzeba najpierw podać cenę)
+  if (przejmuje && bezCeny(t)) return brakCeny();
   return przejmuje && czekaNaDane(t) && !(await wyslijDane(i.channel, t, i.user.id, { ping: false })) ? brakDanych() : null;
 }
 const ZA_DUZO = `**Największe** zamówienie to ${ui.code(ui.kwota(config.katalog.maxOrder))}.`;
@@ -518,13 +534,19 @@ async function zmienCene(i, t, gr) {
   if (!typ(t.type).order || t.realizedAt) return i.reply(ODP(nieDaSie(t), 'err'));
   if (!gr) return i.reply(ODP('Wpisz **cenę** jako liczbę, np. __50.00__.', 'err'));
   if (gr > config.katalog.maxOrder * 100) return i.reply(ODP(ZA_DUZO, 'err'));
-  const priceGr = ustawienia.zProwizja(gr, ustawienia.metoda(i.guildId, t.method));
+  const pierwsza = bezCeny(t);
+  const baseGr = typ(t.type).cena?.(t, gr) ?? gr;
+  const priceGr = ustawienia.zProwizja(baseGr, ustawienia.metoda(i.guildId, t.method));
   const stop = ids.isAdmin(i.member) ? null : ponadLimit(await sellers.aktywny(i.guildId, i.user.id), priceGr);
   if (stop) return i.reply(ODP(stop, 'err'));
   await i.deferReply({ flags: ui.EPH });
-  t.set({ baseGr: gr, priceGr });
+  t.set({ baseGr, priceGr });
   await t.save();
-  await nowaKwota(i.guild, i.channel, t, 'Nowa Cena');
+  // pierwsza cena na przejętym tickecie → klient od razu dostaje dane do wpłaty z kwotą
+  const dane = pierwsza && t.claimedBy && (await wyslijDane(i.channel, t, t.claimedBy));
+  if (dane) await odswiezPodsumowanie(i.guild, t);
+  else await nowaKwota(i.guild, i.channel, t, pierwsza ? 'Cena Zamówienia' : 'Nowa Cena');
+  if (!dane && pierwsza && t.claimedBy === i.user.id) return i.editReply(ui.forReply(brakDanych()));
   return i.editReply(ui.forReply(ODP(`**Nowa cena:** ${ui.code(ui.zl(t.priceGr))}`)));
 }
 
@@ -662,7 +684,7 @@ async function handle(i) {
   if (akcja === 'set') {
     const opcje = [
       ...(ty.order && !t.realizedAt
-        ? [{ label: WYDANA, description: 'Produkt jest już u klienta', value: 'done', emoji: e('koszyk') }, { label: 'Wyślij Dane Do Płatności', description: 'Numer albo adres do wpłaty', value: 'details', emoji: e('karta') }, ...(ty.policz ? [{ label: 'Zmień Ilość', description: 'Cena przeliczy się sama', value: 'amount', emoji: e('pieniadze') }] : []), { label: 'Zmień Cenę', description: 'Nowa kwota za zamówienie', value: 'price', emoji: e('metka') }]
+        ? [{ label: WYDANA, description: 'Produkt jest już u klienta', value: 'done', emoji: e('koszyk') }, { label: 'Wyślij Dane Do Płatności', description: 'Numer albo adres do wpłaty', value: 'details', emoji: e('karta') }, ...(ty.policz ? [{ label: 'Zmień Ilość', description: 'Cena przeliczy się sama', value: 'amount', emoji: e('pieniadze') }] : []), { label: t.priceGr ? 'Zmień Cenę' : 'Ustaw Cenę', description: t.priceGr ? 'Nowa kwota za zamówienie' : 'Ile klient ma zapłacić', value: 'price', emoji: e('metka') }]
         : []),
       ...(ty.sellers === false ? [{ label: t.claimedBy ? 'Odprzejmij Ticketa' : 'Przejmij Ticketa', description: t.claimedBy ? 'Wróci do całej ekipy' : 'Zajmiesz się tą sprawą', value: 'claim', emoji: e(t.claimedBy ? 'otwarta' : 'klodka') }] : []),
       { label: 'Wezwij Klienta', description: 'Ping na tickecie i PV', value: 'call', emoji: e('dzwonek') },
@@ -715,10 +737,11 @@ async function handle(i) {
     }
     if (v === 'refund') return bezZwrotu(t) ? ZMIEN(bezZwrotu(t)) : i.showModal(okienkoZwrotu());
     if (!ty.order || t.realizedAt) return ZMIEN(nieDaSie(t));
-    if (v === 'amount' && ty.policz) return i.showModal(ui.modal('tk:amountM', 'Zmień Ilość', [{ id: 'amount', label: 'Ile Sztuk?', placeholder: 'np. 2', value: String(t.order?.qty || 1), max: 4 }]));
-    if (v === 'price') return i.showModal(ui.modal('tk:priceM', 'Zmień Cenę', [{ id: 'amount', label: `Nowa Cena (${config.currency})`, placeholder: 'np. 50.00', value: t.baseGr ? (t.baseGr / 100).toFixed(2) : '', max: 12 }]));
+    if (v === 'amount' && ty.policz) return i.showModal(ui.modal('tk:amountM', 'Zmień Ilość', [{ id: 'amount', label: 'Ilość', placeholder: 'np. 2', value: String(t.order?.qty || 1), max: 4 }]));
+    if (v === 'price') return i.showModal(okienkoCeny(t));
     if (v === 'done') return i.showModal(okienkoZakonczenia(t));
     if (v === 'details') {
+      if (!t.priceGr) return i.update(ui.forEdit(brakCeny()));
       const sellerId = sprzedawcaTicketu(t, i.user.id);
       const zapisane = paydata.zapisane(await paydata.pobierz(i.guildId, sellerId));
       const m = ustawienia.metoda(i.guildId, t.method);
@@ -741,6 +764,7 @@ async function handle(i) {
     return null;
   }
 
+  if (akcja === 'price') return !ty.order || t.realizedAt ? i.reply(ODP(nieDaSie(t), 'err')) : i.showModal(okienkoCeny(t));
   if (akcja === 'done') return !ty.order || t.realizedAt ? i.reply(ODP(nieDaSie(t), 'err')) : i.showModal(okienkoZakonczenia(t));
 
   if (akcja === 'details') {
@@ -769,10 +793,11 @@ async function handle(i) {
   if (akcja === 'amountM') {
     if (!ty.policz || t.realizedAt) return i.reply(ODP(nieDaSie(t), 'err'));
     const w = await ty.policz(t, ui.wartosc(i, 'amount'));
-    const stop = w.stop || ustawienia.zaMalo(w.baseGr, ustawienia.metoda(i.guildId, t.method));
+    const stop = w.stop || (w.baseGr ? ustawienia.zaMalo(w.baseGr, ustawienia.metoda(i.guildId, t.method)) : null);
     if (stop) return i.reply(ODP(stop, 'err'));
     await i.deferReply({ flags: ui.EPH });
     t.order.qty = w.qty;
+    if (w.fullGr) t.order.fullGr = w.fullGr;
     t.set({ product: w.product, baseGr: w.baseGr, priceGr: ustawienia.zProwizja(w.baseGr, ustawienia.metoda(i.guildId, t.method)) });
     await t.save();
     await nowaKwota(i.guild, i.channel, t, 'Nowa Ilość');

@@ -23,11 +23,12 @@ const schema = new Schema(
     order: {
       type: new Schema(
         {
-          itemKey: { type: String, default: '' }, // produkt z oferty (Item.key)
+          itemKey: { type: String, default: '' }, // produkt z oferty (Item.key); puste = klient wpisał coś, czego w niej nie ma
           name: { type: String, default: '', maxlength: 80 },
           contents: { type: String, default: '', maxlength: 200 }, // co jest w środku, np. „1 miesiąc, Osobny profil”
           qty: { type: Number, default: 1, min: 1 }, // ile sztuk
           unitGr: grosze(), // cena za sztukę z chwili zakupu
+          fullGr: grosze(), // cena całości od sprzedawcy, przed zniżką (tylko przy produkcie spoza oferty)
           info: { type: String, default: '', maxlength: 300 }, // co klient napisał sprzedawcy
           code: { type: String, default: '' }, // wylosowana zniżka
           codePct: { type: Number, default: 0, min: 0, max: 100 },

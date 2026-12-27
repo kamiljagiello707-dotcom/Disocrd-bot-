@@ -205,4 +205,32 @@ async function szukaj(guildId, tekst) {
   return wynik.sort((a, b) => b.punkty - a.punkty).map((x) => x.p);
 }
 
-module.exports = { LIMIT, DZIECKO, opis, kategorie, dzieci, jeden, produkt, produkty, zajete, wolne, zajmij, sprzedane, sprawdzDostawy, dodaj, zmien, usun, ustawZdjecia, zdjecia, zasiej, szukaj };
+// ta sama nazwa bez względu na wielkość liter, ogonki i znaki
+const taSama = (a, b) => {
+  const [x, y] = [a, b].map((s) => slowa(s).join(' ') || String(s ?? '').trim().toLowerCase());
+  return x === y;
+};
+// to, co klient wpisał sam w okienku → produkt, ale tylko wtedy, gdy nie ma wątpliwości, o który chodzi (null = cenę poda sprzedawca).
+// Liczby muszą się zgadzać co do jednej („2000 Robux” to nie „1000 Robux”), a przy słowach przechodzi początek, końcówka („robuxów”) i jedna literówka.
+function pewne(szukane, slowo) {
+  if (slowo === szukane) return true;
+  if (/\d/.test(szukane + slowo)) return false;
+  return (szukane.length > 3 && slowo.startsWith(szukane)) || (slowo.length > 4 && szukane.startsWith(slowo) && szukane.length < slowo.length + 4) || (szukane.length > 4 && blisko(szukane, slowo));
+}
+async function dopasuj(guildId, tekst) {
+  const lista = await produkty(guildId);
+  const rowne = lista.filter((p) => taSama(p.name, tekst));
+  if (rowne.length) return rowne.length === 1 ? rowne[0] : null;
+  const q = zapytanie(tekst).filter(([x]) => !['pod', 'dla', 'z', 'ze', 'w'].includes(x));
+  const jest = (x, gdzie) => gdzie.some((y) => x.some((z) => pewne(z, y)));
+  const pasuje = lista.filter((p) => {
+    const nazwa = slowa(p.name);
+    if (!q.length || !q.every((x) => jest(x, [...nazwa, ...slowa(p.info)]))) return false;
+    if (nazwa.some((y) => /\d/.test(y) && y !== '1' && !q.some((x) => x.includes(y)))) return false; // liczba z nazwy, której klient nie podał („Office 2021”)
+    const marka = nazwa.filter((y) => y.length > 3 && !/\d/.test(y)).slice(0, 1);
+    return q.filter((x) => jest(x, nazwa)).length > 1 || q.some((x) => jest(x, marka)); // samo „klucz” albo „gra” to za mało
+  });
+  return pasuje.length === 1 ? pasuje[0] : null;
+}
+
+module.exports = { LIMIT, DZIECKO, opis, kategorie, dzieci, jeden, produkt, produkty, zajete, wolne, zajmij, sprzedane, sprawdzDostawy, dodaj, zmien, usun, ustawZdjecia, zdjecia, zasiej, szukaj, taSama, dopasuj };

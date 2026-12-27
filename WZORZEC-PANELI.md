@@ -155,6 +155,11 @@ menu: kategorie             lista podkategorii + menu         produkty z przycis
 - **Oferta kategorii:** punkty `• <ikona>︲**Nitro Gift**` i menu „Nitro - Wybierz Podkategorię”.
 - **Produkt:** po lewej `[<ikona>] × **Nazwa**`, po prawej przycisk „Kliknij, a…”, pod spodem w cytacie `Czas Trwania: **1 Miesiąc**`, `Cena: **18.00 PLN**`, `Ilość: **1**`.
   Między produktami separator. Przycisk otwiera formularz z wpisanym już produktem.
+- **Lista produktów (Space, nowszy filmik):** góra `Ścieżka: Nitro › Nitro Gift` • `Oferta: 5 produktów` + szare „Wybierz produkt i kliknij Kup Teraz!”,
+  potem 4 produkty na stronę (nazwa z przyciskiem `Kup Teraz` obok, dane pod spodem), `Wstecz` `1/2` `Dalej`, menu z innymi ofertami tej kategorii i dwa powroty.
+  W menu kategorii opis pod nazwą = co jest w środku.
+- **Formularz „Zamówienie” ma dwa wejścia:** `Kup Teraz` → pole Produkt już wpisane; `Zakup` w menu ticketów → pole puste i klient pisze sam.
+  Wpisane jest w ofercie → bot dobiera produkt i cenę; nie ma go → ticket bez ceny, a sprzedawca klika `Ustaw Cenę`.
 - **Dopisek pod panelem** (osobna wiadomość, 3 linie): ceny się zmieniają, zapytaj sprzedawcę • nie widzisz produktu → #wyszukaj-produkt • promocje → #restock.
 - **Wyszukaj Produkt:** osobny kanał, wpisujesz nazwę i dostajesz trafienia.
 

@@ -210,8 +210,8 @@ module.exports = {
   katalog: {
     maxOrder: 10000, // największe zamówienie w PLN
     maxSztuk: 1000, // tyle sztuk jednego produktu na raz
-    naStrone: 5, // ile produktów na jednej stronie oferty
-    wyniki: 5, // ile produktów pokazuje „Wyszukaj Produkt”
+    naStrone: 4, // ile produktów na jednej stronie oferty (najwyżej 4, a ze zdjęciami 3 – więcej Discord nie zmieści)
+    wyniki: 5, // ile produktów pokazuje „Wyszukaj Produkt” (najwyżej 6, a ze zdjęciami 4)
     photos: 5, // ile zdjęć może mieć produkt
     photoMb: 5, // największe zdjęcie w MB
     // skróty, które rozumie wyszukiwarka
@@ -567,12 +567,15 @@ module.exports = {
       cta: '**Wybierz** kategorię produktu, który Cię **__interesuje__**!',
       placeholder: 'Wybierz Kategorię Produktu!',
       placeholderOffer: 'Wybierz Ofertę Dla Siebie!', // menu po wybraniu kategorii
+      placeholderOther: 'Zobacz Inną Ofertę!', // menu pod produktami
+      ctaOffer: '**Wybierz** ofertę z menu __**poniżej**__!',
+      ctaBuy: '**Wybierz** produkt i **kliknij** __Kup Teraz__!',
       under: { // dopisek pod panelem
         search: '**Nie widzisz** swojego produktu? Wpisz go na {channel}!',
         restock: '**Świeże dostawy** wpadają na {channel}!',
       },
       // widoki po kliknięciu (prywatne)
-      buy: 'Zakupić',
+      buy: 'Kup Teraz',
       reserved: 'Rezerwacja', // ostatnie sztuki są właśnie na czyimś tickecie
       sold: 'Wyprzedane',
       photos: 'Zobacz Zdjęcia',

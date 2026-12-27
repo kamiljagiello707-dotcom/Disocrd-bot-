@@ -15,6 +15,7 @@ const stylizuj = (s) => String(s ?? '').replace(/[aei]/g, (c) => LITERY[c]);
 // to samo w tekstach paneli, ale oszczędniej – żeby dało się czytać (config.letters):
 //   'czasem' = 1 litera w słowie, 2 w długim (od 8 liter), krótkie słowa bez zmian; w zdaniach tylko słowa **pogrubione** i __podkreślone__
 //   'zawsze' = każde a, e, i  •  false = zwykłe litery. Marka zawsze cała („OrɑngεStorε”).
+// Przyciski, menu, nazwy danych („**Cena:**”), szare zdania i duże nagłówki mają zwykłe litery (zostaje tylko marka) – to się czyta i klika.
 // Zwykłe zostaje wszystko, co się klika albo przepisuje: linki, adresy („play.serwer.pl”), wzmianki, słowa z cyfrą albo „_” (kody, nicki)
 // i to, co przejdzie przez doslownie()
 const [OD, DO] = ['\uE000', '\uE001'];
@@ -27,25 +28,31 @@ function slowo(s, wyroznione) {
   let zostalo = !wyroznione || s.length < 4 ? 0 : s.length < 8 ? 1 : 2;
   return s.replace(/[aei]/g, (c) => (zostalo-- > 0 ? LITERY[c] : c));
 }
+const samaMarka = (s) => (config.letters === false ? s : s.replace(SLOWA, (w) => slowo(w, false)));
 const ozdob = (s, wyroznione = true) => (config.letters === false ? s : config.letters === 'czasem' ? s.replace(SLOWA, (w) => slowo(w, wyroznione)) : stylizuj(s));
-// zdanie: stan = {} pamięta, czy jesteśmy w środku **pogrubienia**, __podkreślenia__ albo linii z „###” (tekst przychodzi w kawałkach, bo pigułki i emotki idą osobno)
+// zdanie: stan = {} pamięta, czy jesteśmy w środku **pogrubienia**, __podkreślenia__ albo szarej linii „-# ” (tekst przychodzi w kawałkach, bo pigułki i emotki idą osobno)
 function wZdaniu(s, stan) {
   return s
-    .split(/(\*\*|__|\n|^#{1,3} |(?<=\n)#{1,3} )/)
+    .split(/(\*\*|__|\n|(?<=^|\n)(?:> )?-# )/)
     .map((k) => {
       if (k === '**') stan.gruby = !stan.gruby;
       else if (k === '__') stan.podkreslony = !stan.podkreslony;
-      else if (k === '\n') stan.gruby = stan.podkreslony = stan.naglowek = false;
-      else if (/^#{1,3} $/.test(k)) stan.naglowek = true;
-      else return ozdob(k, Boolean(stan.gruby || stan.podkreslony || stan.naglowek));
+      else if (k === '\n') stan.gruby = stan.podkreslony = stan.szary = false;
+      else if (k.endsWith('-# ')) stan.szary = true;
+      else return stan.szary ? samaMarka(k) : ozdob(k, Boolean(stan.gruby || stan.podkreslony));
       return k;
     })
     .join('');
 }
-// bez stanu = etykieta (przycisk, opcja menu, mały nagłówek): wszystkie słowa po równo
-const litery = (s, stan) => String(s ?? '').split(ZOSTAJE).map((k, i) => (i % 2 ? k : stan ? wZdaniu(k, stan) : ozdob(k))).join('').replace(/[\uE000\uE001]/g, '');
+// nazwa danych („**Do Zapłaty:** …” i „**Nitro Gift** - …”) – zwykłe litery
+const NAZWA_DANYCH = /\*\*([^*\n\uE000\uE001]+)(:\*\*|\*\*(?= - ))/g;
+// bez stanu = mały nagłówek: wszystkie słowa po równo
+const litery = (s, stan) => String(s ?? '').replace(NAZWA_DANYCH, (_, t, koniec) => `**${doslownie(t)}${koniec}`).split(ZOSTAJE).map((k, i) => (i % 2 ? k : stan ? wZdaniu(k, stan) : ozdob(k))).join('').replace(/[\uE000\uE001]/g, '');
 
-// nagłówki: „Panel Klienta” → „ᴘɑɴᴇʟ ᴋʟιᴇɴᴛᴀ” (polskie znaki zostają)
+// przycisk, opcja menu, „Wybierz…”: zwykłe litery, a marka jak wszędzie
+const etykieta = (s) => String(s ?? '').split(ZOSTAJE).map((k, i) => (i % 2 ? k : samaMarka(k))).join('').replace(/[\uE000\uE001]/g, '');
+
+// duże nagłówki: „Panel Klienta” → „ᴘᴀɴᴇʟ ᴋʟɪᴇɴᴛᴀ” (polskie znaki zostają)
 const KAPITALIKI = {
   a: 'ᴀ', b: 'ʙ', c: 'ᴄ', d: 'ᴅ', e: 'ᴇ', f: 'ꜰ', g: 'ɢ', h: 'ʜ', i: 'ɪ', j: 'ᴊ', k: 'ᴋ', l: 'ʟ', m: 'ᴍ', n: 'ɴ', o: 'ᴏ', p: 'ᴘ', q: 'ǫ', r: 'ʀ',
   s: 's', t: 'ᴛ', u: 'ᴜ', v: 'ᴠ', w: 'ᴡ', x: 'x', y: 'ʏ', z: 'ᴢ',
@@ -54,7 +61,7 @@ const kapitaliki = (s) => String(s ?? '').toLowerCase().replace(/[a-z]/g, (c) =>
 // litery w nagłówku (jeden przełącznik w configu)
 const naglowek = (s) => {
   const t = String(s ?? '').replace(/`/g, 'ˋ').replace(/\s+/g, ' ').trim();
-  return config.headerLetters === 'zwykle' ? litery(t) : kapitaliki(ozdob(t.toLowerCase()));
+  return config.headerLetters === 'zwykle' ? litery(t) : kapitaliki(samaMarka(t.toLowerCase()));
 };
 
 // słowa do nazwy kanału: „topka zaproszeń” → „topkɑ·zɑproszεń”
@@ -99,4 +106,4 @@ const bezOgonkow = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u0
 // nick do nazwy kanału: małe litery, bez znaków specjalnych
 const cleanNick = (nick) => bezOgonkow(nick).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'klient';
 
-module.exports = { SYM, litery, doslownie, naglowek, channelName, counterName, bezLicznika, voiceName, ticketChannelName, categoryName, ownCategoryName, isOwnCategory, roleName, serverName, brandText, bezOgonkow, cleanNick };
+module.exports = { SYM, litery, etykieta, doslownie, naglowek, channelName, counterName, bezLicznika, voiceName, ticketChannelName, categoryName, ownCategoryName, isOwnCategory, roleName, serverName, brandText, bezOgonkow, cleanNick };

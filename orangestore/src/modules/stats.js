@@ -5,18 +5,17 @@ const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
-const { rekord, statyDnia, lcTxt } = require('./lc.js');
+const { rekord, statyDnia } = require('./lc.js');
 const liczniki = require('../services/liczniki.js');
 const { Sale, Review, Ticket, InviteJoin, LegitCheck, LegitVote } = require('../db/models');
 
 const { e } = ui;
 const CO_MS = Math.max(1, config.stats.everyMin) * 60 * 1000;
 const nastepne = (ms) => Math.floor(ms / CO_MS) * CO_MS + CO_MS;
-const osob = (n) => ui.odm(n, 'osoba', 'osoby', 'osób');
 
-const srednia = async (guildId) => {
+const srednia = async (guildId, ile = true) => {
   const [o] = await Review.aggregate([{ $match: { guildId } }, { $group: { _id: null, n: { $sum: 1 }, sr: { $avg: { $avg: ['$ratings.quality', '$ratings.time', '$ratings.process'] } } } }]);
-  return o ? ui.row('Średnia Ocena', ui.code(`${o.sr.toFixed(1)}/5 (${ui.odm(o.n, 'opinia', 'opinie', 'opinii')})`), e('gwiazda')) : null;
+  return o ? ui.row('Średnia Ocena', ui.code(`${o.sr.toFixed(1)}/5${ile ? ` (${ui.odm(o.n, 'opinia', 'opinie', 'opinii')})` : ''}`), e('gwiazda')) : null;
 };
 
 // ───────────── #czy·legit ─────────────
@@ -28,7 +27,7 @@ registry.register('trust', async (guild) => {
     const url = ids.channelUrl(guildId, kanal);
     return url ? ui.linkButton(url, napis, e(ikona)) : null;
   };
-  const wiersze = [ok ? ui.row('Potwierdzone Zakupy', ui.code(ok), e('legit')) : null, ocena, tak + nie ? ui.row('Głosy Na __Legit__', ui.code(`${tak} z ${tak + nie}`), e('kciuk')) : null].filter(Boolean);
+  const wiersze = [ok ? ui.row('Potwierdzone Zakupy', ui.code(ok), e('legit')) : null, ocena, tak + nie ? ui.row('Głosy Na Legit', ui.code(`${tak} z ${tak + nie}`), e('kciuk')) : null].filter(Boolean);
   return ui.panel({
     title: tx.title,
     blocks: [ui.zaczepka(tx, 'tarcza', wiersze.join('\n'))],
@@ -46,20 +45,20 @@ registry.register('stats', async (guild) => {
     liczniki.wartosc(guild, 'lc'),
     liczniki.wartosc(guild, 'clients'),
     Sale.aggregate([{ $match: { guildId } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$amountGr' }, max: { $max: '$amountGr' } } }]),
-    srednia(guildId),
+    srednia(guildId, false), // obok ikony serwera jest mało miejsca
   ]);
   const wiersze = [
     ui.row('Osoby Na Serwerze', ui.code(guild.memberCount), e('osoby')),
-    klienci ? ui.row('__Zadowoleni__ Klienci', ui.code(klienci), e('serce')) : null,
-    s ? ui.row('Zrealizowane Zamówienia', ui.code(s.n), e('koszyk')) : null,
-    s ? ui.row('Łączna Wartość __Zakupów__', ui.code(ui.zl(s.gr)), e('pieniadze')) : null,
-    s ? ui.row('Największe Zamówienie', ui.code(ui.zl(s.max)), e('topka')) : null,
-    lc ? ui.row('Zebrane __Legitki__', ui.code(lcTxt(lc)), e('legit')) : null,
+    klienci ? ui.row('Klienci', ui.code(klienci), e('serce')) : null,
+    s ? ui.row('Zamówienia', ui.code(s.n), e('koszyk')) : null,
+    s ? ui.row('Sprzedaż', ui.code(ui.zl(s.gr)), e('pieniadze')) : null,
+    s ? ui.row('Rekord', ui.code(ui.zl(s.max)), e('topka')) : null,
+    lc ? ui.row('Legit Checki', ui.code(lc), e('legit')) : null,
     ocena,
   ];
   return ui.panel({
     title: tx.title,
-    blocks: [{ text: wiersze.filter(Boolean).join('\n'), thumbnail: guild.iconURL({ size: 256 }) || undefined }, ui.cta(tx.thanks, e('serce'))],
+    blocks: [{ text: wiersze.filter(Boolean).join('\n'), thumbnail: guild.iconURL({ size: 256 }) || undefined }, 'sep', ui.cta(tx.thanks, e('serce'))],
     banner: 'stats',
     footer: tx.title,
   });
@@ -86,25 +85,25 @@ registry.register('dailyStats', async (guild) => {
   const zDnia = (day) => `*(${ui.dataTxt(ui.naDate(day))})*`;
   const bloki = [
     [
-      ui.linia(e('kalendarz'), `Statystyki __dotyczą__ **dnia**: ${ui.code(ui.dataTxt(ui.naDate(dzis)))}`),
-      ui.linia(e('osoby'), `Dzisiaj __wbiło__ do **nas**: ${ui.code(osob(wbilo))}`),
-      ui.linia(e('wyjscie'), `Niestety, __wyszło__ od **nas**: ${ui.code(osob(wyszlo))}`),
-      ui.linia(e(saldo < 0 ? 'minus' : 'plus'), `**Saldo** osób __wynosi__: ${ui.code(`${saldo > 0 ? '+' : ''}${saldo}`)}`),
+      ui.row('Dzień', ui.code(ui.dataTxt(ui.naDate(dzis))), e('kalendarz')),
+      ui.row('Nowe Osoby', ui.code(wbilo), e('osoby')),
+      ui.row('Wyszło', ui.code(wyszlo), e('wyjscie')),
+      ui.row('Saldo', ui.code(`${saldo > 0 ? '+' : ''}${saldo}`), e(saldo < 0 ? 'minus' : 'plus')),
     ],
     [
-      ui.linia(e('ticket'), `**Otwarte** dzisiaj __tickety__: ${ui.code(otwarte)}`),
-      ui.linia(e('legit'), `**Zebrane** dzięki __Wam__ legitki: ${ui.code(lcTxt(s.n))}`),
-      otwarte ? ui.linia(e('procent'), `**Współczynnik** __realizacji__: ${ui.code(`${((zrobione / otwarte) * 100).toFixed(2)}%`)}`) : null,
-      ui.linia(e('pieniadze'), `**Wydano** dzisiaj __u nas__: ${ui.code(ui.zl(kwota.dzis))}`),
+      ui.row('Tickety', ui.code(otwarte), e('ticket')),
+      ui.row('Legit Checki', ui.code(s.n), e('legit')),
+      otwarte ? ui.row('Zrealizowane', ui.code(`${Math.round((zrobione / otwarte) * 100)}%`), e('procent')) : null,
+      ui.row('Sprzedaż', ui.code(ui.zl(kwota.dzis)), e('pieniadze')),
     ],
     [
-      naj ? ui.linia(e('medal'), `**Rekord** LC __w jeden dzień__: ${ui.code(lcTxt(naj.n))} ${zDnia(naj.day)}`) : null,
-      kwota.naj ? ui.linia(e('topka'), `**Rekord** __wydanej kaski__: ${ui.code(ui.zl(kwota.naj.gr))} ${zDnia(kwota.naj.day)}`) : null,
+      naj ? ui.row('Rekord Legit Checków', `${ui.code(naj.n)} ${zDnia(naj.day)}`, e('medal')) : null,
+      kwota.naj ? ui.row('Rekord Sprzedaży', `${ui.code(ui.zl(kwota.naj.gr))} ${zDnia(kwota.naj.day)}`, e('topka')) : null,
     ],
   ].map((b) => b.filter(Boolean).join('\n')).filter(Boolean);
   return ui.panel({
     title: tx.title,
-    blocks: [bloki.join('\n\n'), ui.cta(`${tx.thanks} Następna aktualizacja: ${ui.ts(nastepne(Date.now()) / 1000)}`, e('zegar'))],
+    blocks: [bloki.join('\n\n'), 'sep', ui.cta(`${tx.thanks} Następna aktualizacja: ${ui.ts(nastepne(Date.now()) / 1000)}`, e('zegar'))],
     banner: 'dzienne',
     footer: tx.title,
   });

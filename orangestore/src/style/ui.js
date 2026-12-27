@@ -1,5 +1,6 @@
-// 🍊 OrangeStore︲system stylu. Panel = pasek, nagłówek w ramce, zaczepka, szare „Wybierz…”, menu albo przycisk, baner i stopka (z linią między częściami).
-// Odpowiedzi prywatne, wyniki i logi wyglądają tak samo, tylko bez paska i banera (oferta w Naszych Produktach ma sam pasek).
+// 🍊 OrangeStore︲system stylu. Panel = pasek, duży nagłówek, zaczepka, szare „Wybierz…”, menu albo przycisk, baner i stopka.
+// Linie są tylko pod nagłówkiem i nad menu – obrazki oddziela sama przerwa.
+// Wszystko bez banera (odpowiedzi prywatne, wiadomości na ticketach, PV, logi) ma mały nagłówek w jednej linii, żeby nie był większy od treści.
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
 const fs = require('fs');
@@ -10,7 +11,7 @@ const {
   ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, FileUploadBuilder, UserSelectMenuBuilder,
 } = require('../lib.js');
 const config = require('../config.js');
-const { SYM, brandText, naglowek, litery, doslownie } = require('./symbols.js');
+const { SYM, brandText, naglowek, litery, etykieta: napis, doslownie } = require('./symbols.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const V2 = MessageFlags.IsComponentsV2;
@@ -112,17 +113,12 @@ const tekst = (tresc) => ciasno(wRamce(tresc)); // treść w ostatecznej postaci
 const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
+const przerwa = () => divider().setDivider(false); // sam odstęp, bez linii
 
-// nagłówek: duży „# ```🍊︲ᴏʀɑɴɢεsᴛᴏʀε™ × sᴛᴡóʀᴢ ᴛιᴄᴋᴇᴛᴀ```” albo mały „```🍊︲OrɑngεStorε™ × Zwrot```” (logi i PV)
+// nagłówek: duży „# ```🍊︲ᴏʀɑɴɢεsᴛᴏʀε™ × sᴛᴡóʀᴢ ᴛɪᴄᴋᴇᴛᴀ```” (panele z banerem) albo mały „```🍊︲OrɑngεStorε™ × Zwrot```” (cała reszta)
 // (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
-// small: true = mały zwykłymi literami • 'litery' = mały, ale z tymi samymi literami co duży
-function headerText(title, small = false, indent = config.headerIndent ?? 20) {
-  const ikona = S(config.brandEmoji);
-  if (small === true) return `\`\`\`${ikona}${litery(`${brandText()} ${SYM.times} ${clean(title)}`)}\`\`\``;
-  const napis = `${ikona}${naglowek(brandText())} ${SYM.times} ${naglowek(title)}`;
-  // wcięcie przed emotką: na telefonie 1. linia zostaje pusta, w 2. jest marka, w 3. tytuł
-  return small ? `\`\`\`${napis}\`\`\`` : `# \`\`\`${' '.repeat(indent)}${napis}\`\`\``;
-}
+const headerText = (title, small = false) =>
+  small ? `\`\`\`${S(config.brandEmoji)}${litery(`${brandText()} ${SYM.times} ${clean(title)}`)}\`\`\`` : `# \`\`\`${S(config.brandEmoji)}${naglowek(brandText())} ${SYM.times} ${naglowek(title)}\`\`\``;
 
 // linia w cytacie: > ikonka︲tekst
 const linia = (ikona, tresc) => `> ${S(ikona)}${String(tresc).replace(/\n/g, '\n> ')}`;
@@ -137,8 +133,8 @@ const quote = (tresc, ikona = e('strzalki')) =>
 const cta = (tresc, ikona = e('strzalki')) => `> -# ${S(ikona)}${String(tresc).replace(/\n/g, '\n> -# ')}`;
 // wiersz danych: > »︲**Etykieta:** wartość
 const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${etykieta}:** ${wartosc}`;
-// wiersz listy: > - »︲tekst
-const li = (tresc, ikona = e('strzalki')) => `> - ${S(ikona)}${tresc}`;
+// wiersz listy: > »︲tekst
+const li = (tresc, ikona = e('strzalki')) => linia(ikona, tresc);
 // ponumerowana lista (ostatnie legitki, zamówienia, wpłaty): > »︲**Tytuł:** i szare > -# **1.** …
 const numery = (tytul, lista) => [linia(e('strzalki'), `**${tytul}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
 // nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
@@ -164,12 +160,12 @@ function bannerOf(klucz) {
 }
 
 // ───────────── komponenty ─────────────
-const etykieta = (l, max) => tnij(litery(`${SYM.sep}${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`), max);
+const etykieta = (l, max) => tnij(napis(`${SYM.sep}${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`), max);
 // opcja menu: z ikoną „🛒︲Etykieta”, a z opisem pod spodem sama etykieta; bez ikony (lista osób, nagród) i w okienku – tekst bez zmian
 function opcja(o, wPanelu = true) {
-  const tx = o.emoji && wPanelu ? litery : String;
+  const tx = o.emoji && wPanelu ? napis : String;
   const opt = { label: o.emoji && wPanelu && !o.description ? etykieta(o.label, 100) : tnij(tx(o.label), 100), value: String(o.value).slice(0, 100) };
-  if (o.description) opt.description = tnij(wPanelu ? litery(o.description, {}) : o.description, 100);
+  if (o.description) opt.description = tnij(wPanelu ? napis(o.description) : o.description, 100);
   const em = parseEmoji(o.emoji);
   if (em) opt.emoji = em;
   if (o.default) opt.default = true;
@@ -177,7 +173,7 @@ function opcja(o, wPanelu = true) {
 }
 // menu – max 25 opcji, label/description 100, placeholder 150; placeholder: „🍊︲Wybierz…”
 function select(customId, placeholder, opcje, { min, max, disabled, emoji = config.menuEmoji } = {}) {
-  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(litery(`${S(emoji)}${ciasno(placeholder)}`), 150));
+  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(napis(`${S(emoji)}${ciasno(placeholder)}`), 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
   m.addOptions(lista.length ? lista : [{ label: 'Pusto', value: 'none' }]);
   if (min !== undefined) m.setMinValues(min);
@@ -211,12 +207,12 @@ const bezRamki = (out) => {
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
 //         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia), { odstep: true } (pusta przerwa)
-// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • small: mały nagłówek (PV i logi) • banner: obrazek na dole i cienki pasek na górze • strip: true = pasek także bez banera (oferta), false = baner bez paska (legitki) • frame: false = bez ramki i kolorowego paska
-// indent: wcięcie nagłówka (prywatne odpowiedzi mają 0) • footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small = false, mentions, top, frame = true, strip, indent = ephemeral ? 0 : undefined }) {
+// top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • small: mały nagłówek (domyślnie wszystko bez banera) • banner: obrazek na dole i cienki pasek na górze • strip: true = pasek także bez banera (oferta), false = baner bez paska (legitki) • frame: false = bez ramki i kolorowego paska
+// footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, frame = true, strip }) {
   const obraz = ephemeral ? null : bannerOf(banner);
   const pasek = (strip ?? Boolean(obraz)) && frame ? bannerOf('strip') : null;
-  const glowa = title === null ? '' : headerText(title, small, indent);
+  const glowa = title === null ? '' : headerText(title, small ?? !obraz);
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
@@ -241,7 +237,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   };
   if (pasek) {
     wstaw(pasek);
-    c.addSeparatorComponents(divider());
+    c.addSeparatorComponents(przerwa());
   }
   if (glowa) {
     c.addTextDisplayComponents(wyswietl(glowa));
@@ -249,7 +245,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   }
   for (const b of klocki) {
     if (b === 'sep') c.addSeparatorComponents(divider());
-    else if (b.odstep) c.addSeparatorComponents(divider().setDivider(false));
+    else if (b.odstep) c.addSeparatorComponents(przerwa());
     else if (b.row) c.addActionRowComponents(b.row);
     else if (b.file) {
       c.addFileComponents(new FileBuilder().setURL(`attachment://${b.file.name}`));
@@ -267,11 +263,11 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     for (const r of wiersze.slice(0, 5)) c.addActionRowComponents(r);
   }
   if (obraz) {
-    c.addSeparatorComponents(divider());
+    c.addSeparatorComponents(przerwa());
     wstaw(obraz);
   }
   if (stopka) {
-    if (frame) c.addSeparatorComponents(divider());
+    if (frame) c.addSeparatorComponents(obraz ? przerwa() : divider());
     c.addTextDisplayComponents(wyswietl(stopka));
   }
   if (frame) out.push(c);

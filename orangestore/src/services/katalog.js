@@ -36,10 +36,11 @@ async function produkt(guildId, key) {
 }
 // „1 miesiąc, Osobny profil” → { czas: '1 miesiąc', zawiera: 'Osobny profil' } (czas = kawałek w stylu „30 dni”, „1 rok”, „na zawsze”)
 const CZAS = /^(na zawsze|do\s.+|\d+\s*(h|godz\S*|dzień|dni|tydzień|tygodnie|tygodni|msc|miesiąc|miesiące|miesięcy|rok|lata|lat))$/i;
-function opis(info) {
+// czas, który jest już w nazwie produktu („Nitro Gift 1 Miesiąc”), drugi raz się nie pokazuje
+function opis(info, nazwa = '') {
   const kawalki = String(info || '').split(',').map((x) => x.trim()).filter(Boolean);
   const czas = kawalki.find((x) => CZAS.test(x)) || '';
-  return { czas, zawiera: kawalki.filter((x) => x !== czas).join(', ') };
+  return { czas: String(nazwa).toLowerCase().includes(czas.toLowerCase()) ? '' : czas, zawiera: kawalki.filter((x) => x !== czas).join(', ') };
 }
 async function produkty(guildId) {
   const lista = (await wszystko(guildId)).filter((x) => x.kind === 'produkt');

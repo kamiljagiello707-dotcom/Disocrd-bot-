@@ -91,7 +91,7 @@ async function przygotuj(i, key) {
 // ───────────── podpięcie do ticketów ─────────────
 const wiersz = (label, value) => ({ label, value });
 const opis = (t) => {
-  const { czas, zawiera } = katalog.opis(t.order?.contents);
+  const { czas, zawiera } = katalog.opis(t.order?.contents, t.order?.name);
   return [wiersz('Czas Trwania', czas), { label: 'Zawiera', value: zawiera && ui.pigulki(zawiera), gotowe: true }];
 };
 tickets.rejestrujTyp('zamowienie', {

@@ -29,10 +29,9 @@ module.exports = {
   brandMark: '™', // znak za nazwą w nagłówku i stopce ('' = bez)
   brandEmoji: '🍊', // emotka marki: nagłówki, kategorie, nazwa serwera, status
   serverName: 'OrangeStore™', // nazwa serwera („🍊ヽOrɑngεStorε™”). Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
-  letters: 'czasem', // ozdobne litery ɑ ε ι w panelach: 'czasem' = po 1–2 w wyróżnionych słowach, nagłówkach, przyciskach i menu • 'zawsze' = każde a, e, i • false = zwykłe. Linki, kody i nicki zawsze zwykłe
-  headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ɴɑsᴢᴇ ᴘʀᴏᴅᴜᴋᴛʏ”) • 'zwykle'
+  letters: 'czasem', // ozdobne litery ɑ ε ι w panelach: 'czasem' = po 1–2 w wyróżnionych słowach i małych nagłówkach • 'zawsze' = każde a, e, i • false = zwykłe. Przyciski, menu, nazwy danych, linki i kody zawsze zwykłe
+  headerLetters: 'kapitaliki', // litery w nagłówku: 'kapitaliki' („ɴᴀsᴢᴇ ᴘʀᴏᴅᴜᴋᴛʏ”) • 'zwykle'
   menuEmoji: '💡', // emotka przy „Wybierz…” w menu
-  headerIndent: 20, // spacje przed emotką w dużym nagłówku – na telefonie tytuł sam ładnie schodzi niżej
   color: 0xff8a00, // kolor paska przy wiadomościach
   year: null, // rok w stopce (null = bieżący)
   sep: '︲', // separator „emotka︲tekst” (bez spacji) – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
@@ -590,8 +589,8 @@ module.exports = {
       title: 'Metody Płatności',
       body: '**BLIK, krypto** czy __PayPal__? Płacisz tak, jak Ci **__wygodnie__**!',
       cta: '**Wybierz** coś na {channel} i __leć__ na **ticket**!',
-      fee: '{pct}% Prowizji',
-      min: ', min. {min}',
+      fees: 'Prowizje', // nagłówek listy metod
+      min: '(min. {min})',
       // karta z danymi sprzedawcy na tickecie
       data: 'Dane Do Płatności',
       seller: 'Dane **sprzedawcy**: {seller}',
@@ -610,10 +609,10 @@ module.exports = {
       no: 'Zakup nie został potwierdzony.',
       // „Potwierdź Odbiór” na tickecie po „Zrealizowano”
       confirmTitle: 'Potwierdź Odbiór',
-      done: '{user}, Twoje zamówienie jest **__zrealizowane__**, a wydaje je {seller}!',
-      time: 'Masz **{h}** (do {time}, {when}) na kliknięcie **Potwierdzam Odebranie Produktu**.',
-      after: 'Bez kliknięcia **legit check** poleci jako __niepotwierdzony__, a ticket się **zamknie**.',
-      wrong: 'Coś nie tak z produktem? **__Napisz tutaj__**, zanim potwierdzisz!',
+      done: '{user}, Twoje zamówienie jest **__zrealizowane__**!',
+      time: 'Masz **{h}** (do {time}) na __kliknięcie__ przycisku **poniżej**.',
+      after: 'Bez kliknięcia **legit check** poleci jako __niepotwierdzony__.',
+      wrong: 'Coś **nie tak**? __Napisz tutaj__, zanim potwierdzisz!',
       button: 'Potwierdzam Odebranie Produktu',
       clicked: 'Odbiór Potwierdzony',
       onlyClient: 'Odbiór potwierdza **tylko __osoba kupująca__**.',

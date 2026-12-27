@@ -31,22 +31,23 @@ async function widokKategoria(guildId, key) {
   const k = await katalog.jeden(guildId, key, 'kategoria');
   if (!k) return ODP(TX.gone, 'err');
   const oferty = await katalog.dzieci(guildId, key);
+  const ceny = (await Promise.all(oferty.map((o) => katalog.dzieci(guildId, o.key)))).map((lista) => (lista.length ? Math.min(...lista.map((p) => p.priceGr)) : 0)); // najniższa w ofercie
   const powrot = ui.buttons(ui.button('np:start', TX.back, e('powrot')));
   const tytul = ui.fill(TX.offer, { name: k.name });
   if (!oferty.length) return karta(tytul, [ui.quote(TX.none, e('info'))], [powrot], k.name);
-  return karta(tytul, [oferty.map((o) => ui.li(`**${o.name}**`, e(o.icon))).join('\n')], [ui.select('np:of', TX.placeholder, opcje(oferty)), powrot], k.name);
+  return karta(tytul, [oferty.map((o, n) => ui.li(`**${o.name}**${ceny[n] ? ` - od ${ui.code(ui.zl(ceny[n]))}` : ''}`, e(o.icon))).join('\n')], [ui.select('np:of', TX.placeholder, opcje(oferty)), powrot], k.name);
 }
-// jeden produkt: nazwa z przyciskiem obok, a pod spodem czas, co zawiera, cena, sztuki i zdjęcia
+// jeden produkt: nazwa z przyciskiem obok, a pod spodem cena, czas, co zawiera, sztuki i zdjęcia
 function wiersz(p, z) {
   const zostalo = katalog.wolne(p, z);
-  const { czas, zawiera } = katalog.opis(p.info);
+  const { czas, zawiera } = katalog.opis(p.info, p.name);
   const [slowo, ikona] = p.stock === 0 ? [TX.sold, 'nie'] : zostalo === 0 ? [TX.reserved, 'klodka'] : [TX.buy, 'koszyk'];
   return [
-    { text: `**[ ${e(p.oferta.icon)} ] × ${p.name}**`, button: ui.button(`np:kup:${p.key}`, slowo, e(ikona), 'gray', !zostalo) },
+    { text: `### ${ui.S(e(p.oferta.icon))}${p.name}`, button: ui.button(`np:kup:${p.key}`, slowo, e(ikona), 'gray', !zostalo) },
     [
+      ui.row('Cena', ui.code(ui.zl(p.priceGr)), e('pieniadze')),
       czas ? ui.row('Czas Trwania', ui.code(czas), e('kalendarz')) : null,
       zawiera ? ui.row('Zawiera', ui.pigulki(zawiera), e('info')) : null,
-      ui.row('Cena', ui.code(ui.zl(p.priceGr)), e('pieniadze')),
       p.stock && zostalo ? ui.row('Zostało', ui.code(ui.odm(zostalo, 'sztuka', 'sztuki', 'sztuk')), e('pudelko')) : null,
     ].filter(Boolean).join('\n'),
     p.photos ? { row: ui.buttons(ui.button(`np:foto:${p.key}`, TX.photos, e('obraz'))) } : null,

@@ -34,9 +34,11 @@ const karta = (r, user) =>
     title: 'Opinia',
     blocks: [
       {
-        text: [ui.row('Twórca Opinii', `<@${r.userId}>`, e('osoba')), ui.row('Sprzedawca', `<@${r.sellerId}>`, e('kadra')), ui.row('Treść', ui.gruby(r.text), e('olowek')), r.improve ? ui.row('Co możemy poprawić', ui.gruby(r.improve), e('info')) : null].concat('', oceny(r.ratings)).filter((x) => x !== null).join('\n'),
+        text: [ui.row('Twórca Opinii', `<@${r.userId}>`, e('osoba')), ui.row('Sprzedawca', `<@${r.sellerId}>`, e('kadra')), ui.row('Treść', ui.gruby(r.text), e('olowek')), r.improve ? ui.row('Co możemy poprawić', ui.gruby(r.improve), e('info')) : null].filter(Boolean).join('\n'),
         thumbnail: user.displayAvatarURL({ size: 256 }),
       },
+      'sep',
+      oceny(r.ratings).join('\n'), // pod spodem, na całą szerokość – gwiazdki nie łamią się na telefonie
     ],
     banner: 'reviews',
     footer: STOPKA,

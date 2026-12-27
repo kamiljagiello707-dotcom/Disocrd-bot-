@@ -53,7 +53,7 @@ async function karta(guild, kanal, { tytul, osoba, wiersze }) {
 async function sklad(guild, kanal, { tytul, osoba, wiersze = [], pv, byId }) {
   const zatwierdza = byId ? ui.row('Zatwierdza', `<@${byId}>`, e('korona')) : null;
   await karta(guild, kanal, { tytul, osoba, wiersze: [...wiersze, zatwierdza] });
-  await osoba.send(ui.panel({ title: tytul, small: true, blocks: [[].concat(pv || wiersze).filter((x) => x !== null).join('\n')], footer: 'Ekipa' })).catch(() => {});
+  await osoba.send(ui.panel({ title: tytul, blocks: [[].concat(pv || wiersze).filter((x) => x !== null).join('\n')], footer: 'Ekipa' })).catch(() => {});
   await log(guild, 'team', tytul, [ui.row('Osoba', kto(osoba), e('osoba')), ...wiersze, zatwierdza], { user: osoba });
 }
 

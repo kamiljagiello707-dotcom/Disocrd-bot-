@@ -29,8 +29,8 @@ function karta(guild, k) {
     title: 'Konkurs',
     blocks: [
       [
-        ui.linia(e('prezent'), `**Nagrodą** w __konkursie__ jest: ${ui.code(k.prize)}`),
-        ui.linia(e('osoba'), `**__Nagrodę może__** wygrać: ${ui.code(k.winners)} ${forma(k.winners, 'osoba', 'osoby', 'osób')}`),
+        nagroda(k),
+        ui.row('Zwycięzcy', ui.code(osob(k.winners)), e('osoba')),
         ui.linia(e('zegar'), `**Koniec:** ${ui.ts(k.endAt, 'f')} (${ui.ts(k.endAt)})`),
       ].join('\n'),
     ],
@@ -113,7 +113,7 @@ async function rozdaj(guild, k, komu) {
   const ch = await kanal(guild, k);
   await ch?.send({ ...wyniki(guild, komu), reply: { messageReference: k.messageId, failIfNotExists: false } }).catch((err) => console.error('⚠️ Wyniki konkursu:', err.message));
   const url = ids.channelUrl(guild.id, 'tickets');
-  const pv = ui.panel({ title: 'Wygrany Konkurs', small: true, blocks: [ui.quote(`**Gratulacje!** To Ty __zgarniasz__ **${k.prize}**!`, e('konfetti'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz Nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
+  const pv = ui.panel({ title: 'Wygrany Konkurs', blocks: [ui.quote(`**Gratulacje!** To Ty __zgarniasz__ **${k.prize}**!`, e('konfetti'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz Nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
   for (const id of komu) await (await guild.client.users.fetch(id).catch(() => null))?.send(pv).catch(() => {});
 }
 const koncze = new Set(); // tick i ręczne zakończenie naraz = jedno losowanie

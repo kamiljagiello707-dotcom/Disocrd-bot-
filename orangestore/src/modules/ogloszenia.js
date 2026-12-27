@@ -43,6 +43,7 @@ async function wyslij(i) {
     title: tytul,
     blocks: [akapity(tresc), zdjecia.length ? { gallery: zdjecia.map((f) => `attachment://${f.name}`) } : null],
     banner: zdjecia.length ? null : 'news',
+    small: false,
     footer: cel.label,
     top: wszyscy ? `@${ping}` : (!cel.znika && role.map((r) => `<@&${r}>`).join(' ')) || undefined,
     mentions: wszyscy ? { parse: ['everyone'] } : { roles: cel.znika ? [] : role },

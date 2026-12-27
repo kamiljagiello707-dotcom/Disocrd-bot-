@@ -13,12 +13,12 @@ const { e } = ui;
 const TX = config.texts.payments;
 
 // ───────────── #metody·płatności ─────────────
-// zaczepka, wiersze „ikona︲Blik - 0% Prowizji” i szare zdanie z drogą na ticket
-const prowizja = (p) => ui.fill(TX.fee, { pct: String(p.fee).replace('.', ',') }) + (p.minGr ? ui.fill(TX.min, { min: ui.zl(p.minGr) }) : '');
+// zaczepka, lista „ikona︲**PSC** - `15%`” (przy minimum jeszcze „(min. 30.00 PLN)”) i szare zdanie z drogą na ticket
+const prowizja = (p) => `${ui.code(`${String(p.fee).replace('.', ',')}%`)}${p.minGr ? ` ${ui.fill(TX.min, { min: ui.code(ui.zl(p.minGr)) })}` : ''}`;
 registry.register('payments', async (guild) =>
   ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka({ body: TX.body, cta: ui.fill(TX.cta, { channel: ids.channelMention(guild.id, 'products', '#nasze-produkty') }) }, 'portfel', ustawienia.wlaczone(guild.id).map((p) => ui.linia(e(p.emoji), `**${p.name}** - ${ui.gruby(prowizja(p))}`)).join('\n'))],
+    blocks: [ui.zaczepka({ body: TX.body, cta: ui.fill(TX.cta, { channel: ids.channelMention(guild.id, 'products', '#nasze-produkty') }) }, 'portfel', [ui.linia(e('procent'), `**${TX.fees}:**`), ...ustawienia.wlaczone(guild.id).map((p) => ui.linia(e(p.emoji), `**${p.name}** - ${prowizja(p)}`))].join('\n'))],
     banner: 'payments',
     footer: TX.title,
   }),

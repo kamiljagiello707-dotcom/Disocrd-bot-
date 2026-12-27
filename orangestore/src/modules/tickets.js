@@ -222,7 +222,7 @@ async function zawolajObsluge(guild, ch, t) {
   await pingnij(ch, pingi);
   for (const uid of pingi.users) {
     const u = await guild.client.users.fetch(uid).catch(() => null);
-    if (u) await u.send(ui.panel({ title: 'Klient Czeka', small: true, blocks: [ui.quote(`<@${t.userId}> **czeka** na Twoją __odpowiedź__!`, e('dzwonek'))], rows: przejdz(t), footer: 'Powiadomienie' })).catch(() => {});
+    if (u) await u.send(ui.panel({ title: 'Klient Czeka', blocks: [ui.quote(`<@${t.userId}> **czeka** na Twoją __odpowiedź__!`, e('dzwonek'))], rows: przejdz(t), footer: 'Powiadomienie' })).catch(() => {});
   }
 }
 // klient czeka za długo → pokaż powiadomienie (jedno naraz)
@@ -450,7 +450,7 @@ async function zwrot(guild, t, { by, powod, pliki = [] }) {
     await ch.send(ui.info(wiersze, { title: 'Zwrot', footer: 'Ticket', top: `<@${r.userId}>`, mentions: { users: [r.userId] } })).catch(() => {});
     await odswiezPodsumowanie(guild, r);
   }
-  await klient?.send(ui.panel({ title: 'Zwrot', small: true, blocks: [wiersze.join('\n')], rows: ch ? przejdz(r) : [], footer: 'Zwrot' })).catch(() => {});
+  await klient?.send(ui.panel({ title: 'Zwrot', blocks: [wiersze.join('\n')], rows: ch ? przejdz(r) : [], footer: 'Zwrot' })).catch(() => {});
   liczniki.poSprzedazy(guild).catch(() => {});
   registry.refreshSoon(guild, 'stats');
   await log(guild, 'finanse', 'Zwrot', [
@@ -551,7 +551,7 @@ async function zmienOsoby(i, t, uid, co) {
 async function wezwij(guild, ch, t) {
   await ch.send(ui.info([ui.quote('**Halo, jesteś tam?** Czekamy na Twoją __odpowiedź__!', e('dzwonek'))], { title: 'Wezwanie', footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
   const u = await guild.client.users.fetch(t.userId).catch(() => null);
-  const poszlo = u && (await u.send(ui.panel({ title: 'Wezwanie', small: true, blocks: [ui.quote('**Czekamy** na Ciebie na __tickecie__!', e('dzwonek'))], rows: przejdz(t), footer: 'Ticket' })).then(() => true).catch(() => false));
+  const poszlo = u && (await u.send(ui.panel({ title: 'Wezwanie', blocks: [ui.quote('**Czekamy** na Ciebie na __tickecie__!', e('dzwonek'))], rows: przejdz(t), footer: 'Ticket' })).then(() => true).catch(() => false));
   return poszlo ? '**Klient** dostał wezwanie na tickecie i na __PV__.' : '**Klient** dostał wezwanie na tickecie (ma __zamknięte PV__).';
 }
 
@@ -933,7 +933,7 @@ async function tick(guild) {
         const zdanie = ui.quote(`**Halo, jesteś tam?** Ticket zamknie się __sam__ ${ui.ts((t.lastStaffAt.getTime() + T.autoCloseH * H) / 1000)}.`, e('zegar'));
         await ch.send(ui.info([zdanie, '', ui.cta('**Odpisz**, żeby został __otwarty__!')], { title: 'Przypomnienie', top: `<@${t.userId}>`, mentions: { users: [t.userId] }, footer: 'Ticket' }));
         const u = await guild.client.users.fetch(t.userId).catch(() => null);
-        if (u) await u.send(ui.panel({ title: 'Przypomnienie', small: true, blocks: [zdanie], rows: przejdz(t), footer: 'Ticket' })).catch(() => {});
+        if (u) await u.send(ui.panel({ title: 'Przypomnienie', blocks: [zdanie], rows: przejdz(t), footer: 'Ticket' })).catch(() => {});
         await Ticket.updateOne({ _id: t._id }, { remindersSent: prog });
       }
     } catch (err) {

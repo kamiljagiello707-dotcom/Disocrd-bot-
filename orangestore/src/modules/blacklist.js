@@ -29,7 +29,7 @@ async function karta(guild, b) {
     title: L.nazwa,
     blocks: [
       {
-        text: [ui.row('Użytkownik', `<@${b.userId}>`), ui.row('ID', ui.code(b.userId)), ui.row('Data Dodania', ui.ts(b.createdAt, 'F')), ui.row('Powód', ui.code(b.reason))].join('\n'),
+        text: [ui.row('Osoba', `<@${b.userId}>`), ui.row('ID', ui.code(b.userId)), ui.row('Data', ui.ts(b.createdAt, 'd')), ui.row('Powód', ui.code(b.reason))].join('\n'),
         thumbnail: user?.displayAvatarURL({ size: 256 }),
       },
     ],

@@ -24,7 +24,6 @@ async function log(guild, rodzaj, tytul, linie, { user, files = [], color, rows 
     const media = files.filter((f) => MEDIA.test(f.name));
     const p = ui.panel({
       title: tytul,
-      small: true,
       blocks: [osoba, wiersze.join('\n'), media.length ? { gallery: media.map((f) => `attachment://${f.name}`) } : null, ...files.filter((f) => !MEDIA.test(f.name)).map((file) => ({ file }))].filter(Boolean),
       rows: rows || [],
       footer: `${ui.ts(ui.now(), 'd')} ${ui.ts(ui.now(), 't')}`,

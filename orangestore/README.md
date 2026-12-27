@@ -200,7 +200,7 @@ Te liczby są na start, zmień je na swoje:
 - **Banery:** podmień plik w `assets/banery/` (ta sama nazwa, najlepiej **1500×500**) i zrestartuj bota. Wiszące panele same dostaną nowy.
 - **Emotki:** bot przy starcie sam wgrywa 104 ikonki z `emotki/` jako emotki aplikacji, więc działają na każdym serwerze.
 - **Nazwa, kolor, teksty, role, kanały:** `src/config.js`, każda linia opisana.
-- **Literki `ɑ ε ι`:** bot sam wstawia je w wyróżnionych słowach. Ile ich ma być, ustawisz w `src/config.js` → `letters`: `'czasem'`, `'zawsze'` albo `false` (wcale).
+- **Literki `ɑ ε ι`:** bot sam wstawia je w nazwie sklepu, małych nagłówkach i wyróżnionych słowach zaczepek. Przyciski, menu, ceny i dane są zwykłymi literami, żeby dobrze się czytało. Ile ich ma być, ustawisz w `src/config.js` → `letters`: `'czasem'`, `'zawsze'` albo `false` (wcale).
 - **Skąd grafiki:** logo i tło banerów to Twoje obrazki. Symbole na ikonkach to [Phosphor Icons](https://phosphoricons.com) (licencja MIT), a napisy na banerach to font Unbounded (SIL OFL). Obu możesz używać za darmo.
 
 ## 🗄️ Dane

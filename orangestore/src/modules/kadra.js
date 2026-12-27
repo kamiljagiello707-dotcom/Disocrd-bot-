@@ -37,8 +37,8 @@ async function karta(guild, userId) {
         text: [
           ui.row('Sprzedawca', `<@${userId}>`, e('osoba')),
           skille.length ? ui.row('Sprzedaje', skille.map((x) => ui.code(x.label)).join(' '), e('metka')) : null,
-          zamowienia ? ui.row('Zrealizowane Zamówienia', ui.code(zamowienia), e('koszyk')) : null,
-          ile ? ui.row('Zebrane Legitki', ui.code(ile), e('legit')) : null,
+          zamowienia ? ui.row('Zamówienia', ui.code(zamowienia), e('koszyk')) : null,
+          ile ? ui.row('Legitki', ui.code(ile), e('legit')) : null,
         ].filter(Boolean).join('\n'),
         thumbnail: member.user.displayAvatarURL({ size: 256 }),
       },

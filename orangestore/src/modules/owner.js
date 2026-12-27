@@ -1,5 +1,5 @@
 // 🍊 OrangeStore︲PANEL OWNERA (właściciel i współwłaściciel). Menu: ceny i produkty (modules/katalogownera.js), metody płatności, dodaj i usuń
-// sprzedawcę, jego limit i zawieszenie, wstrzymaj zamówienia.
+// sprzedawcę, jego limit i zawieszenie, rekrutacja (modules/recruit.js), wstrzymaj zamówienia.
 // Ceny, produkty, skład i wstrzymane zamówienia trafiają też na #zmiany, żeby cała ekipa wiedziała od razu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -34,6 +34,7 @@ registry.register('owner', async (guild) => {
         { label: 'Usuń Sprzedawcę', description: 'Koniec współpracy', value: 'zwolnij', emoji: e('usun_osobe') },
         { label: 'Zmień Limit Sprzedawcy', description: 'Największe zamówienie, jakie weźmie', value: 'limit', emoji: e('statystyki') },
         { label: 'Zawieś Sprzedawcę', description: 'Albo zdejmij zawieszenie', value: 'zawies', emoji: e('zakaz') },
+        { label: 'Rekrutacja', description: 'Kogo szukamy i jakie są wymagania', value: 'rekrutacja', emoji: e('kadra') },
         { label: stop ? 'Wznów Zamówienia' : 'Wstrzymaj Zamówienia', description: stop ? 'Klienci znowu mogą kupować' : 'Na chwilę bez nowych zakupów', value: 'zamowienia', emoji: e(stop ? 'otwarta' : 'klodka') },
       ]),
     ],
@@ -159,6 +160,7 @@ async function opcja(i, v) {
   if (v === 'produkty') return i.reply(await katalog.start(i.guildId));
   if (v === 'przyjmij') return i.showModal(okienkoOsoby());
   if (v === 'metody') return i.reply(widokMetod(i.guildId));
+  if (v === 'rekrutacja') return i.reply(require('./recruit.js').widokOwnera(i.guildId));
   await i.deferReply({ flags: ui.EPH });
   return i.editReply(ui.forReply(await (SPRZEDAWCA[v] ? widokSprzedawcow(i, v) : przelacz(i))));
 }

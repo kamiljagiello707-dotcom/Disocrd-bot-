@@ -1,4 +1,4 @@
-// /blacklista dodaj | usun – karta na #blacklista, dowody na #dowody, ranga Blacklista zamiast Użytkownika
+// /blacklista dodaj | usun – karta na #blacklista, dowody na #dowody, ranga Blacklista zamiast Zweryfikowany
 const { SlashCommandBuilder } = require('../lib.js');
 const { zKomendy, komenda } = require('../modules/blacklist.js');
 

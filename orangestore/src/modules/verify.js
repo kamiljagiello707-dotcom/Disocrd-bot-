@@ -1,4 +1,4 @@
-// 🍊 OrangeStore︲WERYFIKACJA: przycisk → okienko z prostym działaniem (anty-boty) → ranga Użytkownik.
+// 🍊 OrangeStore︲WERYFIKACJA: przycisk → okienko z prostym działaniem (anty-boty) → ranga Zweryfikowany.
 // Za młode konta (np. < 3 dni) nie przejdą. Za dużo błędów = chwila przerwy.
 const config = require('../config.js');
 const ui = require('../style/ui.js');

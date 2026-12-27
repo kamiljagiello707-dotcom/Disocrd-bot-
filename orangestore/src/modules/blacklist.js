@@ -1,6 +1,6 @@
 // 🍊 OrangeStore︲BLACKLISTA I OSZUŚCI: /blacklista i /oszust → karta na #blacklista / #oszuści (kto, od kiedy, za co) z trzema przyciskami:
 // usunięcie wpisu (moderacja), dowody i „Odwołaj Się” (tylko osoba z karty – otwiera ticket z odwołaniem).
-// Osoba z listy traci rangę Użytkownik i dostaje „Blacklista” albo „Oszust” (config.blacklist.onJoin) – także wtedy, gdy wejdzie jeszcze raz.
+// Osoba z listy traci rangę Zweryfikowany i dostaje „Blacklista” albo „Oszust” (config.blacklist.onJoin) – także wtedy, gdy wejdzie jeszcze raz.
 // Zdjęcie z listy oddaje dostęp.
 // Na dole obu kanałów zawsze wisi panel: „Sprawdź Osobę” (z listy albo po ID) i na #oszuści „Zgłoś Oszusta” (ticket).
 const config = require('../config.js');
@@ -101,7 +101,7 @@ async function ukarz(guild, b) {
   const rola = ids.roleId(guild.id, LISTY[b.kind].rola);
   const uzytkownik = ids.roleId(guild.id, 'member');
   if (!rola) return 'Brak rangi - wpisz /setup';
-  // „Użytkownik” daje dostęp do kanałów, więc musi zniknąć (samo dołożenie rangi niczego by nie zasłoniło)
+  // „Zweryfikowany” daje dostęp do kanałów, więc musi zniknąć (samo dołożenie rangi niczego by nie zasłoniło)
   if (uzytkownik && member.roles.cache.has(uzytkownik)) await member.roles.remove(uzytkownik, powod).catch(blad);
   return member.roles.add(rola, powod).then(ok, blad);
 }

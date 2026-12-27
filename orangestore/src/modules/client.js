@@ -98,12 +98,12 @@ async function topka(i) {
   return karta('Topka Klientów', [top.map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(ui.zl(r.gr))}`)).join('\n')]);
 }
 
-// ukryte rangi: zostaje „Klient” i „Użytkownik”, progi znikają z profilu (wydane kwoty liczą się dalej)
+// ukryte rangi: zostaje „Klient” i „Zweryfikowany”, progi znikają z profilu (wydane kwoty liczą się dalej)
 const ukryj = (hideRanks) => async (i) => {
   await i.deferReply({ flags: ui.EPH });
   await ClientPref.updateOne({ guildId: i.guildId, userId: i.user.id }, { hideRanks }, { upsert: true });
   await nadajRangi(i.guild, i.user.id);
-  return ODP(hideRanks ? '**Ukryte!** Na profilu zostaje samo __Klient__ i __Użytkownik__.' : '**Gotowe!** Twoje __rangi__ znowu **widać**.');
+  return ODP(hideRanks ? '**Ukryte!** Na profilu zostaje samo __Klient__ i __Zweryfikowany__.' : '**Gotowe!** Twoje __rangi__ znowu **widać**.');
 };
 
 // ───────────── KLUCZ PRZENOSZENIA ─────────────

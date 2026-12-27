@@ -1,10 +1,10 @@
 # 🍊 OrangeStore – bot Discord dla sklepu
 
-Nasze produkty jak na AquaStore, tickety, legitki z przyciskiem **Potwierdzam Odebranie Produktu**, opinie, kadra, panel klienta,
+Nasze produkty jak na AquaStore, tickety, legitki z przyciskiem **Potwierdzam Odebranie Produktu**, opinie, kadra, rekrutacja, panel klienta,
 sprzedawcy i ownera, losowanie zniżek, restock, rozliczenia LTC, konkursy, zaproszenia, blacklista, oszuści, weryfikacja i logi.
 Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **18 ról, 53 kanały, 16 kategorii i 21 paneli**. Ustawia też nazwę `🍊ヽOrɑngεStorε™`, a jak serwer nie ma ikony, to wrzuca logo.
+`/setup` stawia cały serwer sam: **18 ról, 54 kanały, 17 kategorii i 24 panele**. Ustawia też nazwę `🍊ヽOrɑngεStorε™`, a jak serwer nie ma ikony, to wrzuca logo.
 
 ---
 
@@ -53,6 +53,31 @@ Wszystko na `#panel-ownera` → `Ceny I Produkty`, bez grzebania w plikach:
 
 Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybierz, kto płaci`.
 
+## 💼 Jak leci rekrutacja
+1. Na `#rekrutacja` ktoś wybiera stanowisko i wypełnia krótkie okienko.
+2. Bot sam sprawdza wymagania. Za mało legitek, lat albo za świeże konto = podanie nie przechodzi, a próba trafia na logi ekipy.
+3. Powstaje prywatny ticket. Widzi go tylko ta osoba, administracja i właściciele.
+4. Klikasz `Przyjmij` albo `Odrzuć`. Ranga, karta na `#awanse` albo `#zmiany` i PV lecą same, a ticket zamyka się po 10 minutach.
+
+| Stanowisko | Wymagania na start | Co dostaje po przyjęciu |
+|---|---|---|
+| **Pomocnik** | 14 lat, konto Discord 14 dni | rangę **Pomocnik** albo **Okres Próbny** (wybierasz) |
+| **Sprzedawca** | **50 legit checków**, 16 lat, konto Discord 30 dni + screeny legitek | rangę **Sprzedawca** i limit, który bot podpowiada z liczby legitek |
+
+- **Liczbę legitek kandydat wpisuje sam**, więc przed przyjęciem zerknij na screeny i link. Kopia screenów zostaje na `#dowody`.
+- **Zmiana wymagań:** `#panel-ownera` → `Rekrutacja`. Tam też zamkniesz stanowisko albo wpiszesz, ile osób szukasz (po ostatniej zamknie się samo).
+- Po odrzuceniu następne podanie można wysłać za 7 dni.
+- Pytania, limity i czasy: `src/config.js` → `recruit`.
+
+## 👑 Jak wyglądają rangi
+Nazwa to `ヽOrɑngεStorε™ • Właściciel`, a na końcu stoi ikonka.
+
+- **Ikonki rang działają od 2. poziomu boostów (7 boostów)** – to zasada Discorda. Niżej bot daje na końcu nazwy zwykłe emoji: `ヽOrɑngεStorε™ • Właściciel 👑`.
+- Serwer wbije 2. poziom → bot w minutę sam wrzuci ikonki i zdejmie emoji. Spadnie z poziomu → emoji wraca.
+- **Booster:** tę rangę Discord robi sam po pierwszym booście, a bot daje jej nazwę i ikonkę w tym samym stylu.
+- **Własna ikonka?** Podmień plik w `ikony-rang/` (128×128, PNG do 256 KB) i wpisz `/setup`. Ikonki ustawionej ręcznie na Discordzie bot nie rusza.
+- Nazwę zmienisz w `src/config.js` → `roleStyle`, a rangi i kolory w `roles`.
+
 ## 📶 Limity i zawieszenia sprzedawców
 - **Limit** to największe zamówienie, jakie sprzedawca może wziąć. Bot sam dopisuje go do nicku: `Nick [LIMIT 100]`, a bez limitu `Nick [LIMIT ∞]`.
 - Ustawisz go przy dodawaniu osoby, na `#panel-ownera` → `Zmień Limit Sprzedawcy` albo przez `/sprzedawca limit`.
@@ -77,6 +102,7 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 | `#zaznacz-reakcje` | głosowanie, czy jesteście legit. Reakcja „nie” bez dowodu przez 10 min = przerwa na 7 dni |
 | `#dzienne-statystyki`, `#statystyki` | dzisiejszy dzień, rekordy i liczby całego sklepu, odświeżane co 5 min |
 | `#nasza-kadra` | sprzedawcy: co sprzedają, ile mają zamówień i legitek |
+| `#rekrutacja` | podania na Pomocnika i Sprzedawcę |
 | `#panel-klienta` | statystyki, historia, topka, ukrywanie rang, przenoszenie konta |
 | `#wylosuj-zniżkę` | raz na dobę losowanie kodu na tańsze zakupy (od 3% do 15%) |
 | `#restock`, `#konkursy`, `#ogłoszenia`, `#wybierz-pingi` | pingi tylko dla chętnych |
@@ -95,7 +121,7 @@ Na czacie bot sam kasuje linki i `@everyone`, a co 30 minut przypomina, że czat
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, wstrzymanie zamówień |
+| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, rekrutacja, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
 | Logi (11 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
 
@@ -164,7 +190,7 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 5. Sprzedawcy: `#panel-ownera` → `Dodaj Sprzedawcę`. Każdy wpisuje swój BLIK itd. na `#panel-sprzedawcy` → `Moje Dane Do Płatności`.
 
 ### 7. Aktualizacja na nowszą wersję
-Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam odświeży panele, `/setup` nie trzeba. Produkty i ceny siedzą w bazie, więc zostają.
+Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam zmieni nazwy rang, dołoży nowe kanały i odświeży panele, `/setup` nie trzeba. Rola bota musi stać nad resztą rang. Produkty i ceny siedzą w bazie, więc zostają.
 
 ### 8. Czysty start: stare kanały won, nowe stają
 1. Wpisz `/setup` i kliknij `Usuń Stare Kanały`.
@@ -185,6 +211,7 @@ Te liczby są na start, zmień je na swoje:
 | Rozliczenia | 5 PLN co 5 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
 | Losowanie zniżek | 3% / 5% / 10% / 15%, połowa losów pusta, kod ważny 72 h | `src/config.js` → `drop` |
 | Rangi klientów | Klient od 1 PLN, Stały Klient 150, VIP 400, Legenda 1000 | `src/config.js` → `clientRanks` |
+| Rekrutacja | Pomocnik: 14 lat. Sprzedawca: 16 lat i 50 legit checków | `#panel-ownera` → `Rekrutacja` |
 | Weryfikacja | konto na Discordzie musi mieć 3 dni | `src/config.js` → `verify` |
 | Regulamin | ogólny i zakupów | `src/config.js` → `rules` |
 

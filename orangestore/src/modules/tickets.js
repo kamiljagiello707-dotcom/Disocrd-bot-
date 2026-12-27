@@ -5,7 +5,7 @@
 // ZAMÓWIENIA (modules/zamowienie.js): po przejęciu bot sam wysyła dane sprzedawcy („Kopiuj” i „Ping”) → Ustawienia Ticketa → „Zrealizowano”.
 // Wpłatę sprawdza sprzedawca u siebie – bot niczego o niej nie pisze.
 // Sprzedaż idzie na konto sprzedawcy, a klient dostaje rangę za wydaną kwotę i „Potwierdź Odbiór”; po kliknięciu leci legit check, a ticket zamyka się sam (modules/lc.js).
-// ZAMYKANIE: tylko administracja i role z config.tickets.closeBy – klient, Użytkownik i sprzedawca nie zamkną ticketu.
+// ZAMYKANIE: tylko administracja i role z config.tickets.closeBy – klient, Zweryfikowany i sprzedawca nie zamkną ticketu.
 // ZWROT (Ustawienia Ticketa i /zwrot, moderacja): zakup przestaje się liczyć – znika ze sprzedaży, legit checków i rang klienta.
 // Zamknięcie: karta z transkryptem HTML w środku na #transkrypty-zamówień albo #transkrypty-pomocy i PV klienta. Wszystkie automaty liczą od dat w bazie, więc działają po restarcie.
 const { ChannelType, MessageFlags } = require('../lib.js');
@@ -34,8 +34,9 @@ const H = 60 * MIN;
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 
 // ───────────── typy ticketów ─────────────
-// publiczne z configu + rozszerzane przez moduły (zamowienie.js):
+// publiczne z configu + rozszerzane przez moduły (zamowienie.js, recruit.js):
 //   sprawdz(i) → powód odmowy • pokaz(i, pre) → własne okienko • wiersze(t) → dane w podsumowaniu (zamiast odpowiedzi z formularza)
+//   dodatek(guild, t) → osobny blok pod danymi • przyciski(t) → własny rząd nad „Zamknij Ticketa”
 //   policz(t, tekst) → nowa ilość • poZamknieciu(guild, t) → sprzątanie, np. oddanie niewykorzystanej zniżki
 const TYPY = new Map(T.types.map((t) => [t.id, { ...t }]));
 const rejestrujTyp = (id, def) => TYPY.set(id, { ...(TYPY.get(id) || {}), ...def, id });
@@ -187,17 +188,18 @@ async function podsumowanie(guild, t, { ping = false } = {}) {
     ...((await ty.wiersze?.(t)) || t.answers).filter((a) => a.value).map((a) => punkt(etykieta(a.label), a.gotowe ? a.value : ui.code(ui.tnij(a.value, 600)))),
     ty.order && t.priceGr ? punkt(t.refundedAt ? 'Zwrócone' : t.realizedAt ? 'Kwota' : 'Do Zapłaty', ui.code(ui.zl(t.priceGr))) : null,
   ];
+  const [dodatek, przyciski] = [await ty.dodatek?.(guild, t), await ty.przyciski?.(t)];
   return ui.panel({
     title: 'Podsumowanie Ticketa',
-    blocks: [{ text: klient, thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }, 'sep', info.filter(Boolean).join('\n')],
-    rows: ui.stack(
+    blocks: [{ text: klient, thumbnail: user?.displayAvatarURL({ size: 256 }) || undefined }, 'sep', info.filter(Boolean).join('\n'), ...(dodatek ? ['sep', dodatek] : [])],
+    rows: [przyciski, ...ui.stack(
       ui.button('tk:close', 'Zamknij Ticketa', e('nie')),
       ui.button('tk:set', 'Ustawienia Ticketa', e('ustawienia')),
       // na tickecie, którego sprzedawcy nie widzą, trzeci przycisk ich woła (przejmowanie jest wtedy w Ustawieniach)
       ty.sellers === false
         ? ui.button('tk:sellers', t.sellersIn ? 'Zabierz Sprzedawców' : 'Dodaj Sprzedawców', e(t.sellersIn ? 'usun_osobe' : 'osoba'))
         : ui.button('tk:claim', t.claimedBy ? 'Odprzejmij Ticketa' : 'Przejmij Ticketa', e(t.claimedBy ? 'otwarta' : 'klodka')),
-    ),
+    )],
     banner: 'summary',
     footer: 'Podsumowanie Ticketa',
     top: [pingTekst(pingi), `<@${t.userId}>`].filter(Boolean).join(' | '),

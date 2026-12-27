@@ -30,7 +30,7 @@ const isStaff = (member) => Boolean(member && (isMod(member) || maRole(member, [
 const isSeller = (member) => Boolean(member && (isAdmin(member) || maRole(member, ['seller'])));
 // ekipa = obsługa, pomocnik, okres próbny albo sprzedawca (na takie osoby klienci wystawiają legit checki)
 const isTeam = (member) => isStaff(member) || isSeller(member) || maRole(member, ['helper', 'trial']);
-// ticket zamyka administracja i role z config.tickets.closeBy – klient i Użytkownik nigdy
+// ticket zamyka administracja i role z config.tickets.closeBy – klient i Zweryfikowany nigdy
 const canClose = (member) => Boolean(member && (isAdmin(member) || maRole(member, config.tickets.closeBy || [])));
 // rozliczenia i zwolnienia z opłaty nikt nie ustawia sam sobie – poza właścicielem
 const swojeKonto = (member, userId) => Boolean(member && member.id === userId && !isOwner(member));

@@ -8,7 +8,8 @@ const path = require('path');
 const { ChannelType, PermissionFlagsBits } = require('./lib.js');
 const config = require('./config.js');
 const state = require('./state.js');
-const { channelName, bezLicznika, categoryName, roleName, serverName } = require('./style/symbols.js');
+const { channelName, bezLicznika, categoryName, serverName } = require('./style/symbols.js');
+const rangi = require('./services/rangi.js');
 const registry = require('./panels/registry.js');
 const ui = require('./style/ui.js');
 const { log } = require('./logs.js');
@@ -17,7 +18,7 @@ const { Seller } = require('./db/models');
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
 const IKONA = path.join(__dirname, '..', 'assets', 'avatar.png');
-const WERSJA = 2; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const WERSJA = 3; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -34,23 +35,22 @@ const ZESPOL = ['mod', 'support', 'helper', 'trial', 'seller'];
 const prawaRoli = (guild, def) => [def.team ? P.PrioritySpeaker : null, def.mod ? P.ModerateMembers : null].filter((x) => x && guild.members.me?.permissions?.has?.(x) !== false);
 
 async function rola(guild, def, roles, wynik, auto) {
-  const nazwa = roleName(def.name, def.emoji, def.raw);
+  const nazwy = rangi.znane(def);
   const prawa = prawaRoli(guild, def);
-  const ist = (roles[def.key] && (await guild.roles.fetch(roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => [nazwa, def.name].includes(r.name));
-  if (!ist && auto && roles[def.key]) return null; // ktoś ją usunął
+  const ist = def.booster ? rangi.boosterow(guild) : (roles[def.key] && (await guild.roles.fetch(roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => nazwy.includes(r.name));
+  if (!ist && (def.booster || (auto && roles[def.key]))) return null; // nikt jeszcze nie boostuje albo ktoś tę rolę usunął
   if (ist) {
     roles[def.key] = ist.id;
-    if (ist.editable) {
-      if (ist.name !== nazwa) await ist.edit({ name: nazwa, reason: POWOD }).catch((e) => console.error(`⚠️ Rola ${def.name}:`, e.message));
-      if (prawa.length && !ist.permissions.has(prawa)) await ist.setPermissions(ist.permissions.add(...prawa), POWOD).catch((e) => console.error(`⚠️ Uprawnienia roli ${def.name}:`, e.message));
-    }
+    await rangi.ubierz(guild, def, ist, wynik.ikony, { reason: POWOD });
+    if (ist.editable && prawa.length && !ist.permissions.has(prawa)) await ist.setPermissions(ist.permissions.add(...prawa), POWOD).catch((e) => console.error(`⚠️ Uprawnienia roli ${def.name}:`, e.message));
     return ist;
   }
   // mentionable: false – inaczej klient mógłby na swoim kanale pingować całe rangi (bot i administracja i tak mogą)
-  const r = await guild.roles.create({ name: nazwa, colors: { primaryColor: def.color }, hoist: Boolean(def.hoist), mentionable: false, permissions: prawa, reason: POWOD });
+  const r = await guild.roles.create({ name: rangi.nazwa(guild, def), colors: { primaryColor: def.color }, hoist: Boolean(def.hoist), mentionable: false, permissions: prawa, reason: POWOD });
   roles[def.key] = r.id;
   wynik.role += 1;
   wynik.noweRole.push(r.id);
+  await rangi.ubierz(guild, def, r, wynik.ikony, { reason: POWOD });
   return r;
 }
 
@@ -211,11 +211,11 @@ async function wykonaj(guild, { panele = true, auto = false } = {}) {
   const roles = { ...s.roles };
   const categories = { ...s.categories };
   const channels = { ...s.channels };
-  const wynik = { role: 0, noweRole: [], kanaly: 0, panele: 0 };
+  const wynik = { role: 0, noweRole: [], kanaly: 0, panele: 0, ikony: rangi.zapis(guild.id) };
   await nazwijSerwer(guild);
 
   for (const def of config.roles) await rola(guild, def, roles, wynik, auto);
-  await state.zapiszMapy(guild.id, { roles }); // zapis po rolach – jak coś padnie dalej, drugi /setup ich nie zdubluje
+  await state.zapiszMapy(guild.id, { roles, settings: { roleIcons: wynik.ikony, roleMode: rangi.tryb(guild) } }); // zapis po rolach – jak coś padnie dalej, drugi /setup ich nie zdubluje
   wynik.kolejnosc = await ulozRole(guild, roles); // false = Discord odmówił, bo rola bota stoi za nisko
 
   const liczniki = require('./services/liczniki.js');

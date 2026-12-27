@@ -1,0 +1,19 @@
+{
+  "name": "vanilastore-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VanilaStore – bot Discord dla sklepu z kontami do gier: cennik ze sztukami i zdjęciami, tickety, legit checki, opinie, panel klienta, sprzedawcy i ownera, rozliczenia LTC sprawdzane w blockchainie, konkursy, zaproszenia, propozycje, blacklista, oszuści, logi. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^8.24.0"
+  }
+}

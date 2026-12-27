@@ -1,0 +1,61 @@
+// 🍦 VanilaStore︲PŁATNOŚCI: włączone metody na #metody-płatności (Panel Ownera → Metody Płatności; prowizja dolicza się sama do „Do Zapłaty”)
+// i DANE DO PŁATNOŚCI ekipy (Panel Sprzedawcy, /dane): BLIK, PayPal, PSC, LTC i reszta – każda osoba ma swoje.
+// Dane sprzedawcy bot sam wysyła klientowi na tickecie, gdy tylko ktoś go przejmie (klient widzi tylko metodę, którą wybrał).
+const config = require('../config.js');
+const ui = require('../style/ui.js');
+const ids = require('../ids.js');
+const registry = require('../panels/registry.js');
+const paydata = require('../services/paydata.js');
+const ustawienia = require('../services/ustawienia.js');
+const { log } = require('../logs.js');
+
+const { e } = ui;
+const TX = config.texts.payments;
+
+// ───────────── #metody-płatności ─────────────
+// zaczepka, wiersze „ikona︲Blik - 0% Prowizji” i szare zdanie z drogą na ticket
+const prowizja = (p) => ui.fill(TX.fee, { pct: String(p.fee).replace('.', ',') }) + (p.minGr ? ui.fill(TX.min, { min: ui.zl(p.minGr) }) : '');
+registry.register('payments', async (guild) =>
+  ui.panel({
+    title: TX.title,
+    blocks: [ui.zaczepka({ body: TX.body, cta: ui.fill(TX.cta, { channel: ids.channelMention(guild.id, 'products', '#cennik') }) }, 'portfel', ustawienia.wlaczone(guild.id).map((p) => ui.linia(e(p.emoji), `**${p.name}** - ${ui.gruby(prowizja(p))}`)).join('\n'))],
+    banner: 'payments',
+    footer: TX.title,
+  }),
+);
+
+// ───────────── DANE DO PŁATNOŚCI ─────────────
+const STOPKA = config.texts.seller.title;
+async function widokDanych(i) {
+  const d = await paydata.pobierz(i.guildId, i.user.id);
+  const sa = paydata.zapisane(d).length > 0;
+  return ui.panel({
+    title: 'Twoje Dane',
+    blocks: [sa ? paydata.wiersze(d) : ui.zaczepka({ body: '**Nie masz** jeszcze zapisanych __danych__.', cta: '**Kliknij** przycisk **__poniżej__** i dodaj je!' }, 'info')],
+    rows: [ui.buttons(ui.button('pd:data', sa ? 'Zmień Dane' : 'Dodaj Dane', e('olowek')), sa ? ui.button('pd:del', 'Usuń Dane', e('kosz')) : null)],
+    ephemeral: true,
+    footer: STOPKA,
+  });
+}
+
+async function handle(i) {
+  const [, akcja] = i.customId.split(':');
+  if (!ids.isTeam(i.member)) return i.reply(ui.notice(config.texts.errors.noTeam, 'err'));
+  const stare = await paydata.pobierz(i.guildId, i.user.id);
+  if (akcja === 'data') return i.showModal(paydata.okienko('pd:dataM', stare));
+  if (akcja === 'del') {
+    await paydata.usun(i.guildId, i.user.id);
+    return i.update(ui.forEdit(await widokDanych(i)));
+  }
+  if (akcja !== 'dataM') return null;
+  const d = await paydata.zapisz(i.guildId, i.user.id, paydata.zOkienka(i));
+  // w podglądzie („Twoje Dane”) odświeża się ten sam widok, z innych miejsc – nowa odpowiedź z tym, co jest zapisane
+  if (i.isFromMessage?.() && i.message?.flags?.has?.(64)) await i.update(ui.forEdit(await widokDanych(i)));
+  else await i.reply(await widokDanych(i));
+  // w logu same nazwy – numery i konta widzi tylko ich właściciel
+  const zmienione = paydata.POLA.filter((p) => (stare?.[p.id] || '') !== (d[p.id] || '')).map((p) => p.nazwa);
+  if (zmienione.length) await log(i.guild, 'finanse', 'Zmiana Danych Płatniczych', [ui.row('Osoba', `<@${i.user.id}>`, e('osoba')), ui.row('Zmienione', zmienione.map((n) => ui.code(n)).join(' '), e('karta'))], { user: i.user });
+  return require('./tickets.js').dosylijDane(i); // uzupełnione dopiero na tickecie → klient dostaje je od razu
+}
+
+module.exports = { name: 'płatności', prefix: 'pd', handle, widokDanych };

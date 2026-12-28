@@ -209,14 +209,14 @@ Wszystko działa od razu po starcie. Włączasz, wyłączasz i podglądasz to na
 | `#czy-legit` | żywe liczby: potwierdzone zakupy i średnia ocena + przyciski do dowodów |
 | `#zaznacz-reakcje` | głosowanie, czy jesteście legit. Reakcja „nie” bez dowodu przez 10 min = przerwa na 7 dni |
 | `#dzienne-statystyki`, `#statystyki` | dzisiejszy dzień, rekordy i liczby całego sklepu, odświeżane co 5 min |
-| `#nasza-kadra` | sprzedawcy: co sprzedają, ile mają zamówień i legitek |
+| `#nasza-kadra` | karta każdego sprzedawcy: przyjęta kasa, zrealizowane zamówienia, największe zamówienie, klienci, legitki, średnia ocena i ostatnie opinie. Zarobku nie widać |
 | `#rekrutacja` | podania na Pomocnika, Sprzedawcę i Media |
 | `#partnerstwa` | przycisk otwiera ticket o współpracę, a reklamy partnerów wklejasz tu ręcznie. Panel sam wraca na dół |
 | `#wpłaty-na-projekt` | dobrowolne wsparcie serwera, cel zbiórki i topka wspierających |
 | `#nasze-filmy` | filmy o sklepie od ekipy Media, liczbę widać w nazwie kanału |
 | `#oferty-vip`, `#czat-vip` | strefa dla stałych klientów |
 | `#czat`, `#media`, `#memy`, `#szukam-do-gry` + 3 głosowe | miejsce dla ludzi |
-| `#panel-klienta` | statystyki, historia, topka, ukrywanie rang, przenoszenie konta |
+| `#panel-klienta` | statystyki (wydatki, ranga, zamówienia, miejsce w topce, ulubiony sprzedawca, aktywna zniżka), historia ze szczegółami każdego zakupu, topka, ukrywanie rang, przenoszenie konta |
 | `#wylosuj-zniżkę` | raz na dobę losowanie kodu na tańsze zakupy (od 3% do 15%) |
 | `#restock`, `#konkursy`, `#ogłoszenia`, `#wybierz-pingi` | pingi tylko dla chętnych |
 | `#topka-zaproszeń`, `#propozycje` | ranking zapraszających i pomysły z głosowaniem |

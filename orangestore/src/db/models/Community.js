@@ -46,6 +46,7 @@ const review = new Schema(
 );
 review.index({ guildId: 1, number: 1 }, { unique: true });
 review.index({ guildId: 1, userId: 1, createdAt: -1 });
+review.index({ guildId: 1, sellerId: 1, createdAt: -1 }); // karta w Naszej Kadrze
 review.index({ messageId: 1 }, { sparse: true });
 
 module.exports = {

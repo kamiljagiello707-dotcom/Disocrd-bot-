@@ -393,6 +393,7 @@ module.exports = {
   // ───────────── NASZA KADRA ─────────────
   kadra: {
     lastLc: 5, // ile ostatnich legitek pokazuje karta
+    lastReviews: 5, // ile ostatnich opinii widać pod „Opinie Klientów”
     // czym handluje sprzedawca – wybiera sam w Panelu Sprzedawcy → „Co Sprzedaję”
     skills: [
       { id: 'nitro', label: 'Nitro I Boosty', emoji: 'p_nitro' },
@@ -822,12 +823,16 @@ module.exports = {
     },
     kadra: {
       title: 'Nasza Kadra',
-      body: '**Ciekawi Cię**, kto __pakuje__ Twoje **zamówienia**? Sprawdź __legitki__ i **sprzedaż** każdej osoby!',
+      body: '**Ciekawi Cię**, kto __pakuje__ Twoje **zamówienia**? Sprawdź __zamówienia__, **legitki** i __opinie__ każdej osoby!',
       cta: '**Kliknij** przycisk **__poniżej__** i wybierz osobę z __listy__!',
       button: 'Kliknij, aby poznać naszą kadrę!',
       pick: '**Wybierz** sprzedawcę z listy **__poniżej__**!',
       placeholder: 'Wybierz Sprzedawcę Z Listy!',
       gone: 'Ta osoba **już** u nas __nie sprzedaje__.',
+      fresh: '**Świeżo** w ekipie, __pierwsze zamówienie__ jeszcze **przed nami**!',
+      reviews: 'Opinie Klientów',
+      card: 'Karta Sprzedawcy',
+      back: 'Cała Kadra',
     },
     recruit: {
       title: 'Rekrutacja',
@@ -868,6 +873,9 @@ module.exports = {
       body: '**Ile PLN-ów** poszło już u nas na __świeże zakupy__? A może **chcesz podejrzeć** __topkę__ **klientów**?',
       cta: '**Wybierz** z listy **__poniżej__**, co chcesz __sprawdzić__!',
       placeholder: 'Wybierz, Co Chcesz Sprawdzić!',
+      pickOrder: 'Wybierz Zakup, Żeby Zobaczyć Więcej!',
+      back: 'Wszystkie Zakupy',
+      lc: 'Zobacz Legitkę',
     },
     drop: {
       title: 'Wylosuj Zniżkę',

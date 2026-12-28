@@ -1,4 +1,4 @@
-// /klient [osoba] – te same 3 wiersze co „Twoje Statystyki” w Panelu Klienta; cudze widzi tylko nasza ekipa
+// /klient [osoba] – ta sama karta co „Twoje Statystyki” w Panelu Klienta; cudze widzi tylko nasza ekipa
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -6,7 +6,7 @@ const ids = require('../ids.js');
 const { kartaStatystyk } = require('../modules/client.js');
 
 module.exports = {
-  data: new SlashCommandBuilder().setName('klient').setDescription('Ile wydane, jaka ranga i ile brakuje do kolejnej').addUserOption((o) => o.setName('osoba').setDescription('Czyje? (puste = Twoje)')),
+  data: new SlashCommandBuilder().setName('klient').setDescription('Ile wydane, jaka ranga, zamówienia i miejsce w topce').addUserOption((o) => o.setName('osoba').setDescription('Czyje? (puste = Twoje)')),
   async execute(i) {
     const user = i.options.getUser('osoba') || i.user;
     const cudze = user.id !== i.user.id;

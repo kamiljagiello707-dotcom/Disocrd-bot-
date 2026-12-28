@@ -1,0 +1,19 @@
+{
+  "name": "crabcommunity-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CrabCommunity – bot Discord dla społeczności: poziomy, muszelki ze sklepikiem, liczenie, urodziny, konkursy, ankiety, wydarzenia, szukam do gry, własne pokoje głosowe, role do wyboru, tickety, zgłoszenia, rekrutacja, partnerstwa, media, wpłaty na projekt, FAQ, kary, ochrona serwera, logi. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^9.13.6"
+  }
+}

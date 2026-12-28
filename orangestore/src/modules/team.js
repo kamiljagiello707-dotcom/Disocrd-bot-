@@ -7,6 +7,7 @@ const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const sellers = require('../services/sellers.js');
 const { pingnij } = require('../services/ping.js');
+const malarz = require('../services/malarz.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -35,25 +36,35 @@ const mozeDac = (ktoRobi, klucz) => ktoRobi.guild.ownerId === ktoRobi.id || RANG
 // ───────────── KARTY ─────────────
 const STOPKI = { changes: 'Zmiany', promotions: 'Awanse' };
 // karta na #zmiany albo #awanse: co się stało, kogo dotyczy i szczegóły (osoba = z awatarem po prawej i pingiem)
-async function karta(guild, kanal, { tytul, osoba, wiersze }) {
+async function karta(guild, kanal, { tytul, osoba, wiersze, baner }) {
   const id = ids.channelId(guild.id, kanal);
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
   const tekst = wiersze.filter(Boolean).join('\n');
   await ch?.send(
     ui.panel({
       title: tytul,
-      blocks: [osoba ? { text: [ui.row('Osoba', `<@${osoba.id}>`, e('osoba')), tekst].filter(Boolean).join('\n'), thumbnail: osoba.displayAvatarURL({ size: 256 }) } : tekst],
-      banner: kanal,
+      blocks: [osoba ? { text: [ui.row('Osoba', `<@${osoba.id}>`, e('osoba')), tekst].filter(Boolean).join('\n'), thumbnail: baner ? undefined : osoba.displayAvatarURL({ size: 256 }) } : tekst],
+      banner: baner || kanal,
       footer: STOPKI[kanal],
       mentions: osoba ? { users: [osoba.id] } : undefined,
     }),
   ).catch((err) => console.error(`⚠️ Karta na #${kanal}:`, err.message));
 }
 // zmiana w składzie: karta + PV + log (byId null = rola nadana ręcznie na Discordzie)
-async function sklad(guild, kanal, { tytul, osoba, wiersze = [], pv, byId }) {
+// klucz = nowa ranga: przy awansie i nowej osobie baner rysuje się z jej avatarem
+const NAPISY = { Awans: 'AWANS', 'Nowa Osoba W Ekipie': 'WITAJ W EKIPIE' };
+async function banerRangi(guild, osoba, tytul, klucz) {
+  const r = NAPISY[tytul] && config.roles.find((x) => x.key === klucz);
+  if (!r) return () => null;
+  const member = await guild.members.fetch(osoba.id).catch(() => null);
+  const buffer = await malarz.baner({ ...malarz.wizytowka(member || osoba), kolor: r.color, gora: NAPISY[tytul], dol: r.name.toUpperCase(), ikona: klucz, konfetti: true });
+  return () => ui.obrazek(buffer, 'nowa-ranga', `${tytul}: ${r.name}`); // osobny plik do każdej wiadomości
+}
+async function sklad(guild, kanal, { tytul, osoba, wiersze = [], pv, byId, klucz }) {
+  const baner = await banerRangi(guild, osoba, tytul, klucz);
   const zatwierdza = byId ? ui.row('Zatwierdza', `<@${byId}>`, e('korona')) : null;
-  await karta(guild, kanal, { tytul, osoba, wiersze: [...wiersze, zatwierdza] });
-  await osoba.send(ui.panel({ title: tytul, blocks: [[].concat(pv || wiersze).filter((x) => x !== null).join('\n')], footer: 'Ekipa' })).catch(() => {});
+  await karta(guild, kanal, { tytul, osoba, wiersze: [...wiersze, zatwierdza], baner: baner() });
+  await osoba.send(ui.panel({ title: tytul, blocks: [[].concat(pv || wiersze).filter((x) => x !== null).join('\n')], banner: baner(), footer: 'Ekipa' })).catch(() => {});
   await log(guild, 'team', tytul, [ui.row('Osoba', kto(osoba), e('osoba')), ...wiersze, zatwierdza], { user: osoba });
 }
 
@@ -75,7 +86,7 @@ async function zmienRange(guild, member, klucz, { byId, powod = '', awans }) {
   const zmiana = [bylo, klucz].filter(Boolean).map((k) => ui.code(nazwa(k))).join(' ➜ ');
   const wiersze = [ui.row('Ranga', zmiana, e({ Awans: 'awans', Degradacja: 'degradacja' }[tytul] || 'medal')), powod ? ui.row('Powód', ui.code(powod), e('info')) : null];
   const slowa = { Awans: '**Gratulacje!** Wpada Ci __nowa ranga__!', 'Nowa Osoba W Ekipie': '**Witaj** w __naszej ekipie__!' }[tytul];
-  await sklad(guild, 'promotions', { tytul, osoba: member.user, wiersze, byId, pv: [slowa ? ui.quote(slowa, e('konfetti')) : null, ...wiersze] });
+  await sklad(guild, 'promotions', { tytul, osoba: member.user, wiersze, byId, klucz, pv: [slowa ? ui.quote(slowa, e('konfetti')) : null, ...wiersze] });
   return { tekst: klucz ? `<@${member.id}> ma teraz rangę ${ui.code(nazwa(klucz))}.` : `<@${member.id}> **nie jest** już w __ekipie__.` };
 }
 
@@ -93,7 +104,7 @@ async function dodaj(guild, member, byId, limitGr = 0) {
   if (ids.maRole(member, ['blacklisted', 'scammer'])) return { blad: NA_LISCIE };
   const mial = ids.maRole(member, ['seller']);
   if (!(await sellers.dodaj(guild, member, byId, limitGr)) && mial) return { blad: `<@${member.id}> **już** u nas __sprzedaje__.` };
-  await sklad(guild, 'changes', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [RANGA(), limitGr ? ui.row('Limit', ui.code(ui.zl(limitGr)), e('statystyki')) : null], byId, pv: powitanie(guild) });
+  await sklad(guild, 'changes', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [RANGA(), limitGr ? ui.row('Limit', ui.code(ui.zl(limitGr)), e('statystyki')) : null], byId, klucz: 'seller', pv: powitanie(guild) });
   return { tekst: `<@${member.id}> jest już w __ekipie__ jako ${ui.code(nazwa('seller'))}.` };
 }
 // limit sprzedawcy: największe zamówienie, jakie może wziąć (0 = bez limitu); bot od razu poprawia dopisek w nicku

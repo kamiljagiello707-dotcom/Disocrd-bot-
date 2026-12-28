@@ -1,10 +1,11 @@
-// 🍊 OrangeStore︲PANEL KLIENTA: statystyki (ile wydane, ranga, ile brakuje, a niżej zamówienia, rekord, miejsce w topce, ulubiony sprzedawca…),
-// historia zakupów ze szczegółami każdego z nich, topka z własnym miejscem, ukrywanie rang i przenoszenie wszystkiego na nowe konto kluczem. Rangi za wydaną kwotę (config.clientRanks) nadają się same po każdym zamówieniu.
+// 🍊 OrangeStore︲PANEL KLIENTA: narysowana karta (avatar, ranga, pasek do następnej, wydane, zakupy, miejsce w topce, legitki) z „Pochwal Się Na Czacie”,
+// historia zakupów ze szczegółami każdego z nich, topka na podium, ukrywanie rang i przenoszenie wszystkiego na nowe konto kluczem. Rangi za wydaną kwotę (config.clientRanks) nadają się same po każdym zamówieniu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const kody = require('../services/kody.js');
+const malarz = require('../services/malarz.js');
 const ustawienia = require('../services/ustawienia.js');
 const { ZAKUPY } = require('./tickets.js');
 const { Ticket, LegitCheck, Review, Sale, InviteJoin, InviteBonus, Transfer, ClientPref, DiscountCode } = require('../db/models');
@@ -70,76 +71,118 @@ async function nadajRangi(guild, userId, zdjeta = false) {
 async function poZakupie(guild, userId) {
   const w = await nadajRangi(guild, userId);
   if (!w?.nowa) return;
-  await w.member.send(ui.panel({ title: 'Nowa Ranga', blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__!`, e('medal')), config.vipZone.includes(w.nowa) && ids.channelId(guild.id, 'vipChat') ? ui.cta(`**Strefa VIP** jest już otwarta: <#${ids.channelId(guild.id, 'vipChat')}>`) : null], footer: config.texts.client.title })).catch(() => {});
+  const grafika = await malarz.baner({ ...malarz.wizytowka(w.member), kolor: RANGI.find((r) => r.key === w.nowa).card, gora: 'NOWA RANGA', dol: nazwaRangi(w.nowa).toUpperCase(), ikona: w.nowa, konfetti: true });
+  await w.member.send(ui.panel({ title: 'Nowa Ranga', banner: ui.obrazek(grafika, 'nowa-ranga', `Nowa ranga: ${nazwaRangi(w.nowa)}`), blocks: [ui.quote(`**Gratulacje!** Wpada Ci ranga __${nazwaRangi(w.nowa)}__!`, e('medal')), config.vipZone.includes(w.nowa) && ids.channelId(guild.id, 'vipChat') ? ui.cta(`**Strefa VIP** jest już otwarta: <#${ids.channelId(guild.id, 'vipChat')}>`) : null], footer: config.texts.client.title })).catch(() => {});
   await log(guild, 'serwer', 'Nowa Ranga', [ui.row('Klient', kto(w.member.user), e('osoba')), ui.row('Ranga', ui.code(nazwaRangi(w.nowa)), e('medal')), ui.row('Wydane', ui.code(ui.zl(w.gr)), e('pieniadze'))], { user: w.member.user });
 }
 
 // ───────────── WIDOKI ─────────────
 const karta = (tytul, blocks, dalej = {}) => ui.panel({ title: tytul, blocks, ephemeral: true, footer: tytul, ...dalej });
-// miejsce tej osoby w topce → { nr, z } (ta sama kwota: kolejność jak w topce)
+// miejsce tej osoby w topce → { nr } (ta sama kwota: kolejność jak w topce)
 async function miejsce(guildId, userId, gr) {
   const [r] = await Ticket.aggregate([
     { $match: zakonczone(guildId) },
     { $group: { _id: '$userId', gr: { $sum: '$priceGr' } } },
-    { $group: { _id: null, z: { $sum: 1 }, wyzej: { $sum: { $cond: [{ $or: [{ $gt: ['$gr', gr] }, { $and: [{ $eq: ['$gr', gr] }, { $lt: ['$_id', userId] }] }] }, 1, 0] } } } },
+    { $group: { _id: null, wyzej: { $sum: { $cond: [{ $or: [{ $gt: ['$gr', gr] }, { $and: [{ $eq: ['$gr', gr] }, { $lt: ['$_id', userId] }] }] }, 1, 0] } } } },
   ]);
-  return { nr: (r?.wyzej || 0) + 1, z: r?.z || 1 };
+  return { nr: (r?.wyzej || 0) + 1 };
 }
-// reszta liczb pod kreską: tylko to, co już jest (bez zakupów – nic); zniżkę widzi sam klient
-async function wiecej(guildId, userId, gr, cudze) {
-  const moj = zakonczone(guildId, { userId });
-  const [[s], [ulubiony], lc, top, [kod]] = await Promise.all([
-    Ticket.aggregate([{ $match: moj }, { $group: { _id: null, n: { $sum: 1 }, max: { $max: '$priceGr' }, od: { $min: '$realizedAt' } } }]),
-    Ticket.aggregate([{ $match: { ...moj, realizedBy: { $ne: null } } }, { $group: { _id: '$realizedBy', n: { $sum: 1 }, ost: { $max: '$realizedAt' } } }, { $sort: { n: -1, ost: -1 } }, { $limit: 1 }]),
-    LegitCheck.countDocuments({ guildId, userId }),
-    miejsce(guildId, userId, gr),
-    cudze ? [] : kody.moje(guildId, userId),
-  ]);
-  return [
-    s ? ui.row('Zrealizowane Zamówienia', ui.code(s.n), e('koszyk')) : null,
-    s && s.n > 1 ? ui.row('Największy Zakup', ui.code(ui.zl(s.max)), e('pieniadze')) : null,
-    s ? ui.row('Miejsce W Topce', ui.code(`${top.nr} z ${top.z}`), e('topka')) : null,
-    ulubiony ? ui.row('Najczęściej U', `<@${ulubiony._id}>`, e('kadra')) : null,
-    lc ? ui.row('Legitki', ui.code(lc), e('legit')) : null,
-    s ? ui.row('Pierwszy Zakup', ui.ts(s.od, 'D'), e('kalendarz')) : null,
-    kod ? ui.row('Twoja Zniżka', `${ui.code(`${kod.code} (-${kod.pct}%)`)} ${ui.ts(kod.expiresAt)}`, e('procent')) : null,
-  ].filter(Boolean);
-}
-// na górze 3 osobne cytaty: ile wydane • ranga • ile brakuje, niżej reszta liczb (cudze = /klient dla ekipy)
-async function kartaStatystyk(guild, user, cudze = false) {
-  const { gr } = await wydane(guild.id, user.id);
+// karta klienta: grafika z avatarem, rangą, paskiem do następnej i liczbami; bez biblioteki do rysowania – te same dane w kilku wierszach
+// → { grafika, wiersze, n }
+async function kartaKlienta(guild, user, cudze) {
+  const [{ gr, n }, legitki, member] = await Promise.all([wydane(guild.id, user.id), LegitCheck.countDocuments({ guildId: guild.id, userId: user.id }), guild.members.fetch(user.id).catch(() => null)]);
   const { obecna, nastepna } = rangaDla(gr);
-  const linie = [
+  const { nr } = n ? await miejsce(guild.id, user.id, gr) : { nr: 0 };
+  const kim = malarz.wizytowka(member || user);
+  const buffer = await malarz.osoba({
+    ...kim,
+    kolor: obecna?.card,
+    ranga: obecna ? { ikona: obecna.key, tekst: nazwaRangi(obecna.key) } : null,
+    pasek: nastepna ? { ile: gr / (nastepna.min * 100), lewy: n ? `Jeszcze ${ui.krotko(nastepna.min * 100 - gr)} ${config.currency}` : 'Czas na pierwszy zakup!', prawy: nazwaRangi(nastepna.key), ikona: nastepna.key } : { ile: 1, lewy: 'Najwyższa ranga!' },
+    kafle: n
+      ? [
+          { ikona: 'pieniadze', wartosc: ui.krotko(gr), dopisek: config.currency, opis: 'Wydane' },
+          { ikona: 'koszyk', wartosc: String(n), opis: 'Zakupy' },
+          { ikona: 'topka', wartosc: `#${nr}`, opis: 'Topka' },
+          { ikona: 'legit', wartosc: String(legitki), opis: 'Legitki' },
+        ]
+      : [],
+  });
+  const wiersze = [
     ui.quote(`**${cudze ? 'Wydane' : 'Wydałeś'} u nas:** ${ui.code(ui.zl(gr))}`),
     ui.quote(`**${cudze ? 'Aktualna' : 'Twoja'} ranga:** ${obecna ? wzmianka(guild.id, obecna.key) : ui.code('Brak rangi')}`),
     ui.quote(nastepna ? `**Do następnej:** ${ui.code(ui.zl(nastepna.min * 100 - gr))}` : 'To już **__najwyższa__ ranga**!'),
   ];
-  const reszta = await wiecej(guild.id, user.id, gr, cudze);
-  return karta(cudze ? 'Statystyki Klienta' : 'Twoje Statystyki', [{ text: linie.join('\n\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }, ...(reszta.length ? ['sep', reszta.join('\n')] : [])]);
+  const opis = `${kim.nick}: wydane ${ui.zl(gr)}, ranga ${obecna ? nazwaRangi(obecna.key) : 'brak'}, zakupy ${n}${nr ? `, miejsce w topce ${nr}` : ''}, legitki ${legitki}`;
+  return { grafika: ui.obrazek(buffer, 'karta-klienta', opis), wiersze, n };
+}
+// (cudze = /klient dla ekipy; zniżkę i „Pochwal Się” widzi tylko właściciel karty)
+async function kartaStatystyk(guild, user, cudze = false) {
+  const tx = config.texts.client;
+  const [k, [kod]] = await Promise.all([kartaKlienta(guild, user, cudze), cudze ? [] : kody.moje(guild.id, user.id)]);
+  const kupuje = !cudze && k.n > 0;
+  return karta(
+    cudze ? 'Statystyki Klienta' : 'Twoje Statystyki',
+    [k.grafika ? { image: k.grafika } : { text: k.wiersze.join('\n\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }, kod ? ui.row('Twoja Zniżka', `${ui.code(`${kod.code} (-${kod.pct}%)`)} ${ui.ts(kod.expiresAt)}`, e('procent')) : null],
+    { rows: kupuje ? [ui.buttons(k.grafika && config.share ? ui.button('cl:share', tx.share, e('megafon')) : null, ui.button('cl:zakupy', tx.orders, e('koszyk')))] : [] },
+  );
 }
 
-// 10 ostatnich zakupów + menu: szczegóły każdego z 25 ostatnich
+// „Pochwal Się Na Czacie”: karta leci na config.share.channel, raz na X h (zapis w bazie, więc restart ani dwa kliknięcia naraz tego nie obejdą)
+async function pochwal(i) {
+  const tx = config.texts.client;
+  if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return ODP(config.texts.errors.blacklisted, 'err');
+  const kanal = ids.channelId(i.guildId, config.share.channel);
+  const ch = kanal && (await i.guild.channels.fetch(kanal).catch(() => null));
+  if (!ch) return ODP(tx.sharedOff, 'err');
+  const kto = { guildId: i.guildId, userId: i.user.id };
+  const przerwa = config.share.cooldownH * 60 * 60 * 1000;
+  await ClientPref.updateOne(kto, { $setOnInsert: { hideRanks: false } }, { upsert: true });
+  const byl = await ClientPref.findOneAndUpdate({ ...kto, $or: [{ sharedAt: null }, { sharedAt: { $lte: new Date(Date.now() - przerwa) } }] }, { sharedAt: new Date() }).lean();
+  if (!byl) {
+    const { sharedAt } = await ClientPref.findOne(kto).lean();
+    return ODP(ui.fill(config.texts.errors.cooldown, { when: ui.ts((sharedAt.getTime() + przerwa) / 1000) }), 'info');
+  }
+  const { grafika, n } = await kartaKlienta(i.guild, i.user, false);
+  const url = ids.channelUrl(i.guildId, 'client');
+  const poszlo =
+    grafika &&
+    n &&
+    (await ch
+      .send(ui.panel({ title: 'Karta Klienta', small: true, blocks: [ui.linia(e('ogien'), ui.fill(tx.shared, { user: `<@${i.user.id}>` })), { image: grafika }], rows: url ? [ui.buttons(ui.linkButton(url, tx.check, e('portfel')))] : [], footer: tx.title }))
+      .then(() => true, (err) => console.error('⚠️ Pochwal się:', err.message)));
+  if (!poszlo) {
+    await ClientPref.updateOne(kto, { sharedAt: byl.sharedAt || null }); // nie poszło → nie liczy się
+    return ODP(tx.sharedOff, 'err');
+  }
+  return ODP(ui.fill(tx.sharedDone, { channel: `<#${kanal}>` }));
+}
+
+// ostatnie zakupy + menu: szczegóły każdego z 25 ostatnich
 const nazwaZakupu = (t) => ui.clean(t.product) || 'Zakup';
 async function historia(i) {
   const lista = await Ticket.find(zakonczone(i.guildId, { userId: i.user.id })).sort({ realizedAt: -1 }).limit(25).lean();
   if (!lista.length) return ODP('**Nie masz** jeszcze żadnych __zakupów__.', 'info');
-  const wpis = (t) => `${ui.tnij(nazwaZakupu(t), 80)} . ${ui.zl(t.priceGr)} . ${ui.ts(t.realizedAt)}`;
-  return karta('Historia Zakupów', [ui.numery('Ostatnie Zakupy', lista.slice(0, 10).map(wpis))], {
-    rows: [ui.select('cl:zakup', config.texts.client.pickOrder, lista.map((t) => ({ label: nazwaZakupu(t), description: `${ui.zl(t.priceGr)} • ${ui.dataTxt(t.realizedAt)}`, value: t.code, emoji: e('pudelko') })))],
+  const wpis = (t) => `${ui.tnij(nazwaZakupu(t), 60)} . ${ui.zl(t.priceGr)} . ${ui.ts(t.realizedAt)}`;
+  const tx = config.texts.client;
+  return karta('Historia Zakupów', [ui.numery('Ostatnie Zakupy', lista.slice(0, 5).map(wpis))], {
+    rows: [
+      ui.select('cl:zakup', tx.pickOrder, lista.map((t) => ({ label: nazwaZakupu(t), description: `${ui.zl(t.priceGr)} • ${ui.dataTxt(t.realizedAt)}`, value: t.code, emoji: e('pudelko') }))),
+      ui.buttons(ui.button('cl:staty', tx.stats, e('statystyki'))),
+    ],
   });
 }
-// jeden zakup: wszystko, co przydaje się np. przy reklamacji
+// jeden zakup: to, co przydaje się np. przy reklamacji
 async function zakup(i, code) {
   const t = await Ticket.findOne(zakonczone(i.guildId, { userId: i.user.id, code: String(code) })).lean();
   if (!t) return historia(i); // zwrócony w międzyczasie
   const lc = await LegitCheck.findOne({ guildId: i.guildId, ticketCode: t.code }, { messageId: 1 }).lean();
   const kanal = ids.channelUrl(i.guildId, 'lc');
+  const kwota = [ui.zl(t.priceGr), t.method ? ustawienia.nazwaMetody(t.method) : '', t.order?.codePct ? `-${t.order.codePct}%` : ''].filter(Boolean).map(ui.code).join(' ');
   return karta('Twój Zakup', [
     [
       ui.row('Kupione', ui.code(ui.tnij(nazwaZakupu(t), 200)), e('pudelko')),
-      ui.row('Kwota', ui.code(ui.zl(t.priceGr)), e('pieniadze')),
-      t.method ? ui.row('Metoda Płatności', ui.code(ustawienia.nazwaMetody(t.method)), e('karta')) : null,
-      t.order?.codePct ? ui.row('Zniżka', ui.code(`-${t.order.codePct}%`), e('procent')) : null,
+      ui.row('Kwota', kwota, e('pieniadze')),
       t.realizedBy ? ui.row('Sprzedawca', `<@${t.realizedBy}>`, e('kadra')) : null,
       ui.row('Data', ui.ts(t.realizedAt, 'f'), e('kalendarz')),
       ui.row('ID Ticketa', ui.code(t.code), e('ticket')),
@@ -147,21 +190,22 @@ async function zakup(i, code) {
   ], { rows: [ui.buttons(lc?.messageId && kanal ? ui.linkButton(`${kanal}/${lc.messageId}`, config.texts.client.lc, e('legit')) : null, ui.button('cl:zakupy', config.texts.client.back, e('powrot')))], footer: 'Historia Zakupów' });
 }
 
+// topka na podium; kto jest poza dziesiątką, ma na dole swój wiersz
 async function topka(i) {
   const top = await Ticket.aggregate([{ $match: zakonczone(i.guildId) }, { $group: { _id: '$userId', gr: { $sum: '$priceGr' }, n: { $sum: 1 } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 10 }]);
   if (!top.length) return ODP('**Topka** jest jeszcze __pusta__.', 'info');
-  const bloki = [top.map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(ui.zl(r.gr))} ${ui.code(ui.odm(r.n, 'zakup', 'zakupy', 'zakupów'))}`)).join('\n')];
-  // poza dziesiątką → własne miejsce na dole
+  const lista = top.map((r, x) => ({ ...r, nr: x + 1 }));
   if (!top.some((r) => r._id === i.user.id)) {
-    const { gr, n } = await wydane(i.guildId, i.user.id);
-    if (n) bloki.push('sep', ui.row('Twoje Miejsce', `${ui.code((await miejsce(i.guildId, i.user.id, gr)).nr)} ${ui.code(ui.zl(gr))}`, e('osoba')));
+    const moje = await wydane(i.guildId, i.user.id);
+    if (moje.n) lista.push({ _id: i.user.id, ...moje, nr: (await miejsce(i.guildId, i.user.id, moje.gr)).nr });
   }
-  return karta('Topka Klientów', bloki);
+  const osoby = await Promise.all(lista.map(async (r) => ({ ...(await malarz.poId(i.guild, r._id)), nr: r.nr, kwota: `${ui.krotko(r.gr)} ${config.currency}`, dopisek: ui.odm(r.n, 'zakup', 'zakupy', 'zakupów'), ja: r._id === i.user.id })));
+  const grafika = ui.obrazek(await malarz.topka(osoby), 'topka-klientow', osoby.map((o) => `${o.nr}. ${o.nick} ${o.kwota}`).join(', '));
+  return karta('Topka Klientów', [grafika ? { image: grafika } : lista.map((r) => ui.linia(r.nr < 4 ? e(`nr${r.nr}`) : ui.code(`${r.nr}.`), `<@${r._id}> - ${ui.code(ui.zl(r.gr))}`)).join('\n')]);
 }
 
 // ukryte rangi: zostaje „Klient” i „Zweryfikowany”, progi znikają z profilu (wydane kwoty liczą się dalej)
 const ukryj = (hideRanks) => async (i) => {
-  await i.deferReply({ flags: ui.EPH });
   await ClientPref.updateOne({ guildId: i.guildId, userId: i.user.id }, { hideRanks }, { upsert: true });
   await nadajRangi(i.guild, i.user.id);
   return ODP(hideRanks ? '**Ukryte!** Na profilu zostaje samo __Klient__ i __Zweryfikowany__.' : '**Gotowe!** Twoje __rangi__ znowu **widać**.');
@@ -240,18 +284,23 @@ async function handle(i) {
   if (akcja === 'keyUse') return i.showModal(okienkoKlucza());
   if (akcja === 'keyNew') return (await nowyKlucz(i)) ? i.update(ui.forEdit(await widokKlucza(i))) : i.reply(NIC());
   if (akcja === 'keyDel') return usunKlucz(i).then(() => widokKlucza(i)).then((p) => i.update(ui.forEdit(p)));
-  // historia: szczegóły zakupu i powrót do listy w tej samej wiadomości
-  if (akcja === 'zakup' || akcja === 'zakupy') {
+  if (akcja === 'share') {
+    await i.deferReply({ flags: ui.EPH });
+    return i.editReply(ui.forReply(await pochwal(i)));
+  }
+  // statystyki ↔ zakupy ↔ szczegóły: ta sama wiadomość się podmienia
+  const dalej = { staty: () => kartaStatystyk(i.guild, i.user), zakupy: () => historia(i), zakup: () => zakup(i, i.values[0]) }[akcja];
+  if (dalej) {
     await i.deferUpdate();
-    return i.editReply(ui.forEdit(await (akcja === 'zakup' ? zakup(i, i.values[0]) : historia(i))));
+    return i.editReply(ui.forSwap(await dalej()));
   }
   if (akcja !== 'opt') return null;
   const [co] = i.values;
   if (co === 'keyUse') await i.showModal(okienkoKlucza());
   else if (!WIDOKI[co]) return null;
   else {
-    const p = await WIDOKI[co](i);
-    await (i.deferred ? i.editReply(ui.forReply(p)) : i.reply(p));
+    await i.deferReply({ flags: ui.EPH }); // rysowanie i zdjęcia mogą chwilę potrwać
+    await i.editReply(ui.forReply(await WIDOKI[co](i)));
   }
   return registry.reset(i, 'client');
 }

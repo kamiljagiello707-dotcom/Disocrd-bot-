@@ -136,7 +136,7 @@ async function dodaj(guild, member, byId, umowa = '') {
     '',
     ui.cta(ui.fill(config.texts.recruit.mediaCta, { channel: ids.channelMention(guild.id, 'mediaPanel', '#panel-media') })),
   ];
-  await team.sklad(guild, 'promotions', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [wiersz()], byId, pv });
+  await team.sklad(guild, 'promotions', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [wiersz()], byId, klucz: 'media', pv });
   return { tekst: `<@${member.id}> ma teraz rangę ${ui.code(RANGA)}.` };
 }
 async function usun(guild, userId, byId, powod = '') {

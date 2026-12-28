@@ -2,8 +2,8 @@
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 
-// wybory klienta z panelu (na razie: ukryte rangi za wydaną kwotę)
-const clientPref = new Schema({ guildId: id(), userId: id(), hideRanks: { type: Boolean, default: false } }, { timestamps: true });
+// wybory klienta z panelu: ukryte rangi za wydaną kwotę, ostatnie „Pochwal Się Na Czacie”
+const clientPref = new Schema({ guildId: id(), userId: id(), hideRanks: { type: Boolean, default: false }, sharedAt: { type: Date, default: null } }, { timestamps: true });
 clientPref.index({ guildId: 1, userId: 1 }, { unique: true });
 
 // kto kogo zaprosił (jedno wejście = jeden wpis; ponowne wejście nadpisuje)

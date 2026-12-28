@@ -94,6 +94,23 @@ Właściciel domyślnie nie płaci. Zmienisz to na `#panel-rozliczeń` → `Wybi
 - **Kto ile nagrywa:** `#panel-ownera` → `Ekipa Media`. Tam też dodasz i usuniesz osobę bez podania.
 - Strony i przerwa: `src/config.js` → `media`.
 
+## 🖼️ Karty graficzne
+Bot sam rysuje obrazki z avatarem w pomarańczy zamiast pisać ścianę tekstu:
+
+| Gdzie | Co na karcie |
+|---|---|
+| `#nasza-kadra` | sprzedawca: gwiazdki, co sprzedaje, przyjęta kasa, zamówienia, klienci, legitki |
+| `#panel-klienta`, `/klient` | klient: ranga, pasek do następnej, wydane, zakupy, miejsce w topce, legitki. Kolor karty idzie za rangą |
+| topka klientów i wpłat | podium z koroną, a pod nim reszta. Kto jest poza dziesiątką, ma na dole swój wiersz |
+| powitania, nowa ranga, awanse | baner z avatarem i nickiem tej osoby |
+| `Moje Zaproszenia` | liczba zaproszeń i miejsce w topce |
+
+- **Pochwal Się Na Czacie:** karta klienta leci na `#czat`, raz na 24 h. Kanał i przerwa: `src/config.js` → `share`.
+- **Ozdobne nicki** (𝓚𝓪𝓬𝓹𝓮𝓻, ᴋᴀᴄᴘᴇʀ) bot zamienia na zwykłe litery, a `[LIMIT 100]` sprzedawcy znika.
+- **Kolory rang na kartach:** `src/config.js` → `clientRanks` → `card`. Tło, listki i czcionki leżą w `assets/karty/`.
+- **Wolisz sam tekst?** `src/config.js` → `cards: false`.
+- Rysuje to biblioteka `@napi-rs/canvas`, hosting instaluje ją sam przy starcie. Jak jej zabraknie, bot dalej działa i pokazuje zwykły tekst.
+
 ## 🍹 Strefa VIP
 `#oferty-vip`, `#czat-vip` i głosowy widzą rangi **Stały Klient**, **VIP** i **Legenda**, czyli od 150 PLN wydanych w sklepie.
 
@@ -209,14 +226,14 @@ Wszystko działa od razu po starcie. Włączasz, wyłączasz i podglądasz to na
 | `#czy-legit` | żywe liczby: potwierdzone zakupy i średnia ocena + przyciski do dowodów |
 | `#zaznacz-reakcje` | głosowanie, czy jesteście legit. Reakcja „nie” bez dowodu przez 10 min = przerwa na 7 dni |
 | `#dzienne-statystyki`, `#statystyki` | dzisiejszy dzień, rekordy i liczby całego sklepu, odświeżane co 5 min |
-| `#nasza-kadra` | karta każdego sprzedawcy: przyjęta kasa, zrealizowane zamówienia, największe zamówienie, klienci, legitki, średnia ocena i ostatnie opinie. Zarobku nie widać |
+| `#nasza-kadra` | narysowana karta każdego sprzedawcy: przyjęta kasa, zamówienia, klienci, legitki, gwiazdki i to, co sprzedaje. Przyciski `Opinie Klientów` i `Ostatnie Legitki`. Zarobku nie widać |
 | `#rekrutacja` | podania na Pomocnika, Sprzedawcę i Media |
 | `#partnerstwa` | przycisk otwiera ticket o współpracę, a reklamy partnerów wklejasz tu ręcznie. Panel sam wraca na dół |
 | `#wpłaty-na-projekt` | dobrowolne wsparcie serwera, cel zbiórki i topka wspierających |
 | `#nasze-filmy` | filmy o sklepie od ekipy Media, liczbę widać w nazwie kanału |
 | `#oferty-vip`, `#czat-vip` | strefa dla stałych klientów |
 | `#czat`, `#media`, `#memy`, `#szukam-do-gry` + 3 głosowe | miejsce dla ludzi |
-| `#panel-klienta` | statystyki (wydatki, ranga, zamówienia, miejsce w topce, ulubiony sprzedawca, aktywna zniżka), historia ze szczegółami każdego zakupu, topka, ukrywanie rang, przenoszenie konta |
+| `#panel-klienta` | narysowana karta klienta (ranga, pasek do następnej, wydane, zakupy, miejsce w topce, legitki) z `Pochwal Się Na Czacie`, historia ze szczegółami każdego zakupu, topka na podium, ukrywanie rang, przenoszenie konta |
 | `#wylosuj-zniżkę` | raz na dobę losowanie kodu na tańsze zakupy (od 3% do 15%) |
 | `#restock`, `#konkursy`, `#ogłoszenia`, `#wybierz-pingi` | pingi tylko dla chętnych |
 | `#topka-zaproszeń`, `#propozycje` | ranking zapraszających i pomysły z głosowaniem |

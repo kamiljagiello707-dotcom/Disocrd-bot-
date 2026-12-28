@@ -8,6 +8,7 @@ const registry = require('../panels/registry.js');
 const { InviteJoin, InviteBonus } = require('../db/models');
 const { wyrzucony } = require('./antyraid.js');
 const { sekcja } = require('./rules.js');
+const malarz = require('../services/malarz.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -61,10 +62,15 @@ async function widokMoje(guild, user, tytul = 'Twoje Zaproszenia') {
   const [ile, lista] = await Promise.all([liczba(guild.id, user.id), ranking(guild.id, 0)]);
   const nr = lista.findIndex((r) => r._id === user.id) + 1;
   const linie = [ui.row('Zaproszenia', ui.code(ile), e('zaproszenie')), nr ? ui.row('Miejsce W Topce', ui.code(`${nr}.`), e('topka')) : null];
+  const kim = malarz.wizytowka((await guild.members.fetch(user.id).catch(() => null)) || user);
+  const grafika = ui.obrazek(await malarz.osoba({ ...kim, kafle: [{ ikona: 'zaproszenie', wartosc: String(ile), opis: 'Zaproszenia' }, ...(nr ? [{ ikona: 'topka', wartosc: `#${nr}`, opis: 'Topka' }] : [])] }), 'zaproszenia', `${kim.nick}: ${zapro(ile)}${nr ? `, miejsce w topce ${nr}` : ''}`);
+  if (grafika) return ui.panel({ title: tytul, blocks: [{ image: grafika }], ephemeral: true });
   return ui.panel({ title: tytul, blocks: [{ text: linie.filter(Boolean).join('\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }], ephemeral: true });
 }
 async function handle(i) {
-  return i.customId === 'iv:moje' ? i.reply(await widokMoje(i.guild, i.user)) : null;
+  if (i.customId !== 'iv:moje') return null;
+  await i.deferReply({ flags: ui.EPH });
+  return i.editReply(ui.forReply(await widokMoje(i.guild, i.user)));
 }
 
 // ręczna korekta (/zaproszenia bonus) – tylko administracja

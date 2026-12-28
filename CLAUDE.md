@@ -605,3 +605,11 @@ Układ i design 1:1, słowa własne pod tematykę. Limity długości z sekcji 18
 - **Kanały:** `🎫ヽstwórz·ticketa`, liczniki `➔346`, kategorie `🐻ヽBɛar Shop™ • Zakupy!`. Emotka każdego kanału inna i pod tematykę sklepu.
 - **Samo się robi:** panel LC i opinii zawsze na dole, dzienne statystyki od 00:00 co 15 min, „Czat to nie rynek”, liczniki w nazwach.
 - **Nie kopiuj** cudzych logo, maskotek, banerów, nicków ani ID.
+
+---
+
+## 20. TEKSTY I PANELE – GOTOWA ŚCIĄGA (NAJNOWSZE, WYGRYWA Z 4.x, 17–19)
+Zanim napiszesz jakikolwiek tekst albo panel, przeczytaj `README-TEKSTY-I-PANELE.md`. Są tam: co wysyłać w jakiej sytuacji,
+do czego służy każdy znaczek, teksty wszystkich paneli, ticket krok po kroku, karty, odpowiedzi, PV, zaczepki pod różne
+tematyki i lista rzeczy, których nie robimy. Układ i długość bierzesz stamtąd, a słowa piszesz własne pod dany sklep.
+Gdy właściciel poprawi jakiś tekst albo wygląd, dopisz to od razu do tego pliku.

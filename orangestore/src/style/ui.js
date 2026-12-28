@@ -50,8 +50,6 @@ const stars = (n) => '⭐'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(5 
 // „12.50”, „12,5 PLN”, „€12” → setne części waluty (null = zła kwota)
 const WALUTY = [...new Set(['pln', 'zł', 'zl', 'eur', 'euro', 'usd', 'gbp', '€', '\\$', '£', config.currency.toLowerCase()])].join('|');
 const KWOTA_RE = new RegExp(`^\\s*(?:${WALUTY})?\\s*(\\d{1,3}(?:\\s\\d{3})+|\\d{1,7})(?:[.,](\\d{1,2}))?\\s*(?:${WALUTY})?\\s*$`, 'i');
-// na karty graficzne: „5 371” albo „24.50” (bez zbędnych zer i z odstępem przy tysiącach)
-const krotko = (gr) => (gr % 100 ? (gr / 100).toFixed(2) : String(gr / 100)).replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ' ');
 const grosze = (txt) => {
   const m = KWOTA_RE.exec(String(txt ?? ''));
   return m ? Number(m[1].replace(/\s/g, '')) * 100 + Number((m[2] || '0').padEnd(2, '0')) : null;
@@ -141,6 +139,8 @@ const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${etyk
 const li = (tresc, ikona = e('strzalki')) => linia(ikona, tresc);
 // ponumerowana lista (ostatnie legitki, zamówienia, wpłaty): > »︲**Tytuł:** i szare > -# **1.** …
 const numery = (tytul, lista) => [linia(e('strzalki'), `**${tytul}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
+// kupiona rzecz w jednej linii, jak w legitce: x1 Nitro Gift [25.00 PLN] [Blik]
+const pozycja = (ile, nazwa, gr, metoda) => `x${ile || 1} ${tnij(clean(nazwa).replace(/https?:\/\/\S+|[*_~|`[\]]/g, '').trim() || 'Zakup', 70)} [${zl(gr)}]${metoda ? ` [${metoda}]` : ''}`;
 // nagłówek sekcji: ### 👤︲Informacje O Użytkowniku:
 const sekcja = (ikona, tytul, poziom = 3) => `${'#'.repeat(poziom)} ${S(ikona)}${tytul}`;
 // stopka: „logo • © 2026 OrɑngεStorε™ × Nazwa” albo sama marka (footer: MARKA)
@@ -154,7 +154,6 @@ const zaczepka = (tx, ikona, ...srodek) => {
 
 // ───────────── banery ─────────────
 function bannerOf(klucz) {
-  if (klucz && typeof klucz === 'object') return klucz; // obrazek narysowany przez bota (obrazek niżej)
   const v = klucz && fill(config.banners[klucz], { rok: rok() });
   if (!v) return null;
   if (/^https?:\/\//.test(v)) return { url: v };
@@ -163,9 +162,6 @@ function bannerOf(klucz) {
   const nazwa = path.basename(plik);
   return { url: `attachment://${nazwa}`, file: new AttachmentBuilder(plik, { name: nazwa }) };
 }
-
-// grafika z services/malarz.js → blok { image } albo banner; alt = opis dla osób, które nie widzą obrazka (null = nie ma grafiki)
-const obrazek = (buffer, nazwa, alt) => (buffer ? { url: `attachment://${nazwa}.jpg`, file: new AttachmentBuilder(buffer, { name: `${nazwa}.jpg` }), alt: tnij(alt, 1000) } : null);
 
 // ───────────── komponenty ─────────────
 const etykieta = (l, max) => tnij(napis(`${SYM.sep}${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`), max);
@@ -221,7 +217,7 @@ const bezRamki = (out) => {
 
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
-//         { image: obrazek(…) } (karta narysowana przez bota), { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
+//         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
 // rows: rzędy przycisków i menu pod treścią, 'sep' między nimi = kreska
 // top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek na dole
 // small: mniejszy nagłówek (domyślnie wtedy, gdy panel nie ma banera ani zdjęć)
@@ -248,9 +244,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   const c = frame ? new ContainerBuilder().setAccentColor(color) : bezRamki(out);
   const files = [];
   const wstaw = (b) => {
-    const zdjecie = new MediaGalleryItemBuilder().setURL(b.url);
-    if (b.alt) zdjecie.setDescription(b.alt);
-    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(zdjecie));
+    c.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(b.url)));
     if (b.file) files.push(b.file);
   };
   if (glowa) {
@@ -260,7 +254,6 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   for (const b of klocki) {
     if (b === 'sep') c.addSeparatorComponents(divider());
     else if (b.row) c.addActionRowComponents(b.row);
-    else if (b.image) wstaw(b.image);
     else if (b.file) {
       c.addFileComponents(new FileBuilder().setURL(`attachment://${b.file.name}`));
       files.push(b.file);
@@ -302,8 +295,6 @@ function info(linie, { title, color = config.color, mentions, footer: stopka = '
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
 // po deferReply wiadomość nie ma jeszcze plików – muszą iść razem z treścią
 const forReply = (p) => ({ ...forEdit(p), files: p.files || [] });
-// podmiana widoku w tej samej wiadomości: stara grafika znika, nowa (jeśli jest) idzie razem z treścią
-const forSwap = (p) => ({ ...forReply(p), attachments: [] });
 // edycja bez ponownego wysyłania banera; wiadomość nie ma tego pliku (baner ma już inną nazwę) → druga próba razem z nim
 const edytuj = (msg, p) => msg.edit(forEdit(p)).catch((err) => (p.files?.length ? msg.edit({ ...p, attachments: [] }) : Promise.reject(err)));
 
@@ -379,7 +370,7 @@ function osoby(interaction, id) {
 }
 
 module.exports = {
-  V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, gruby, kwota, zl, krotko, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
-  doslownie, reakcja, text, divider, linia, quote, cta, row, li, numery, sekcja, zaczepka, bannerOf,
-  select, button, wynik, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, forSwap, obrazek, edytuj, modal, wartosc, pliki, osoby,
+  V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, gruby, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
+  doslownie, reakcja, text, divider, linia, quote, cta, row, li, numery, pozycja, sekcja, zaczepka, bannerOf,
+  select, button, wynik, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
 };

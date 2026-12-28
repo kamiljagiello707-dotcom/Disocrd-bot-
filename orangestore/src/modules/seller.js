@@ -98,7 +98,7 @@ async function handle(i) {
 async function doszla(member) {
   if (member.user.bot || !(await sellers.wlacz(member))) return;
   await sellers.poZmianie(member.guild);
-  await team.sklad(member.guild, 'changes', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [team.RANGA()], klucz: 'seller', pv: team.powitanie(member.guild) });
+  await team.sklad(member.guild, 'changes', { tytul: 'Nowa Osoba W Ekipie', osoba: member.user, wiersze: [team.RANGA()], pv: team.powitanie(member.guild) });
 }
 async function odeszla(guild, userId, user) {
   if (!(await sellers.wylacz(guild, userId))) return;

@@ -6,7 +6,7 @@ const ids = require('../ids.js');
 const { kartaStatystyk } = require('../modules/client.js');
 
 module.exports = {
-  data: new SlashCommandBuilder().setName('klient').setDescription('Ile wydane, jaka ranga, zamówienia i miejsce w topce').addUserOption((o) => o.setName('osoba').setDescription('Czyje? (puste = Twoje)')),
+  data: new SlashCommandBuilder().setName('klient').setDescription('Ile wydane, jaka ranga i ostatnie zakupy').addUserOption((o) => o.setName('osoba').setDescription('Czyje? (puste = Twoje)')),
   async execute(i) {
     const user = i.options.getUser('osoba') || i.user;
     const cudze = user.id !== i.user.id;

@@ -12,7 +12,6 @@ const paydata = require('../services/paydata.js');
 const sticky = require('../services/sticky.js');
 const ustawienia = require('../services/ustawienia.js');
 const { Donation, Ticket } = require('../db/models');
-const malarz = require('../services/malarz.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -59,9 +58,6 @@ async function topka(i) {
     { $limit: D.top },
   ]);
   if (!lista.length) return ODP(TX.empty, 'info');
-  const osoby = await Promise.all(lista.map(async (x, n) => ({ ...(x._id ? await malarz.poId(i.guild, x._id) : { nick: TX.anon, avatar: null }), nr: n + 1, kwota: `${ui.krotko(x.gr)} ${config.currency}`, dopisek: '', ja: x._id === i.user.id })));
-  const grafika = ui.obrazek(await malarz.topka(osoby), 'topka-wplat', osoby.map((o) => `${o.nr}. ${o.nick} ${o.kwota}`).join(', '));
-  if (grafika) return ui.panel({ title: TX.top, blocks: [{ image: grafika }], ephemeral: true, footer: TX.title });
   return ui.panel({ title: TX.top, blocks: [ui.numery('Wspierają Nas', lista.map((x) => `${x._id ? `<@${x._id}>` : ui.code(TX.anon)} . ${ui.code(ui.zl(x.gr))}`))], ephemeral: true, footer: TX.title });
 }
 
@@ -276,10 +272,7 @@ async function handle(i) {
   const akcja = i.customId.split(':')[1];
   if (akcja === 'new') return tickets.pokazFormularz(i, TYP);
   if (akcja === 'newM') return zaloz(i);
-  if (akcja === 'top') {
-    await i.deferReply({ flags: ui.EPH });
-    return i.editReply(ui.forReply(await topka(i)));
-  }
+  if (akcja === 'top') return i.reply(await topka(i));
 
   if (!ids.isBoss(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
   if (akcja === 'ok' || akcja === 'okM') {

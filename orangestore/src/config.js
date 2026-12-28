@@ -499,17 +499,12 @@ module.exports = {
     top: 10, // ile osób na #topka·zaproszeń
   },
 
-  // ───────────── KARTY GRAFICZNE (Nasza Kadra, statystyki klienta, topka, powitania, nowe rangi) ─────────────
-  // Bot rysuje je sam z avatara i liczb. false = wszędzie zwykły tekst. „Pochwal Się”: karta klienta leci na wybrany kanał, raz na X h
-  cards: true,
-  share: { channel: 'chat', cooldownH: 24 },
-
   // ───────────── RANGI KLIENTÓW (min = ile PLN trzeba łącznie wydać) – bot daje najwyższą zdobytą sam ─────────────
   clientRanks: [
-    { key: 'client', min: 1, card: 0xff9a1f }, // po pierwszym zakupie; card = kolor karty graficznej z tą rangą
-    { key: 'regular', min: 150, card: 0xffb31f },
-    { key: 'vip', min: 400, card: 0xff5e78 },
-    { key: 'legend', min: 1000, card: 0x6ad5ff },
+    { key: 'client', min: 1 }, // po pierwszym zakupie
+    { key: 'regular', min: 150 },
+    { key: 'vip', min: 400 },
+    { key: 'legend', min: 1000 },
   ],
 
   vipZone: ['regular', 'vip', 'legend'], // te rangi klientów widzą Strefę VIP
@@ -709,7 +704,6 @@ module.exports = {
       title: 'Witamy',
       body: '**Siemka {user}**! Fajnie, że **wpadasz** do __naszego sadu__!',
       body2: '**Rozejrzyj się** na {channel} - __świeże zbiory__ już na Ciebie **czekają**!',
-      card: 'SIEMKA', // napis na grafice z avatarem, pod nim nick
       remind: '**Pamiętaj**, że __łamanie__ **regulaminu** może skończyć się __banem__.',
       count: 'Witamy w sadzie! Osoba nr {n}', // wyłączony przycisk pod powitaniem
     },
@@ -836,9 +830,7 @@ module.exports = {
       placeholder: 'Wybierz Sprzedawcę Z Listy!',
       gone: 'Ta osoba **już** u nas __nie sprzedaje__.',
       fresh: '**Świeżo** w ekipie, __pierwsze zamówienie__ jeszcze **przed nami**!',
-      since: '{user} jest z nami od {when}',
       reviews: 'Opinie Klientów',
-      lcs: 'Ostatnie Legitki',
       card: 'Karta Sprzedawcy',
       back: 'Cała Kadra',
     },
@@ -884,14 +876,6 @@ module.exports = {
       pickOrder: 'Wybierz Zakup, Żeby Zobaczyć Więcej!',
       back: 'Wszystkie Zakupy',
       lc: 'Zobacz Legitkę',
-      orders: 'Moje Zakupy',
-      stats: 'Moje Statystyki',
-      // „Pochwal Się” – karta klienta na #czat
-      share: 'Pochwal Się Na Czacie',
-      shared: '{user} **chwali się** swoją __kartą klienta__!',
-      sharedDone: '**Poszło!** Twoja __karta__ wisi już na {channel}.',
-      sharedOff: '**Teraz** nie da się tego __wysłać__. Spróbuj **za chwilę**.',
-      check: 'Zobacz Swoją Kartę',
     },
     drop: {
       title: 'Wylosuj Zniżkę',

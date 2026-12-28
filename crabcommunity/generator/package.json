@@ -4,5 +4,5 @@
   "private": true,
   "description": "Generator logo i banerów CrabCommunity",
   "scripts": { "banery": "node wszystkie.js ..", "logo": "node grafiki.js .. && bash gif.sh .." },
-  "dependencies": { "@fontsource/bungee": "^5.2.0", "@phosphor-icons/core": "^2.1.1", "playwright": "^1.50.0" }
+  "dependencies": { "@fontsource/bungee": "^6.0.1", "@phosphor-icons/core": "^2.1.1", "playwright": "^1.50.0" }
 }

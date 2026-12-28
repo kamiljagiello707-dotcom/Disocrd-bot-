@@ -78,7 +78,7 @@ kom('zapytaj', 'Zadaj pytanie asystentowi AI', null, (d) => d.addStringOption(te
 kom('pomoc', 'Co potrafi Aurabot?', null, null, (i, { ui }) => i.reply(ui.panel({
   title: 'Pomoc', ephemeral: true,
   blocks: [ui.quote('**Opisujesz** serwer w kilku słowach, a **__reszta__** robi się sama!', ui.e('magia')), [['/caly_design', 'cały serwer z panelami'], ['/server_design', 'same role i kanały'], ['/panel_bota', 'wszystkie funkcje'], ['/setup', 'nazwa, kolor i panel bota'], ['/konkurs', 'szybki konkurs'], ['/ranga', 'Twój poziom']].map(([k, o]) => ui.li(`**${k}** - ${o}`)).join('\n')],
-  rows: config.supportUrl ? [ui.buttons(ui.linkButton(config.supportUrl, 'Serwer Pomocy', ui.e('pomoc')))] : [],
+  rows: [ui.buttons(ui.linkButton(dostep.zaproszenie(i.client.application.id), 'Dodaj Na Swój Serwer', ui.e('plus')), config.supportUrl && ui.linkButton(config.supportUrl, 'Serwer Pomocy', ui.e('pomoc')))],
 })));
 
 // ───────────── moderacja ─────────────
@@ -116,7 +116,7 @@ kom('ostrzezenia', 'Lista ostrzeżeń danej osoby', P.ModerateMembers, (d) => d.
   const u = i.options.getUser('osoba');
   if (i.options.getBoolean('wyczysc')) { await Osoba.updateOne({ guildId: guild.id, userId: u.id }, { warny: [] }); return i.reply(ui.notice(`<@${u.id}> ma już **__czyste konto__**.`, 'ok')); }
   const w = (await Osoba.findOne({ guildId: guild.id, userId: u.id }).lean())?.warny || [];
-  return i.reply(w.length ? ui.panel({ title: 'Ostrzeżenia', ephemeral: true, blocks: [{ text: ui.numery(`Ostrzeżenia: ${u.username}`, w.slice(-15).map((x) => `${ui.code(x.powod || 'bez powodu')} od <@${x.kto}> ${ui.ts(x.data)}`)), thumbnail: u.displayAvatarURL({ size: 256 }) }] }) : ui.notice('Ta osoba **nie ma** żadnych __ostrzeżeń__.', 'info'));
+  return i.reply(w.length ? ui.panel({ title: 'Ostrzeżenia', ephemeral: true, blocks: [{ text: [ui.row('Osoba', `<@${u.id}>`), ui.numery('Ostrzeżenia', w.slice(-15).map((x) => `${ui.code(x.powod || 'bez powodu')} od <@${x.kto}> ${ui.ts(x.data)}`))].join('\n'), thumbnail: u.displayAvatarURL({ size: 256 }) }] }) : ui.notice('Ta osoba **nie ma** żadnych __ostrzeżeń__.', 'info'));
 });
 kom('wycisz', 'Przerwa od pisania', P.ModerateMembers, (d) => d.addUserOption(osoba('Kto?')).addStringOption(tekst('czas', 'Na ile? np. 30m, 2h, 1d', true, 10)).addStringOption(tekst('powod', 'Za co?', false, 300)), async (i, c) => {
   const { ui } = c;

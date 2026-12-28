@@ -41,6 +41,7 @@ const poziomy = {
   async karta(c, user) {
     const { ui, guild, g } = c;
     const o = (await Osoba.findOne({ guildId: guild.id, userId: user.id }).lean()) || { xp: 0, poziom: 0, wiadomosci: 0 };
+    o.poziom = Math.max(o.poziom || 0, poziomZ(o.xp || 0));
     const miejsce = (await Osoba.countDocuments({ guildId: guild.id, xp: { $gt: o.xp } })) + 1;
     const nast = (g.moduly.poziomy?.dane?.rangi || []).find((r) => r.poziom > o.poziom);
     return ui.panel({ title: 'Twój Poziom', ephemeral: true, blocks: [{ text: [ui.row('Poziom', ui.code(o.poziom)), ui.row('Miejsce', ui.code(`#${miejsce}`)), ui.row('Wiadomości', ui.code(o.wiadomosci)), ui.row('Do Następnego', ui.code(`${xpNa(o.poziom + 1) - o.xp} XP`)), nast ? ui.row('Kolejna Ranga', `${ui.code(nast.nazwa)} od poziomu ${ui.code(nast.poziom)}`) : null].filter(Boolean).join('\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }] });

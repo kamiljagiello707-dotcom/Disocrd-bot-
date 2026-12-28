@@ -22,7 +22,7 @@ const DOSTEPY = ['wszyscy', 'czytanie', 'gosc', 'klient', 'ekipa', 'admin', 'zar
 
 const b = (...l) => l.reduce((a, x) => a | x, 0n);
 const PISANIE = b(P.SendMessages, P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads);
-const MOJE = b(P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.EmbedLinks, P.AttachFiles, P.AddReactions, P.UseExternalEmojis, P.ManageMessages, P.ManageChannels, P.Connect, P.MoveMembers);
+const MOJE = b(P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.EmbedLinks, P.AttachFiles, P.AddReactions, P.UseExternalEmojis, P.ManageMessages, P.PinMessages, P.ManageChannels, P.Connect, P.MoveMembers);
 const POZIOMY = ['zarzad', 'admin', 'mod', 'pomoc'];
 const roleEkipy = (guild, g, od = 'pomoc') => Object.entries(g.ekipa || {}).filter(([id, p]) => guild.roles.cache.has(id) && POZIOMY.indexOf(p) <= POZIOMY.indexOf(od)).map(([id]) => id);
 const rola = (guild, g, k) => (guild.roles.cache.has(g.role?.[k]) ? g.role[k] : null);

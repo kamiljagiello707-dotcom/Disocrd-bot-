@@ -61,6 +61,8 @@ function rozpoznaj(opis) {
     const n = (t.match(new RegExp(v.slowa, 'gi')) || []).length;
     if (n > ile) [naj, ile] = [k, n];
   }
+  // „sklep z kluczami do gier” to dalej sklep, nawet jak o grach jest w opisie więcej słów
+  if (['gaming', 'spolecznosc', 'anime', 'muzyka', 'streamer'].includes(naj) && /sklep|\bshop|\w+shop\b|store\b|sprzeda|\bskup|\bmarket/.test(t)) return 'sklep';
   return naj;
 }
 // „nazwa: X”, „pod nazwą X”, „o nazwie X”, „nazywa się X”, „NitroLand” w cudzysłowie

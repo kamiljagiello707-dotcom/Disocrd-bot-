@@ -59,7 +59,13 @@ async function otworz(c, user, { typ, nazwaTypu, odpowiedzi = [], produkt, cena 
   await log(guild, 'Ticket Otwarty', [ui.row('Osoba', `<@${user.id}> ${ui.code(user.username)}`), ui.row('Kategoria', ui.code(nazwaTypu)), ui.row('ID Ticketa', ui.code(t.kod))], { user, ikona: 'ticket' });
   return { t, k };
 }
-const pingi = (c) => kanaly.roleEkipy(c.guild, c.g).slice(0, 4);
+// pingujemy tych, co siedzą na ticketach (pomoc i moderacja), a zarząd dopiero, gdy nikogo niżej jeszcze nie ma
+function pingi(c) {
+  const role = kanaly.roleEkipy(c.guild, c.g);
+  const zLudzmi = (l) => role.filter((id) => l.includes(c.g.ekipa[id]) && c.guild.roles.cache.get(id).members.size);
+  for (const l of [['pomoc', 'mod'], ['admin'], ['zarzad']]) { const r = zLudzmi(l); if (r.length) return r.slice(-4); }
+  return role.slice(-4);
+}
 async function podsumowanie(c, t, ping = false) {
   const { ui, guild } = c;
   const user = await guild.client.users.fetch(t.userId).catch(() => null);

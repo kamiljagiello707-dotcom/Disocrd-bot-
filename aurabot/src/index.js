@@ -131,6 +131,7 @@ async function gotowy(client) {
   zegary.forEach((z) => z.unref?.());
   status(client);
   setTimeout(() => tick(client), 5000).unref?.();
+  console.log(`🔗 Dodaj bota na serwer: ${dostep.zaproszenie(client.application.id)}`);
   console.log(`🔮 ${config.name} gotowy!`);
   // w tle: ikonki w kolorach serwerów, potem panele ze starym wyglądem
   const { paleta } = require('./grafika/kolory.js');

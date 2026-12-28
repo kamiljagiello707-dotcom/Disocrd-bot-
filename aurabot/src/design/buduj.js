@@ -11,7 +11,7 @@ const emotki = require('../style/emotki.js');
 const silnik = require('../moduly.js');
 
 const b = (...l) => l.reduce((a, x) => a | x, 0n);
-const MOD = b(P.ManageMessages, P.KickMembers, P.ModerateMembers, P.MoveMembers, P.MuteMembers, P.ManageNicknames);
+const MOD = b(P.ManageMessages, P.PinMessages, P.KickMembers, P.ModerateMembers, P.MoveMembers, P.MuteMembers, P.ManageNicknames);
 const ADMIN = b(MOD, P.BanMembers, P.ViewAuditLog, P.MentionEveryone);
 // AI wybiera tylko poziom, a konkretne uprawnienia są stałe (administratora bot nie daje nikomu)
 const PRAWA = { zarzad: b(ADMIN, P.ManageGuild, P.ManageChannels, P.ManageRoles), admin: ADMIN, mod: MOD, pomoc: P.ManageMessages };

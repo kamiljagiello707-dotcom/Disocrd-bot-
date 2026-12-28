@@ -1,4 +1,4 @@
-// /klient [osoba] – te same 3 wiersze co „Twoje Statystyki” w Panelu Klienta; cudze widzi tylko nasza ekipa
+// /klient [osoba] – ta sama karta co „Twoje Statystyki” w Panelu Klienta; cudze widzi tylko nasza ekipa
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');

@@ -1,4 +1,4 @@
-// 🍊 OrangeStore︲PANEL KLIENTA: statystyki (zawsze 3 wiersze: ile wydane, ranga, ile brakuje), historia zakupów, topka, ukrywanie rang
+// 🍊 OrangeStore︲PANEL KLIENTA: statystyki (ile wydane, ranga, ile brakuje + szczegóły zakupów), historia zakupów, topka, ukrywanie rang
 // i przenoszenie wszystkiego na nowe konto kluczem. Rangi za wydaną kwotę (config.clientRanks) nadają się same po każdym zamówieniu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -21,7 +21,7 @@ registry.register('client', async () => {
     blocks: [ui.zaczepka(tx, 'portfel')],
     rows: [
       ui.select('cl:opt', tx.placeholder, [
-        { label: 'Moje Statystyki', description: 'Zobacz, ile już u nas poszło', value: 'stats', emoji: e('statystyki') },
+        { label: 'Moje Statystyki', description: 'Wydane, ranga i Twoje zamówienia', value: 'stats', emoji: e('statystyki') },
         { label: 'Historia Zakupów', description: 'Twoje ostatnie zakupy', value: 'orders', emoji: e('zegar') },
         { label: 'Topka Klientów', description: 'Kto wydał najwięcej?', value: 'top', emoji: e('topka') },
         { label: 'Ukryj Rangi', description: 'Zostaje samo Klient', value: 'hide', emoji: e('klodka') },
@@ -74,29 +74,61 @@ async function poZakupie(guild, userId) {
 
 // ───────────── WIDOKI ─────────────
 const karta = (tytul, blocks, dalej = {}) => ui.panel({ title: tytul, blocks, ephemeral: true, footer: tytul, ...dalej });
-// zawsze 3 osobne cytaty: ile wydane • ranga • ile brakuje (cudze = /klient dla ekipy)
+// szczegóły pod statystykami (dopiero po pierwszym zakupie)
+async function szczegoly(guildId, userId, gr) {
+  const [[z], [ulubiony], wyzej, legitki, opinie] = await Promise.all([
+    Ticket.aggregate([{ $match: zakonczone(guildId, { userId }) }, { $group: { _id: null, n: { $sum: 1 }, max: { $max: '$priceGr' }, od: { $min: '$realizedAt' }, ost: { $max: '$realizedAt' } } }]),
+    Ticket.aggregate([{ $match: zakonczone(guildId, { userId, realizedBy: { $ne: null } }) }, { $group: { _id: '$realizedBy', n: { $sum: 1 } } }, { $sort: { n: -1, _id: 1 } }, { $limit: 1 }]),
+    miejsce(guildId, userId, gr),
+    LegitCheck.countDocuments({ guildId, userId }),
+    Review.countDocuments({ guildId, userId }),
+  ]);
+  if (!z) return null;
+  return [
+    ui.row('Zrealizowane', ui.code(ui.odm(z.n, 'zamówienie', 'zamówienia', 'zamówień')), e('koszyk')),
+    ui.row('Średnio Za Zakup', ui.code(ui.zl(gr / z.n)), e('statystyki')),
+    ui.row('Największy Zakup', ui.code(ui.zl(z.max)), e('pieniadze')),
+    ui.row('Miejsce Na Topce', ui.code(`#${wyzej}`), e('topka')),
+    ulubiony ? ui.row('Najczęściej U', `<@${ulubiony._id}>`, e('osoba')) : null,
+    ui.row('Legitki', ui.code(legitki), e('legit')),
+    ui.row('Opinie', ui.code(opinie), e('opinie')),
+    ui.row('Klient Od', ui.ts(z.od, 'D'), e('kalendarz')),
+    ui.row('Ostatni Zakup', ui.ts(z.ost), e('zegar')),
+  ].filter(Boolean).join('\n');
+}
+// które miejsce na topce (ta sama kolejność co w topka: kwota, a przy remisie ID)
+async function miejsce(guildId, userId, gr) {
+  const [r] = await Ticket.aggregate([{ $match: zakonczone(guildId) }, { $group: { _id: '$userId', gr: { $sum: '$priceGr' } } }, { $match: { $or: [{ gr: { $gt: gr } }, { gr, _id: { $lt: userId } }] } }, { $count: 'n' }]);
+  return (r?.n || 0) + 1;
+}
+// 3 osobne cytaty: ile wydane • ranga • ile brakuje, pod kreską szczegóły (cudze = /klient dla ekipy)
 async function kartaStatystyk(guild, user, cudze = false) {
   const { gr } = await wydane(guild.id, user.id);
+  const wiecej = await szczegoly(guild.id, user.id, gr);
   const { obecna, nastepna } = rangaDla(gr);
   const linie = [
     ui.quote(`**${cudze ? 'Wydane' : 'Wydałeś'} u nas:** ${ui.code(ui.zl(gr))}`),
     ui.quote(`**${cudze ? 'Aktualna' : 'Twoja'} ranga:** ${obecna ? wzmianka(guild.id, obecna.key) : ui.code('Brak rangi')}`),
     ui.quote(nastepna ? `**Do następnej:** ${ui.code(ui.zl(nastepna.min * 100 - gr))}` : 'To już **__najwyższa__ ranga**!'),
   ];
-  return karta(cudze ? 'Statystyki Klienta' : 'Twoje Statystyki', [{ text: linie.join('\n\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }]);
+  return karta(cudze ? 'Statystyki Klienta' : 'Twoje Statystyki', [{ text: linie.join('\n\n'), thumbnail: user.displayAvatarURL({ size: 256 }) }, ...(wiecej ? ['sep', wiecej] : [])]);
 }
 
 async function historia(i) {
   const lista = await Ticket.find(zakonczone(i.guildId, { userId: i.user.id })).sort({ realizedAt: -1 }).limit(10).lean();
   if (!lista.length) return ODP('**Nie masz** jeszcze żadnych __zakupów__.', 'info');
-  const wpis = (t) => `${ui.tnij(ui.clean(t.product) || 'Zakup', 80)} . ${ui.zl(t.priceGr)} . ${ui.ts(t.realizedAt)}`;
-  return karta('Historia Zakupów', [ui.numery('Ostatnie Zakupy', lista.map(wpis))]);
+  const { gr, n } = await wydane(i.guildId, i.user.id);
+  const wpis = (t) => `${ui.tnij(ui.clean(t.product) || 'Zakup', 80)} . ${ui.zl(t.priceGr)}${t.realizedBy ? ` . <@${t.realizedBy}>` : ''} . ${ui.ts(t.realizedAt)}`;
+  return karta('Historia Zakupów', [[ui.row('Zrealizowane', ui.code(ui.odm(n, 'zamówienie', 'zamówienia', 'zamówień')), e('koszyk')), ui.row('Wydane', ui.code(ui.zl(gr)), e('pieniadze'))].join('\n'), 'sep', ui.numery('Ostatnie Zakupy', lista.map(wpis))]);
 }
 
 async function topka(i) {
   const top = await Ticket.aggregate([{ $match: zakonczone(i.guildId) }, { $group: { _id: '$userId', gr: { $sum: '$priceGr' } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 10 }]);
   if (!top.length) return ODP('**Topka** jest jeszcze __pusta__.', 'info');
-  return karta('Topka Klientów', [top.map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(ui.zl(r.gr))}`)).join('\n')]);
+  // ktoś spoza dziesiątki widzi pod listą swoje miejsce
+  const { gr, n } = await wydane(i.guildId, i.user.id);
+  const moje = n && !top.some((r) => r._id === i.user.id) ? ui.row('Twoje Miejsce', `${ui.code(`#${await miejsce(i.guildId, i.user.id, gr)}`)} ${ui.code(ui.zl(gr))}`, e('topka')) : null;
+  return karta('Topka Klientów', [top.map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(ui.zl(r.gr))}`)).join('\n'), ...(moje ? ['sep', moje] : [])]);
 }
 
 // ukryte rangi: zostaje „Klient” i „Zweryfikowany”, progi znikają z profilu (wydane kwoty liczą się dalej)

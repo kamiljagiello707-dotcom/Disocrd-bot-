@@ -50,7 +50,7 @@ const client = new Client({
     GatewayIntentBits.GuildMessageReactions, // #zaznacz·reakcje (✔ / ✖ pod panelem)
     GatewayIntentBits.MessageContent, // cisza w ticketach, transkrypty i logi wiadomości (uprzywilejowany – „Message Content Intent”)
     GatewayIntentBits.GuildInvites, // kto kogo zaprosił
-    GatewayIntentBits.GuildModeration, // logi: bany
+    GatewayIntentBits.GuildModeration, // logi: bany i dziennik zdarzeń (Anty Nuke)
     GatewayIntentBits.GuildVoiceStates, // logi: kanały głosowe
   ],
   partials: [Partials.Message, Partials.Reaction, Partials.User, Partials.GuildMember], // zdarzenia także dla starszych wiadomości i osób spoza pamięci
@@ -118,9 +118,10 @@ client.on(Events.InteractionCreate, (i) => onInteraction(i).catch(() => {}));
 const ZDARZENIA = [
   'messageCreate', 'messageUpdate', 'messageDelete', 'messageReactionAdd', 'messageReactionRemove', 'guildMemberAdd', 'guildMemberRemove', 'guildMemberUpdate', 'inviteCreate', 'inviteDelete',
   'channelCreate', 'channelUpdate', 'channelDelete', 'roleCreate', 'roleDelete', 'guildBanAdd', 'guildBanRemove', 'voiceStateUpdate', 'userUpdate',
+  'guildAuditLogEntryCreate', // dziennik zdarzeń: kto usuwa, banuje, zmienia uprawnienia (ochrona serwera)
 ];
 async function zdarzenie(nazwa, ...args) {
-  if (!db.gotowa() || obcy(args[0]?.guild?.id || args[0]?.guildId || args[0]?.message?.guildId)) return;
+  if (!db.gotowa() || obcy(args[0]?.guild?.id || args[0]?.guildId || args[0]?.message?.guildId || (nazwa === 'guildAuditLogEntryCreate' && args[1].id))) return;
   for (const m of moduly) {
     const fn = m.events?.[nazwa];
     if (!fn) continue;

@@ -16,6 +16,7 @@ const TX = config.texts.automod;
 const MIN = 60 * 1000;
 // pilnujemy tylko kanałów, na których pisze każdy (na ticketach link do PayPala jest w porządku, a #legit-checki sprawdza lc.js)
 const PILNOWANE = config.categories.flatMap((k) => k.channels).filter((c) => ['write', 'vipWrite'].includes(c.type) && c.key !== 'lc').map((c) => c.key);
+const zalatwione = new Set(); // ID wiadomości, które skasował już Anty Scam (modules/antyscam.js jest przed tym modułem)
 const pilnowany = (msg) => PILNOWANE.some((k) => ids.channelId(msg.guild.id, k) === msg.channelId);
 // treść razem z przekazanymi dalej wiadomościami („Przekaż”)
 const tresc = (msg) => [msg.content, ...[...(msg.messageSnapshots?.values?.() || [])].map((m) => m.content)].filter(Boolean).join('\n');
@@ -58,11 +59,13 @@ function spam(msg) {
 }
 // co jakiś czas zapominamy tych, co już nic nie piszą
 async function tick() {
+  if (zalatwione.size > 500) zalatwione.clear();
   for (const [k, l] of ostatnie) if (Date.now() - l.at(-1).at > MIN) ostatnie.delete(k);
 }
 
 // ───────────── KARA ─────────────
 const usun = async (msg) => {
+  zalatwione.add(msg.id);
   oznacz(msg.id); // zwykły log „Usunięta Wiadomość” byłby drugim o tym samym
   await msg.delete().catch(() => {});
 };
@@ -73,7 +76,7 @@ async function ukarz(msg, co, wiadomosci = [msg]) {
   await Strike.create({ guildId: guild.id, userId: author.id, kind: co, points: punkty, text: tresc(msg).slice(0, 500) });
   const od = new Date(Date.now() - A.memoryH * 60 * MIN);
   const suma = (await Strike.find({ guildId: guild.id, userId: author.id, createdAt: { $gte: od } }, { points: 1 }).lean()).reduce((n, s) => n + s.points, 0);
-  const minut = Math.max(co === 'spam' ? A.spam.timeoutMin : 0, ...A.penalties.filter((k) => suma >= k.at).map((k) => k.min));
+  const minut = Math.max(A.atOnce[co] || 0, ...A.penalties.filter((k) => suma >= k.at).map((k) => k.min));
   const member = msg.member || (await guild.members.fetch(author.id).catch(() => null));
   let kara = 'Upomnienie';
   if (minut && member) {
@@ -91,7 +94,7 @@ async function ukarz(msg, co, wiadomosci = [msg]) {
     [
       ui.row('Osoba', kto(author), e('osoba')),
       ui.row('Kanał', `<#${msg.channelId}>`, e('hashtag')),
-      ui.row('Treść', ui.code(ui.tnij(tresc(msg) || 'Sam załącznik', 900)), e('czat')),
+      ui.row('Treść', ui.code(ui.tnij(tresc(msg) || [...(msg.attachments?.values() || [])].map((a) => a.name).join(', ') || 'Sam załącznik', 900)), e('czat')),
       wiadomosci.length > 1 ? ui.row('Usunięte Wiadomości', ui.code(wiadomosci.length), e('kosz')) : null,
       ui.row('Kara', ui.code(kara), e('mlotek')),
     ],
@@ -100,7 +103,7 @@ async function ukarz(msg, co, wiadomosci = [msg]) {
 }
 
 async function sprawdz(msg, nowa = true) {
-  if (!msg.guild || !msg.author || msg.author.bot || !pilnowany(msg) || ids.isTeam(msg.member)) return null;
+  if (!msg.guild || !msg.author || msg.author.bot || zalatwione.has(msg.id) || !pilnowany(msg) || ids.isTeam(msg.member)) return null;
   const winne = nowa && ustawienia.ochrona(msg.guild.id).raid ? spam(msg) : null;
   if (winne) return ukarz(msg, 'spam', winne);
   const tekst = tresc(msg);
@@ -110,4 +113,4 @@ async function sprawdz(msg, nowa = true) {
 // dopisany później link też znika
 const messageUpdate = (stara, nowa) => (nowa.partial || stara.content === nowa.content ? null : sprawdz(nowa, false));
 
-module.exports = { name: 'ochrona czatu', tick, events: { messageCreate: (msg) => sprawdz(msg), messageUpdate }, wpadka };
+module.exports = { name: 'ochrona czatu', tick, events: { messageCreate: (msg) => sprawdz(msg), messageUpdate }, wpadka, ukarz, tresc, zalatwione };

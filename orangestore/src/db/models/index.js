@@ -10,6 +10,7 @@ module.exports = {
   ...require('./Rewards.js'),
   ...require('./Item.js'),
   ...require('./Team.js'),
+  ...require('./Guard.js'),
   Proposal: require('./Proposal.js'),
   Application: require('./Application.js'),
   Strike: require('./Strike.js'),

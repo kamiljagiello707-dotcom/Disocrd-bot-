@@ -6,6 +6,8 @@ const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const blacklist = require('./blacklist.js');
 const antyraid = require('./antyraid.js');
+const straz = require('../services/straz.js');
+const zamek = require('../services/zamek.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -31,6 +33,8 @@ async function zweryfikuj(i) {
 async function handle(i) {
   const [, akcja, a, b, t] = i.customId.split(':');
   if (antyraid.trwa(i.guildId)) return i.reply(ODP(ui.fill(config.texts.raid.verify, { when: ui.ts(antyraid.koniecO(i.guildId) / 1000) }), 'info'));
+  if (zamek.trwa(i.guildId)) return i.reply(ODP(config.texts.ochrona.lockVerify, 'info'));
+  if (straz.wKwarantannie(i.guildId, i.user.id)) return i.reply(ODP(config.texts.ochrona.jailVerify, 'err'));
   if (akcja === 'start') {
     const rola = ids.roleId(i.guildId, 'member');
     if (rola && i.member.roles.cache.has(rola)) return i.reply(ODP('**Masz już** dostęp do __serwera__.', 'info'));

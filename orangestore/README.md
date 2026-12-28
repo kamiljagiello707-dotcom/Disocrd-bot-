@@ -141,19 +141,55 @@ Nazwa to `ヽOrɑngεStorε™ • Właściciel`, a na końcu stoi ikonka.
 ---
 
 ## 🛡️ Ochrona serwera
-Wszystko działa od razu po starcie, a włączysz i wyłączysz to na `#panel-ownera` → `Ochrona Serwera`.
+Wszystko działa od razu po starcie. Włączasz, wyłączasz i podglądasz to na `#panel-ownera` → `Ochrona Serwera`, a alarmy lecą na `#logi-ochrony` (przy ataku także na PV do założyciela serwera).
+
+**Gdy ktoś atakuje od środka** (przejęte konto administratora, zły człowiek w ekipie albo obcy bot):
 
 | Co | Co robi |
 |---|---|
+| **Anty Nuke** | ktoś masowo usuwa kanały i rangi, banuje, wyrzuca albo robi kanały i webhooki → bot od razu zabiera mu wszystkie rangi (kwarantanna) |
+| **Auto Naprawa** | po ataku bot sam stawia usunięte kanały i rangi z tymi samymi uprawnieniami, oddaje rangi ludziom, wysyła panele, odtwarza otwarte tickety, zdejmuje bany i usuwa śmieci |
+| **Anty Bot** | bot dodany przez kogoś innego niż założyciel i Zaufani wylatuje. Na alarmie jest przycisk `Wpuść Bota` |
+| **Straż Serwera** | cofa pojedyncze groźne zmiany: `Administrator` dołożony do rangi, ranga zarządu dana ręcznie, obcy webhook, zmieniona nazwa albo ikona serwera |
+
+**Gdy ktoś atakuje z zewnątrz:**
+
+| Co | Co robi |
+|---|---|
+| **Anty Scam** | na każdym kanale kasuje podróbki Discorda, Steama i PayPala, strony zbierające IP, linki schowane pod innym adresem i pliki typu `.exe`. Gdy ktoś w minutę wrzuca to samo na 3 kanały, uznaje konto za przejęte: klient dostaje dobę przerwy, a ktoś z ekipy kwarantannę |
+| **Anty Podszywanie** | ktoś spoza ekipy ma nick jak sklep, właściciel albo sprzedawca (także `0rangeStore`) → bot zmienia mu nick. Zwykłe imię, np. „Kacper”, tylko trafia do logów |
+| **Anty RAID** | łapie falę wejść (8 osób w 20 s) i spam na czacie |
 | **Anty Link** | kasuje linki do obcych stron. GIF-y z Tenora i Giphy zostają, resztę dopisujesz w `Dozwolone Strony` |
 | **Anty Reklama** | kasuje zaproszenia na inne serwery (także `discord . gg / kod`), teksty typu „wbijajcie na mój serwer” i `@everyone`. Zaproszenie na Twój serwer zostaje |
 | **Czat To Nie Rynek** | trzyma kartę z zasadami na `#czat` i kasuje oferty typu „sprzedam … 20 zł, pisz pw” |
-| **Anty RAID** | łapie falę wejść (8 osób w 20 s) i spam na czacie |
 
-- **Kary na czacie:** link i oferta to 1 punkt, reklama, `@everyone` i spam po 2. Za 3 punkty w ciągu doby jest 10 minut przerwy, za 5 godzina, za 7 cała doba. Za spam przerwa jest od razu.
-- **Tryb RAID** trwa 15 minut: stoją zaproszenia, weryfikacja i PV między osobami z serwera, a konta młodsze niż 7 dni bot od razu wyrzuca (mogą potem wrócić). Administracja dostaje ping na `#logi-kar` z przyciskiem do wyłączenia. Możesz go też włączyć ręcznie.
-- **Ekipy** bot nie rusza, a na ticketach linki są dozwolone.
-- Liczby zmienisz w `src/config.js` → `automod` i `raid`.
+**Przyciski w panelu:**
+- **Sprawdź Serwer** szuka dziur w ustawieniach (rola bota, uprawnienia rang, widoczne kanały ekipy, 2FA, AutoMod Discorda, obce webhooki…), a `Napraw` od razu łata to, co się da.
+- **Kopia Serwera** robi się sama co 6 godzin i bot trzyma 10 ostatnich. Możesz ją zrobić ręcznie i przywrócić to, czego brakuje.
+- **Zaufani** to osoby i boty, których ochrona nigdy nie zatrzyma. Listę ustawia tylko założyciel serwera.
+- **Zamknij Serwer** blokuje pisanie, głosowe, zaproszenia i weryfikację. Tickety działają dalej, a `Otwórz Serwer` oddaje dokładnie te uprawnienia, które były.
+- **Tryb RAID** trwa 15 minut: stoją zaproszenia, weryfikacja i PV między osobami z serwera, a konta młodsze niż 7 dni bot od razu wyrzuca (mogą potem wrócić). Włącza się sam przy fali wejść albo z przycisku.
+- **Kwarantanna** pokazuje się, gdy ktoś w niej siedzi. Tam oddajesz rangi. Ręcznie: `/kwarantanna daj` i `/kwarantanna zdejmij`.
+
+**Od kiedy to jest atak** (w minutę / w godzinę):
+
+| Co | Limit |
+|---|---|
+| Usunięte kanały | 3 / 10 |
+| Usunięte rangi | 2 / 6 |
+| Bany albo wyrzucone osoby | 4 / 15 |
+| Nowe kanały | 6 / 25 |
+| Webhooki | 3 / 6 |
+| Próby zmiany groźnych uprawnień | 3 / 5 |
+
+**Dobrze wiedzieć:**
+- Limity obowiązują całą administrację, także rangę Właściciel. Komu ufasz w 100%, tego dodaj do `Zaufani`.
+- Masz inne boty, które robią albo usuwają kanały (np. prywatne głosowe)? Też dodaj je do `Zaufani`.
+- Mocne zabezpieczenia wyłącza, serwer otwiera, a kopię przywraca tylko założyciel i Zaufani.
+- Wiadomości z usuniętych kanałów Discord kasuje na zawsze. Wracają kanały, uprawnienia i panele, a osoby po zdjęciu bana muszą wejść same.
+- **Kary na czacie:** link i oferta to 1 punkt, reklama, `@everyone`, spam i zły plik po 2. Za 3 punkty w ciągu doby jest 10 minut przerwy, za 5 godzina, za 7 cała doba. Za spam przerwa jest od razu, a za scam to od razu doba.
+- Ekipa może wrzucać linki, a na ticketach zwykłe linki są dozwolone. Scam bot kasuje wszędzie i każdemu poza założycielem i Zaufanymi.
+- Liczby zmienisz w `src/config.js` → `guard`, `automod` i `raid`.
 
 ---
 
@@ -201,7 +237,7 @@ Czatu pilnuje [ochrona serwera](#️-ochrona-serwera), a karta „Czat to nie ry
 |---|---|
 | `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, ekipa Media, rekrutacja, wpłaty na projekt, FAQ, ochrona serwera, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
-| Logi (11 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer |
+| Logi (12 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, ochrona, kary, wiadomości, wejścia, serwer |
 
 **Tickety pilnują się same:** po 5 minutach bez odpowiedzi klient dostaje przycisk `Powiadom Zespół`. Gdy to klient milczy, bot
 przypomina po 12 i 24 godzinach, a po 48 zamyka ticket. Wyjątek: klient kliknął `Ping` pod danymi do wpłaty – wtedy zamyka już tylko ekipa.
@@ -216,7 +252,7 @@ Każdy widzi tylko to, czego może użyć. Listę dla swojej rangi pokazuje `/po
 | **Każdy** | `/klient` `/zaproszenia sprawdz` `/pomoc` |
 | **Ekipa** | `/ticket zamknij, przejmij, dodaj, usun, cena, wezwij` `/dane` `/restock` |
 | **Moderacja** | `/blacklista` `/oszust` `/zwrot` |
-| **Administracja** | `/awans` `/degradacja` `/sprzedawca` `/zawieszenie` `/zmiana` `/ogloszenie` `/konkurs` `/zaproszenia bonus` |
+| **Administracja** | `/awans` `/degradacja` `/sprzedawca` `/zawieszenie` `/zmiana` `/ogloszenie` `/konkurs` `/zaproszenia bonus` `/kwarantanna daj, zdejmij` |
 | **Administrator serwera** | `/setup` `/panel` |
 
 ---
@@ -261,11 +297,13 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 **U siebie:** `npm install`, potem `npm start`. Jak czegoś brakuje w `.env`, bot napisze czego.
 
 ### 6. Na serwerze
-1. Przeciągnij **rolę bota NA SAMĄ GÓRĘ** listy ról (inaczej nie nada rang).
+1. Przeciągnij **rolę bota NA SAMĄ GÓRĘ** listy ról (inaczej nie nada rang i nie zatrzyma ataku).
 2. Wpisz **`/setup`**. Kanałów i ról, które już masz, nie rusza, a odpalony drugi raz niczego nie dubluje.
-3. Daj sobie rangę **Właściciel**, a ekipę ustaw przez `/awans`.
+3. Z konta założyciela serwera daj sobie rangę **Właściciel**, a ekipę ustaw przez `/awans` (rangi zarządu dane ręcznie przez kogoś innego bot cofa).
 4. `#panel-ownera` → `Ceny I Produkty` i ustaw swoje produkty i ceny.
 5. Sprzedawcy: `#panel-ownera` → `Dodaj Sprzedawcę`. Każdy wpisuje swój BLIK itd. na `#panel-sprzedawcy` → `Moje Dane Do Płatności`.
+6. `#panel-ownera` → `Ochrona Serwera` → `Zaufani` (wspólnik, inne boty), a potem `Sprawdź Serwer` i `Napraw`.
+7. Włącz **2FA dla moderacji** w Ustawieniach Serwera i na swoim koncie. To najlepsza ochrona przed przejęciem konta.
 
 ### 7. Aktualizacja na nowszą wersję
 Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Sam zmieni nazwy rang, dołoży nowe kanały i odświeży panele, `/setup` nie trzeba. Rola bota musi stać nad resztą rang. Produkty i ceny siedzą w bazie, więc zostają.
@@ -314,4 +352,4 @@ Te liczby są na start, zmień je na swoje:
 - **Skąd grafiki:** logo i tło banerów to Twoje obrazki. Symbole na ikonkach to [Phosphor Icons](https://phosphoricons.com) (licencja MIT), a napisy na banerach to font Unbounded (SIL OFL). Obu możesz używać za darmo.
 
 ## 🗄️ Dane
-Wszystko jest w MongoDB, kwoty w groszach. Rób kopię bazy (`mongodump`), a hasła trzymaj tylko w `.env`.
+Wszystko jest w MongoDB (także kopie serwera i kwarantanna), kwoty w groszach. Rób kopię bazy (`mongodump`), a hasła trzymaj tylko w `.env`.

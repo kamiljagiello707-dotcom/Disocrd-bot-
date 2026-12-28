@@ -1,11 +1,12 @@
 // 🍊 OrangeStore︲ANTY RAID: fala wejść (config.raid) włącza Tryb RAID. Wtedy zaproszenia, weryfikacja i PV między osobami stoją, świeże konta od razu wypadają,
-// a administracja dostaje ping na #logi-kar z przyciskiem do wyłączenia. Po czasie wszystko wraca samo (koniec siedzi w bazie, więc restart nic nie psuje).
+// a administracja dostaje ping na #logi-ochrony z przyciskiem do wyłączenia. Po czasie wszystko wraca samo (koniec siedzi w bazie, więc restart nic nie psuje).
 // Ręcznie: Panel Ownera → Ochrona Serwera. Spam na czacie pilnuje modules/automod.js.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const state = require('../state.js');
 const ustawienia = require('../services/ustawienia.js');
+const zamek = require('../services/zamek.js');
 const { KARY } = require('../services/moderacja.js');
 const { log } = require('../logs.js');
 
@@ -71,7 +72,7 @@ async function wlacz(guild, { osoby = [], by } = {}) {
     const pinguj = ['owner', 'coowner', 'admin'].map((k) => ids.roleMention(guild.id, k)).filter(Boolean);
     await log(
       guild,
-      'kary',
+      'ochrona',
       TX.on,
       [
         by ? ui.row('Włącza', `<@${by.id}>`, e('korona')) : ui.row('Fala Wejść', ui.code(`${ui.odm(osoby.length, 'osoba', 'osoby', 'osób')} w ${R.seconds} s`), e('osoby')),
@@ -92,8 +93,8 @@ async function wylacz(guild, by) {
   if (!r) return false;
   await state.usun(guild.id, 'settings', 'raid');
   wejscia.delete(guild.id);
-  if (by) await wstrzymaj(guild, null); // po czasie Discord sam wszystko puszcza
-  await log(guild, 'kary', TX.off, [by ? ui.row('Wyłącza', `<@${by.id}>`, e('korona')) : null, ui.row('Trwał', ui.code(ui.trwanie(Date.now() - r.since)), e('zegar')), r.kicked ? ui.row('Wyrzucone Świeże Konta', ui.code(r.kicked), e('usun_osobe')) : null], { color: ui.KOLORY.ok });
+  if (by && !zamek.trwa(guild.id)) await wstrzymaj(guild, null); // po czasie Discord sam wszystko puszcza
+  await log(guild, 'ochrona', TX.off, [by ? ui.row('Wyłącza', `<@${by.id}>`, e('korona')) : null, ui.row('Trwał', ui.code(ui.trwanie(Date.now() - r.since)), e('zegar')), r.kicked ? ui.row('Wyrzucone Świeże Konta', ui.code(r.kicked), e('usun_osobe')) : null], { color: ui.KOLORY.ok });
   return true;
 }
 

@@ -210,6 +210,7 @@ module.exports = {
       { key: 'logLc', emoji: '🏅', name: 'logi lc', type: 'admin' },
       { key: 'logMoney', emoji: '💵', name: 'logi finansów', type: 'admin' },
       { key: 'logTeam', emoji: '👥', name: 'logi ekipy', type: 'admin' },
+      { key: 'logGuard', emoji: '🚨', name: 'logi ochrony', type: 'admin' },
       { key: 'logPunish', emoji: '🔨', name: 'logi kar', type: 'mod' },
       { key: 'logMessages', emoji: '📝', name: 'logi wiadomości', type: 'mod' },
       { key: 'logMembers', emoji: '🚪', name: 'logi wejść', type: 'mod' },
@@ -436,14 +437,21 @@ module.exports = {
     ads: true, // Anty Reklama: zaproszenia na inne serwery, zachęty i @everyone
     raid: true, // Anty RAID: fala wejść i spam
     rynek: true, // „Czat to nie rynek”: karta na czacie i znikające oferty kupna / sprzedaży
+    scam: true, // Anty Scam: fałszywe Nitro i Steam, groźne pliki, przejęte konta (na każdym kanale, także na ticketach)
+    podszywanie: true, // Anty Podszywanie: nick taki sam jak u ekipy
+    nuke: true, // Anty Nuke: ktoś masowo usuwa kanały, rangi albo ludzi → kwarantanna
+    naprawa: true, // Auto Naprawa: po takim ataku bot sam stawia wszystko z powrotem
+    boty: true, // Anty Bot: bota może dodać tylko założyciel i Zaufani
+    straz: true, // Straż Serwera: groźne uprawnienia, wysokie rangi, webhooki, nazwa i ikona serwera
     allow: ['tenor.com', 'giphy.com', 'klipy.com', 'discordapp.net', 'cdn.discordapp.com'], // te strony wolno wrzucać (GIF-y i zdjęcia)
   },
   automod: {
     noticeSec: 6, // po ilu s znika upomnienie
     memoryH: 24, // tyle godzin bot pamięta wpadki
-    points: { link: 1, handel: 1, everyone: 2, reklama: 2, spam: 2 }, // ile punktów za co
+    points: { link: 1, handel: 1, everyone: 2, reklama: 2, spam: 2, plik: 2, scam: 5 }, // ile punktów za co
     penalties: [{ at: 3, min: 10 }, { at: 5, min: 60 }, { at: 7, min: 24 * 60 }], // od tylu punktów → przerwa na tyle min
-    spam: { messages: 6, seconds: 5, same: 4, sameSeconds: 30, mentions: 5, timeoutMin: 10 }, // 6 wiadomości w 5 s, 4 takie same w 30 s albo 5 wzmianek = od razu przerwa
+    atOnce: { spam: 10, scam: 24 * 60 }, // za to przerwa jest od razu, co najmniej tyle min
+    spam: { messages: 6, seconds: 5, same: 4, sameSeconds: 30, mentions: 5 }, // 6 wiadomości w 5 s, 4 takie same w 30 s albo 5 wzmianek
   },
   raid: {
     joins: 8, // tyle wejść…
@@ -452,6 +460,25 @@ module.exports = {
     youngDays: 7, // konta młodsze niż tyle dni bot wtedy wyrzuca (starsze zostają)
     pauseInvites: true, // zaproszenia na serwer stoją
     pauseDms: true, // osoby z serwera nie napiszą do siebie na PV (poza znajomymi) – reklamy na PV odpadają
+  },
+
+  // ───────────── ANTY NUKE I STRAŻ ─────────────
+  // Założyciela serwera i Zaufanych (Panel Ownera → Ochrona Serwera → Zaufani) bot nigdy nie zatrzymuje. Reszta, także administracja, ma limity.
+  guard: {
+    // tyle razy [w minutę, w godzinę] = atak: bot zabiera osobie wszystkie rangi, a obcego bota wyrzuca
+    limits: {
+      kanalUsun: [3, 10], kanalNowy: [6, 25], kanalNazwa: [6, 25],
+      rolaUsun: [2, 6], rolaNowa: [5, 15], rolaNazwa: [6, 20],
+      ban: [4, 15], kick: [4, 15], przerwa: [8, 30],
+      webhook: [3, 6], emotka: [6, 30], prawa: [3, 5], // prawa = próby zmiany groźnych uprawnień i rang
+    },
+    roles: ['owner', 'coowner', 'admin'], // tych rang nie da się dać ręcznie na Discordzie (robi to tylko założyciel, Zaufani i sam bot)
+    backup: { everyH: 6, keep: 10 }, // co ile godzin kopia serwera i ile ich zostaje w bazie
+    copies: { seconds: 60, channels: 3, teamChannels: 4 }, // to samo na tylu kanałach w tyle s = przejęte konto
+    impersonate: { min: 5, common: 8, nick: 'Zmień Nick' }, // nicki krótsze niż min liter bot pomija; zwykłe imię krótsze niż common (np. „Kacper”) tylko trafia do logów, a reszta dostaje nick od bota
+    files: ['exe', 'scr', 'bat', 'cmd', 'com', 'msi', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'ps1', 'jar', 'lnk', 'pif', 'hta', 'reg', 'cpl', 'iso', 'img', 'dll', 'apk'], // takich plików klient nie wrzuci
+    // strony, które zbierają IP (podróbki Discorda, Steama i PayPala bot poznaje sam)
+    badSites: ['grabify.link', 'iplogger.org', 'iplogger.com', 'iplogger.ru', 'iplogger.co', 'iplis.ru', '2no.co', 'yip.su', 'blasze.com', 'ps3cfw.com', 'maper.info', 'ezstat.ru', 'lovebird.guru', 'bmwforum.co', 'leancoding.co', 'quickmessage.io', 'spottyfly.com', 'stopify.co', 'youshouldclick.us', 'freegiftcards.co', 'joinmy.site', 'curiouscat.club', 'catsnthings.fun'],
   },
 
   // ───────────── PROPOZYCJE ─────────────
@@ -976,7 +1003,8 @@ module.exports = {
       everyone: '{user}, **nie pingujemy** tu __wszystkich__!',
       handel: '{user}, **czat** to __nie rynek__! Zakupy robisz na **tickecie**.',
       spam: '{user}, **wolniej**! Spam tu __nie przejdzie__.',
-      names: { link: 'Anty Link', reklama: 'Anty Reklama', everyone: 'Ping Wszystkich', handel: 'Handel Na Czacie', spam: 'Spam' }, // tytuły na #logi-kar
+      plik: '{user}, **takich plików** tu __nie wrzucamy__!',
+      names: { link: 'Anty Link', reklama: 'Anty Reklama', everyone: 'Ping Wszystkich', handel: 'Handel Na Czacie', spam: 'Spam', plik: 'Groźny Plik' }, // tytuły na #logi-kar
     },
     raid: {
       on: 'Tryb RAID',
@@ -994,10 +1022,79 @@ module.exports = {
         ads: { name: 'Anty Reklama', text: 'zaproszenia i @everyone znikają' },
         raid: { name: 'Anty RAID', text: 'fala wejść i spam odpadają' },
         rynek: { name: 'Czat To Nie Rynek', text: 'oferty na czacie znikają' },
+        scam: { name: 'Anty Scam', text: 'fałszywe Nitro i przejęte konta' },
+        podszywanie: { name: 'Anty Podszywanie', text: 'nikt nie udaje naszej ekipy' },
+        nuke: { name: 'Anty Nuke', text: 'masowe usuwanie i bany' },
+        naprawa: { name: 'Auto Naprawa', text: 'usunięte kanały i rangi wracają' },
+        boty: { name: 'Anty Bot', text: 'obce boty od razu wylatują' },
+        straz: { name: 'Straż Serwera', text: 'groźne uprawnienia i webhooki' },
       },
+      on: 'Włączone',
+      off: 'Wyłączone',
       sites: 'Dozwolone Strony',
       raidOn: 'Włącz Tryb RAID',
       raidOff: 'Wyłącz Tryb RAID',
+      onlyTrusted: 'To zrobi tylko **założyciel** serwera i __Zaufani__.',
+      // Zaufani
+      trusted: 'Zaufani',
+      trustedBody: '**Zaufanych** bot __nigdy nie zatrzyma__. Dodaj tylko osoby, za które **ręczysz**.',
+      trustedEdit: 'Zmień Listę',
+      onlyFounder: '**Zaufanych** ustawia tylko __założyciel__ serwera.',
+      // Kopia Serwera
+      copy: 'Kopia Serwera',
+      copyBody: '**Kopia** kanałów, rang i uprawnień robi się __sama__.',
+      copyPick: 'Wybierz Kopię Do Przywrócenia!',
+      copyNow: 'Zrób Kopię',
+      copyNone: '**Nic nie brakuje** - serwer jest taki, jak w tej __kopii__.',
+      copyAsk: '**Przywrócić** to, czego brakuje? Wiadomości z tych kanałów __nie wrócą__.',
+      copyGo: 'Przywróć',
+      copyWork: '**Robi się!** Wynik wpadnie na {channel}.',
+      copyDone: 'Przywrócone',
+      copyGone: '**Tej kopii** już __nie ma__.',
+      // Sprawdź Serwer
+      check: 'Sprawdź Serwer',
+      checkOk: '**Wszystko gra!** Serwer jest dobrze __zabezpieczony__.',
+      checkFix: 'Napraw',
+      // Kwarantanna
+      jail: 'Kwarantanna',
+      jailBody: '**Te osoby** nie mają żadnych rang. Komu je __oddać__?',
+      jailPick: 'Wybierz Osobę!',
+      jailBack: 'Oddaj Rangi',
+      jailBan: 'Zbanuj',
+      jailDone: '**Gotowe!** <@{user}> ma z powrotem __swoje rangi__.',
+      jailBanned: '**Gotowe!** <@{user}> ma __bana__.',
+      jailNone: '**Tej osoby** nie ma już w __kwarantannie__.',
+      jailGiven: '**Gotowe!** <@{user}> nie ma już __żadnych rang__.',
+      jailMissing: '**Tej osoby** nie ma na __serwerze__.',
+      jailHigher: '**Tej osoby** nie możesz __ruszyć__.',
+      jailFail: '**Nie wyszło** - przeciągnij rolę bota na __samą górę__ listy ról.',
+      jailVerify: '**Twoje konto** jest __zablokowane__. Napisz do naszej administracji.',
+      // Zamknij Serwer
+      lock: 'Zamknij Serwer',
+      unlock: 'Otwórz Serwer',
+      lockChat: '**Czat** jest na chwilę __zamknięty__. Zaraz wracamy!',
+      lockVerify: '**Weryfikacja** jest na chwilę __wstrzymana__. Zajrzyj później!',
+      // Anty Bot
+      botAllow: 'Wpuść Bota',
+      botAllowed: '**Gotowe!** Teraz możesz __dodać__ tego bota jeszcze raz.',
+    },
+    // alarmy na #logi-ochrony i PV do założyciela
+    guard: {
+      nuke: 'Atak Zatrzymany',
+      fixed: 'Naprawione',
+      bot: 'Obcy Bot',
+      webhook: 'Obcy Webhook',
+      role: 'Groźna Ranga',
+      rank: 'Wysoka Ranga',
+      server: 'Zmiana Serwera',
+      hacked: 'Przejęte Konto',
+      impersonate: 'Podszywanie',
+      similar: 'Podobny Nick',
+      hackedDm: '**Twoje konto** rozsyła __podejrzane wiadomości__. Zmień hasło, włącz **2FA** i napisz do nas.',
+      actions: {
+        kanalUsun: 'Usunięte Kanały', kanalNowy: 'Nowe Kanały', kanalNazwa: 'Zmienione Kanały', rolaUsun: 'Usunięte Rangi', rolaNowa: 'Nowe Rangi', rolaNazwa: 'Zmienione Rangi',
+        ban: 'Bany', kick: 'Wyrzucone Osoby', przerwa: 'Przerwy', webhook: 'Webhooki', emotka: 'Usunięte Emotki', prawa: 'Zmiany Uprawnień',
+      },
     },
     seller: {
       title: 'Panel Sprzedawcy',

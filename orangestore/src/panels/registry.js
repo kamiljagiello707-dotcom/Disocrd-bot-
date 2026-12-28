@@ -35,8 +35,9 @@ async function sendPanel(channel, klucz) {
   if (zapis?.channelId === channel.id) {
     const stara = await channel.messages.fetch(zapis.messageId).catch(() => null);
     if (stara) {
-      await stara.edit({ ...payload, attachments: [] });
-      return dokoncz(klucz, stara);
+      // skasowana w tej samej chwili (bot ma ją jeszcze w pamięci) → niżej idzie nowa
+      const ok = await stara.edit({ ...payload, attachments: [] }).then(() => true, (e) => (e.code === 10008 ? false : Promise.reject(e)));
+      if (ok) return dokoncz(klucz, stara);
     }
   } else if (zapis) {
     // panel przeniesiony na inny kanał – stara wiadomość znika, żeby nie było dwóch
@@ -75,7 +76,11 @@ async function refresh(guild, klucz, zPlikami = false) {
   }
   if (!msg) return null; // chwilowy błąd Discorda
   const payload = await builder(klucz)(guild);
-  return (zPlikami ? msg.edit({ ...payload, attachments: [] }) : ui.edytuj(msg, payload)).then(() => true, (e) => {
+  return (zPlikami ? msg.edit({ ...payload, attachments: [] }) : ui.edytuj(msg, payload)).then(() => true, async (e) => {
+    if (e.code === 10008) {
+      await state.usun(guild.id, 'panels', klucz);
+      return false;
+    }
     console.error(`⚠️ Panel ${klucz}:`, e.message);
     return null;
   });

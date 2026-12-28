@@ -39,7 +39,7 @@ registry.register('owner', async (guild) => {
         { label: 'Rekrutacja', description: 'Kogo szukamy i jakie są wymagania', value: 'rekrutacja', emoji: e('kadra') },
         { label: 'Wpłaty Na Projekt', description: 'Cel zbiórki i dane do wpłat', value: 'wplaty', emoji: e('serce') },
         { label: 'FAQ', description: 'Pytania i odpowiedzi dla klientów', value: 'faq', emoji: e('pytajnik') },
-        { label: 'Ochrona Serwera', description: 'Linki, reklamy, RAID i czat', value: 'ochrona', emoji: e('tarcza') },
+        { label: 'Ochrona Serwera', description: 'Ataki, scam, kopia serwera i czat', value: 'ochrona', emoji: e('tarcza') },
         { label: stop ? 'Wznów Zamówienia' : 'Wstrzymaj Zamówienia', description: stop ? 'Klienci znowu mogą kupować' : 'Na chwilę bez nowych zakupów', value: 'zamowienia', emoji: e(stop ? 'otwarta' : 'klodka') },
       ]),
     ],
@@ -166,7 +166,7 @@ async function opcja(i, v) {
   if (v === 'przyjmij') return i.showModal(okienkoOsoby());
   if (v === 'metody') return i.reply(widokMetod(i.guildId));
   if (v === 'rekrutacja') return i.reply(require('./recruit.js').widokOwnera(i.guildId));
-  if (v === 'ochrona') return i.reply(require('./ochrona.js').widok(i.guildId));
+  if (v === 'ochrona') return i.reply(await require('./ochrona.js').widok(i.guild));
   if (v === 'media') return i.reply(await require('./media.js').widokOwnera(i.guild));
   if (v === 'wplaty') return i.reply(await require('./wplaty.js').widokOwnera(i.guildId));
   if (v === 'faq') return i.reply(require('./faq.js').widokOwnera(i.guildId));

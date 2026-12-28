@@ -950,6 +950,20 @@ async function kanalZniknal(guild, channelId) {
 async function channelDelete(ch) {
   if (otwarte.has(ch.id)) await kanalZniknal(ch.guild, ch.id);
 }
+// Auto Naprawa postawiła skasowany kanał od nowa (services/kopia.js) → ticket działa dalej: nowe podsumowanie i ping, że to tutaj
+async function przywroc(guild, staryId, ch) {
+  const t = await Ticket.findOneAndUpdate(
+    { channelId: staryId, $or: [{ status: 'open' }, { closeReason: 'Kanał usunięty' }] },
+    { channelId: ch.id, status: 'open', closedAt: null, closedBy: null, closeAt: null, closeReason: '', notifyMsgId: null, notifyDisabled: false, payMsgId: null, confirmMsgId: null },
+    { returnDocument: 'after' },
+  );
+  if (!t) return;
+  otwarte.delete(staryId);
+  zapamietaj(t);
+  const msg = await ch.send(await podsumowanie(guild, t, { ping: true }));
+  await msg.pin().catch(() => {});
+  await Ticket.updateOne({ _id: t._id }, { summaryId: msg.id });
+}
 
 // ───────────── AUTOMATY (co minutę) ─────────────
 async function tick(guild) {
@@ -1012,5 +1026,5 @@ async function onReady() {
 
 module.exports = {
   name: 'tickety', prefix: 'tk', handle, tick, onReady, events: { messageCreate, channelDelete },
-  rejestrujTyp, punkt, odswiezPodsumowanie, schowajPowiadomienie, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, wyslijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
+  rejestrujTyp, punkt, przywroc, odswiezPodsumowanie, schowajPowiadomienie, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, wyslijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
 };

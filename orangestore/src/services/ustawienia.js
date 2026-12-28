@@ -6,7 +6,9 @@ const ui = require('../style/ui.js');
 
 const DOMYSLNE = {
   pay: () => ({}), // metody płatności: { blik: { on, fee, min } }
-  ochrona: () => ({}), // Ochrona Serwera: { links, ads, raid, rynek, allow }
+  ochrona: () => ({}), // Ochrona Serwera: co jest włączone i dozwolone strony { links, ads, raid, …, allow }
+  zaufani: () => [], // osoby i boty, których ochrona nie zatrzymuje (ustawia je tylko założyciel serwera)
+  wpuszczone: () => [], // boty, które wolno dodać („Wpuść Bota”)
   recruit: () => ({}), // stanowiska z #rekrutacja: { sprzedawca: { open, slots, minAge, minLc, accountDays } }
   faq: () => null, // własna lista pytań z #faq (null = ta z config.js)
   goal: () => null, // cel wpłat na projekt: { name, amountGr, since, doneAt }

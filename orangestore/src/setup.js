@@ -13,12 +13,13 @@ const rangi = require('./services/rangi.js');
 const registry = require('./panels/registry.js');
 const ui = require('./style/ui.js');
 const { log } = require('./logs.js');
+const { SNOWFLAKE } = require('./ids.js');
 const { Seller } = require('./db/models');
 
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
 const IKONA = path.join(__dirname, '..', 'assets', 'avatar.png');
-const WERSJA = 5; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const WERSJA = 6; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -37,7 +38,7 @@ const prawaRoli = (guild, def) => [def.team ? P.PrioritySpeaker : null, def.mod 
 async function rola(guild, def, roles, wynik, auto) {
   const nazwy = rangi.znane(def);
   const prawa = prawaRoli(guild, def);
-  const ist = def.booster ? rangi.boosterow(guild) : (roles[def.key] && (await guild.roles.fetch(roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => nazwy.includes(r.name));
+  const ist = def.booster ? rangi.boosterow(guild) : (SNOWFLAKE.test(roles[def.key]) && (await guild.roles.fetch(roles[def.key]).catch(() => null))) || guild.roles.cache.find((r) => nazwy.includes(r.name));
   if (!ist && (def.booster || (auto && roles[def.key]))) return null; // nikt jeszcze nie boostuje albo ktoś tę rolę usunął
   if (ist) {
     roles[def.key] = ist.id;
@@ -153,7 +154,7 @@ function uprawnienia(guild, typ, role, botId, extra = []) {
 // kanał z licznikiem poznajemy po nazwie bez liczby („🌟︲opιnιε·klιεntów➔12”, „🍊︲Klιεncι: 12”)
 async function kanal(guild, { key, nazwa, typ, parent, rodzaj = ChannelType.GuildText, extra }, mapa, wynik, role, auto) {
   const perms = uprawnienia(guild, typ, role, guild.client.user.id, extra);
-  let ch = mapa[key] && (await guild.channels.fetch(mapa[key]).catch(() => null));
+  let ch = SNOWFLAKE.test(mapa[key]) && (await guild.channels.fetch(mapa[key]).catch(() => null));
   if (!ch) ch = guild.channels.cache.find((c) => c.type === rodzaj && bezLicznika(c.name) === bezLicznika(nazwa) && (rodzaj === ChannelType.GuildCategory || c.parentId === (parent || null)));
   if (!ch && auto && (mapa[key] || (!parent && rodzaj !== ChannelType.GuildCategory))) return null; // ktoś go usunął (albo całą jego kategorię)
   if (!ch) {
@@ -244,6 +245,7 @@ async function wykonaj(guild, { panele = true, auto = false } = {}) {
   await ulozKategorie(guild, categories);
   if (!auto) await ulozKanaly(guild, categories, channels);
   await require('./services/klodka.js').ulozTickety(guild);
+  await require('./services/zamek.js').domknij(guild);
 
   if (config.botNick && guild.members.me && guild.members.me.nickname !== config.botNick) await guild.members.me.setNickname(config.botNick).catch(() => {});
 

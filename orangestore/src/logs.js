@@ -1,10 +1,10 @@
-// 🍊 OrangeStore︲logi – każdy rodzaj na swój kanał (tickety, LC, finanse, ekipa, kary, wiadomości, wejścia, serwer)
+// 🍊 OrangeStore︲logi – każdy rodzaj na swój kanał (tickety, LC, finanse, ekipa, ochrona, kary, wiadomości, wejścia, serwer)
 // Wygląd: mały nagłówek, na górze osoba z awatarem, niżej wiersze, czas w stopce. Bez paska, banera i zdań.
 const ui = require('./style/ui.js');
 const ids = require('./ids.js');
 
 const KANAL = {
-  tickety: 'logTickets', zamowienia: 'trOrder', lc: 'logLc', proofy: 'proofs', transkrypty: 'transcripts', finanse: 'logMoney', team: 'logTeam', kary: 'logPunish', wiadomosci: 'logMessages', wejscia: 'logMembers', serwer: 'logServer',
+  tickety: 'logTickets', zamowienia: 'trOrder', lc: 'logLc', proofy: 'proofs', transkrypty: 'transcripts', finanse: 'logMoney', team: 'logTeam', ochrona: 'logGuard', kary: 'logPunish', wiadomosci: 'logMessages', wejscia: 'logMembers', serwer: 'logServer',
 };
 const MEDIA = /\.(png|jpe?g|gif|webp|mp4|mov|webm)$/i;
 

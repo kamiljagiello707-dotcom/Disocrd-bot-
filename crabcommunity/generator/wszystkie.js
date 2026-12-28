@@ -1,0 +1,7 @@
+// komplet banerów: node wszystkie.js <folder>
+const fs = require('fs'); const { chromium } = require('playwright'); const { baner, uklad, W, H } = require('./baner.js'); const L = require('./lista.js'); const { tlo, DEFS } = require('./scena.js');
+const POZY = [{}, { snapL: 13, look: 6 }, { blinkP: .56 }, { snap: 13, snapL: 0, look: -6 }];
+(async () => { const out = process.argv[2]; const b = await chromium.launch(); const kol = []; let n = 0;
+  for (const [f, l] of [['banery', L.spolecznosc], ['banery-sklep', L.sklep]]) { fs.mkdirSync(`${out}/${f}`, { recursive: true }); for (const x of l) kol.push([`${out}/${f}/${x[0]}.jpg`, x, POZY[n++ % 4]]); }
+  await Promise.all([0, 1, 2].map(async () => { const p = await b.newPage({ viewport: { width: W, height: H } }); while (kol.length) { const [plik, [, l, i], poza] = kol.shift(); const x = baner(l, i, poza); await p.setContent(`<body style="margin:0">${x.html}</body>`); await p.evaluate(() => document.fonts.load('20px Bungee', 'AŁ')); await p.waitForTimeout(60); await p.evaluate(uklad, x.uloz); await p.screenshot({ path: plik, type: 'jpeg', quality: 93 }); } }));
+  const p = await b.newPage({ viewport: { width: W, height: H } }); await p.setContent(`<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>${DEFS}</defs>${tlo(W, H, { cx: W / 2, cy: H / 2, luna: .55 })}</svg></body>`); await p.screenshot({ path: `${out}/banery/pusty.jpg`, type: 'jpeg', quality: 93 }); await b.close(); })();

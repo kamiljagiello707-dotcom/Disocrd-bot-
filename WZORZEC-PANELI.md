@@ -6,12 +6,84 @@
 > **Układ i design 1:1, słowa własne.** Cytaty niżej pokazują długość i rytm zdania. W nowym bocie piszesz swoje,
 > pod jego tematykę. Logo, maskotek i banerów z tych serwerów nie kopiujesz.
 
-**Spis:** [1. Budowa panelu](#1-budowa-panelu) • [2. Trzy style nagłówka](#2-trzy-style-nagłówka) • [3. Pisanie tekstu](#3-pisanie-tekstu) •
+**Spis:** [**0. Najnowszy filmik – wygrywa**](#0-najnowszy-filmik-29122026--tak-robisz-od-teraz) • [1. Budowa panelu](#1-budowa-panelu) • [2. Trzy style nagłówka](#2-trzy-style-nagłówka) • [3. Pisanie tekstu](#3-pisanie-tekstu) •
 [4. Menu, przyciski, formularze](#4-menu-przyciski-formularze) • [5. Tickety](#5-tickety) • [6. Produkty](#6-produkty) •
 [7. Panele klienta](#7-panele-klienta) • [8. Zaufanie](#8-zaufanie-lc-opinie-statystyki) • [9. Wejście na serwer](#9-wejście-na-serwer) •
 [10. Informacje](#10-informacje) • [11. Partnerstwa i ekipa](#11-partnerstwa-i-ekipa) • [12. Czat i market](#12-czat-i-market) •
 [13. Kanały i kategorie](#13-kanały-i-kategorie) • [14. Komendy](#14-komendy) • [15. Co bot robi sam](#15-co-bot-robi-sam) • [16. Lista przed oddaniem](#16-lista-przed-oddaniem) •
 [17. Skąd brać gotowy kod](#17-skąd-brać-gotowy-kod)
+
+---
+
+## 0. NAJNOWSZY FILMIK (29.12.2026) – TAK ROBISZ OD TERAZ
+
+> Spisane z filmiku „Desktop_2026.12.29” (4 minuty, 7 serwerów: **BearShop, FoxShop, LeafShop, Przelej Szopa, FreshShop, LionShop, AquaStore**).
+> Gdy coś kłóci się z punktami 1–17, **wygrywa ten punkt**. `PROMPT_bot_discord.md` nie obowiązuje.
+> Gotowy bot zrobiony dokładnie tak: `sweetshop/`.
+
+### Co jest inaczej niż wcześniej
+
+| Rzecz | Teraz |
+|---|---|
+| Nagłówek | **mały, jedna linia, na środku ramki** – także na panelach z banerem. Kapitaliki: `🦊︲ꜰᴏxsʜᴏᴘ™ × ᴛɪᴄᴋᴇᴛʏ` |
+| Stopka | krótka: `<logo>︲FoxShop™ © 2026`, bez nazwy panelu |
+| Ticket | nad ramką ping `@klient @Sprzedawca`, w środku dwa działy z kreską, przyciski **w jednym rzędzie** |
+| Baner | zawsze na dole panelu, **każdy typ ticketa ma swój** |
+| Pasek u góry | nie dajemy (ma go tylko Aqua) |
+
+### Panele na kanałach
+
+| Panel | Co jest w środku | Interakcja | Baner |
+|---|---|---|---|
+| Tickety | zaczepka (4 krótkie pytania) + szare „Skorzystaj z menu poniżej…” | menu, przy każdej opcji 2–4 słowa opisu | ✅ |
+| Nasze produkty | 3 krótkie wiersze: co jest, ile kategorii, jak zamówić | menu kategorii | ✅ |
+| Metody płatności | same wiersze `Blik︲0% Prowizji` | brak | ✅ |
+| Regulamin | 2 wiersze: „bycie na serwerze = akceptacja”, „problem? ticket” | 2 przyciski: czytaj, zgłoś problem | ✅ |
+| Panel klienta | zaczepka + szare „Wybierz opcję…” | menu: Statystyki, Historia, Topka, Przenieś Rangi, Klucz | ✅ |
+| Zaznacz reakcje | ✔ i ✖ pod wiadomością + szare zdanie o karze za ✖ bez dowodu | prawdziwe reakcje ✔ ✖, licznik w nazwie kanału | ✅ |
+| Dzienne LC | Data, Łącznie Wystawiono, Łączna Wartość ─ Rekord Dzienny, Do Rekordu Brakuje ─ „Dziękujemy…” | brak, codziennie nowa wiadomość | ✅ |
+| Wystaw opinię | 3 wiersze, zawsze na dole kanału | 1 przycisk | ❌ |
+| Wzór LC | Wzór i Przykład w pigułce, zawsze na dole kanału | brak | ✅ |
+| Nasza kadra | 2 zdania | 1 przycisk → prywatna lista osób | ✅ |
+| Rekrutacja | 2 zdania, a przy stanowisku **OTWARTA / ZAMKNIĘTA** i 2 wiersze wymagań | menu | ✅ |
+| Wybierz pingi | zaczepka + nazwa i 1 zdanie przy każdym pingu | menu | ✅ |
+
+### Regulamin
+Przycisk otwiera prywatnie strony: nagłówek `× REGULAMIN - 1/6`, w środku `1. Zasady ogólne`, a pod tym punkty `1.1`, `1.2`, `1.3`, `1.4`
+(po jednym zdaniu). Na dole `Poprzednia` i `Następna`, bez banera.
+
+### Nasze produkty (wszystko prywatnie, bez banera)
+1. **Kategoria** `× DISCORD`: „Kategoria: DISCORD”, „Dostępne: …”, lista podkategorii z ikonkami, szare „Wybierz podkategorię z listy poniżej”, menu, `Powrót do kategorii`.
+2. **Oferta** `× MEMBERS`: „Ścieżka: Discord › Members”, „Oferta: 4 pozycje”, „Kliknij Kup teraz…”, a przy każdym produkcie nazwa, `Cena`, `Ilość` i przycisk `Kup teraz` **po prawej**.
+   Niżej menu z innymi ofertami, `Wróć do oferty`, `Powrót do kategorii`.
+3. **Okienko Zamówienie**: Produkt (wpisany), Ilość (domyślnie 1), Metoda płatności (lista z ikonkami).
+
+### Ticket po kolei
+1. Prywatnie jedno zdanie: „Ticket utworzony: #kanał”.
+2. Na tickecie: ping, `× ZAMÓWIENIE`, **Informacje O Użytkowniku** (Ping, TAG, ID + awatar) ─ **Informacje O Zamówieniu** (ID, Kategoria, Produkt, Ilość, Płatność) ─ `Zamknij Ticketa` `Ustawienia Ticketa` `Przejmij Ticketa` ─ baner ─ stopka. Pomoc nie ma „Przejmij”.
+3. Osobno mała wiadomość bez banera: „Żaden sprzedawca jeszcze Ci nie odpowiedział? Nadal czekasz na zamówienie?” + 1 przycisk. Po kliknięciu szarzeje i idzie ping do działu.
+4. Przejęcie: ping klienta, mały nagłówek `× PRZEJĘCIE` i jedno zdanie. Kanał zmienia nazwę na `🔒ヽnick`.
+5. Bez uprawnień: samo jedno zdanie.
+
+### Karty
+- **Legit check** (Fox, Fresh): Produkt, Ilość, Cena, Metoda Płatności ─ Kupujący, Sprzedający ─ szeroki wyłączony przycisk `Zakup został potwierdzony` ─ baner.
+- **Opinia:** Twórca Opinii, Treść, Co Możemy Poprawić ─ Jakość Produktów, Czas Realizacji, Przebieg Transakcji (gwiazdki w pigułce), awatar, baner, reakcje bota.
+- **Blacklista i Oszuści:** Użytkownik, ID, Data Dodania, Powód, awatar + przyciski „usuń” i „odwołaj się” (przy oszuście też „dowody”). W stopce „wystawione przez…”.
+- **Konkurs:** Nagroda, Ile Osób Wygra ─ Koniec, Wymagania + `Kliknij, aby dołączyć` i wyłączony licznik osób.
+- **Restock:** Dodał, Ping, 1 zdanie + `Złóż Zamówienie`, `Otrzymuj Pingi`.
+- **Karta sprzedawcy:** Sprzedawca, Ilość Legitek, Kasa Przyjęta, awatar ─ „Ostatnie 5 Legitek” jako numerowana lista.
+- **Twoje statystyki:** 3 osobne cytaty: Wydałeś U Nas, Twoja Aktualna Ranga, Do Następnej Potrzebujesz.
+- **Partnerstwo:** kto, kto zawarł, ile razem zrobił, ile zarobił + awatar, bez banera.
+- **Czat to nie rynek:** 1 pogrubione zdanie + 3 strzałki, bez banera.
+- **Logi:** nagłówek `× LOGI`, pogrubiona nazwa zdarzenia, 3–5 wierszy, awatar.
+
+### Baner
+Logo albo maskotka z lewej, tytuł z prawej w 1–2 liniach i **dwóch kolorach**, za nimi rozmyty wzór z logo, w rogach drobne ikonki z tematyki.
+
+### Serwer (kolejność od góry, z FoxShop)
+Statystyki (Użytkownicy, Klienci, Wydano) → Lobby (powitalnia, zaproszenia) → Ważne (regulamin, ogłoszenia, konkursy, blacklista, oszuści, restock)
+→ Zakupy (stwórz ticketa, nasze produkty, metody płatności, rekrutacja) → Legitki (legit checki, opinie, zaznacz reakcje, dzienne lc) → Strefa Klienta → Czat
+→ tickety → Przejęte → strefa ekipy → logi. Emotka kanału pasuje do tematyki sklepu, a nie do słowa (`🦀ヽstwórz·ticketa`, `⛵ヽnasze·produkty`).
 
 ---
 
@@ -383,7 +455,7 @@ Komendy BearShop jako punkt odniesienia. Klient klika w panele, komendy są dla 
 
 ## 17. Skąd brać gotowy kod
 
-Nowego bota zaczynasz od `wizardshop-bot/`. Wygląd siedzi w `src/style/ui.js`, teksty w `src/config.js`.
+Nowego bota zaczynasz od `sweetshop/` (najnowszy wygląd, wszystkie moduły sklepu). Wygląd siedzi w `src/style/ui.js`, teksty w `src/config.js`.
 
 | Funkcja | Gdzie jest |
 |---|---|

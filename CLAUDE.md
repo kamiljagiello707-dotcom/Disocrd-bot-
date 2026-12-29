@@ -616,7 +616,9 @@ Gdy właściciel poprawi jakiś tekst albo wygląd, dopisz to od razu do tego pl
 
 ---
 
-## 21. NOWE BOTY WEDŁUG `PROMPT_bot_discord.md` (NAJNOWSZE, WYGRYWA Z 1–20)
-Od Sweet Shop każdego **nowego** bota robisz według `PROMPT_bot_discord.md`: etapy ze stopami (plan → 3 wyglądy → podgląd → kod), Python i discord.py,
-SQLite, tylko funkcje podane przez właściciela. Zasady i postęp danego bota leżą w jego folderze (`CLAUDE.md`, `POSTEP.md`).
-Wcześniejsze boty zostają przy swoich zasadach z punktów 1–20.
+## 21. NOWE BOTY WEDŁUG FILMIKU Z 29.12.2026 (NAJNOWSZE, WYGRYWA Z 1–20)
+Właściciel kazał robić boty na podstawie filmiku, a z `PROMPT_bot_discord.md` **nie korzystać** (plik zostaje tylko jako archiwum: bez etapów ze stopami, bez Pythona i SQLite).
+- Wygląd, teksty i ich ilość: `WZORZEC-PANELI.md` → **punkt 0**. Układ 1:1, słowa własne pod tematykę.
+- Technologia jak w reszcie botów: Node.js, discord.js v14 (Components V2), MongoDB.
+- Bazą nowego sklepu jest `sweetshop/`. Najpierw krótki plan, potem od razu budujesz (punkt 2).
+- Wcześniejsze boty zostają przy swoim wyglądzie.

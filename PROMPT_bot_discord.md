@@ -1,3 +1,5 @@
+> ⛔ **Archiwum.** Od 29.12.2026 boty robimy według `WZORZEC-PANELI.md` → punkt 0. Z tego pliku nie korzystamy.
+
 # BOT DISCORD — PROMPT DO CLAUDE CODE
 
 - **CZĘŚĆ A** — wypełnia właściciel: nazwa, wszystkie dane i **funkcje bota**.

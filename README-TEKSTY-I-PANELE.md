@@ -3,6 +3,9 @@
 > Tutaj jest zapisane, **jakie teksty** ma pisać bot, **który panel jest do czego** i **jak to wygląda**.
 > Wszystkie przykłady są wzięte żywcem z OrangeStore, bo to najnowsza wersja, poprawiona po Twoich uwagach.
 
+> 🎬 **Najnowszy wygląd** (mały nagłówek, krótka stopka, przyciski ticketa w rzędzie, regulamin na strony) jest w `WZORZEC-PANELI.md` → punkt 0.
+> Gdy coś się różni, wygrywa punkt 0.
+
 **Jak z tego korzystać**
 - **Nowy bot:** układ i długość zostają takie same, a słowa zmieniasz pod tematykę. Gotowe pomysły są w [punkcie 12](#12-ta-sama-funkcja-inna-tematyka).
 - **Zmiana tekstu w bocie:** wszystkie teksty paneli siedzą w jednym pliku, `src/config.js`, w części `texts`.

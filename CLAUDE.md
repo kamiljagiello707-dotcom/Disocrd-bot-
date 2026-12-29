@@ -613,3 +613,10 @@ Zanim napiszesz jakikolwiek tekst albo panel, przeczytaj `README-TEKSTY-I-PANELE
 do czego służy każdy znaczek, teksty wszystkich paneli, ticket krok po kroku, karty, odpowiedzi, PV, zaczepki pod różne
 tematyki i lista rzeczy, których nie robimy. Układ i długość bierzesz stamtąd, a słowa piszesz własne pod dany sklep.
 Gdy właściciel poprawi jakiś tekst albo wygląd, dopisz to od razu do tego pliku.
+
+---
+
+## 21. NOWE BOTY WEDŁUG `PROMPT_bot_discord.md` (NAJNOWSZE, WYGRYWA Z 1–20)
+Od Sweet Shop każdego **nowego** bota robisz według `PROMPT_bot_discord.md`: etapy ze stopami (plan → 3 wyglądy → podgląd → kod), Python i discord.py,
+SQLite, tylko funkcje podane przez właściciela. Zasady i postęp danego bota leżą w jego folderze (`CLAUDE.md`, `POSTEP.md`).
+Wcześniejsze boty zostają przy swoich zasadach z punktów 1–20.

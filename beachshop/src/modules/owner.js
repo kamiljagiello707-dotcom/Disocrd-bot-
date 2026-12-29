@@ -29,6 +29,8 @@ registry.register('owner', async (guild) => {
     rows: [
       ui.select('ow:opt', TX.placeholder, [
         { label: 'Ceny I Produkty', description: 'Dodaj produkt, zmień cenę albo sztuki', value: 'produkty', emoji: e('metka') },
+        { label: 'Promocje', description: 'Zniżka na wszystko, kategorię albo ofertę', value: 'promocje', emoji: e('ogien') },
+        { label: 'Zniżka Za Opinię', description: 'Kod dla klienta, który oceni zakupy', value: 'nagroda', emoji: e('procent') },
         { label: 'Metody Płatności', description: 'Włącz, wyłącz albo zmień prowizję', value: 'metody', emoji: e('portfel') },
         { label: 'Dodaj Sprzedawcę', description: 'Nowa osoba i jej limit', value: 'przyjmij', emoji: e('plus') },
         { label: 'Usuń Sprzedawcę', description: 'Koniec współpracy', value: 'zwolnij', emoji: e('usun_osobe') },
@@ -172,6 +174,8 @@ async function opcja(i, v) {
   if (v === 'ochrona') return i.reply(await require('./ochrona.js').widok(i.guild));
   if (v === 'media') return i.reply(await require('./media.js').widokOwnera(i.guild));
   if (v === 'wplaty') return i.reply(await require('./wplaty.js').widokOwnera(i.guildId));
+  if (v === 'promocje') return i.reply(await require('./promocje.js').widok(i.guildId));
+  if (v === 'nagroda') return i.showModal(require('./reviews.js').okienkoNagrody(i.guildId));
   if (v === 'autoping') return i.reply(require('./autoping.js').widok(i.guildId));
   if (v === 'faq') return i.reply(require('./faq.js').widokOwnera(i.guildId));
   if (v === 'zarobki') return i.reply(await require('./zarobki.js').widok(i.guildId));

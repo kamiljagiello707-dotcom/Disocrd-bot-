@@ -143,10 +143,19 @@ async function koniec(guild, ch, t, linie, { title, reason }) {
   await ch.send(ui.info([...linie, ui.linia(e('zegar'), ui.fill(TX.closing, { when: ui.ts(kiedy) }))], { title, footer: ui.MARKA, mentions: { users: [t.userId] } })).catch(() => {});
   await require('./tickets.js').zaplanujZamkniecie(guild, t, { reason, delaySec: L.closeAfterSec, cicho: true });
 }
+// klient zgłasza problem → czas na „Potwierdź Odbiór” liczy się od nowa (→ nowy termin albo null, gdy nie ma już czego przedłużać)
+const przedluz = (ch, stary) =>
+  poKolei(stary.code, async () => {
+    const t = await Ticket.findOneAndUpdate({ _id: stary._id, status: 'open', confirmUntil: { $ne: null }, confirmedAt: null, lcDone: { $ne: true }, refundedAt: null }, { confirmUntil: new Date(Date.now() + L.confirmH * H), lcRemindedAt: null }, { returnDocument: 'after' });
+    if (!t) return null;
+    const msg = await kartaOdbioruMsg(ch, t);
+    if (msg) await ui.edytuj(msg, kartaOdbioru(t)).catch(() => {});
+    return t.confirmUntil;
+  });
 const linkLc = (guild) => ui.linia(e('legit'), ui.fill(TX.link, { channel: ids.channelMention(guild.id, 'lc', '#legit-checki') }));
 const dokonczPotwierdzone = async (guild, ch, t) => {
   await wystaw(guild, t, true);
-  await koniec(guild, ch, t, [ui.linia(e('tak'), ui.fill(TX.thanks, { user: `<@${t.userId}>` })), linkLc(guild)], { title: TX.thanksTitle, reason: 'Odbiór potwierdzony' });
+  await koniec(guild, ch, t, [ui.linia(e('tak'), ui.fill(TX.thanks, { user: `<@${t.userId}>` })), linkLc(guild), ui.linia(e('gwiazda'), ui.fill(TX.review, { channel: ids.channelMention(guild.id, 'reviews', '#opinie-klientów') }))], { title: TX.thanksTitle, reason: 'Odbiór potwierdzony' });
 };
 
 async function potwierdz(i) {
@@ -216,4 +225,4 @@ const usunPoZwrocie = (guild, t) =>
 
 const handle = (i) => (i.customId === 'lc:ok' ? potwierdz(i) : null);
 
-module.exports = { name: 'legit checki', prefix: 'lc', handle, events: { messageDelete }, popros, pilnuj, przyZamknieciu, usunPoZwrocie, statyDnia, rekord, lcTxt };
+module.exports = { name: 'legit checki', prefix: 'lc', handle, events: { messageDelete }, popros, pilnuj, przedluz, przyZamknieciu, usunPoZwrocie, statyDnia, rekord, lcTxt };

@@ -41,6 +41,7 @@ const review = new Schema(
     ratings: { quality: ocena, time: ocena, process: ocena },
     channelId: { type: String, default: null },
     messageId: { type: String, default: null },
+    rewarded: { type: Boolean, default: false }, // za tę opinię poszła zniżka
   },
   { timestamps: true },
 );

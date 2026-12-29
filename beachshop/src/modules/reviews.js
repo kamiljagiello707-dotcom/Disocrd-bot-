@@ -9,6 +9,8 @@ const liczniki = require('../services/liczniki.js');
 const sellers = require('../services/sellers.js');
 const { zakonczone } = require('./client.js');
 const { Review, Counter, Ticket } = require('../db/models');
+const kody = require('../services/kody.js');
+const ustawienia = require('../services/ustawienia.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -23,9 +25,10 @@ const TX = config.texts.reviews;
 const GWIAZDKI = [5, 4, 3, 2, 1].map((n) => ({ label: `${'⭐'.repeat(n)} ${n}/5`, value: n }));
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
-registry.register('reviews', async () => {
+registry.register('reviews', async (guild) => {
   const tx = config.texts.reviews;
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'opinie')], rows: [ui.buttons(ui.button('rv:new', tx.button, e('olowek')))], banner: 'reviews', footer: STOPKA });
+  const { pct } = ustawienia.wez(guild.id, 'nagroda');
+  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'opinie', pct ? ui.linia(e('procent'), ui.fill(tx.rewardInfo, { pct: ui.code(`-${pct}%`) })) : null)], rows: [ui.buttons(ui.button('rv:new', tx.button, e('olowek')))], banner: 'reviews', footer: STOPKA });
 });
 
 const oceny = (ratings) => OCENY.map((o) => ui.row(o.label, ui.code(ui.stars(ratings[o.id])), e(o.ikona)));
@@ -73,8 +76,49 @@ async function wybor(guild, lista) {
   return ui.panel({ title: TX.title, blocks: [ui.quote(TX.pick, e('pytajnik'))], rows: [ui.select('rv:kto', TX.placeholder, opcje)], ephemeral: true, footer: STOPKA });
 }
 
+// ───────────── ZNIŻKA ZA OPINIĘ (Panel Ownera) ─────────────
+const MAX = { pct: 50, days: 60 };
+const okienkoNagrody = (guildId) => {
+  const { pct, days } = ustawienia.wez(guildId, 'nagroda');
+  return ui.modal('rv:nagroda', TX.rewardTitle, [
+    { id: 'pct', label: 'Zniżka (%)', description: 'Wpisz 0, żeby wyłączyć', placeholder: 'np. 5', value: String(pct), max: 3 },
+    { id: 'days', label: 'Ile Dni Ważny Jest Kod?', placeholder: 'np. 7', value: String(days), max: 3 },
+  ]);
+};
+async function zapiszNagrode(i) {
+  if (!ids.isBoss(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
+  const liczba = (id) => (/^\d+$/.test(ui.wartosc(i, id).replace('%', '').trim()) ? Number(ui.wartosc(i, id).replace('%', '')) : NaN);
+  const [pct, days] = [liczba('pct'), liczba('days')];
+  if (!(pct <= MAX.pct && days >= 1 && days <= MAX.days)) return i.reply(ODP(ui.fill(TX.rewardBad, { min: ui.code(0), max: ui.code(MAX.pct), dmin: ui.code(1), dmax: ui.code(MAX.days) }), 'err'));
+  await i.deferReply({ flags: ui.EPH });
+  await ustawienia.ustaw(i.guildId, 'nagroda', { pct, days });
+  registry.refreshSoon(i.guild, 'reviews', 500);
+  await log(i.guild, 'serwer', TX.rewardTitle, [ui.row('Zniżka', ui.code(pct ? `-${pct}%` : 'Wyłączona'), e('procent')), pct ? ui.row('Ważna', ui.code(ui.odm(days, 'dzień', 'dni', 'dni')), e('zegar')) : null], { user: i.user });
+  return i.editReply(ui.forReply(ODP(pct ? ui.fill(TX.rewardOn, { pct: ui.code(`-${pct}%`), days: ui.code(ui.odm(days, 'dzień', 'dni', 'dni')) }) : TX.rewardOff)));
+}
+// jedna zniżka na jeden zakup: liczy się tylko zakup zrobiony po ostatniej nagrodzonej opinii
+async function nagroda(guildId, r) {
+  const { pct, days } = ustawienia.wez(guildId, 'nagroda');
+  if (!pct) return null;
+  const ost = await Review.findOne({ guildId, userId: r.userId, rewarded: true }, { createdAt: 1 }).sort({ createdAt: -1 }).lean();
+  if (!(await Ticket.exists(zakonczone(guildId, { userId: r.userId, ...(ost ? { realizedAt: { $gt: ost.createdAt } } : {}) })))) return null;
+  await Review.updateOne({ _id: r._id }, { rewarded: true });
+  return kody.osobisty(guildId, r.userId, pct, days * 24);
+}
+function kartaNagrody(guildId, k) {
+  const url = ids.channelUrl(guildId, 'products');
+  return ui.panel({
+    title: TX.rewardTitle,
+    blocks: [ui.zaczepka({ body: ui.fill(TX.reward, { pct: k.pct }), cta: '**Wpisz** kod przy najbliższym __zakupie__!' }, 'konfetti', ui.row('Kod', ui.code(k.code), e('procent')), ui.row('Ważny Do', ui.ts(k.expiresAt, 'f'), e('zegar')))],
+    rows: url ? [ui.buttons(ui.linkButton(url, config.texts.products.title, e('koszyk')))] : [],
+    ephemeral: true,
+    footer: STOPKA,
+  });
+}
+
 async function handle(i) {
   const [, akcja, arg] = i.customId.split(':');
+  if (akcja === 'nagroda') return zapiszNagrode(i);
   if (!['new', 'kto', 'form'].includes(akcja)) return null;
   const lista = await sprzedawcy(i.guildId, i.user.id);
   const stop = await odmowa(i, lista);
@@ -96,8 +140,9 @@ async function handle(i) {
   for (const k of R.reactions) await msg.react(e(k)).catch(() => {});
   sticky.poWiadomosci(ch, 'reviews', 1500);
   await liczniki.odswiez(i.guild, 'reviews');
-  await log(i.guild, 'lc', `Opinia #${number}`, [ui.row('Klient', kto(i.user), e('osoba')), ui.row('Sprzedawca', `<@${sellerId}>`, e('kadra')), ...oceny(ratings), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
-  return i.editReply(ui.forReply(ODP('**Dzięki** za __opinię__!')));
+  const kod = await nagroda(i.guildId, r).catch((err) => console.error('⚠️ Zniżka Za Opinię:', err.message)); // opinia już wisi, więc błąd nie może jej popsuć
+  await log(i.guild, 'lc', `Opinia #${number}`, [ui.row('Klient', kto(i.user), e('osoba')), ui.row('Sprzedawca', `<@${sellerId}>`, e('kadra')), ...oceny(ratings), kod ? ui.row('Zniżka', ui.code(`${kod.code} (-${kod.pct}%)`), e('procent')) : null, ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
+  return i.editReply(ui.forReply(kod ? kartaNagrody(i.guildId, kod) : ODP(TX.thanks)));
 }
 
 // ktoś pisze na kanale opinii → panel wraca na dół; usunięta karta → znika z bazy i licznika
@@ -110,4 +155,4 @@ async function messageDelete(msg) {
   await liczniki.odswiez(msg.guild, 'reviews');
 }
 
-module.exports = { name: 'opinie', prefix: 'rv', handle, events: { messageCreate, messageDelete } };
+module.exports = { name: 'opinie', prefix: 'rv', handle, okienkoNagrody, events: { messageCreate, messageDelete } };

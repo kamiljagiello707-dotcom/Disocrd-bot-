@@ -12,6 +12,7 @@ module.exports = {
   ...require('./Team.js'),
   ...require('./Guard.js'),
   Proposal: require('./Proposal.js'),
+  ...require('./Extra.js'),
   GhostPing: require('./GhostPing.js'),
   Application: require('./Application.js'),
   Strike: require('./Strike.js'),

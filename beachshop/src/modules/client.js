@@ -5,6 +5,7 @@ const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const kody = require('../services/kody.js');
+const katalog = require('../services/katalog.js');
 const ustawienia = require('../services/ustawienia.js');
 const { ZAKUPY } = require('./tickets.js');
 const { Ticket, LegitCheck, Review, Sale, InviteJoin, InviteBonus, Transfer, ClientPref, DiscountCode } = require('../db/models');
@@ -125,6 +126,7 @@ async function zakup(i, code) {
   const lc = await LegitCheck.findOne({ guildId: i.guildId, ticketCode: t.code }, { messageId: 1 }).lean();
   const kanal = ids.channelUrl(i.guildId, 'lc');
   const kwota = [ui.zl(t.priceGr), t.method ? ustawienia.nazwaMetody(t.method) : '', t.order?.codePct ? `-${t.order.codePct}%` : ''].filter(Boolean).map(ui.code).join(' ');
+  const dalejJest = t.order?.itemKey && (await katalog.produkt(i.guildId, t.order.itemKey)); // „Kup Ponownie” tylko, gdy ten produkt jest jeszcze w ofercie
   return karta('Twój Zakup', [
     [
       ui.row('Kupione', ui.code(ui.tnij(ui.clean(nazwaZakupu(t)), 200))),
@@ -133,7 +135,7 @@ async function zakup(i, code) {
       ui.row('Data', ui.ts(t.realizedAt, 'f')),
       ui.row('ID Ticketa', ui.code(t.code)),
     ].filter(Boolean).join('\n'),
-  ], { rows: [ui.buttons(lc?.messageId && kanal ? ui.linkButton(`${kanal}/${lc.messageId}`, config.texts.client.lc, e('legit')) : null, ui.button('cl:zakupy', config.texts.client.back, e('powrot')))], footer: 'Historia Zakupów', mentions: widac(t.realizedBy) });
+  ], { rows: [ui.buttons(lc?.messageId && kanal ? ui.linkButton(`${kanal}/${lc.messageId}`, config.texts.client.lc, e('legit')) : null, dalejJest ? ui.button(`np:kup:${t.order.itemKey}`, config.texts.client.again, e('koszyk')) : null, ui.button('cl:zakupy', config.texts.client.back, e('powrot')))], footer: 'Historia Zakupów', mentions: widac(t.realizedBy) });
 }
 
 async function topka(i) {
@@ -244,4 +246,4 @@ async function handle(i) {
   return registry.reset(i, 'client');
 }
 
-module.exports = { name: 'panel klienta', prefix: 'cl', handle, nadajRangi, poZakupie, wydane, zakonczone, kartaStatystyk };
+module.exports = { name: 'panel klienta', prefix: 'cl', handle, nadajRangi, poZakupie, wydane, rangaDla, wzmianka, zakonczone, kartaStatystyk };

@@ -317,6 +317,13 @@ Przy każdym: **Góra** = zaczepka, **Dół** = szare wezwanie. Gwiazdki i podkr
   - `**Niepotwierdzony** legit check = __blacklista__.`
   - `**Cofnięta** wpłata = __blacklista__.`
   - `**Produkt** padnie? Zgłoś to na #stwórz-ticketa.`
+- **Ticket Rozliczony, dłuższa wersja** (BeachShop, właściciel chciał tu więcej tekstu i funkcji). Kolejność, każda część za kreską:
+  - podziękowanie z pingiem klienta, 1–2 zdania pod klimat sklepu;
+  - `Twoje Zakupy:` – `Kupione`, `Kwota` + metoda, `Razem U Nas` (dopiero od 2. zakupu), `Twoja Ranga`, `Do Następnej Rangi`;
+  - `Warto Wiedzieć:` – zasady z góry + `**Kody i dane** z zakupu są __tylko Twoje__. Nie wysyłaj ich **nikomu**.`;
+  - szare wezwanie, potem przyciski klienta `Wystaw Opinię`, `Kup Ponownie`, `Coś Nie Działa`, a w osobnym rzędzie `Zamknij Ticketa` (tylko ekipa).
+- **Coś Nie Działa** (po kliknięciu klient wpisuje, co się dzieje): `@sprzedawca, u @klient coś **__nie działa__**. Rzuć na to okiem!` + wiersz `Co Się Dzieje`. Zaplanowane zamknięcie ticketa się wtedy odwołuje.
+- To jedyne miejsce, gdzie dajemy tyle tekstu. Panele zostają krótkie: zaczepka na górze, szare „Wybierz…” na dole.
 - **Potwierdź Odbiór:** ile jest czasu (2 h) i co się stanie bez kliknięcia. Zielony przycisk `Potwierdzam Odebranie Produktu`
 
 **8. Po kliknięciu:** `Dziękujemy @klient! Odbiór **__potwierdzony__**.` i link do legit checka.

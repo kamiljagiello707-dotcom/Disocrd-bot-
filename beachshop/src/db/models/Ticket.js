@@ -32,6 +32,8 @@ const schema = new Schema(
           info: { type: String, default: '', maxlength: 300 }, // co klient napisał sprzedawcy
           code: { type: String, default: '' }, // wylosowana zniżka
           codePct: { type: Number, default: 0, min: 0, max: 100 },
+          promo: { type: String, default: '', maxlength: 60 }, // promocja z chwili zakupu (cena za sztukę jest już po niej)
+          promoPct: { type: Number, default: 0, min: 0, max: 100 },
         },
         { _id: false },
       ),
@@ -55,6 +57,7 @@ const schema = new Schema(
     confirmMsgId: { type: String, default: null },
     confirmedAt: { type: Date, default: null }, // klient kliknął „Potwierdzam Odebranie Produktu”
     lcRemindedAt: { type: Date, default: null }, // przypomnienie wysłane
+    problemAt: { type: Date, default: null }, // ostatnie „Coś Nie Działa” od klienta
     lcDone: { type: Boolean, default: false }, // legitka jest już na kanale
     // rozliczenie ticketa: ile sprzedawca na nim zarabia (wpisuje to przy zamykaniu, widzi zarząd)
     profitGr: groszeAlboNic(),

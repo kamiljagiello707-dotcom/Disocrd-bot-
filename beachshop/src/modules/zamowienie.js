@@ -8,6 +8,7 @@ const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const katalog = require('../services/katalog.js');
 const kody = require('../services/kody.js');
+const promocje = require('../services/promocje.js');
 const tickets = require('./tickets.js');
 const ustawienia = require('../services/ustawienia.js');
 
@@ -76,7 +77,9 @@ async function przygotuj(i, key) {
   const wpis = { key: bezZmian ? key : '', method: v('method'), code: kody.zapis(v('code')), qty: v('qty') || '1', name: bezZmian ? '' : nazwa };
   const popraw = (tresc) => ({ stop: doPoprawy(tresc, wpis) });
   if (!p && !/[\p{L}\d]/u.test(nazwa)) return popraw('**Wpisz**, jaki __produkt__ Cię interesuje.');
-  const w = policz({ unitGr: p?.priceGr || 0, name: p?.name || nazwa }, wpis.qty);
+  const { promo, gr: unitGr } = p ? await promocje.wycen(i.guildId, p) : { promo: null, gr: 0 }; // cena z trwającej promocji
+  if (promo && wpis.code && !config.promo.withCodes) return popraw(config.texts.promo.code);
+  const w = policz({ unitGr, name: p?.name || nazwa }, wpis.qty);
   if (w.stop) return popraw(w.stop);
   const m = ustawienia.wlaczone(i.guildId).find((x) => x.id === wpis.method); // brak = właściciel właśnie ją wyłączył
   if (!m) return popraw('**Wybierz** metodę __płatności__.');
@@ -95,7 +98,7 @@ async function przygotuj(i, key) {
   }
   const baseGr = p ? kody.poKodzie(w.baseGr, k.pct) : 0;
   return {
-    order: { itemKey: p?.key || '', name: p?.name || nazwa, contents: p?.info || '', qty: w.qty, unitGr: p?.priceGr || 0, info: ui.clean(v('info')).slice(0, 300), code: k.code || '', codePct: k.pct },
+    order: { itemKey: p?.key || '', name: p?.name || nazwa, contents: p?.info || '', qty: w.qty, unitGr, info: ui.clean(v('info')).slice(0, 300), code: k.code || '', codePct: k.pct, promo: promo?.name || '', promoPct: promo?.pct || 0 },
     product: w.product, method: m.id, baseGr, priceGr: ustawienia.zProwizja(baseGr, m),
     zwolnij,
     cofnij: k.code ? () => kody.zwolnij(i.guildId, i.user.id, k.code) : null,
@@ -120,7 +123,7 @@ tickets.rejestrujTyp('zamowienie', {
   },
   wiersze: (t) => [
     wiersz('Produkt', t.order?.name), ...opis(t), wiersz('Sztuki', t.order?.qty > 1 ? String(t.order.qty) : ''),
-    wiersz('Dla Sprzedawcy', t.order?.info), wiersz('Zniżka', t.order?.code && `${t.order.code} (-${t.order.codePct}%)`), wiersz('Metoda Płatności', ustawienia.nazwaMetody(t.method)),
+    wiersz('Dla Sprzedawcy', t.order?.info), wiersz('Promocja', t.order?.promoPct ? `${t.order.promo} (-${t.order.promoPct}%)` : ''), wiersz('Zniżka', t.order?.code && `${t.order.code} (-${t.order.codePct}%)`), wiersz('Metoda Płatności', ustawienia.nazwaMetody(t.method)),
   ],
   // ticket zamknięty bez zakupu → zniżka wraca do klienta
   poZamknieciu: (guild, t) => (t.order?.code && !t.realizedAt ? kody.zwolnij(guild.id, t.userId, t.order.code) : null),

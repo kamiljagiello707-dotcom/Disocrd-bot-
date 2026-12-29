@@ -4,7 +4,7 @@ Nasze produkty, tickety, legitki z przyciskiem **Potwierdzam Odebranie Produktu*
 sprzedawcy i ownera, losowanie zniżek, restock, rozliczenia LTC, konkursy, zaproszenia, blacklista, oszuści, weryfikacja i logi.
 Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: **21 ról, 68 kanałów, 20 kategorii i 29 paneli**. Ustawia też nazwę `🌴ヽBεɑchShop™ヽNa Fali Najlepszych Cen`, a jak serwer nie ma ikony, to wrzuca logo.
+`/setup` stawia cały serwer sam: **21 ról, 69 kanałów, 20 kategorii i 29 paneli**. Ustawia też nazwę `🌴ヽBεɑchShop™ヽNa Fali Najlepszych Cen`, a jak serwer nie ma ikony, to wrzuca logo.
 
 ---
 
@@ -14,10 +14,24 @@ Dane siedzą w **MongoDB**.
    - **Zakup przez `#stwórz-ticketa`:** okienko jest puste i klient sam wpisuje, czego chce. Wpisze coś z oferty (np. `netflix`) → bot sam dobierze produkt i cenę. Wpisze coś innego → sprzedawca po przejęciu klika `Ustaw Cenę`, a klient od razu dostaje dane do wpłaty.
 3. Powstaje ticket. Sprzedawca klika `Przejmij Ticketa`, ticket wskakuje do jego kategorii `〜 🐙︲BεɑchShop • Nick 〜`, a klient dostaje dane do wpłaty z przyciskami `Kopiuj` i `Ping`.
 4. Wpłatę sprzedawca sprawdza u siebie. Jak produkt jest wysłany: `Ustawienia Ticketa` → `Zrealizowano`.
-5. Na ticket leci **Ticket Rozliczony** (niepotwierdzony legit check albo cofnięta wpłata = blacklista), a pod nim **Potwierdź Odbiór**.
+5. Na ticket leci [**Ticket Rozliczony**](#-ticket-rozliczony), a pod nim **Potwierdź Odbiór**.
 6. Sprzedawca klika `Zamknij Ticketa` i **musi wpisać, ile na nim zarabia**. Bez tego ticket się nie zamknie.
 
 **Klient nigdy nie zamknie ticketa.** Sprzedawca zamyka tylko swój i dopiero po `Zrealizowano`, a administracja każdy.
+
+## 🧾 Ticket Rozliczony
+Klient widzi na nim:
+- **Twoje Zakupy:** co kupił, za ile i czym, jaką ma rangę i ile brakuje do następnej. Od drugiego zakupu dochodzi `Razem U Nas`.
+- **Warto Wiedzieć:** zasady legit checka i wpłat, żeby nikomu nie wysyłał kodów, i gdzie zgłosić, że produkt padł.
+
+| Przycisk | Co robi |
+|---|---|
+| `Wystaw Opinię` | okienko z opinią od razu na tickecie |
+| `Kup Ponownie` | nowe zamówienie na ten sam produkt. Znika, gdy produktu nie ma już w ofercie |
+| `Coś Nie Działa` | klient wpisuje, co się dzieje, a sprzedawca dostaje ping i PV. Zaplanowane zamknięcie ticketa się odwołuje, a przy pierwszym zgłoszeniu czas na potwierdzenie odbioru leci od nowa |
+| `Zamknij Ticketa` | tylko dla ekipy |
+
+`Coś Nie Działa` można kliknąć raz na 10 minut (`src/config.js` → `tickets.problemEveryMin`).
 
 ## 💵 Zarobki sprzedawców
 - Sprzedawca może wpisać zarobek od razu. Ticket zamknie się wtedy sam, gdy klient potwierdzi odbiór albo miną 2 godziny.
@@ -47,9 +61,24 @@ Czas zmienisz w `src/config.js` → `lc.confirmH`.
 ## 🔔 Auto Ping po zakupie
 Klikasz `Zrealizowano`, a klient **w tej samej chwili** dostaje ping na 4 kanałach: `#legit-checki`, `#opinie-klientów`, `#zaznacz-reakcje` i `#czy-legit`. Po **1 sekundzie** pingi znikają, więc na kanałach nic nie zostaje, a klient od razu widzi, gdzie ma wejść.
 
-- **Inne kanały albo wyłączenie:** `#panel-ownera` → `Auto Ping`. Do wyboru jest 17 kanałów, a `Sprawdź Na Sobie` pokaże Ci, jak to działa.
+- **Inne kanały albo wyłączenie:** `#panel-ownera` → `Auto Ping`. Do wyboru jest 18 kanałów, a `Sprawdź Na Sobie` pokaże Ci, jak to działa.
 - Ping leci raz na zamówienie. Bot padł akurat w tej sekundzie? Po starcie sam posprząta.
 - **Czas:** `src/config.js` → `autoPing.seconds`.
+
+## 🔥 Promocje
+`#panel-ownera` → `Promocje` → `Nowa Promocja`:
+1. Wybierz, co ma być tańsze: cała oferta, kategoria albo jedna oferta.
+2. Wpisz nazwę, zniżkę w % i czas, np. `24h` albo `3d`.
+
+Bot sam przelicza ceny (na produktach, w tickecie i na restocku) i wrzuca kartę z pingiem na `#promocje`. Po czasie ceny **same wracają do normy**, a karta zmienia się na „Promocja Zakończona”. Skończyć wcześniej? To samo miejsce → `Zakończ Promocję Teraz`.
+
+- Kto złożył zamówienie w trakcie promocji, płaci cenę z promocji, nawet jak ta się skończy.
+- Wylosowana zniżka działa razem z promocją. Nie chcesz tak? `src/config.js` → `promo.withCodes: false`.
+
+## ⭐ Zniżka za opinię
+Na start jest **wyłączona**. Włączasz ją na `#panel-ownera` → `Zniżka Za Opinię`: wpisz, ile procent i ile dni ma działać kod. `0` = wyłączone.
+
+Klient wystawia opinię po zakupie i od razu dostaje kod na następne zamówienie. Jeden zakup = jeden kod, więc nikt nie nabije ich opiniami.
 
 ## 💰 Jak zmienić ceny i produkty
 Wszystko na `#panel-ownera` → `Ceny I Produkty`, bez grzebania w plikach:
@@ -60,6 +89,7 @@ Wszystko na `#panel-ownera` → `Ceny I Produkty`, bez grzebania w plikach:
 - **Opis** pisz po przecinku, np. `1 miesiąc, Osobny profil`. Czas trwania bot pokaże w osobnym wierszu.
 - **Sztuki:** puste pole = bez limitu, `0` = wyprzedane. Po zakupie schodzą same.
 - **Restock leci sam:** wyprzedany produkt znowu ma sztuki → ogłoszenie z pingiem na `#restock`. Ręcznie wrzucisz je przez `/restock`.
+- **Powiadom Mnie:** przy wyprzedanym produkcie klient klika ten przycisk i po dostawie dostaje PV. Drugi klik go wypisuje.
 
 **Ceny i produkty na start są przykładowe** – przejrzyj je, zanim otworzysz serwer.
 
@@ -215,9 +245,10 @@ Wszystko działa od razu po starcie. Włączasz, wyłączasz i podglądasz to na
 | `#powitalnia`, `#zaproszenia` | powitanie z awatarem i karta, kto kogo zaprosił |
 | `#regulamin` | ogólny i zakupów, strony przełączasz przyciskami |
 | `#faq` | najczęstsze pytania z gotowymi odpowiedziami |
-| `#nasze-produkty`, `#wyszukaj-produkt` | kategorie → oferty → produkty z przyciskiem `Kup Teraz` i wyszukiwarka |
+| `#nasze-produkty`, `#wyszukaj-produkt` | kategorie → oferty → produkty z przyciskiem `Kup Teraz`, `Bestsellery` z 30 dni i wyszukiwarka |
 | `#stwórz-ticketa` | zakup, pomoc, coś nie działa, współpraca, odbiór nagrody, zgłoszenie oszusta |
-| `#metody-płatności` | czym można zapłacić i jaka jest prowizja |
+| `#promocje` | karty z trwającymi promocjami: nowe ceny, stare ceny i ile zostało czasu |
+| `#metody-płatności` | czym można zapłacić, jaka jest prowizja i kalkulator `Policz Kwotę` |
 | `#legit-checki`, `#opinie-klientów` | karty z zakupów i opinie z trzema ocenami. Liczbę widać w nazwie kanału |
 | `#czy-legit` | żywe liczby: potwierdzone zakupy i średnia ocena + przyciski do dowodów |
 | `#zaznacz-reakcje` | głosowanie, czy jesteście legit. Reakcja „nie” bez dowodu przez 10 min = przerwa na 7 dni |
@@ -230,7 +261,7 @@ Wszystko działa od razu po starcie. Włączasz, wyłączasz i podglądasz to na
 | `#nasze-filmy` | filmy o sklepie od ekipy Media, liczbę widać w nazwie kanału |
 | `#oferty-vip`, `#czat-vip` | strefa dla stałych klientów |
 | `#czat`, `#wasze-zdjęcia`, `#memy`, `#szukam-do-gry` + 3 głosowe | miejsce dla ludzi |
-| `#panel-klienta` | statystyki (wydatki, ranga, ile brakuje do następnej, aktywna zniżka, ostatnie zakupy), historia ze szczegółami każdego zakupu, topka, ukrywanie rang, przenoszenie konta |
+| `#panel-klienta` | statystyki (wydatki, ranga, ile brakuje do następnej, aktywna zniżka, ostatnie zakupy), historia ze szczegółami każdego zakupu i przyciskiem `Kup Ponownie`, topka, ukrywanie rang, przenoszenie konta |
 | `#wylosuj-zniżkę` | raz na dobę losowanie kodu na tańsze zakupy (od 3% do 15%) |
 | `#restock`, `#konkursy`, `#ogłoszenia`, `#wybierz-pingi` | pingi tylko dla chętnych |
 | `#topka-zaproszeń`, `#propozycje` | ranking zapraszających i pomysły z głosowaniem |
@@ -242,16 +273,18 @@ Czatu pilnuje [ochrona serwera](#️-ochrona-serwera), a karta „Czat to nie ry
 | Kanał | Co tam jest |
 |---|---|
 | `#panel-media`, `#czat-media` | dodawanie filmów, `Moje Filmy`, `Topka Media` i czat dla nagrywających |
-| `#panel-sprzedawcy` | obrót, ostatnie zamówienia, `Co Sprzedaję` (to widać w kadrze) i dane do płatności |
+| `#panel-sprzedawcy` | obrót, ostatnie zamówienia, `Topka Sprzedawców` z tego miesiąca, `Co Sprzedaję` (to widać w kadrze) i dane do płatności |
 | `#rozliczenia` | lista, kto nie zapłacił + `Zapłać LTC` i `Podaj TXID` |
 | `#zmiany`, `#awanse` | nowe osoby, limity, zawieszenia, awanse i degradacje |
 
 ### 👑 Dla zarządu
 | Kanał | Co tam jest |
 |---|---|
-| `#panel-ownera` | ceny i produkty, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, ekipa Media, rekrutacja, wpłaty na projekt, FAQ, serwer zapasowy, ochrona serwera, wstrzymanie zamówień |
+| `#panel-ownera` | ceny i produkty, promocje, zniżka za opinię, auto ping, metody płatności, sprzedawcy, limity, zawieszenia, zarobki sprzedawców, ekipa Media, rekrutacja, wpłaty na projekt, FAQ, serwer zapasowy, ochrona serwera, wstrzymanie zamówień |
 | `#panel-rozliczeń` | kto wisi, odhaczanie i darowanie opłat, kwota i termin, adres LTC, historia |
 | Logi (12 kanałów) | transkrypty zamówień i pomocy, dowody, tickety, LC, finanse, ekipa, ochrona, kary, wiadomości, wejścia, serwer |
+
+**Raport dnia:** zaraz po północy właściciel serwera dostaje na PV sprzedaż, zamówienia, legitki i nowe osoby z wczoraj (to samo leci na `#logi-finansów`). Bez PV: `src/config.js` → `raport.pv: false`.
 
 **Tickety pilnują się same:** po 5 minutach bez odpowiedzi klient dostaje przycisk `Powiadom Zespół`. Gdy to klient milczy, bot
 przypomina po 12 i 24 godzinach, a po 48 zamyka ticket. Wyjątek: klient kliknął `Ping` pod danymi do wpłaty – wtedy zamyka już tylko ekipa.
@@ -364,7 +397,7 @@ Te liczby są na start, zmień je na swoje:
 - **Literki `ɑ ε ι`:** są w nagłówkach, tytułach i nazwach wierszy, a zdania, przyciski, menu i dane mają zwykłe litery, żeby dobrze się czytało. Ustawisz to w `src/config.js` → `letters`: `'nazwy'`, `'zawsze'` (też w zdaniach) albo `false` (tylko nazwa sklepu).
 - **Nagłówek na środku:** bot sam dolicza odstęp pod komputer. Gdy zmienisz nazwę sklepu na dużo dłuższą, popraw `src/config.js` → `headerWidth`.
 - **Emotka przy „Wybierz…” w menu:** `src/config.js` → `menuEmoji` (teraz 🌴). Same teksty menu, zaczepki i dopisek pod „Nasze Produkty” są w `src/config.js` → `texts`.
-- **Skąd grafiki:** logo, tło i 16 banerów to Twoje grafiki. Brakujące 23 dorobiłem na Twoim tle, z napisem fontem Kaushan Script (SIL OFL). Symbole na złotych ikonkach to [Phosphor Icons](https://phosphoricons.com) (licencja MIT). Obu możesz używać za darmo.
+- **Skąd grafiki:** logo, tło i 16 banerów to Twoje grafiki. Brakujące 24 dorobiłem na Twoim tle, z napisem fontem Kaushan Script (SIL OFL). Symbole na złotych ikonkach to [Phosphor Icons](https://phosphoricons.com) (licencja MIT). Obu możesz używać za darmo.
 
 ## 🗄️ Dane
 Wszystko jest w MongoDB (także kopie serwera i kwarantanna), kwoty w groszach. Rób kopię bazy (`mongodump`), a hasła trzymaj tylko w `.env`.

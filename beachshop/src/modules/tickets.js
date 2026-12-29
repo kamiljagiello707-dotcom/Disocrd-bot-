@@ -309,7 +309,8 @@ async function poZamknieciu(guild, t) {
   await Promise.resolve(typ(t.type).poZamknieciu?.(guild, t)).catch((err) => console.error('⚠️ Po zamknięciu ticketu:', err.message));
 }
 async function zamknij(guild, ticketId) {
-  const t = await Ticket.findOneAndUpdate({ _id: ticketId, status: 'open' }, { status: 'closed', closedAt: new Date() }, { returnDocument: 'after' });
+  // termin mógł się w międzyczasie zmienić albo zniknąć („Coś Nie Działa”), dlatego sprawdzamy go jeszcze raz w bazie
+  const t = await Ticket.findOneAndUpdate({ _id: ticketId, status: 'open', closeAt: { $ne: null, $lte: new Date(Date.now() + 1000) } }, { status: 'closed', closedAt: new Date() }, { returnDocument: 'after' });
   if (!t) return; // ktoś był szybszy
   await poZamknieciu(guild, t);
   const ty = typ(t.type);
@@ -449,12 +450,13 @@ async function zakoncz(i, t, { priceGr, method, pliki }) {
   await katalog.sprzedane(guild, t.order).catch((err) => console.error('⚠️ Stan produktu:', err.message));
   await sellers.zapiszSprzedaz(guild.id, sellerId, t).catch((err) => console.error('⚠️ Sprzedaż:', err.message)); // klient i tak dostaje „Potwierdź Odbiór”
   await require('./client.js').poZakupie(guild, t.userId).catch((err) => console.error('⚠️ Rangi klienta:', err.message));
-  await i.channel.send(zarobki.karta(t)).catch((err) => console.error('⚠️ Ticket Rozliczony:', err.message));
+  await zarobki.karta(t).then((k) => i.channel.send(k)).catch((err) => console.error('⚠️ Ticket Rozliczony:', err.message));
   await lc.popros(guild, i.channel, t);
   autoping.poZakupie(guild, t.userId).catch((err) => console.error('⚠️ Auto Ping:', err.message)); // na bok – nie wstrzymuje reszty
   await log(guild, 'finanse', 'Nowa Sprzedaż', [ui.row('Kupione', ui.code(t.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(method)), e('karta')), ui.row('Sprzedawca', `<@${sellerId}>`, e('osoba')), ui.row('Klient', `<@${t.userId}>`, e('konto')), sellerId === i.user.id ? null : ui.row('Klika', `<@${i.user.id}>`, e('tarcza')), proofs.length ? ui.row('Screen', proofy.linki(proofs), e('obraz')) : null, ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: sprzedawca });
   await odswiezPodsumowanie(guild, t);
   liczniki.poSprzedazy(guild).catch(() => {});
+  registry.refreshSoon(guild, 'products'); // „Bestsellery” pojawiają się po pierwszej sprzedaży
   return true;
 }
 

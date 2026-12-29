@@ -5,6 +5,8 @@ const ui = require('../style/ui.js');
 const ids = require('../ids.js');
 const katalog = require('../services/katalog.js');
 const pingi = require('./pings.js');
+const powiadom = require('./powiadom.js');
+const promocje = require('../services/promocje.js');
 const registry = require('../panels/registry.js');
 const { log } = require('../logs.js');
 
@@ -15,13 +17,14 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 async function karta(guild, p, dopisek) {
   const { top, mentions } = pingi.naGore(guild.id, 'pingRestock');
   const zostalo = katalog.wolne(p, await katalog.zajete(guild.id));
+  const { promo, gr } = await promocje.wycen(guild.id, p);
   return ui.panel({
     title: TX.title,
     blocks: [
       ui.zaczepka(TX, 'restock',
         [
           ui.row('Produkt', ui.code(p.name), e(p.oferta.icon)),
-          ui.row('Cena', ui.code(ui.zl(p.priceGr)), e('pieniadze')),
+          ui.row('Cena', promo ? `${ui.code(ui.zl(gr))} zamiast ~~${ui.code(ui.zl(p.priceGr))}~~` : ui.code(ui.zl(gr)), e('pieniadze')),
           Number.isFinite(zostalo) ? ui.row('Sztuki', ui.code(zostalo), e('pudelko')) : null,
           dopisek ? ui.row('Info', ui.code(dopisek), e('info')) : null,
         ].filter(Boolean).join('\n')),
@@ -39,7 +42,8 @@ const kanal = async (guild) => {
 };
 async function ogloszenie(guild, ch, p, { byId, dopisek = '' } = {}) {
   const msg = await ch.send(await karta(guild, p, ui.clean(dopisek)));
-  await log(guild, 'serwer', TX.title, [ui.row('Produkt', ui.code(p.name), e(p.oferta.icon)), ui.row('Dodaje', byId ? `<@${byId}>` : ui.code('System'), e('korona')), ui.row('Wiadomość', msg.url, e('link'))]);
+  const powiadomione = await powiadom.rozeslij(guild, p, msg.url).catch((err) => (console.error('⚠️ Powiadom Mnie:', err.message), 0));
+  await log(guild, 'serwer', TX.title, [ui.row('Produkt', ui.code(p.name), e(p.oferta.icon)), ui.row('Dodaje', byId ? `<@${byId}>` : ui.code('System'), e('korona')), powiadomione ? ui.row('Powiadomienia Na PV', ui.code(powiadomione), e('dzwonek')) : null, ui.row('Wiadomość', msg.url, e('link'))]);
 }
 // co właśnie dojechało → ogłoszenie (co minutę i od razu po zmianie w Panelu Ownera)
 async function sprawdz(guild) {

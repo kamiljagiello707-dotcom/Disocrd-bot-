@@ -19,6 +19,7 @@ registry.register('payments', async (guild) =>
   ui.panel({
     title: TX.title,
     blocks: [ui.zaczepka({ body: TX.body, cta: ui.fill(TX.cta, { channel: ids.channelMention(guild.id, 'products', '#nasze-produkty') }) }, 'portfel', [ui.linia(e('procent'), `**${TX.fees}:**`), ...ustawienia.wlaczone(guild.id).map((p) => ui.linia(e(p.emoji), `**${p.name}** - ${prowizja(p)}`))].join('\n'))],
+    rows: [ui.buttons(ui.button('kl:start', TX.calc, e('pieniadze')))],
     banner: 'payments',
     footer: TX.title,
   }),

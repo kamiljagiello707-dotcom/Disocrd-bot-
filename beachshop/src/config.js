@@ -71,7 +71,7 @@ module.exports = {
   banners: {
     verify: baner('weryfikacja'), lobby: baner('powitania'), rules: baner('regulamin'), invites: baner('zaproszenia'), inviteTop: baner('topka-zaproszen'),
     news: baner('ogloszenia'), giveaway: baner('konkursy'), scam: baner('oszusci'), blacklist: baner('blacklista'), pings: baner('wybierz-pingi'), kadra: baner('nasza-kadra'), recruit: baner('rekrutacja'),
-    products: baner('nasze-produkty'), search: baner('wyszukaj-produkt'), payments: baner('metody-platnosci'), tickets: baner('stworz-ticket'), summary: baner('podsumowanie-ticketa'), transcript: baner('transkrypt'), restock: baner('restock'),
+    products: baner('nasze-produkty'), search: baner('wyszukaj-produkt'), payments: baner('metody-platnosci'), tickets: baner('stworz-ticket'), summary: baner('podsumowanie-ticketa'), transcript: baner('transkrypt'), restock: baner('restock'), promo: baner('promocje'),
     lc: baner('legit-check'), reviews: baner('opinie'), legit: baner('zaznacz-reakcje'), trust: baner('czy-legit'), dzienne: baner('dzienne-statystyki'), stats: baner('statystyki'),
     media: baner('panel-media'), partners: baner('partnerstwa'), faq: baner('faq'), donate: baner('wplaty-na-projekt'),
     client: baner('panel-klienta'), drop: baner('wylosuj-znizke'), proposals: baner('propozycje'),
@@ -149,6 +149,7 @@ module.exports = {
       { key: 'search', emoji: '🔎', name: 'wyszukaj produkt', type: 'public' },
       { key: 'payments', emoji: '💳', name: 'metody płatności', type: 'public' },
       { key: 'restock', emoji: '🚤', name: 'restock', type: 'public' },
+      { key: 'deals', emoji: '🔥', name: 'promocje', type: 'public' },
     ] },
     { key: 'catClient', name: 'Strefa Klienta', type: 'public', channels: [
       { key: 'clientPanel', emoji: '🥥', name: 'panel klienta', type: 'public' },
@@ -332,6 +333,7 @@ module.exports = {
     proofRequired: false, // true = przy „Zrealizowano” screen jest obowiązkowy (trafia na #dowody)
     // kto zamyka tickety (oprócz administratorów i właścicieli). Klient i Zweryfikowany nigdy, a sprzedawca tylko swój, i to dopiero po „Zrealizowano”.
     closeBy: ['mod', 'support'],
+    problemEveryMin: 10, // co ile minut klient może kliknąć „Coś Nie Działa” na jednym tickecie
     askProfit: true, // sprzedawca musi przy zamykaniu wpisać, ile zarabia (Panel Ownera → Zarobki Sprzedawców); false = ticket po legitce zamyka się sam
     profitRemindH: 6, // sprzedawca nie zamyka ticketa → co tyle h dostaje przypomnienie na PV (0 = bez)
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
@@ -397,7 +399,7 @@ module.exports = {
     seconds: 1, // po tylu sekundach ping znika
     channels: ['lc', 'reviews', 'legit', 'trust'],
     pick: { // kanały do wyboru w Panelu Ownera i ich ikonki (max 25)
-      lc: 'legit', reviews: 'gwiazda', legit: 'kciuk', trust: 'tarcza', clientPanel: 'portfel', drop: 'procent', proposals: 'zarowka', pings: 'dzwonek', products: 'koszyk',
+      lc: 'legit', reviews: 'gwiazda', legit: 'kciuk', trust: 'tarcza', clientPanel: 'portfel', drop: 'procent', proposals: 'zarowka', pings: 'dzwonek', deals: 'ogien', products: 'koszyk',
       restock: 'restock', giveaways: 'prezent', news: 'megafon', donate: 'serce', inviteTop: 'topka', films: 'film', recruit: 'kadra', chat: 'czat',
     },
   },
@@ -406,6 +408,8 @@ module.exports = {
   reviews: {
     cooldownH: 12, // przerwa między opiniami jednej osoby
     reactions: ['logo', 'serce', 'ogien'], // reakcje bota pod każdą opinią (klucze emotek z góry pliku)
+    // zniżka za opinię (jedna na zakup), na start wyłączona – włącza ją Panel Ownera → Zniżka Za Opinię
+    reward: { pct: 0, days: 7 }, // pct = ile % (0 = bez nagrody), days = tyle dni ważny jest kod
   },
 
   // ───────────── NASZA KADRA ─────────────
@@ -429,7 +433,23 @@ module.exports = {
 
   // ───────────── RESTOCK ─────────────
   // Wyprzedany produkt znowu ma sztuki (Panel Ownera albo /restock) → ogłoszenie z pingiem na #restock.
-  restock: { cooldownMin: 30 }, // ten sam produkt nie pinguje częściej
+  restock: {
+    cooldownMin: 30, // ten sam produkt nie pinguje częściej
+    maxWaiting: 10, // na tyle wyprzedanych produktów naraz jedna osoba może kliknąć „Powiadom Mnie”
+  },
+
+  // ───────────── PROMOCJE (Panel Ownera → Promocje, ogłoszenia na #promocje) ─────────────
+  promo: {
+    maxPct: 90, // największa zniżka w %
+    minMinutes: 10, // najkrótsza promocja
+    maxDays: 30, // najdłuższa
+    examples: 5, // ile produktów z nową ceną pokazuje ogłoszenie
+    withCodes: true, // true = przy promocji działa też kod ze zniżką, false = tylko jedno z dwóch
+  },
+
+  // ───────────── RAPORT DNIA ─────────────
+  // zaraz po północy: sprzedaż, zamówienia, legitki i nowe osoby z wczoraj → #logi·finansów i PV do właściciela serwera (pv: false = bez PV)
+  raport: { on: true, pv: true },
 
   // ───────────── WYLOSUJ ZNIŻKĘ ─────────────
   // chance = szansa w % (razem 100) • pct = zniżka z wylosowanego kodu (0 = pudło)
@@ -758,6 +778,10 @@ module.exports = {
       buy: 'Kup Teraz',
       reserved: 'Rezerwacja', // ostatnie sztuki są właśnie na czyimś tickecie
       sold: 'Wyprzedane',
+      notify: 'Powiadom Mnie', // przycisk przy wyprzedanym produkcie
+      best: 'Bestsellery',
+      bestBody: '**Te produkty** schodzą u nas __najszybciej__!',
+      deals: 'Promocje',
       photos: 'Zobacz Zdjęcia',
       back: 'Powrót Do Kategorii',
       backOffer: 'Powrót Do Oferty',
@@ -779,6 +803,7 @@ module.exports = {
       cta: '**Wybierz** coś na {channel} i __płyń__ na **ticket**!',
       fees: 'Prowizje', // nagłówek listy metod
       min: '(min. {min})',
+      calc: 'Policz Kwotę', // przycisk kalkulatora
       // karta z danymi sprzedawcy na tickecie
       data: 'Dane Do Płatności',
       seller: 'Dane **sprzedawcy**: {seller}',
@@ -808,6 +833,7 @@ module.exports = {
       thanksTitle: 'Odbiór Potwierdzony',
       thanks: 'Dzięki {user}! Odbiór **__potwierdzony__**.',
       link: 'Twój **legit check** czeka tutaj: {channel}',
+      review: 'Jak **poszło**? Zostaw __opinię__ na {channel}!',
       closing: 'Ticket **zamknie się** {when}.',
       // przypomnienie po godzinie i PV
       remind: '{user}, produkt **działa**? Na __potwierdzenie__ masz jeszcze czas - do końca {when}!',
@@ -817,12 +843,30 @@ module.exports = {
     // „Ticket Rozliczony” (leci na ticket zaraz po „Zrealizowano”) i zamykanie przez sprzedawcę
     settled: {
       title: 'Ticket Rozliczony',
-      body: '{user}, wszystko **__rozliczone__**. Dzięki za **zakupy** na __naszej plaży__!',
+      body: '{user}, wszystko **__rozliczone__**. Dzięki za **zakupy** na __naszej plaży__ i do zobaczenia na **kolejnej fali**!',
+      info: 'Twoje Zakupy',
+      know: 'Warto Wiedzieć',
       points: [
         { icon: 'zakaz', text: '**Niepotwierdzony** legit check = __blacklista__.' },
         { icon: 'zwrot', text: '**Cofnięta** wpłata = __blacklista__.' },
-        { icon: 'support', text: '**Produkt** padnie? Zgłoś to na {channel}.' },
+        { icon: 'klodka', text: '**Kody i dane** z zakupu są __tylko Twoje__. Nie wysyłaj ich **nikomu**.' },
+        { icon: 'support', text: '**Produkt** padnie za jakiś czas? Zgłoś to na {channel}.' },
       ],
+      reward: '**Za opinię** wpada Ci __zniżka__ {pct} na następne zakupy!', // tylko przy włączonej Zniżce Za Opinię
+      cta: '**Oceń** zakupy albo daj znać, że coś __nie działa__ - przyciski masz **__poniżej__**!',
+      // przyciski klienta
+      review: 'Wystaw Opinię',
+      again: 'Kup Ponownie',
+      problem: 'Coś Nie Działa',
+      // „Coś Nie Działa” → okienko → karta z pingiem do sprzedawcy
+      problemTitle: 'Problem Z Produktem',
+      problemCard: '{seller}, u {user} coś **__nie działa__**. Rzuć na to okiem!',
+      problemSent: '**Zgłoszenie** poszło do {seller}. Ticket __zostaje otwarty__, dopóki tego **nie ogarniemy**!',
+      problemTime: 'Na **potwierdzenie odbioru** masz teraz czas do {time}.',
+      problemWait: '**Zgłoszenie** już poszło. Następne możesz wysłać {when}, a na razie __napisz tutaj__!',
+      problemOnly: 'Problem zgłasza **tylko __osoba kupująca__**.',
+      problemClosing: 'Ten ticket już się __zamyka__. Zgłoś to **na nowym**: {channel}',
+      problemDm: '**Klient** zgłasza __problem__ z zamówieniem. Zajrzyj na **ticket**!',
       close: '{user}, możesz już **zamknąć** ten __ticket__!', // do sprzedawcy, gdy legitka już wisi
       dmCta: '**Zamknij** ticket i wpisz, __ile zarabiasz__!', // dopisek pod „Nowy Legit Check” na PV
       dm: '**Legitka** już wisi. Zamknij ticket i wpisz, __ile zarabiasz__!', // przypomnienie na PV sprzedawcy
@@ -840,6 +884,13 @@ module.exports = {
       none: '**Opinię** wystawisz po swoim __pierwszym zakupie__!',
       pick: '**Wybierz** sprzedawcę, u którego były __zakupy__!',
       placeholder: 'Wybierz Sprzedawcę Z Listy!',
+      thanks: '**Dzięki** za __opinię__!',
+      rewardInfo: '**Za opinię** po zakupie wpada __zniżka__ {pct}!', // na panelu, gdy nagroda jest włączona
+      reward: '**Dzięki** za __opinię__! Trzymaj **zniżkę** __-{pct}%__ na następne zakupy!',
+      rewardTitle: 'Zniżka Za Opinię',
+      rewardOff: '**Wyłączone.** Za opinię __nic__ już nie wpada.',
+      rewardOn: '**Gotowe!** Za opinię po zakupie wpada teraz __zniżka__ {pct}, ważna {days}.',
+      rewardBad: '**Zniżkę** wpisz jako liczbę od {min} do {max}, a __dni__ od {dmin} do {dmax}.',
     },
     kadra: {
       title: 'Nasza Kadra',
@@ -897,6 +948,38 @@ module.exports = {
       sent: '**Poszło!** Ping był na {n}.',
       none: '**Nie udało się** wysłać pingu. Sprawdź, czy bot __widzi__ te kanały.',
     },
+    promo: {
+      title: 'Promocja',
+      body: '**Fala zniżek** właśnie do nas __dopłynęła__! Bierz, zanim **__odpłynie__**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i łap __taniej__!',
+      prices: 'Nowe Ceny',
+      show: 'Zobacz Ofertę',
+      all: 'Cała Oferta',
+      ended: 'Promocja Zakończona',
+      endedBody: '**Ta fala** już __odpłynęła__. Następna wpadnie na **ten kanał**!',
+      // Panel Ownera → Promocje
+      empty: '**Nie ma** teraz żadnej __promocji__.',
+      double: '**Na to** trwa już __promocja__. Najpierw ją **zakończ**.',
+      code: '**Przy promocji** kod ze zniżką __nie działa__. Usuń go i **spróbuj jeszcze raz**.', // tylko gdy promo.withCodes = false
+    },
+    // „Powiadom Mnie” przy wyprzedanym produkcie
+    notify: {
+      title: 'Powiadom Mnie',
+      on: '**Mamy to!** Gdy {name} znowu __przypłynie__, napiszemy do Ciebie na **PV**.',
+      off: '**Gotowe!** O {name} już __nie napiszemy__.',
+      already: '**Dobra wiadomość!** {name} jest już __dostępny__.',
+      max: '**Czekasz** już na {n} produktów. Wypisz się z któregoś, żeby __dodać__ następny.',
+      dmTitle: 'Dostawa Dopłynęła',
+      dm: '{name} znowu jest __u nas__. Bierz, zanim ktoś Cię **wyprzedzi**!',
+      dmCta: '**Kliknij** przycisk **__poniżej__** i złóż __zamówienie__!',
+      dmButton: 'Zobacz Produkt',
+    },
+    calculator: {
+      title: 'Kalkulator',
+      bad: '**Kwotę** wpisz jako liczbę do {max}, np. __50__.',
+      again: 'Policz Jeszcze Raz',
+    },
+    raport: { title: 'Raport Dnia' },
     client: {
       title: 'Panel Klienta',
       body: '**Ile kaski** popłynęło już u nas na __zakupy__? A może **ciekawi Cię**, kto siedzi na __szczycie__ **topki**?',
@@ -904,6 +987,7 @@ module.exports = {
       placeholder: 'Wybierz, Co Chcesz Sprawdzić!',
       pickOrder: 'Wybierz Zakup, Żeby Zobaczyć Więcej!',
       back: 'Wszystkie Zakupy',
+      again: 'Kup Ponownie',
       lc: 'Zobacz Legitkę',
     },
     drop: {
@@ -1151,6 +1235,7 @@ module.exports = {
     },
     seller: {
       title: 'Panel Sprzedawcy',
+      top: 'Topka Sprzedawców',
       body: '**Ciekawi Cię**, ile już __wpadło do sieci__? A może **czas odświeżyć** __dane__ do płatności?',
       cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',

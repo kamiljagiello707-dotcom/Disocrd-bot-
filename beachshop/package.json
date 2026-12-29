@@ -1,6 +1,6 @@
 {
   "name": "beachshop-bot",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "BeachShop – bot Discord dla sklepu: nasze produkty ze sztukami i zdjęciami, wyszukiwarka, tickety, „Potwierdź Odbiór” z legit checkiem, opinie, kadra, panel klienta, sprzedawcy i ownera, losowanie zniżek, restock, rozliczenia LTC sprawdzane w blockchainie, konkursy, zaproszenia, propozycje, blacklista, oszuści, logi. Dane w MongoDB.",
   "main": "index.js",

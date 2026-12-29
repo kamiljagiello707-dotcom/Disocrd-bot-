@@ -1,9 +1,12 @@
 // 🌴 BeachShop︲ZAROBKI SPRZEDAWCÓW. Po „Zrealizowano” na ticket leci karta „Ticket Rozliczony”, a sprzedawca sam zamyka ten ticket –
 // przy zamykaniu MUSI wpisać, ile na nim zarabia (config.tickets.askProfit). Klient tego nie widzi.
+// Na tej samej karcie klient ma przyciski: Wystaw Opinię, Kup Ponownie i Coś Nie Działa.
 // Wpis trafia do bazy (Ticket.profitGr i Sale.profitGr), na #logi·finansów i do Panelu Ownera → „Zarobki Sprzedawców”.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
+const katalog = require('../services/katalog.js');
+const ustawienia = require('../services/ustawienia.js');
 const { Ticket, Sale } = require('../db/models');
 const { log } = require('../logs.js');
 
@@ -20,18 +23,75 @@ const moj = (t, userId) => Boolean(t.realizedAt) && userId !== t.userId && [t.re
 const doTicketa = (t) => [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź Do Ticketa', e('ticket')))];
 const przyciskZamknij = () => [ui.buttons(ui.button('tk:close', 'Zamknij Ticketa', e('klodka')))];
 
-const karta = (t) =>
-  ui.panel({
+const doKanalu = (t) => ids.channelMention(t.guildId, 'tickets', '#stwórz-ticketa');
+
+// „Ticket Rozliczony”: co było kupione, ile wyszło razem i jaka to ranga, zasady, a pod spodem przyciski klienta i zamykanie dla ekipy
+async function karta(t) {
+  const klient = require('./client.js'); // dopiero tutaj, bo Panel Klienta sam korzysta z ticketów
+  const [{ gr, n }, produkt] = await Promise.all([klient.wydane(t.guildId, t.userId), t.order?.itemKey ? katalog.produkt(t.guildId, t.order.itemKey) : null]);
+  const { obecna, nastepna } = klient.rangaDla(gr);
+  const { pct } = ustawienia.wez(t.guildId, 'nagroda');
+  const zakupy = [
+    ui.sekcja(e('koszyk'), `${TX.info}:`),
+    ui.row('Kupione', ui.code(t.product), e('pudelko')),
+    ui.row('Kwota', `${ui.code(ui.zl(t.priceGr))} ${ui.code(ustawienia.nazwaMetody(t.method))}`, e('pieniadze')),
+    n > 1 ? ui.row('Razem U Nas', `${ui.code(ui.zl(gr))} ${ui.code(ui.odm(n, 'zakup', 'zakupy', 'zakupów'))}`, e('portfel')) : null,
+    obecna ? ui.row('Twoja Ranga', klient.wzmianka(t.guildId, obecna.key), e('medal')) : null,
+    obecna && nastepna ? ui.row('Do Następnej Rangi', ui.code(ui.zl(nastepna.min * 100 - gr)), e('topka')) : null,
+  ];
+  const zasady = [ui.sekcja(e('info'), `${TX.know}:`), ...TX.points.map((p) => ui.linia(e(p.icon), ui.fill(p.text, { channel: doKanalu(t) })))];
+  return ui.panel({
     title: TX.title,
     blocks: [
       ui.linia(e('tak'), ui.fill(TX.body, { user: `<@${t.userId}>` })),
       'sep',
-      TX.points.map((p) => ui.linia(e(p.icon), ui.fill(p.text, { channel: ids.channelMention(t.guildId, 'tickets', '#stwórz-ticketa') }))).join('\n'),
+      zakupy.filter(Boolean).join('\n'),
+      'sep',
+      zasady.join('\n'),
+      'sep',
+      [pct ? ui.linia(e('procent'), ui.fill(TX.reward, { pct: ui.code(`-${pct}%`) })) : null, ui.cta(TX.cta)].filter(Boolean).join('\n'),
     ],
-    rows: przyciskZamknij(),
+    rows: [
+      ui.buttons(ui.button('rv:new', TX.review, e('gwiazda')), produkt ? ui.button(`np:kup:${produkt.key}`, TX.again, e('koszyk')) : null, ui.button('zr:problem', TX.problem, e('uwaga'))),
+      ...przyciskZamknij(),
+    ],
     footer: ui.MARKA,
     mentions: { parse: [] }, // ping do klienta jest już pod „Potwierdź Odbiór”
   });
+}
+
+// ───────────── „COŚ NIE DZIAŁA” ─────────────
+// klient opisuje problem → karta z pingiem do sprzedawcy (i PV), ticket się nie zamyka, a czas na „Potwierdź Odbiór” liczy się od nowa (raz)
+const PRZERWA = T.problemEveryMin * 60 * 1000;
+const okienkoProblemu = () => ui.modal('zr:problemM', TX.problemTitle, [{ id: 'text', label: 'Co Się Dzieje?', style: 'paragraph', placeholder: 'np. kod nie wchodzi, wyskakuje błąd', min: 5, max: 500 }]);
+async function problem(i, wyslane) {
+  const t = await Ticket.findOne({ guildId: i.guildId, channelId: i.channelId, status: 'open' });
+  const nie = (tresc, rodzaj = 'info') => i.reply(ui.notice(tresc, rodzaj));
+  if (!t || !t.realizedAt || t.refundedAt) return nie(config.texts.errors.old);
+  if (i.user.id !== t.userId) return nie(TX.problemOnly, 'err');
+  if (t.closeAt && t.closedBy) return nie(ui.fill(TX.problemClosing, { channel: doKanalu(t) })); // ekipa właśnie zamyka ten ticket
+  const czekaj = () => nie(ui.fill(TX.problemWait, { when: ui.ts((t.problemAt.getTime() + PRZERWA) / 1000) }));
+  if (t.problemAt && Date.now() - t.problemAt.getTime() < PRZERWA) return czekaj();
+  if (!wyslane) return i.showModal(okienkoProblemu());
+  const teraz = new Date();
+  // zaplanowane zamknięcie po legitce odpada; settleAskedAt = „Odbiór Potwierdzony” już był, bot nie wyśle go drugi raz
+  const r = await Ticket.updateOne(
+    { _id: t._id, status: 'open', problemAt: t.problemAt, closeAt: t.closeAt },
+    { problemAt: teraz, waitingSince: teraz, lastUserAt: teraz, remindersSent: 0, ...(t.closeAt ? { closeAt: null, closeReason: '', settleAskedAt: t.settleAskedAt || teraz } : {}) },
+  );
+  if (!r.modifiedCount) return nie(config.texts.errors.old);
+  await i.deferReply({ flags: ui.EPH });
+  const doKiedy = t.problemAt ? null : await require('./lc.js').przedluz(i.channel, t);
+  const opis = ui.row('Co Się Dzieje', ui.gruby(ui.wartosc(i, 'text')), e('olowek'));
+  const sprzedawca = `<@${t.realizedBy}>`;
+  await i.channel.send(ui.panel({ title: TX.problemTitle, blocks: [ui.linia(e('uwaga'), ui.fill(TX.problemCard, { seller: sprzedawca, user: `<@${t.userId}>` })), 'sep', opis], footer: ui.MARKA, mentions: { users: [t.realizedBy] } }));
+  const user = await i.client.users.fetch(t.realizedBy).catch(() => null);
+  await user?.send(ui.panel({ title: TX.problemTitle, blocks: [ui.quote(TX.problemDm, e('uwaga')), 'sep', opis], rows: doTicketa(t), footer: TX.title })).catch(() => {});
+  await log(i.guild, 'tickety', TX.problemTitle, [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('Sprzedawca', sprzedawca, e('kadra')), ui.row('Kupione', ui.code(t.product), e('koszyk')), opis, ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: i.user });
+  return i.editReply(ui.forReply(ui.notice([ui.fill(TX.problemSent, { seller: sprzedawca }), doKiedy ? ui.fill(TX.problemTime, { time: ui.ts(doKiedy, 't') }) : ''].filter(Boolean).join(' '))));
+}
+
+// ───────────── ZAROBEK PRZY ZAMYKANIU ─────────────
 // okienko przy zamykaniu; musi = pole obowiązkowe (administracja, która zamyka za kogoś, może je zostawić puste)
 const okienko = (t, musi) =>
   ui.modal('tk:closeM', 'Zamknij Ticketa', [
@@ -120,9 +180,11 @@ async function widok(guildId, okres = 'miesiac') {
   });
 }
 async function handle(i) {
+  const akcja = i.customId.split(':')[1];
+  if (akcja === 'problem' || akcja === 'problemM') return problem(i, akcja === 'problemM');
   if (!ids.isBoss(i.member)) return i.reply(ui.notice(config.texts.errors.noOwner, 'err'));
   await i.deferUpdate();
-  return i.editReply(ui.forEdit(await widok(i.guildId, i.customId.split(':')[1])));
+  return i.editReply(ui.forEdit(await widok(i.guildId, akcja)));
 }
 
 module.exports = { name: 'zarobki', prefix: 'zr', handle, rozliczany, czeka, moj, karta, okienko, blad, zapisz, przypomnij, przyciskZamknij, doTicketa, widok };

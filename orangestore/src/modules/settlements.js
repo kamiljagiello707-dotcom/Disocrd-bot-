@@ -311,6 +311,7 @@ async function podanyTxid(i) {
 // ───────────── PRZYCISKI ─────────────
 async function handle(i) {
   const [, akcja] = i.customId.split(':');
+  if (akcja === 'oddaj') return require('./straznik.js').handle(i); // „Oddaj Rangi” ze starszych alarmów (miało ten sam początek ID)
   if (akcja === 'txid') {
     if (!(await Due.exists({ guildId: i.guildId, sellerId: i.user.id, paidAt: null }))) return i.reply(ODP(NIC, 'info'));
     return i.showModal(ui.modal('st:txidM', TX.txid, [{ id: 'txid', label: 'TXID (Numer Transakcji)', placeholder: '64 znaki z Twojego portfela', max: 200 }]));

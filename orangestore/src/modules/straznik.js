@@ -139,4 +139,4 @@ async function zbanuj(guild, userId, by) {
   return true;
 }
 
-module.exports = { name: 'straż serwera', prefix: 'st', handle, oddaj, events: { guildAuditLogEntryCreate, guildMemberUpdate } };
+module.exports = { name: 'straż serwera', prefix: 'sz', handle, oddaj, events: { guildAuditLogEntryCreate, guildMemberUpdate } };

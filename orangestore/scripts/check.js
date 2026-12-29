@@ -21,5 +21,14 @@ for (const p of pliki) {
     console.error(`❌ ${path.relative(process.cwd(), p)}\n${e.stderr}`);
   }
 }
+// dwa moduły z tym samym początkiem ID przycisków = jeden z nich przestaje odpowiadać
+const prefiksy = {};
+for (const p of pliki.filter((x) => path.basename(path.dirname(x)) === 'modules')) {
+  const prefiks = /\bprefix: '(\w+)'/.exec(fs.readFileSync(p, 'utf8'))?.[1];
+  if (prefiks && prefiksy[prefiks]) {
+    zle++;
+    console.error(`❌ Ten sam prefix „${prefiks}”: ${prefiksy[prefiks]} i ${path.basename(p)}`);
+  } else if (prefiks) prefiksy[prefiks] = path.basename(p);
+}
 console.log(zle ? `⚠️ Błędy w ${zle} z ${pliki.length} plików.` : `✅ Wszystkie pliki OK (${pliki.length}).`);
 process.exit(zle ? 1 : 0);

@@ -97,7 +97,7 @@ async function pilnuj(member) {
 
 // ───────────── ALARM ─────────────
 // #logi-ochrony z pingiem zarządu + PV do założyciela
-const przyciski = (userId) => [ui.buttons(ui.button(`st:oddaj:${userId}`, TX.jailBack, e('zwrot')), ui.button(`st:ban:${userId}`, TX.jailBan, e('mlotek'), 'red'))];
+const przyciski = (userId) => [ui.buttons(ui.button(`sz:oddaj:${userId}`, TX.jailBack, e('zwrot')), ui.button(`st:ban:${userId}`, TX.jailBan, e('mlotek'), 'red'))];
 async function alarm(guild, tytul, wiersze, { user, rows = [], pv = false } = {}) {
   const role = ['owner', 'coowner'].map((k) => ids.roleId(guild.id, k)).filter(Boolean);
   const msg = await log(guild, 'ochrona', tytul, wiersze, { user, rows, color: ui.KOLORY.err, top: [`<@${guild.ownerId}>`, ...role.map((r) => `<@&${r}>`)].join(' '), mentions: { users: [guild.ownerId], roles: role } });

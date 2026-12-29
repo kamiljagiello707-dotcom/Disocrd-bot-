@@ -152,27 +152,7 @@ const zaczepka = (tx, ikona, ...srodek) => {
   return [quote(tx.body, e(ikona)), '', ...(dane.length ? [...dane, ''] : []), tx.cta ? cta(tx.cta) : null].filter((x) => x !== null).join('\n').trimEnd();
 };
 
-// panel z danymi: zaczepka • kreska • dział „### ikonka︲Tytuł:” z wierszami, szarym „Wybierz…” i dużą ikonką z prawej (assets/ikony-paneli/<ikona>.jpg)
-// dane = { tytul, wiersze, ikona (duża, domyślnie ta sama co przy zaczepce) }; nie ma ani jednego wiersza → zwykła zaczepka
-const uklad = (tx, ikona, ...dzialy) => {
-  const pelne = dzialy.map((d) => d && { ...d, wiersze: [].concat(d.wiersze).filter(Boolean) }).filter((d) => d?.wiersze.length);
-  if (!pelne.length) return [zaczepka(tx, ikona)];
-  return [
-    quote(tx.body, e(ikona)),
-    ...pelne.flatMap((d, n) => {
-      const ostatni = n === pelne.length - 1;
-      const tresc = [sekcja(e(d.znak || d.ikona || ikona), `${d.tytul}:`), ...d.wiersze, ...(ostatni && tx.cta ? ['', cta(tx.cta)] : [])].join('\n');
-      return ['sep', n ? tresc : { text: tresc, ikona: d.ikona || ikona }];
-    }),
-  ];
-};
-
-// ───────────── banery i duże ikonki ─────────────
-// duża ikonka panelu z assets/ikony-paneli (brak pliku = panel bez niej)
-function ikonaPanelu(klucz) {
-  const plik = klucz && path.join(ROOT, 'assets', 'ikony-paneli', `${klucz}.jpg`);
-  return plik && fs.existsSync(plik) ? { url: `attachment://ikona-${klucz}.jpg`, file: new AttachmentBuilder(plik, { name: `ikona-${klucz}.jpg` }) } : null;
-}
+// ───────────── banery ─────────────
 function bannerOf(klucz) {
   const v = klucz && fill(config.banners[klucz], { rok: rok() });
   if (!v) return null;
@@ -236,7 +216,7 @@ const bezRamki = (out) => {
 };
 
 // ───────────── PANEL ─────────────
-// blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, ikona } (z dużą ikonką z assets/ikony-paneli), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
+// blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
 //         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
 // rows: rzędy przycisków i menu pod treścią, 'sep' między nimi = kreska
 // top: tekst NAD ramką (np. ping „@Sprzedawca | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek na dole
@@ -246,7 +226,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   const obraz = ephemeral ? null : bannerOf(banner);
   const glowa = title === null ? '' : headerText(title, small ?? !obraz);
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
-  const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : { ...(b === 'sep' ? { sep: true } : b) }));
+  const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
   const teksty = klocki.filter((b) => b.text !== undefined);
   for (const b of teksty) b.text = tekst(b.text);
@@ -272,12 +252,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     if (frame) c.addSeparatorComponents(divider());
   }
   for (const b of klocki) {
-    const duza = b.ikona && ikonaPanelu(b.ikona);
-    if (duza) {
-      b.thumbnail = duza.url;
-      files.push(duza.file);
-    }
-    if (b.sep) c.addSeparatorComponents(divider());
+    if (b === 'sep') c.addSeparatorComponents(divider());
     else if (b.row) c.addActionRowComponents(b.row);
     else if (b.file) {
       c.addFileComponents(new FileBuilder().setURL(`attachment://${b.file.name}`));
@@ -396,6 +371,6 @@ function osoby(interaction, id) {
 
 module.exports = {
   V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, gruby, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
-  doslownie, reakcja, text, divider, linia, quote, cta, row, li, numery, pozycja, sekcja, zaczepka, uklad, bannerOf,
+  doslownie, reakcja, text, divider, linia, quote, cta, row, li, numery, pozycja, sekcja, zaczepka, bannerOf,
   select, button, wynik, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
 };

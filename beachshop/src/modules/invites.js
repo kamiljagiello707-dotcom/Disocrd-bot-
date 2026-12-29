@@ -53,8 +53,7 @@ async function ranking(guildId, limit = I.top) {
 registry.register('inviteTop', async (guild) => {
   const tx = config.texts.inviteTop;
   const linie = (await ranking(guild.id)).map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(zapro(r.n))}`));
-  const zasada = I.fakeDays ? ui.row('Nie Liczą Się', `konta młodsze niż ${ui.code(ui.odm(I.fakeDays, 'dzień', 'dni', 'dni'))}`, e('zakaz')) : null;
-  return ui.panel({ title: tx.title, blocks: ui.uklad(tx, 'topka', { tytul: tx.info, wiersze: linie.length ? linie : [ui.linia(e('nr1'), '**Pierwsze** miejsce jest jeszcze __wolne__!'), zasada] }), rows: [ui.buttons(ui.button('iv:moje', tx.button, e('zaproszenie')))], banner: 'inviteTop', footer: tx.title });
+  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'topka', ...linie)], rows: [ui.buttons(ui.button('iv:moje', tx.button, e('zaproszenie')))], banner: 'inviteTop', footer: tx.title });
 });
 
 // prywatnie: ile zaproszeń i które miejsce (cudze: /zaproszenia sprawdz osoba)

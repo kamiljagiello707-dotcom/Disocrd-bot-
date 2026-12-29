@@ -10,13 +10,11 @@ const TX = config.texts.pings;
 const PINGI = config.pings;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj, TX.title);
 
-// ile osób ma już ten ping („12 osób”)
-const maja = (guild, p) => guild.roles.cache.get(ids.roleId(guild.id, p.role))?.members?.size || 0;
-registry.register('pings', async (guild) =>
+registry.register('pings', async () =>
   ui.panel({
     title: TX.title,
     // nazwa pingu, a pod nią szare zdanie
-    blocks: ui.uklad(TX, 'dzwonek', { tytul: TX.info, wiersze: [PINGI.map((p) => `${ui.linia(e(p.emoji), `**${p.label}**${maja(guild, p) ? ` - ${ui.code(ui.odm(maja(guild, p), 'osoba', 'osoby', 'osób'))}` : ''}`)}\n${ui.cta(p.text, '')}`).join('\n\n')] }),
+    blocks: [[ui.quote(TX.body, e('dzwonek')), ...PINGI.map((p) => `${ui.linia(e(p.emoji), `**${p.label}**`)}\n${ui.cta(p.text, '')}`)].join('\n\n')],
     rows: [ui.select('pg:sel', TX.placeholder, PINGI.map((p) => ({ label: p.label, value: p.role, emoji: e(p.emoji) })), { min: 1, max: PINGI.length })],
     banner: 'pings',
     footer: TX.title,

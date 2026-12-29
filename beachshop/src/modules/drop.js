@@ -16,18 +16,10 @@ const TX = config.texts.drop;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
 registry.register('drop', async (guild) => {
-  const [lista, ost] = await Promise.all([DropRoll.distinct('userId', { guildId: guild.id }), DropRoll.findOne({ guildId: guild.id, pct: { $gt: 0 } }).sort({ createdAt: -1 }).lean()]);
-  const osoby = lista.length;
-  const znizki = [...new Set(D.rewards.map((r) => r.pct))].filter(Boolean).sort((a, b) => a - b);
+  const osoby = (await DropRoll.distinct('userId', { guildId: guild.id })).length;
   return ui.panel({
     title: TX.title,
-    blocks: ui.uklad({ ...TX, body: ui.fill(TX.body, { h: D.cooldownH }) }, 'kostka', {
-      tytul: TX.info, znak: 'procent', wiersze: [
-        ui.row('Zniżki', znizki.map((n) => ui.code(`-${n}%`)).join(' '), e('metka')),
-        ui.row('Kod Działa', ui.code(`${D.codeValidH}h`), e('zegar')),
-        ost ? ui.row('Ostatnia Wygrana', `${ui.code(`-${ost.pct}%`)} ${ui.ts(ost.createdAt)}`, e('konfetti')) : null,
-      ],
-    }),
+    blocks: [ui.zaczepka({ ...TX, body: ui.fill(TX.body, { h: D.cooldownH }) }, 'kostka')],
     rows: ui.stack(ui.button('dr:los', TX.button, e('kostka')), osoby ? ui.button('dr:ile', ui.fill(TX.count, { n: ui.odm(osoby, 'osoba', 'osoby', 'osób') }), e('osoba'), 'gray', true) : null),
     banner: 'drop',
     footer: TX.title,

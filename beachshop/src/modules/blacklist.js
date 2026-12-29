@@ -25,23 +25,17 @@ const naLiscie = (guildId, userId) => Blacklist.find({ guildId, userId }).lean()
 
 // ───────────── PANELE „SPRAWDŹ OSOBĘ” ─────────────
 const TX = config.texts.check;
-for (const [kind, { kanal }] of Object.entries(LISTY)) {
+for (const { kanal } of Object.values(LISTY)) {
   const tx = config.texts[kanal].panel;
-  registry.register(kanal, async (guild) => {
-    const lista = { guildId: guild.id, kind };
-    const [n, ost] = await Promise.all([Blacklist.countDocuments(lista), Blacklist.findOne(lista).sort({ createdAt: -1 }).lean()]);
-    const wiersze = [
-      ui.row('Sprawdzasz', `${ui.code('Osobę Z Serwera')} albo ${ui.code('Samo ID')}`, e('lupa')),
-      ...(n ? [ui.row('Na Liście', ui.code(ui.odm(n, 'osoba', 'osoby', 'osób')), e('osoby')), ui.row('Ostatni Wpis', ui.ts(ost?.createdAt || new Date()), e('zegar'))] : []),
-    ];
-    return ui.panel({
+  registry.register(kanal, async () =>
+    ui.panel({
       title: tx.title,
-      blocks: ui.uklad(tx, kanal === 'scam' ? 'oszust' : 'zakaz', { tytul: tx.info, wiersze }),
+      blocks: [ui.zaczepka(tx, kanal === 'scam' ? 'oszust' : 'zakaz')],
       rows: [ui.buttons(ui.button('bl:kto', TX.button, e('lupa')), kanal === 'scam' ? ui.button('bl:zglos', TX.report, e('oszust')) : null)],
       banner: kanal,
       footer: tx.title,
-    });
-  });
+    }),
+  );
 }
 const okienkoOsoby = () =>
   ui.modal('bl:ktoM', TX.button, [

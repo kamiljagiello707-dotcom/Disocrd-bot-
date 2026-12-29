@@ -23,12 +23,9 @@ const TX = config.texts.reviews;
 const GWIAZDKI = [5, 4, 3, 2, 1].map((n) => ({ label: `${'⭐'.repeat(n)} ${n}/5`, value: n }));
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
-registry.register('reviews', async (guild) => {
+registry.register('reviews', async () => {
   const tx = config.texts.reviews;
-  const [o] = await Review.aggregate([{ $match: { guildId: guild.id } }, { $group: { _id: null, n: { $sum: 1 }, ...Object.fromEntries(OCENY.map((x) => [x.id, { $avg: `$ratings.${x.id}` }])) } }]);
-  const naPiec = (x) => ui.code(`${x.toFixed(1)}/5`);
-  const wiersze = o ? [ui.row('Średnia Ocena', `${naPiec(OCENY.reduce((s, x) => s + o[x.id], 0) / OCENY.length)} z ${ui.code(ui.odm(o.n, 'opinii', 'opinii', 'opinii'))}`, e('topka')), ...OCENY.map((x) => ui.row(x.label, naPiec(o[x.id]), e(x.ikona)))] : [ui.row('Co Oceniasz', OCENY.map((x) => ui.code(x.label)).join(' '), e('topka')), ui.row('Kto Może', 'każdy __po zakupie__', e('koszyk'))];
-  return ui.panel({ title: tx.title, blocks: ui.uklad(tx, 'opinie', { tytul: tx.info, wiersze }), rows: [ui.buttons(ui.button('rv:new', tx.button, e('olowek')))], banner: 'reviews', footer: STOPKA });
+  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'opinie')], rows: [ui.buttons(ui.button('rv:new', tx.button, e('olowek')))], banner: 'reviews', footer: STOPKA });
 });
 
 const oceny = (ratings) => OCENY.map((o) => ui.row(o.label, ui.code(ui.stars(ratings[o.id])), e(o.ikona)));

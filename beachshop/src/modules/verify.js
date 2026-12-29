@@ -16,15 +16,9 @@ const DZIEN = 24 * 60 * 60 * 1000;
 const proby = new Map(); // userId → { n, until } (krótkotrwałe – po restarcie liczy od nowa)
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
-registry.register('verify', async (guild) => {
+registry.register('verify', async () => {
   const tx = config.texts.verify;
-  return ui.panel({ title: tx.title, blocks: ui.uklad(tx, 'weryfikacja', {
-    tytul: tx.info, wiersze: [
-      ui.row('Osoby Na Plaży', ui.code(guild.memberCount), e('osoby')),
-      V.minAccountDays ? ui.row('Wiek Konta', ui.code(`min. ${ui.odm(V.minAccountDays, 'dzień', 'dni', 'dni')}`), e('kalendarz')) : null,
-      V.captcha ? ui.row('Ilość Prób', ui.code(V.maxTries), e('odswiez')) : null,
-    ],
-  }), rows: [ui.buttons(ui.button('vf:start', tx.button, e('weryfikacja')))], banner: 'verify', footer: tx.title });
+  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'weryfikacja')], rows: [ui.buttons(ui.button('vf:start', tx.button, e('weryfikacja')))], banner: 'verify', footer: tx.title });
 });
 
 async function zweryfikuj(i) {

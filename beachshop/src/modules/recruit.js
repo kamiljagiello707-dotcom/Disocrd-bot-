@@ -39,10 +39,9 @@ const wpis = (p, zawsze = false) => [ui.linia(e(p.icon), `**${p.name}** - **__${
 registry.register('recruit', async (guild) => {
   const lista = ustawienia.stanowiska(guild.id);
   const otwarte = lista.filter((p) => p.open);
-  const ekipa = guild.members.cache.filter((m) => !m.user.bot && ids.isTeam(m)).size;
   return ui.panel({
     title: TX.title,
-    blocks: ui.uklad({ body: TX.body, cta: otwarte.length ? TX.cta : '' }, 'kadra', { tytul: TX.info, wiersze: [[...lista.map((p) => wpis(p)), ekipa ? ui.row('W Ekipie Jest Już', ui.code(ui.odm(ekipa, 'osoba', 'osoby', 'osób')), e('osoby')) : null].filter(Boolean).join('\n\n')] }),
+    blocks: [[ui.quote(TX.body, e('kadra')), ...lista.map((p) => wpis(p)), otwarte.length ? ui.cta(TX.cta) : null].filter(Boolean).join('\n\n')],
     rows: [otwarte.length ? ui.select('rk:pick', TX.placeholder, otwarte.map((p) => ({ label: p.name, description: p.text, value: p.id, emoji: e(p.icon) }))) : ui.buttons(ui.wynik('rk:none', TX.noneLabel, e('klodka')))],
     banner: 'recruit',
     footer: TX.title,

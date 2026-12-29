@@ -46,35 +46,7 @@ Zawsze ta sama kolejność, a między częściami stoi cienka kreska:
 
 ![Panele na kanałach](podglad-teksty-i-panele/1-panele.jpg)
 
-### Nowszy układ (od BeachShop, tak robimy nowe boty)
-Panel ma teraz **więcej informacji i trochę więcej tekstu**, a obok danych stoi duża ikonka:
-
-```
-┃ NAGŁÓWEK      🌴︲BεɑchShop™ × Nɑszε Produkty
-┃ ───────────
-┃ ZACZEPKA      biała, 2–3 zdania z klimatem sklepu
-┃ ───────────
-┃ DZIAŁ         ### 🏷️︲Nɑszɑ Ofεrtɑ:            [duża ikonka]
-┃               > 📦︲W Ofercie: `47 produktów`
-┃               > 💵︲Ceny Już Od: `5.00 PLN`
-┃               > -# »︲Wybierz kategorię…
-┃ ───────────
-┃ MENU          albo przyciski
-┃ ───────────
-┃ BANER
-┃ ───────────
-┃ STOPKA
-```
-
-- **W dziale są prawdziwe dane**, 2–5 wierszy: ile produktów, jak szybko odpisujecie, średnia ocen, rangi z progami, ostatnia wygrana. Same się odświeżają.
-- **Nie ma jeszcze danych?** Dajesz to, co klient musi wiedzieć przed kliknięciem (co ocenia, co się nie liczy, ile ma prób). Żadnych zer.
-- **Tytuł działu** ma 1–3 słowa i pasuje do panelu: `Nasza Pomoc`, `Fakty O Nas`, `Co Możesz Wyłowić`.
-- W odpowiedziach prywatnych dużej ikonki nie ma.
-
-![Nowszy układ](podglad-teksty-i-panele/6-nowszy-uklad.jpg)
-
-**W obu układach:**
-- **Dane** (prowizje, wymagania, pingi, liczby) stoją między zaczepką a wezwaniem.
+- **Dane w środku** (prowizje, wymagania, pingi) dostają własny cytat między zaczepką a wezwaniem. Tylko tam, gdzie są naprawdę potrzebne.
 - **Baner jest zawsze na dole.** Paska u góry nie dajemy.
 - **Awatar po prawej** jest wtedy, gdy wiadomość dotyczy konkretnej osoby.
 - **Kolor paska z lewej:** zawsze kolor sklepu. W odpowiedzi prywatnej zielony = udało się, czerwony = nie da się.
@@ -147,7 +119,7 @@ Jedno zdanie: **co ma kliknąć + po co**. Zaczyna się od `**Wybierz**` przy me
 
 | Gdzie | Ile |
 |---|---|
-| Panel | zaczepka 2–3 zdania (do ok. 35 słów) + dział z danymi (2–5 wierszy) + jedno szare wezwanie |
+| Panel | zaczepka + wezwanie, razem do ok. 25 słów |
 | Odpowiedź prywatna, błąd, PV | 1 zdanie |
 | Mały komunikat na tickecie | 1–3 krótkie linie |
 | Karta osoby | 3–4 wiersze + lista 5 ostatnich |
@@ -368,7 +340,6 @@ Przy każdym: **Góra** = zaczepka, **Dół** = szare wezwanie. Gwiazdki i podkr
 | **Zaproszenie** | kto wszedł, kto zaprosił i ile ma zaproszeń | `Otwórz` | ✅ |
 | **Konkurs** | Nagroda • Zwycięzcy • Koniec | `Kliknij, aby dołączyć do konkursu!` + wyłączony licznik osób | ❌ |
 | **Restock** | zaczepka ─ Produkt • Cena • Sztuki | `Złóż Zamówienie` • `Otrzymuj Pingi` | ❌ |
-| **Promocja** | zaczepka ─ Co • Zniżka • Koniec ─ Nowe Ceny (do 5 produktów, stara cena przekreślona). Po czasie sama robi się „Promocja Zakończona” | `Zobacz Ofertę` • `Otrzymuj Pingi` | ❌ |
 | **Propozycja** | Autor • Propozycja, potem Decyzja i Odpowiedź | 👍 i 👎 z liczbą głosów • `Decyzja` | ✅ |
 | **Nowy Film** | Twórca • Tytuł • Platforma | `Obejrzyj Film` • `Otrzymuj Pingi` | ✅ |
 | **Nowa Wpłata** | Od • Kwota • Wiadomość + szare podziękowanie | brak | ✅ (anonimowo ❌) |
@@ -569,7 +540,8 @@ Wszystko z Twoich uwag:
 - [ ] Kolejność: nagłówek → zaczepka → szare wezwanie → menu/przycisk → baner → stopka
 - [ ] Zaczepka pyta o potrzebę klienta i ma słowo z klimatu sklepu
 - [ ] Wezwanie zaczyna się od „Wybierz” albo „Kliknij” i kończy `!`
-- [ ] Panel: zaczepka 2–3 zdania + dział z żywymi danymi, odpowiedź prywatna 1 zdanie
+- [ ] Panel ma do ok. 25 słów, odpowiedź prywatna 1 zdanie
+- [ ] Panel to tylko zaczepka i wezwanie, **bez tabelek z liczbami i dużej ikonki obok** (próbowaliśmy na BeachShop, nie przyjęło się)
 - [ ] Po `Zrealizowano` klient dostaje **auto ping na 1 sekundę** na legit checkach, opiniach, zaznacz reakcje i czy legit
 - [ ] `︲` po każdej ikonce, bez spacji
 - [ ] Liczby, kwoty i kody w pigułkach, kwoty jak `30.00 PLN`

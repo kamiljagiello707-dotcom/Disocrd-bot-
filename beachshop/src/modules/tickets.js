@@ -18,9 +18,8 @@ const paydata = require('../services/paydata.js');
 const klodka = require('../services/klodka.js');
 const liczniki = require('../services/liczniki.js');
 const katalog = require('../services/katalog.js');
-const liczby = require('../services/liczby.js');
-const autoping = require('./autoping.js');
 const sellers = require('../services/sellers.js');
+const autoping = require('./autoping.js');
 const { pingnij } = require('../services/ping.js');
 const lc = require('./lc.js');
 const zarobki = require('./zarobki.js');
@@ -69,18 +68,11 @@ const ostatniZapis = new Map(); // channelId → { klient, at }
 const zakladane = new Set(); // kto właśnie zakłada ticket (podwójne kliknięcie nie zrobi dwóch)
 
 // ───────────── PANEL „STWÓRZ TICKETA” ─────────────
-registry.register('tickets', async (guild) => {
+registry.register('tickets', async () => {
   const tx = config.texts.tickets;
-  const [odpis, zrobione] = await Promise.all([liczby.odpisujemy(guild.id), Ticket.countDocuments({ guildId: guild.id, status: 'closed' })]);
   return ui.panel({
     title: tx.title,
-    blocks: ui.uklad(tx, 'ticket', {
-      tytul: tx.info, znak: 'support', wiersze: [
-        odpis ? ui.row('Zwykle Odpisujemy Po', ui.code(odpis), e('zegar')) : null,
-        zrobione ? ui.row('Załatwione Tickety', ui.code(zrobione), e('tak')) : null,
-        ui.row('Naraz Możesz Mieć', ui.code(ui.odm(T.maxOpen, 'ticket', 'tickety', 'ticketów')), e('info')),
-      ],
-    }),
+    blocks: [ui.zaczepka(tx, 'ticket')],
     rows: [ui.select('tk:type', tx.placeholder, T.types.filter((t) => !t.hidden).map((t) => ({ label: t.menu || t.label, description: t.text, value: t.id, emoji: e(t.emoji) })))],
     banner: 'tickets',
     footer: 'Panel Ticketów',
@@ -512,7 +504,7 @@ async function przejmij(i, t, naKogo) {
   if (!r.modifiedCount) return false;
   t.claimedBy = naKogo;
   if (naKogo) {
-    t.set({ lastStaffAt: new Date(), firstStaffAt: t.firstStaffAt || new Date(), waitingSince: null });
+    t.set({ lastStaffAt: new Date(), waitingSince: null });
     ostatniZapis.delete(t.channelId); // następna wiadomość klienta liczy się od razu (nawet napisana sekundę później)
   }
   await t.save();
@@ -949,7 +941,6 @@ async function messageCreate(msg) {
     await Ticket.updateOne({ ...filtr, waitingSince: null, ...(dzieki ? { realizedAt: null } : {}) }, { waitingSince: new Date() });
   } else if (obsluga(msg.member, o)) {
     const t = await Ticket.findOneAndUpdate(filtr, { lastStaffAt: new Date(), waitingSince: null }).lean();
-    if (t && !t.firstStaffAt) await Ticket.updateOne({ _id: t._id, firstStaffAt: null }, { firstStaffAt: new Date() });
     await schowajPowiadomienie(msg.channel, t);
   }
 }

@@ -32,10 +32,12 @@ const { aktualizuj } = require('./setup.js');
 const { log } = require('./logs.js');
 
 // ───────────── moduły i komendy ─────────────
+// moduły z wersji 2.0, których już nie ma – po rozpakowaniu paczki na wierzch ich pliki zostają na hostingu, więc bot je pomija
+const WYCOFANE = ['kalkulator.js', 'powiadom.js', 'promocje.js', 'raport.js'];
 const wczytaj = (dir) =>
   fs
     .readdirSync(path.join(__dirname, dir))
-    .filter((f) => f.endsWith('.js'))
+    .filter((f) => f.endsWith('.js') && !(dir === 'modules' && WYCOFANE.includes(f)))
     .sort()
     .map((f) => require(path.join(__dirname, dir, f)));
 const moduly = wczytaj('modules');

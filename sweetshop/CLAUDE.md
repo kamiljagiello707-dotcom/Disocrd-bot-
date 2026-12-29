@@ -1,36 +1,22 @@
 # Sweet Shop: zasady projektu
 
-Najpierw przeczytaj `POSTEP.md`, potem `PLAN.md`. Pełna instrukcja: `../PROMPT_bot_discord.md` (wygrywa z głównym `CLAUDE.md` repo, a wiadomość właściciela wygrywa ze wszystkim).
-
-## Praca
-- Jeden etap naraz. Po etapach 1, 2 i 3 stop i czekanie na zgodę właściciela.
-- Tylko funkcje z listy właściciela. Własnych pomysłów najwyżej 3, bez „tak” nie powstają.
-- Zero `TODO`, atrap i przycisków, które nic nie robią. „Działa” piszesz tylko o tym, co było uruchomione.
-
-## Wygląd
-- Kierunek: **jeszcze nie wybrany** (etap 2). Kolor marki róż `#FF5FA2`, znak 🍬, emotki o kształtach z `../beachshop/emotki` w różu.
-- Components V2, każda wiadomość to `Container`. Tytuł → treść → działanie, zawsze w tej kolejności.
-- Jeden główny przycisk, stoi pierwszy. Groźne akcje z boku i z potwierdzeniem.
-- Panel publiczny ma baner z własnym motywem. Odpowiedzi prywatne i logi bez banera.
-- Najpierw telefon (350 px), potem komputer (600 px). Kreska tylko tam, gdzie coś dzieli.
-- Bez ozdobnych liter w zdaniach, cenach, kodach, komendach i nazwach do wyszukiwania.
-- Bez kart rysowanych jako obrazek zamiast tekstu i bez tabel obok tekstu panelu.
-
-## Teksty (`texts/pl.yml`)
-- Tytuł 1–3 słowa • panel 15–35 słów • karta z danymi 3–6 linii • przycisk 1–3 słowa • opis w menu 3–7 słów • PV 2–4 linie • błąd 1–2 zdania z podpowiedzią, co zrobić.
-- Na „Ty”, na luzie, formy neutralne płciowo, poprawna odmiana liczebników, polskie znaki.
-- Kwoty z dwoma miejscami i walutą w `` `kodzie` ``, daty jako `<t:…>`.
-- Na tickecie stan `Nowe › Przejęte › Wydane`. Bez napisu „Opłacone” i kart „płatność przyjęta”.
+Wzór wyglądu i tekstów: `../WZORZEC-PANELI.md` → **punkt 0** (filmik właściciela z 29.12.2026). Z `../PROMPT_bot_discord.md` **nie korzystamy**.
+Wiadomość właściciela wygrywa ze wszystkim, potem główny `../CLAUDE.md` (sekcje 18–21).
 
 ## Technika
-- Python 3.11+, discord.py ≥ 2.7.1, SQLite przez `aiosqlite` z migracjami. Kwoty w groszach, czas w UTC.
-- `defer` przed bazą i kanałami, modal jako pierwsza odpowiedź. Stałe `custom_id`, `timeout=None`, `DynamicItem`, timery z bazy.
-- Blokada na użytkownika, unikalne klucze i transakcje. Uprawnienia sprawdzane przy każdym kliknięciu.
-- `validate()` przed wysłaniem: 40 komponentów, 4000 znaków.
-- `/setup` pokazuje zmiany, czeka na zgodę, tworzy tylko braki.
-- Bot działa tylko na serwerze z `GUILD_ID`. Ticketa nigdy nie zamyka klient.
-- Sekrety tylko w `.env`. Token, baza, transkrypty i dowody poza gitem.
+- Node.js, discord.js v14 (Components V2), MongoDB. Baza kodu: `../beachshop/`. Kwoty w groszach.
+- Wszystko, co zmienia właściciel (teksty, kanały, rangi, kolory, limity), siedzi w `src/config.js`. Wygląd: `src/style/ui.js`.
+- Moduł = plik w `src/modules/`, ładuje się sam. Panel rejestrujesz przez `src/panels/registry.js`, wtedy odświeża się sam.
+- Przed oddaniem: `npm run check` i testy na atrapie Discorda z prawdziwym MongoDB (każdy panel, przycisk, błąd i drugi start).
+- Bot działa tylko na serwerze z `GUILD_ID`. Sekrety tylko w `.env`, nigdy w repo.
 
-## Uczciwość
-- Legit checki, liczniki i głosy tylko z prawdziwych zdarzeń. Bez kar za głos na nie.
-- Publicznie nigdy: IP, telefony, maile, adresy, dowody, treść prywatnych rozmów.
+## Wygląd i teksty
+- Mały nagłówek w ramce, w jednej linii i na środku → biały cytat (1–2 zdania) → pusta linia → szare `-#` „Wybierz… / Kliknij…” → menu albo przycisk → baner → stopka.
+- Separator `︲` po ikonie. Emotki własne, różowe, z `emotki/`. W zdaniach, cenach i menu zwykłe litery.
+- Baner tylko na stałych panelach i w ticketach. Każdy rodzaj ticketa ma swój.
+- Ticket: bez „Opłacone”, „Zajmuje Się” i kart z potwierdzeniem płatności. **Ticketa nigdy nie zamyka klient.**
+- Do klienta na „Ty”, bez form męskich i żeńskich. Kwoty z dwoma miejscami i walutą w `` `ramce` ``.
+
+## Grafiki
+- Słodycze i pralinki 3D: `tools/slodycze3d/` (Blender jako biblioteka: `pip install bpy numpy scipy pillow`).
+- Polewa na banerze mówi, z jakiego działu jest panel: różowa = info i zaufanie, waniliowa = zakupy, czekoladowa = ekipa i ostrzeżenia.

@@ -12,6 +12,7 @@ const DOMYSLNE = {
   recruit: () => ({}), // stanowiska z #rekrutacja: { sprzedawca: { open, slots, minAge, minLc, accountDays } }
   faq: () => null, // własna lista pytań z #faq (null = ta z config.js)
   backup: () => null, // zaproszenie na serwer zapasowy: { code, members }
+  autoPing: () => ({ on: config.autoPing.on, channels: config.autoPing.channels }), // Auto Ping po „Zrealizowano”: { on, channels }
   goal: () => null, // cel wpłat na projekt: { name, amountGr, since, doneAt }
   settleGr: () => Math.round(config.settlements.amount * 100), // ile płaci każda osoba przy rozliczeniu (grosze)
   settleDays: () => config.settlements.everyDays, // co ile dni jest rozliczenie

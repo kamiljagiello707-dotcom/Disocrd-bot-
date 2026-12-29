@@ -6,6 +6,7 @@ const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const tickets = require('./tickets.js');
 const ustawienia = require('../services/ustawienia.js');
+const liczby = require('../services/liczby.js');
 const { log } = require('../logs.js');
 
 const { e } = ui;
@@ -28,15 +29,16 @@ const lista = (guildId) => ustawienia.wez(guildId, 'faq') || config.faq;
 const znajdz = (guildId, id) => lista(guildId).find((p) => p.id === id);
 const menu = (guildId, customId, placeholder) => ui.select(customId, placeholder, lista(guildId).map((p) => ({ label: p.q, value: p.id, emoji: e(p.icon || 'pytajnik') })));
 
-registry.register('faq', async (guild) =>
-  ui.panel({
+registry.register('faq', async (guild) => {
+  const odpis = await liczby.odpisujemy(guild.id);
+  return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'pytajnik')],
+    blocks: ui.uklad(TX, 'pytajnik', { tytul: TX.info, znak: 'support', wiersze: odpis ? [ui.row('Gotowe Odpowiedzi', ui.code(lista(guild.id).length), e('pytajnik')), ui.row('Na Ticketach Odpisujemy Po', ui.code(odpis), e('zegar'))] : [ui.row('Gotowe Odpowiedzi', ui.code(lista(guild.id).length), e('pytajnik'))] }),
     rows: [menu(guild.id, 'fq:sel', TX.placeholder), ui.buttons(ui.button('fq:other', TX.other, e('support')))],
     banner: 'faq',
     footer: TX.title,
-  }),
-);
+  });
+});
 
 // pytanie, odpowiedź i przycisk do kanału; rows = przyciski właściciela pod podglądem
 function odpowiedz(guildId, p, rows) {

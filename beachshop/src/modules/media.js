@@ -22,10 +22,19 @@ const ileFilmow = (n) => ui.code(ui.odm(n, 'film', 'filmy', 'filmów'));
 const poczatekMiesiaca = () => ui.poczatekDnia(ui.naDate(`${ui.dzien().slice(0, 7)}-01`));
 const wpuszczony = (member) => ids.maRole(member, ['media']) || ids.isAdmin(member);
 
-registry.register('media', async () =>
-  ui.panel({
+registry.register('media', async (guild) => {
+  const moje = { guildId: guild.id };
+  const [n, mies, ost] = await Promise.all([Film.countDocuments(moje), Film.countDocuments({ ...moje, createdAt: { $gte: poczatekMiesiaca() } }), Film.findOne(moje).sort({ createdAt: -1 }).lean()]);
+  return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'film')],
+    blocks: ui.uklad(TX, 'film', {
+      tytul: TX.info, wiersze: [
+        ui.row('Wrzucasz Z', Object.keys(M.sites).map(ui.code).join(' '), e('link')),
+        n ? ui.row('Filmy Razem', ui.code(n), e('film')) : null,
+        mies ? ui.row('W Tym Miesiącu', ui.code(mies), e('kalendarz')) : null,
+        ost ? ui.row('Ostatni', `<@${ost.userId}> ${ui.ts(ost.createdAt)}`, e('zegar')) : null,
+      ],
+    }),
     rows: [
       ui.select('md:opt', TX.placeholder, [
         { label: 'Dodaj Film', description: 'Wklej link, resztę robi bot', value: 'dodaj', emoji: e('plus') },
@@ -35,8 +44,8 @@ registry.register('media', async () =>
     ],
     banner: 'media',
     footer: TX.title,
-  }),
-);
+  });
+});
 
 // ───────────── NOWY FILM ─────────────
 const okienkoFilmu = () =>

@@ -10,27 +10,38 @@ const sellers = require('../services/sellers.js');
 const ustawienia = require('../services/ustawienia.js');
 const rozliczenia = require('./settlements.js');
 const team = require('./team.js');
-const { Sale, Period } = require('../db/models');
+const liczby = require('../services/liczby.js');
+const { Sale, Period, Ticket } = require('../db/models');
 
 const { e } = ui;
 const TX = config.texts.seller;
 
-registry.register('seller', async () =>
-  ui.panel({
+registry.register('seller', async (guild) => {
+  const czeka = { guildId: guild.id, status: 'open', type: 'zamowienie', claimedBy: null };
+  const [n, [najstarszy], dzis, naj] = await Promise.all([Ticket.countDocuments(czeka), Ticket.find(czeka, { createdAt: 1 }).sort({ createdAt: 1 }).limit(1).lean(), liczby.sprzedaz(guild.id, ui.poczatekDnia()), liczby.sprzedawcaMiesiaca(guild.id)]);
+  return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'koszyk')],
+    blocks: ui.uklad(TX, 'koszyk', {
+      tytul: TX.info, znak: 'dzwonek', wiersze: [
+        n ? ui.row('Czekają Na Przejęcie', ui.code(ui.odm(n, 'ticket', 'tickety', 'ticketów')), e('ticket')) : null,
+        najstarszy ? ui.row('Najdłużej Czeka', ui.ts(najstarszy.createdAt), e('zegar')) : null,
+        dzis.n ? ui.row('Dzisiaj Razem', `${ui.code(ui.zl(dzis.gr))} z ${ui.code(ui.odm(dzis.n, 'zamówienia', 'zamówień', 'zamówień'))}`, e('pieniadze')) : null,
+        naj ? ui.row('Sprzedawca Miesiąca', `<@${naj._id}>`, e('korona')) : null,
+      ],
+    }),
     rows: [
       ui.select('sp:opt', TX.placeholder, [
         { label: 'Moja Sprzedaż', description: 'Obrót, zamówienia i rozliczenie', value: 'zarobki', emoji: e('pieniadze') },
         { label: 'Ostatnie Zamówienia', description: 'Twoje 10 ostatnich zamówień', value: 'ostatnie', emoji: e('zegar') },
+        { label: TX.top, description: 'Kto sprzedał najwięcej w tym miesiącu', value: 'topka', emoji: e('topka') },
         { label: 'Co Sprzedaję', description: 'To widać na Twojej karcie w kadrze', value: 'skills', emoji: e('metka') },
         { label: 'Moje Dane Do Płatności', description: 'Numery i adresy dla klientów', value: 'dane', emoji: e('karta') },
       ]),
     ],
     banner: 'seller',
     footer: TX.title,
-  }),
-);
+  });
+});
 
 // ───────────── SPRZEDAŻ ─────────────
 const sprzedaz = async (guildId, sellerId, od) => {
@@ -65,7 +76,23 @@ async function ostatnie(i) {
   if (!lista.length) return ui.notice('**Nie masz** jeszcze żadnego __zamówienia__.', 'info');
   return ui.panel({ title: 'Ostatnie Zamówienia', blocks: [ui.numery('Twoje Zamówienia', lista.map((s) => `${ui.tnij(ui.clean(s.product) || 'Zakup', 80)} . ${ui.zl(s.amountGr)} . ${ui.ts(s.createdAt)}`))], ephemeral: true, footer: TX.title });
 }
-const WIDOKI = { zarobki, ostatnie, dane: (i) => require('./payments.js').widokDanych(i) };
+// ranking z tego miesiąca; kto jest poza dziesiątką (albo jeszcze nic nie sprzedał), ma swój wynik na dole
+async function topka(i) {
+  const wszyscy = await liczby.ranking(i.guildId, liczby.poczatekMiesiaca(), null, 1000);
+  if (!wszyscy.length) return ui.notice('**W tym miesiącu** nikt jeszcze nic __nie sprzedał__.', 'info');
+  const wynik = (r) => `${ui.code(ui.zl(r.gr))} . ${ui.odm(r.n, 'zamówienie', 'zamówienia', 'zamówień')}`;
+  const nr = wszyscy.findIndex((r) => r._id === i.user.id);
+  return ui.panel({
+    title: TX.top,
+    blocks: [
+      wszyscy.slice(0, 10).map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${wynik(r)}`)).join('\n'),
+      ...(nr >= 10 ? ['sep', ui.row('Twoje Miejsce', `${ui.code(`${nr + 1}.`)} ${wynik(wszyscy[nr])}`, e('osoba'))] : []),
+    ],
+    ephemeral: true,
+    footer: TX.title,
+  });
+}
+const WIDOKI = { zarobki, ostatnie, topka, dane: (i) => require('./payments.js').widokDanych(i) };
 // to, co widać na karcie w #nasza·kadra (administracja nie jest na liście sprzedawców, więc nie ma czego ustawiać)
 const SKILLE = config.kadra.skills;
 const okienkoSprzedaje = (s) =>

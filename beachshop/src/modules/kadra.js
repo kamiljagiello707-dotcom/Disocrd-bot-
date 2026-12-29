@@ -6,13 +6,22 @@ const config = require('../config.js');
 const ui = require('../style/ui.js');
 const registry = require('../panels/registry.js');
 const sellers = require('../services/sellers.js');
+const liczby = require('../services/liczby.js');
 const { Sale, LegitCheck, Review } = require('../db/models');
 
 const { e } = ui;
 const TX = config.texts.kadra;
 const K = config.kadra;
 
-registry.register('kadra', async () => ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'kadra')], rows: [ui.buttons(ui.button('kd:lista', TX.button, e('osoby')))], banner: 'kadra', footer: TX.title }));
+registry.register('kadra', async (guild) => {
+  const [lista, n, naj] = await Promise.all([sellers.aktywni(guild.id), Sale.countDocuments({ guildId: guild.id }), liczby.sprzedawcaMiesiaca(guild.id)]);
+  const wiersze = [
+    lista.length ? ui.row('Sprzedawcy', ui.code(ui.odm(lista.length, 'osoba', 'osoby', 'osób')), e('osoby')) : null,
+    n ? ui.row('Zrealizowane Razem', ui.code(zamowien(n)), e('koszyk')) : null,
+    naj ? ui.row('Sprzedawca Miesiąca', `<@${naj._id}>`, e('korona')) : null,
+  ];
+  return ui.panel({ title: TX.title, blocks: ui.uklad(TX, 'kadra', { tytul: TX.info, wiersze }), rows: [ui.buttons(ui.button('kd:lista', TX.button, e('osoby')))], banner: 'kadra', footer: TX.title });
+});
 
 // ───────────── DANE ─────────────
 const umie = (s) => K.skills.filter((x) => s.skills?.includes(x.id));

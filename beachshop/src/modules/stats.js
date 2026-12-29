@@ -7,9 +7,11 @@ const ids = require('../ids.js');
 const registry = require('../panels/registry.js');
 const { rekord, statyDnia } = require('./lc.js');
 const liczniki = require('../services/liczniki.js');
-const { Sale, Review, Ticket, InviteJoin, LegitCheck, LegitVote } = require('../db/models');
+const { Sale, Review, Ticket, InviteJoin, LegitCheck, LegitVote, Giveaway } = require('../db/models');
 
 const { e } = ui;
+// panele z żywymi liczbami (reszta zmienia się od razu, gdy coś się na niej dzieje)
+const ZYWE = ['dailyStats', 'stats', 'trust', 'verify', 'faq', 'pings', 'kadra', 'recruit', 'tickets', 'products', 'search', 'reviews', 'drop', 'proposals', 'inviteTop', 'blacklist', 'scam', 'media', 'donate', 'seller', 'owner'];
 const CO_MS = Math.max(1, config.stats.everyMin) * 60 * 1000;
 const nastepne = (ms) => Math.floor(ms / CO_MS) * CO_MS + CO_MS;
 
@@ -22,15 +24,21 @@ const srednia = async (guildId, ile = true) => {
 registry.register('trust', async (guild) => {
   const tx = config.texts.trust;
   const guildId = guild.id;
-  const [ok, ocena, tak, nie] = await Promise.all([LegitCheck.countDocuments({ guildId, confirmed: true }), srednia(guildId), LegitVote.countDocuments({ guildId, vote: 'tak' }), LegitVote.countDocuments({ guildId, vote: 'nie' })]);
+  const [ok, klienci, ocena, tak, nie] = await Promise.all([LegitCheck.countDocuments({ guildId, confirmed: true }), liczniki.wartosc(guild, 'clients'), srednia(guildId), LegitVote.countDocuments({ guildId, vote: 'tak' }), LegitVote.countDocuments({ guildId, vote: 'nie' })]);
   const link = (kanal, napis, ikona) => {
     const url = ids.channelUrl(guildId, kanal);
     return url ? ui.linkButton(url, napis, e(ikona)) : null;
   };
-  const wiersze = [ok ? ui.row('Potwierdzone Zakupy', ui.code(ok), e('legit')) : null, ocena, tak + nie ? ui.row('Głosy Na Legit', ui.code(`${tak} z ${tak + nie}`), e('kciuk')) : null].filter(Boolean);
+  const wiersze = [
+    ok ? ui.row('Potwierdzone Zakupy', ui.code(ok), e('legit')) : null,
+    klienci ? ui.row('Klienci', ui.code(ui.odm(klienci, 'osoba', 'osoby', 'osób')), e('serce')) : null,
+    ocena,
+    tak + nie ? ui.row('Głosy Na Legit', ui.code(`${tak} z ${tak + nie}`), e('kciuk')) : null,
+    ui.row('Działamy Od', ui.ts(guild.createdTimestamp / 1000, 'D'), e('kalendarz')),
+  ];
   return ui.panel({
     title: tx.title,
-    blocks: [ui.zaczepka(tx, 'tarcza', wiersze.join('\n'))],
+    blocks: ui.uklad(tx, 'tarcza', { tytul: tx.info, wiersze }),
     rows: [ui.buttons(link('lc', tx.lc, 'legit'), link('reviews', tx.reviews, 'gwiazda'), link('legit', tx.votes, 'pinezka'))],
     banner: 'trust',
     footer: tx.title,
@@ -41,24 +49,32 @@ registry.register('trust', async (guild) => {
 registry.register('stats', async (guild) => {
   const tx = config.texts.stats;
   const guildId = guild.id;
-  const [lc, klienci, [s], ocena] = await Promise.all([
+  const [lc, klienci, [s], ocena, zaproszenia, konkursy] = await Promise.all([
     liczniki.wartosc(guild, 'lc'),
     liczniki.wartosc(guild, 'clients'),
     Sale.aggregate([{ $match: { guildId } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$amountGr' }, max: { $max: '$amountGr' } } }]),
-    srednia(guildId, false), // obok ikony serwera jest mało miejsca
+    srednia(guildId),
+    InviteJoin.countDocuments({ guildId, inviterId: { $ne: null }, fake: false, left: false }),
+    Giveaway.countDocuments({ guildId, status: 'ended' }),
   ]);
-  const wiersze = [
-    ui.row('Osoby Na Serwerze', ui.code(guild.memberCount), e('osoby')),
-    klienci ? ui.row('Klienci', ui.code(klienci), e('serce')) : null,
-    s ? ui.row('Zamówienia', ui.code(s.n), e('koszyk')) : null,
-    s ? ui.row('Sprzedaż', ui.code(ui.zl(s.gr)), e('pieniadze')) : null,
-    s ? ui.row('Rekord', ui.code(ui.zl(s.max)), e('topka')) : null,
-    lc ? ui.row('Legit Checki', ui.code(lc), e('legit')) : null,
-    ocena,
-  ];
+  const dzialy = [
+    [tx.people, 'osoby', [
+      ui.row('Osoby', ui.code(guild.memberCount), e('osoba')),
+      klienci ? ui.row('Klienci', ui.code(klienci), e('serce')) : null,
+      zaproszenia ? ui.row('Zaproszenia', ui.code(zaproszenia), e('zaproszenie')) : null,
+      konkursy ? ui.row('Konkursy', ui.code(konkursy), e('prezent')) : null,
+    ]],
+    s ? [tx.shop, 'koszyk', [
+      ui.row('Zamówienia', ui.code(s.n), e('pudelko')),
+      ui.row('Sprzedaż', ui.code(ui.zl(s.gr)), e('pieniadze')),
+      ui.row('Średnie Zamówienie', ui.code(ui.zl(Math.round(s.gr / s.n))), e('metka')),
+      ui.row('Największe Zamówienie', ui.code(ui.zl(s.max)), e('topka')),
+    ]] : null,
+    lc || ocena ? [tx.trust, 'tarcza', [lc ? ui.row('Legit Checki', ui.code(lc), e('legit')) : null, ocena]] : null,
+  ].filter(Boolean).map(([tytul, ikona, w]) => [ui.sekcja(e(ikona), `${tytul}:`), ...w.filter(Boolean)].join('\n'));
   return ui.panel({
     title: tx.title,
-    blocks: [{ text: wiersze.filter(Boolean).join('\n'), thumbnail: guild.iconURL({ size: 256 }) || undefined }, 'sep', ui.cta(tx.thanks, e('serce'))],
+    blocks: [{ text: dzialy[0], ...(guild.iconURL() ? { thumbnail: guild.iconURL({ size: 256 }) } : { ikona: 'statystyki' }) }, ...dzialy.slice(1).flatMap((d) => ['sep', d]), 'sep', ui.cta(tx.thanks, e('serce'))],
     banner: 'stats',
     footer: tx.title,
   });
@@ -100,10 +116,10 @@ registry.register('dailyStats', async (guild) => {
       naj ? ui.row('Rekord Legit Checków', `${ui.code(naj.n)} ${zDnia(naj.day)}`, e('medal')) : null,
       kwota.naj ? ui.row('Rekord Sprzedaży', `${ui.code(ui.zl(kwota.naj.gr))} ${zDnia(kwota.naj.day)}`, e('topka')) : null,
     ],
-  ].map((b) => b.filter(Boolean).join('\n')).filter(Boolean);
+  ].map((b, n) => [[tx.people, 'osoby'], [tx.shop, 'koszyk'], [tx.best, 'topka']].slice(n, n + 1).map(([tytul, ikona]) => (b.some(Boolean) ? [ui.sekcja(e(ikona), `${tytul}:`), ...b.filter(Boolean)].join('\n') : ''))[0]).filter(Boolean);
   return ui.panel({
     title: tx.title,
-    blocks: [bloki.join('\n\n'), 'sep', ui.cta(`${tx.thanks} Następna aktualizacja: ${ui.ts(nastepne(Date.now()) / 1000)}`, e('zegar'))],
+    blocks: [{ text: bloki[0], ikona: 'statystyki' }, ...bloki.slice(1).flatMap((b) => ['sep', b]), 'sep', ui.cta(`${tx.thanks} Następna aktualizacja: ${ui.ts(nastepne(Date.now()) / 1000)}`, e('zegar'))],
     banner: 'dzienne',
     footer: tx.title,
   });
@@ -116,7 +132,7 @@ async function tick(guild) {
   const ost = ostatnio.get(guild.id);
   if (ost && nastepne(ost) > teraz) return;
   ostatnio.set(guild.id, teraz);
-  for (const k of ['dailyStats', 'stats', 'trust']) await registry.refresh(guild, k);
+  for (const k of ZYWE) await registry.refresh(guild, k).catch((err) => console.error(`⚠️ Panel ${k}:`, err.message)); // bez zmian = bez edycji
   await liczniki.odswiez(guild);
 }
 

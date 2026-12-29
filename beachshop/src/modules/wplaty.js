@@ -40,15 +40,28 @@ async function wierszeCelu(guildId) {
   return [ui.row(TX.goal, ui.code(cel.name), e('gwiazda')), ui.row(TX.raised, `${ui.code(ui.zl(gr))} z ${ui.code(ui.zl(cel.amountGr))}`, e('pieniadze'))].join('\n');
 }
 
-registry.register('donate', async (guild) =>
-  ui.panel({
+registry.register('donate', async (guild) => {
+  const moje = { guildId: guild.id };
+  const cel = ustawienia.wez(guild.id, 'goal');
+  const [wiersze, razem, zCelu, osoby, ost] = await Promise.all([wierszeCelu(guild.id), suma(guild.id), cel ? suma(guild.id, cel.since) : null, Donation.distinct('userId', moje), Donation.findOne(moje).sort({ createdAt: -1 }).lean()]);
+  const brakuje = cel ? cel.amountGr - zCelu.gr : 0;
+  return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'serce', await wierszeCelu(guild.id))],
+    blocks: ui.uklad(TX, 'serce', {
+      tytul: TX.info, znak: 'pieniadze', wiersze: [
+        wiersze,
+        brakuje > 0 ? ui.row('Brakuje', ui.code(ui.zl(brakuje)), e('procent')) : null,
+        !cel && razem.gr ? ui.row(TX.raised, ui.code(ui.zl(razem.gr)), e('pieniadze')) : null,
+        osoby.length ? ui.row('Wsparło Nas', ui.code(ui.odm(osoby.length, 'osoba', 'osoby', 'osób')), e('osoby')) : null,
+        ost ? ui.row('Ostatnia Wpłata', `${ui.code(ui.zl(ost.amountGr))} ${ui.ts(ost.createdAt)}`, e('zegar')) : null,
+        ui.row('Wpłacasz Od', ui.code(ui.kwota(D.min)), e('karta')),
+      ],
+    }),
     rows: [ui.buttons(ui.button('wp:new', TX.button, e('serce')), ui.button('wp:top', TX.top, e('topka')))],
     banner: 'donate',
     footer: TX.title,
-  }),
-);
+  });
+});
 
 async function topka(i) {
   const lista = await Donation.aggregate([

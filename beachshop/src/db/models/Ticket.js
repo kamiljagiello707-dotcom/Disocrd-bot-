@@ -32,6 +32,8 @@ const schema = new Schema(
           info: { type: String, default: '', maxlength: 300 }, // co klient napisał sprzedawcy
           code: { type: String, default: '' }, // wylosowana zniżka
           codePct: { type: Number, default: 0, min: 0, max: 100 },
+          promo: { type: String, default: '', maxlength: 60 }, // promocja z chwili zakupu (cena za sztukę jest już po niej)
+          promoPct: { type: Number, default: 0, min: 0, max: 100 },
         },
         { _id: false },
       ),
@@ -65,6 +67,7 @@ const schema = new Schema(
     // powiadomienia i cisza
     lastUserAt: { type: Date, default: Date.now },
     lastStaffAt: { type: Date, default: null },
+    firstStaffAt: { type: Date, default: null }, // pierwsza reakcja ekipy („Zwykle Odpisujemy Po” na panelach)
     waitingSince: { type: Date, default: Date.now }, // od kiedy klient czeka na odpowiedź (null = obsługa odpisała)
     teamPingedAt: { type: Date, default: null },
     remindersSent: { type: Number, default: 0 },

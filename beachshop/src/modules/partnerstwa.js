@@ -8,7 +8,7 @@ const sticky = require('../services/sticky.js');
 
 const TX = config.texts.partners;
 
-registry.register('partners', async () => ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'wspolpraca')], rows: [ui.buttons(ui.button('pa:new', TX.button, ui.e('wspolpraca')))], banner: 'partners', footer: TX.title }));
+registry.register('partners', async () => ui.panel({ title: TX.title, blocks: ui.uklad(TX, 'wspolpraca', { tytul: TX.info, wiersze: TX.points.map((x) => ui.linia(ui.e(x.icon), x.text)) }), rows: [ui.buttons(ui.button('pa:new', TX.button, ui.e('wspolpraca')))], banner: 'partners', footer: TX.title }));
 
 const handle = (i) => (i.customId === 'pa:new' ? require('./tickets.js').pokazFormularz(i, 'wspolpraca') : null);
 async function messageCreate(msg) {

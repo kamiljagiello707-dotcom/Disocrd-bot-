@@ -13,7 +13,17 @@ const TX = config.texts.proposals;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const DECYZJE = { accepted: ['Przyjęta', 'tak'], rejected: ['Odrzucona', 'nie'] };
 
-registry.register('proposals', async () => ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'zarowka')], rows: [ui.buttons(ui.button('pp:new', TX.button, e('olowek')))], banner: 'proposals', footer: TX.title }));
+registry.register('proposals', async (guild) => {
+  const ile = (status) => Proposal.countDocuments({ guildId: guild.id, ...(status ? { status } : {}) });
+  const [razem, przyjete, czekaja] = await Promise.all([ile(), ile('accepted'), ile('open')]);
+  const wiersze = [
+    ui.row('Głosuje', 'cały __serwer__', e('osoby')),
+    razem ? ui.row('Wszystkie', ui.code(razem), e('zarowka')) : null,
+    przyjete ? ui.row('Przyjęte', ui.code(przyjete), e('tak')) : null,
+    czekaja ? ui.row('Czekają Na Głosy', ui.code(czekaja), e('kciuk')) : null,
+  ];
+  return ui.panel({ title: TX.title, blocks: ui.uklad(TX, 'zarowka', { tytul: TX.info, wiersze }), rows: [ui.buttons(ui.button('pp:new', TX.button, e('olowek')))], banner: 'proposals', footer: TX.title });
+});
 
 function karta(p, user) {
   const koniec = DECYZJE[p.status];

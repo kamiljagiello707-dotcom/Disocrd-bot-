@@ -10,7 +10,9 @@ const ustawienia = require('../services/ustawienia.js');
 const katalog = require('./katalogownera.js');
 const team = require('./team.js');
 const zawieszenia = require('./suspensions.js');
-const { Guild } = require('../db/models');
+const liczby = require('../services/liczby.js');
+const promocje = require('../services/promocje.js');
+const { Guild, Ticket, InviteJoin, Item } = require('../db/models');
 const { log } = require('../logs.js');
 
 const { e } = ui;
@@ -22,13 +24,28 @@ const kto = (i, slowo) => ui.row(slowo, `<@${i.user.id}>`, e('korona'));
 const wstrzymane = async (guildId) => Boolean(await Guild.exists({ guildId, ordersClosed: true }));
 
 registry.register('owner', async (guild) => {
-  const stop = await wstrzymane(guild.id);
+  const guildId = guild.id;
+  const [stop, dzis, otwarte, nowi, brak, trwa] = await Promise.all([
+    wstrzymane(guildId), liczby.sprzedaz(guildId, ui.poczatekDnia()), Ticket.countDocuments({ guildId, status: 'open' }),
+    InviteJoin.countDocuments({ guildId, joinedAt: { $gte: ui.poczatekDnia() } }), Item.countDocuments({ guildId, kind: 'produkt', stock: 0 }), promocje.aktywne(guildId),
+  ]);
   return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'korona')],
+    blocks: ui.uklad(TX, 'korona', {
+      tytul: TX.info, znak: 'statystyki', wiersze: [
+        stop ? ui.row('Nowe Zamówienia', ui.code('Wstrzymane'), e('klodka')) : null,
+        ui.row('Sprzedaż', ui.code(ui.zl(dzis.gr)), e('pieniadze')),
+        dzis.n ? ui.row('Zamówienia', ui.code(dzis.n), e('koszyk')) : null,
+        otwarte ? ui.row('Otwarte Tickety', ui.code(otwarte), e('ticket')) : null,
+        nowi ? ui.row('Nowe Osoby', ui.code(nowi), e('osoby')) : null,
+        brak ? ui.row('Wyprzedane', ui.code(ui.odm(brak, 'produkt', 'produkty', 'produktów')), e('pudelko')) : null,
+        trwa.length ? ui.row('Promocje', ui.code(trwa.length), e('ogien')) : null,
+      ],
+    }),
     rows: [
       ui.select('ow:opt', TX.placeholder, [
         { label: 'Ceny I Produkty', description: 'Dodaj produkt, zmień cenę albo sztuki', value: 'produkty', emoji: e('metka') },
+        { label: 'Promocje', description: 'Zniżka na wszystko, kategorię albo ofertę', value: 'promocje', emoji: e('ogien') },
         { label: 'Metody Płatności', description: 'Włącz, wyłącz albo zmień prowizję', value: 'metody', emoji: e('portfel') },
         { label: 'Dodaj Sprzedawcę', description: 'Nowa osoba i jej limit', value: 'przyjmij', emoji: e('plus') },
         { label: 'Usuń Sprzedawcę', description: 'Koniec współpracy', value: 'zwolnij', emoji: e('usun_osobe') },
@@ -40,6 +57,7 @@ registry.register('owner', async (guild) => {
         { label: 'Wpłaty Na Projekt', description: 'Cel zbiórki i dane do wpłat', value: 'wplaty', emoji: e('serce') },
         { label: 'FAQ', description: 'Pytania i odpowiedzi dla klientów', value: 'faq', emoji: e('pytajnik') },
         { label: 'Serwer Zapasowy', description: 'Zaproszenie na drugi serwer', value: 'backup', emoji: e('link') },
+        { label: 'Auto Ping', description: 'Gdzie pingować klienta po zakupie', value: 'autoping', emoji: e('dzwonek') },
         { label: 'Ochrona Serwera', description: 'Ataki, scam, kopia serwera i czat', value: 'ochrona', emoji: e('tarcza') },
         { label: stop ? 'Wznów Zamówienia' : 'Wstrzymaj Zamówienia', description: stop ? 'Klienci znowu mogą kupować' : 'Na chwilę bez nowych zakupów', value: 'zamowienia', emoji: e(stop ? 'otwarta' : 'klodka') },
       ]),
@@ -166,6 +184,8 @@ async function opcja(i, v) {
   if (v === 'produkty') return i.reply(await katalog.start(i.guildId));
   if (v === 'przyjmij') return i.showModal(okienkoOsoby());
   if (v === 'backup') return i.showModal(require('./backup.js').okienko(i.guildId));
+  if (v === 'promocje') return i.reply(await require('./promocje.js').widok(i.guildId));
+  if (v === 'autoping') return i.reply(require('./autoping.js').widok(i.guildId));
   if (v === 'metody') return i.reply(widokMetod(i.guildId));
   if (v === 'rekrutacja') return i.reply(require('./recruit.js').widokOwnera(i.guildId));
   if (v === 'ochrona') return i.reply(await require('./ochrona.js').widok(i.guild));

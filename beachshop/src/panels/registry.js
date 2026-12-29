@@ -18,13 +18,16 @@ const dokoncz = async (klucz, msg) => {
 };
 const builder = (klucz) => builders[klucz] || null;
 
-// odcisk banerów: podmieniony obrazek w assets/banery (albo inny plik w configu) → panele po starcie bota dostają go same
-const BANERY = path.join(__dirname, '..', '..', 'assets', 'banery');
+// odcisk obrazków: podmieniony baner albo ikonka panelu (albo inny plik w configu) → panele po starcie bota dostają go same
+const OBRAZKI = ['banery', 'ikony-paneli'].map((d) => path.join(__dirname, '..', '..', 'assets', d));
 function odciskBanerow() {
   const h = createHash('sha1').update(JSON.stringify(config.banners));
-  for (const f of fs.existsSync(BANERY) ? fs.readdirSync(BANERY).sort() : []) h.update(f).update(fs.readFileSync(path.join(BANERY, f)));
+  for (const dir of OBRAZKI) for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []) h.update(f).update(fs.readFileSync(path.join(dir, f)));
   return h.digest('hex').slice(0, 12);
 }
+// co panel teraz pokazuje – odświeżenie bez żadnej zmiany nie zawraca Discordowi głowy (messageId → odcisk treści)
+const pokazane = new Map();
+const odciskTresci = (payload) => createHash('sha1').update(JSON.stringify(payload.components)).digest('hex');
 const zapamietajBanery = (guildId) => state.ustaw(guildId, 'settings', 'banners', odciskBanerow());
 
 // wyślij panel na kanał: jak już tam wisi – podmień treść, jak nie – wyślij nowy (stary z innego kanału usuń)
@@ -37,7 +40,10 @@ async function sendPanel(channel, klucz) {
     if (stara) {
       // skasowana w tej samej chwili (bot ma ją jeszcze w pamięci) → niżej idzie nowa
       const ok = await stara.edit({ ...payload, attachments: [] }).then(() => true, (e) => (e.code === 10008 ? false : Promise.reject(e)));
-      if (ok) return dokoncz(klucz, stara);
+      if (ok) {
+        pokazane.set(stara.id, odciskTresci(payload));
+        return dokoncz(klucz, stara);
+      }
     }
   } else if (zapis) {
     // panel przeniesiony na inny kanał – stara wiadomość znika, żeby nie było dwóch
@@ -46,6 +52,7 @@ async function sendPanel(channel, klucz) {
     if (msg) await msg.delete().catch(() => {});
   }
   const msg = await channel.send(payload);
+  pokazane.set(msg.id, odciskTresci(payload));
   await state.ustaw(guildId, 'panels', klucz, { channelId: channel.id, messageId: msg.id });
   return dokoncz(klucz, msg);
 }
@@ -76,7 +83,13 @@ async function refresh(guild, klucz, zPlikami = false) {
   }
   if (!msg) return null; // chwilowy błąd Discorda
   const payload = await builder(klucz)(guild);
-  return (zPlikami ? msg.edit({ ...payload, attachments: [] }) : ui.edytuj(msg, payload)).then(() => true, async (e) => {
+  const odcisk = odciskTresci(payload);
+  if (!zPlikami && pokazane.get(msg.id) === odcisk) return true; // nic się nie zmieniło
+  const zmienione = () => {
+    pokazane.set(msg.id, odcisk);
+    return true;
+  };
+  return (zPlikami ? msg.edit({ ...payload, attachments: [] }) : ui.edytuj(msg, payload)).then(zmienione, async (e) => {
     if (e.code === 10008) {
       await state.usun(guild.id, 'panels', klucz);
       return false;

@@ -11,6 +11,7 @@ module.exports = {
   ...require('./Item.js'),
   ...require('./Team.js'),
   ...require('./Guard.js'),
+  ...require('./Extra.js'),
   Proposal: require('./Proposal.js'),
   Application: require('./Application.js'),
   Strike: require('./Strike.js'),

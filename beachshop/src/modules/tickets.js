@@ -18,6 +18,8 @@ const paydata = require('../services/paydata.js');
 const klodka = require('../services/klodka.js');
 const liczniki = require('../services/liczniki.js');
 const katalog = require('../services/katalog.js');
+const liczby = require('../services/liczby.js');
+const autoping = require('./autoping.js');
 const sellers = require('../services/sellers.js');
 const { pingnij } = require('../services/ping.js');
 const lc = require('./lc.js');
@@ -67,11 +69,18 @@ const ostatniZapis = new Map(); // channelId → { klient, at }
 const zakladane = new Set(); // kto właśnie zakłada ticket (podwójne kliknięcie nie zrobi dwóch)
 
 // ───────────── PANEL „STWÓRZ TICKETA” ─────────────
-registry.register('tickets', async () => {
+registry.register('tickets', async (guild) => {
   const tx = config.texts.tickets;
+  const [odpis, zrobione] = await Promise.all([liczby.odpisujemy(guild.id), Ticket.countDocuments({ guildId: guild.id, status: 'closed' })]);
   return ui.panel({
     title: tx.title,
-    blocks: [ui.zaczepka(tx, 'ticket')],
+    blocks: ui.uklad(tx, 'ticket', {
+      tytul: tx.info, znak: 'support', wiersze: [
+        odpis ? ui.row('Zwykle Odpisujemy Po', ui.code(odpis), e('zegar')) : null,
+        zrobione ? ui.row('Załatwione Tickety', ui.code(zrobione), e('tak')) : null,
+        ui.row('Naraz Możesz Mieć', ui.code(ui.odm(T.maxOpen, 'ticket', 'tickety', 'ticketów')), e('info')),
+      ],
+    }),
     rows: [ui.select('tk:type', tx.placeholder, T.types.filter((t) => !t.hidden).map((t) => ({ label: t.menu || t.label, description: t.text, value: t.id, emoji: e(t.emoji) })))],
     banner: 'tickets',
     footer: 'Panel Ticketów',
@@ -450,6 +459,7 @@ async function zakoncz(i, t, { priceGr, method, pliki }) {
   await require('./client.js').poZakupie(guild, t.userId).catch((err) => console.error('⚠️ Rangi klienta:', err.message));
   await i.channel.send(zarobki.karta(t)).catch((err) => console.error('⚠️ Ticket Rozliczony:', err.message));
   await lc.popros(guild, i.channel, t);
+  autoping.poZakupie(guild, t.userId).catch((err) => console.error('⚠️ Auto Ping:', err.message)); // na bok – nie wstrzymuje reszty
   await log(guild, 'finanse', 'Nowa Sprzedaż', [ui.row('Kupione', ui.code(t.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(method)), e('karta')), ui.row('Sprzedawca', `<@${sellerId}>`, e('osoba')), ui.row('Klient', `<@${t.userId}>`, e('konto')), sellerId === i.user.id ? null : ui.row('Klika', `<@${i.user.id}>`, e('tarcza')), proofs.length ? ui.row('Screen', proofy.linki(proofs), e('obraz')) : null, ui.row('ID Ticketa', ui.code(t.code), e('ticket'))], { user: sprzedawca });
   await odswiezPodsumowanie(guild, t);
   liczniki.poSprzedazy(guild).catch(() => {});
@@ -502,7 +512,7 @@ async function przejmij(i, t, naKogo) {
   if (!r.modifiedCount) return false;
   t.claimedBy = naKogo;
   if (naKogo) {
-    t.set({ lastStaffAt: new Date(), waitingSince: null });
+    t.set({ lastStaffAt: new Date(), firstStaffAt: t.firstStaffAt || new Date(), waitingSince: null });
     ostatniZapis.delete(t.channelId); // następna wiadomość klienta liczy się od razu (nawet napisana sekundę później)
   }
   await t.save();
@@ -939,6 +949,7 @@ async function messageCreate(msg) {
     await Ticket.updateOne({ ...filtr, waitingSince: null, ...(dzieki ? { realizedAt: null } : {}) }, { waitingSince: new Date() });
   } else if (obsluga(msg.member, o)) {
     const t = await Ticket.findOneAndUpdate(filtr, { lastStaffAt: new Date(), waitingSince: null }).lean();
+    if (t && !t.firstStaffAt) await Ticket.updateOne({ _id: t._id, firstStaffAt: null }, { firstStaffAt: new Date() });
     await schowajPowiadomienie(msg.channel, t);
   }
 }

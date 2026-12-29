@@ -71,7 +71,7 @@ module.exports = {
   banners: {
     verify: baner('weryfikacja'), lobby: baner('powitania'), rules: baner('regulamin'), invites: baner('zaproszenia'), inviteTop: baner('topka-zaproszen'),
     news: baner('ogloszenia'), giveaway: baner('konkursy'), scam: baner('oszusci'), blacklist: baner('blacklista'), pings: baner('wybierz-pingi'), kadra: baner('nasza-kadra'), recruit: baner('rekrutacja'),
-    products: baner('nasze-produkty'), search: baner('wyszukaj-produkt'), payments: baner('metody-platnosci'), tickets: baner('stworz-ticket'), summary: baner('podsumowanie-ticketa'), transcript: baner('transkrypt'), restock: baner('restock'),
+    products: baner('nasze-produkty'), search: baner('wyszukaj-produkt'), payments: baner('metody-platnosci'), tickets: baner('stworz-ticket'), summary: baner('podsumowanie-ticketa'), transcript: baner('transkrypt'), restock: baner('restock'), promo: baner('promocje'),
     lc: baner('legit-check'), reviews: baner('opinie'), legit: baner('zaznacz-reakcje'), trust: baner('czy-legit'), dzienne: baner('dzienne-statystyki'), stats: baner('statystyki'),
     media: baner('panel-media'), partners: baner('partnerstwa'), faq: baner('faq'), donate: baner('wplaty-na-projekt'),
     client: baner('panel-klienta'), drop: baner('wylosuj-znizke'), proposals: baner('propozycje'),
@@ -148,6 +148,7 @@ module.exports = {
       { key: 'products', emoji: '🛒', name: 'nasze produkty', type: 'public' },
       { key: 'search', emoji: '🔎', name: 'wyszukaj produkt', type: 'public' },
       { key: 'payments', emoji: '💳', name: 'metody płatności', type: 'public' },
+      { key: 'deals', emoji: '🔥', name: 'promocje', type: 'public' },
       { key: 'restock', emoji: '🚤', name: 'restock', type: 'public' },
     ] },
     { key: 'catClient', name: 'Strefa Klienta', type: 'public', channels: [
@@ -387,7 +388,23 @@ module.exports = {
     proofMin: 10, // tyle minut jest na dodanie dowodu po reakcji ✖…
     breakDays: 7, // …a bez niego leci przerwa na tyle dni (0 = bot tylko daje znać administracji)
   },
-  stats: { everyMin: 5 }, // co ile minut odświeżają się #dzienne·statystyki, #statystyki, #czy·legit i liczniki na górze serwera
+  stats: {
+    everyMin: 5, // co ile minut odświeżają się liczby na panelach, #dzienne·statystyki, #statystyki i liczniki na górze serwera
+    minReplies: 3, // „Zwykle Odpisujemy Po” pojawia się na panelach od tylu ticketów z odpowiedzią
+  },
+
+  // ───────────── AUTO PING (zaraz po „Zrealizowano”) ─────────────
+  // Klient dostaje ping na kilku kanałach naraz, a po chwili pingi znikają – od razu widzi, gdzie potwierdzić zakup, wystawić opinię i zostawić reakcję.
+  // on i channels to ustawienia na start – na Discordzie zmienia je Panel Ownera → Auto Ping
+  autoPing: {
+    on: true,
+    seconds: 1, // po tylu sekundach ping znika
+    channels: ['lc', 'reviews', 'legit', 'trust'],
+    pick: { // kanały do wyboru w Panelu Ownera i ich ikonki (max 25)
+      lc: 'legit', reviews: 'gwiazda', legit: 'kciuk', trust: 'tarcza', clientPanel: 'portfel', drop: 'procent', proposals: 'zarowka', pings: 'dzwonek', deals: 'ogien', products: 'koszyk',
+      restock: 'restock', giveaways: 'prezent', news: 'megafon', donate: 'serce', inviteTop: 'topka', films: 'film', recruit: 'kadra', chat: 'czat',
+    },
+  },
 
   // ───────────── OPINIE ─────────────
   reviews: {
@@ -416,7 +433,23 @@ module.exports = {
 
   // ───────────── RESTOCK ─────────────
   // Wyprzedany produkt znowu ma sztuki (Panel Ownera albo /restock) → ogłoszenie z pingiem na #restock.
-  restock: { cooldownMin: 30 }, // ten sam produkt nie pinguje częściej
+  restock: {
+    cooldownMin: 30, // ten sam produkt nie pinguje częściej
+    maxWaiting: 10, // na tyle wyprzedanych produktów naraz jedna osoba może kliknąć „Powiadom Mnie”
+  },
+
+  // ───────────── PROMOCJE (Panel Ownera → Promocje, ogłoszenia na #promocje) ─────────────
+  promo: {
+    maxPct: 90, // największa zniżka w %
+    minMinutes: 10, // najkrótsza promocja
+    maxDays: 30, // najdłuższa
+    examples: 5, // ile produktów z nową ceną pokazuje ogłoszenie
+    withCodes: true, // true = przy promocji działa też wylosowana zniżka, false = tylko jedno z dwóch
+  },
+
+  // ───────────── RAPORT DNIA ─────────────
+  // zaraz po północy: sprzedaż, zamówienia, legitki i nowe osoby z wczoraj → #logi·finansów i PV do właściciela serwera (pv: false = bez PV)
+  raport: { on: true, pv: true },
 
   // ───────────── WYLOSUJ ZNIŻKĘ ─────────────
   // chance = szansa w % (razem 100) • pct = zniżka z wylosowanego kodu (0 = pudło)
@@ -691,13 +724,20 @@ module.exports = {
     },
     verify: {
       title: 'Weryfikacja',
-      body: '**Słońce**, __promki__ i **najlepsze ceny**? Wszystko czeka już na __plaży__, została Ci tylko **weryfikacja**!',
+      body: '**Słońce**, __promki__ i **najlepsze ceny** czekają już na __naszej plaży__! Została Ci tylko **weryfikacja** - policzysz jedno __proste działanie__ i od razu widzisz **wszystkie kanały**.',
+      info: 'Przed Wejściem', // tytuł działu z danymi na panelu (na każdym panelu tak samo)
       cta: '**Kliknij** przycisk **__poniżej__** i wskakuj do nas!',
       button: 'Kliknij, aby się zweryfikować!',
     },
     rules: {
       title: 'Regulamin Serwera',
-      body: '**Zanim** rozłożysz u nas __ręcznik__, rzuć okiem na **zasady** - to tylko __minutka__, a potem masz już **pełny luz**!',
+      body: '**Zanim** rozłożysz u nas __ręcznik__, rzuć okiem na **zasady**. To tylko __minutka__, a dzięki temu każdy ma tu **pełny luz** i __spokojne zakupy__!',
+      info: 'Najważniejsze',
+      top: [ // trzy zasady widoczne od razu na panelu
+        { icon: 'osoby', text: '**Szanuj** innych - zero __wyzwisk__.' },
+        { icon: 'ticket', text: '**Kupujesz** tylko przez __ticket__.' },
+        { icon: 'zakaz', text: '**Reklama** na PV = __ban__.' },
+      ],
       cta: '**Wybierz** regulamin z listy **__poniżej__**!',
       placeholder: 'Wybierz Regulamin Z Listy!',
       prev: 'Poprzednia',
@@ -723,14 +763,16 @@ module.exports = {
     },
     inviteTop: {
       title: 'Topka Zaproszeń',
-      body: '**Kto** sprowadza na naszą plażę __najwięcej osób__? Może to właśnie **Ty** jesteś teraz na __fali__?',
+      body: '**Kto** sprowadza na naszą plażę __najwięcej osób__? Może to właśnie **Ty** jesteś teraz na __fali__? Wyślij znajomym swoje **zaproszenie** i wskakuj na __podium__!',
+      info: 'Najlepsi',
       cta: '**Kliknij** przycisk **__poniżej__** i sprawdź swoje __miejsce__!',
       button: 'Kliknij, aby sprawdzić zaproszenia!',
     },
     products: {
       title: 'Nasze Produkty',
       offer: 'Oferta {name}', // nagłówek po wybraniu kategorii
-      body: '**Brakuje Ci** __Nitro__ albo **Robuxów**? A może szukasz __serialu__ na **leniwy wieczór**? U nas **__złowisz wszystko__**!',
+      body: '**Brakuje Ci** __Nitro__ albo **Robuxów**? A może szukasz __serialu__ na **leniwy wieczór**? U nas **__złowisz wszystko__**, a zakupy robisz w __jednym miejscu__ i prosto z **leżaka**!',
+      info: 'Nasza Oferta',
       cta: '**Wybierz** kategorię, która Cię **__interesuje__**!',
       placeholder: 'Wybierz Kategorię Produktu!',
       placeholderOffer: 'Wybierz Ofertę Dla Siebie!', // menu po wybraniu kategorii
@@ -745,6 +787,9 @@ module.exports = {
       buy: 'Kup Teraz',
       reserved: 'Rezerwacja', // ostatnie sztuki są właśnie na czyimś tickecie
       sold: 'Wyprzedane',
+      notify: 'Powiadom Mnie', // przycisk przy wyprzedanym produkcie
+      best: 'Bestsellery',
+      bestBody: '**Te produkty** schodzą u nas __najszybciej__ w ostatnich **30 dniach**!',
       photos: 'Zobacz Zdjęcia',
       back: 'Powrót Do Kategorii',
       backOffer: 'Powrót Do Oferty',
@@ -755,16 +800,18 @@ module.exports = {
     },
     search: {
       title: 'Wyszukaj Produkt',
-      body: '**Nie chce Ci się** nurkować przez __całą ofertę__? **Wpisz** nazwę, a my to dla Ciebie **__wyłowimy__**!',
+      body: '**Nie chce Ci się** nurkować przez __całą ofertę__? **Wpisz** nazwę albo samo jedno __słowo__, a my od razu **__wyłowimy__** dla Ciebie to, co **pasuje**!',
+      info: 'Co Znajdziesz',
       cta: '**Kliknij** przycisk **__poniżej__** i podaj, czego __szukasz__!',
       button: 'Kliknij, aby wyszukać produkt!',
       none: '**Nie mamy** nic takiego jak {q}. **Zapytaj** na __tickecie__ - może uda się to __wyłowić__!',
     },
     payments: {
       title: 'Metody Płatności',
-      body: '**BLIK, PayPal** czy __krypto__? Płacisz tak, jak Ci **__wygodnie__**, nawet prosto z __leżaka__!',
+      body: '**BLIK, PayPal** czy __krypto__? Płacisz tak, jak Ci **__wygodnie__**, nawet prosto z __leżaka__! Dane do wpłaty dostajesz **tylko** na swoim __tickecie__.',
       cta: '**Wybierz** coś na {channel} i __płyń__ na **ticket**!',
       fees: 'Prowizje', // nagłówek listy metod
+      calc: 'Policz Kwotę', // przycisk kalkulatora
       min: '(min. {min})',
       // karta z danymi sprzedawcy na tickecie
       data: 'Dane Do Płatności',
@@ -774,7 +821,8 @@ module.exports = {
     },
     tickets: {
       title: 'Stwórz Ticketa',
-      body: '**Kusi Cię** coś z naszej __oferty__? A może **zakup** __nie działa__ i **przyda się** __pomoc__?',
+      body: '**Kusi Cię** coś z naszej __oferty__? A może **zakup** __nie działa__ i **przyda się** __pomoc__? Napisz, o co chodzi, a **ekipa** do Ciebie __podpłynie__!',
+      info: 'Nasza Pomoc',
       cta: '**Wybierz** kategorię **__poniżej__**, a my **ogarniemy __resztę__**!',
       placeholder: 'Wybierz Kategorię Ticketa!',
     },
@@ -821,7 +869,8 @@ module.exports = {
     },
     reviews: {
       title: 'Wystaw Opinię',
-      body: '**Zakupy** poszły jak po __spokojnej wodzie__? **Napisz** innym, czy **__warto__** do nas wpaść!',
+      body: '**Zakupy** poszły jak po __spokojnej wodzie__? **Napisz** innym, czy **__warto__** do nas wpaść! Każda __opinia__ pomaga nam robić **jeszcze lepszy** sklep.',
+      info: 'Nasze Oceny',
       cta: '**Kliknij** przycisk **__poniżej__** i oceń swoje __zakupy__!',
       button: 'Kliknij, aby wystawić opinię!',
       none: '**Opinię** wystawisz po swoim __pierwszym zakupie__!',
@@ -830,7 +879,8 @@ module.exports = {
     },
     kadra: {
       title: 'Nasza Kadra',
-      body: '**Chcesz wiedzieć**, kto stoi za __barem__ i wydaje Twoje **zamówienia**? Sprawdź __legitki__ i **opinie** każdej osoby!',
+      body: '**Chcesz wiedzieć**, kto stoi za __barem__ i wydaje Twoje **zamówienia**? Każda osoba z ekipy ma swoją __kartę__, a na niej **legitki**, __opinie__ i to, **co sprzedaje**!',
+      info: 'Nasza Ekipa',
       cta: '**Kliknij** przycisk **__poniżej__** i wybierz osobę z __listy__!',
       button: 'Kliknij, aby poznać naszą kadrę!',
       pick: '**Wybierz** sprzedawcę z listy **__poniżej__**!',
@@ -843,7 +893,8 @@ module.exports = {
     },
     recruit: {
       title: 'Rekrutacja',
-      body: '**Lubisz** __pomagać__, **sprzedajesz** albo **kręcisz** __filmiki__? W ekipie czeka na Ciebie wolny **__leżak__**!',
+      body: '**Lubisz** __pomagać__, **sprzedajesz** albo **kręcisz** __filmiki__? W ekipie czeka na Ciebie wolny **__leżak__**! Wypełnij krótkie __podanie__, a my damy Ci znać na **tickecie**.',
+      info: 'Kogo Szukamy',
       cta: '**Wybierz** stanowisko z listy **__poniżej__**!',
       placeholder: 'Wybierz Stanowisko Dla Siebie!',
       open: 'Szukamy',
@@ -872,12 +923,57 @@ module.exports = {
     restock: {
       title: 'Restock',
       body: '**Nowa dostawa** właśnie do nas __przypłynęła__! Bierz, zanim **__odpłynie__**!',
+      info: 'Co Doszło',
       button: 'Złóż Zamówienie',
       pings: 'Otrzymuj Pingi',
     },
+    // Panel Ownera → Auto Ping
+    autoPing: {
+      title: 'Auto Ping',
+      body: '**Po** „Zrealizowano” klient dostaje __ping__ na tych kanałach, a po {time} **znika**.',
+      cta: '**Zaznacz** kanały na liście **__poniżej__**!',
+      placeholder: 'Wybierz Kanały Do Pingu!',
+      sent: '**Poszło!** Ping był na {n}.',
+      none: '**Nie udało się** wysłać pingu. Sprawdź, czy bot __widzi__ te kanały.',
+    },
+    promo: {
+      title: 'Promocja',
+      body: '**Fala zniżek** właśnie do nas __dopłynęła__! Ceny są już **niższe**, więc bierz, zanim __odpłynie__!',
+      cta: '**Kliknij** przycisk **__poniżej__** i łap, póki __trwa__!',
+      what: 'Co Jest Taniej',
+      prices: 'Nowe Ceny',
+      show: 'Zobacz Ofertę',
+      all: 'Cała Oferta',
+      ended: 'Promocja Zakończona',
+      endedBody: '**Ta fala** już __odpłynęła__. Następna wpadnie na **ten kanał**!',
+      // Panel Ownera → Promocje
+      empty: '**Nie ma** teraz żadnej __promocji__.',
+      double: '**Na to** trwa już __promocja__. Najpierw ją **zakończ**.',
+      code: '**Przy promocji** wylosowana zniżka __nie działa__. Usuń kod i **spróbuj jeszcze raz**.', // tylko gdy promo.withCodes = false
+    },
+    // „Powiadom Mnie” przy wyprzedanym produkcie
+    notify: {
+      title: 'Powiadom Mnie',
+      on: '**Mamy to!** Gdy {name} znowu __przypłynie__, od razu piszemy do Ciebie na **PV**.',
+      off: '**Gotowe!** O {name} już __nie napiszemy__.',
+      already: '**Dobra wiadomość!** {name} jest już __dostępny__.',
+      max: '**Czekasz** już na {n} produktów. Wypisz się z któregoś, żeby __dodać__ następny.',
+      dmTitle: 'Dostawa Dopłynęła',
+      dm: '**Dobra wiadomość!** {name} znowu jest __u nas__. Bierz, zanim ktoś Cię **wyprzedzi**!',
+      dmCta: '**Kliknij** przycisk **__poniżej__** i złóż __zamówienie__!',
+      dmButton: 'Zobacz Produkt',
+    },
+    calculator: {
+      title: 'Kalkulator',
+      bad: '**Kwotę** wpisz jako liczbę do {max}, np. __50__.',
+      again: 'Policz Jeszcze Raz',
+    },
+    raport: { title: 'Raport Dnia' },
     client: {
       title: 'Panel Klienta',
-      body: '**Ile kaski** popłynęło już u nas na __zakupy__? A może **ciekawi Cię**, kto siedzi na __szczycie__ **topki**?',
+      body: '**Ile kaski** popłynęło już u nas na __zakupy__? A może **ciekawi Cię**, kto siedzi na __szczycie__ **topki**? Tu masz całą swoją __historię__ i **rangi**, które wpadają __same__!',
+      info: 'Rangi Za Zakupy',
+      again: 'Kup Ponownie',
       cta: '**Wybierz** z listy **__poniżej__**, co chcesz __sprawdzić__!',
       placeholder: 'Wybierz, Co Chcesz Sprawdzić!',
       pickOrder: 'Wybierz Zakup, Żeby Zobaczyć Więcej!',
@@ -886,14 +982,16 @@ module.exports = {
     },
     drop: {
       title: 'Wylosuj Zniżkę',
-      body: '**Płynie** do Ciebie dziś __szczęście__? Raz na **`{h}h`** otwierasz muszlę i **wyławiasz** zniżkę na __dowolny__ **produkt**!',
+      body: '**Płynie** do Ciebie dziś __szczęście__? Raz na **`{h}h`** otwierasz muszlę i **wyławiasz** zniżkę na __dowolny__ **produkt**! Kod wpisujesz potem przy __zakupie__.',
+      info: 'Co Możesz Wyłowić',
       cta: '**Kliknij** przycisk **__poniżej__** i sprawdź, co __jest w środku__!',
       button: 'Kliknij, aby wylosować zniżkę!',
       count: 'Losuje z nami już {n}!',
     },
     media: {
       title: 'Panel Media',
-      body: '**Masz** nowy film o __BeachShop__? **Puść go** na fali i pokaż **__całemu serwerowi__**!',
+      body: '**Masz** nowy film o __BeachShop__? **Puść go** na fali i pokaż **__całemu serwerowi__**! Wystarczy sam __link__, a karta filmu zrobi się **od razu**.',
+      info: 'Nasze Filmy',
       cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
       films: 'Nasze Filmy',
@@ -908,7 +1006,13 @@ module.exports = {
     },
     partners: {
       title: 'Partnerstwa',
-      body: '**Masz** swój serwer i brakuje na nim __ludzi__? **Zróbmy** razem **__większą falę__**!',
+      body: '**Masz** swój serwer i brakuje na nim __ludzi__? **Zróbmy** razem **__większą falę__**! Wymieniamy się __reklamami__ i rośniemy **obok siebie**.',
+      info: 'Na Czym To Polega',
+      points: [
+        { icon: 'megafon', text: '**Twoja** reklama ląduje na __tym kanale__.' },
+        { icon: 'wspolpraca', text: '**Nasza** ląduje na __Twoim serwerze__.' },
+        { icon: 'osoby', text: '**Resztę** ustalamy na __tickecie__.' },
+      ],
       cta: '**Kliknij** przycisk **__poniżej__** i opowiedz o __swoim serwerze__!',
       button: 'Kliknij, aby zgłosić partnerstwo!',
     },
@@ -930,7 +1034,8 @@ module.exports = {
     },
     faq: {
       title: 'FAQ',
-      body: '**Coś** Cię __nurtuje__? Spokojnie, na **najczęstsze pytania** mamy już __gotowe odpowiedzi__!',
+      body: '**Coś** Cię __nurtuje__? Spokojnie, na **najczęstsze pytania** mamy już __gotowe odpowiedzi__! Nie ma tam Twojego? **Napisz** do nas na __tickecie__.',
+      info: 'Szybka Pomoc',
       cta: '**Wybierz** pytanie z listy **__poniżej__**!',
       placeholder: 'Wybierz Pytanie Z Listy!',
       other: 'Mam Inne Pytanie', // otwiera ticket „Pomoc”
@@ -941,7 +1046,8 @@ module.exports = {
     },
     donate: {
       title: 'Wpłaty Na Projekt',
-      body: '**Podoba Ci się** na __naszej plaży__? **Dorzuć** coś do skarbonki i pomóż nam **__rosnąć__**!',
+      body: '**Podoba Ci się** na __naszej plaży__? **Dorzuć** coś do skarbonki i pomóż nam **__rosnąć__**! Każda wpłata to wsparcie na __rozwój__ **serwera**.',
+      info: 'Skarbonka',
       cta: '**Kliknij** przycisk **__poniżej__** i wesprzyj __projekt__!',
       button: 'Wesprzyj Projekt',
       top: 'Topka Wspierających',
@@ -963,18 +1069,22 @@ module.exports = {
     },
     proposals: {
       title: 'Propozycje',
-      body: '**Czegoś** Ci u nas __brakuje__? **Rzuć** pomysł na wodę, a reszta serwera na niego **__zagłosuje__**!',
+      body: '**Czegoś** Ci u nas __brakuje__? **Rzuć** pomysł na wodę, a reszta serwera na niego **__zagłosuje__**! Te z największą liczbą __głosów__ bierzemy **pod uwagę**.',
+      info: 'Wasze Pomysły',
       cta: '**Kliknij** przycisk **__poniżej__** i opisz swój __pomysł__!',
       button: 'Kliknij, aby dodać propozycję!',
     },
     pings: {
       title: 'Wybierz Pingi',
-      body: '**Nie chcesz**, żeby __restock__ albo darmowe **Nitro** odpłynęło bez Ciebie? Weź swoje __pingi__ **poniżej**!',
+      body: '**Nie chcesz**, żeby __restock__ albo darmowe **Nitro** odpłynęło bez Ciebie? Weź swoje __pingi__ i miej **pierwszeństwo**!',
+      cta: '**Wybierz** pingi z listy **__poniżej__**, a drugim wyborem je __wyłączysz__!',
+      info: 'Do Wyboru',
       placeholder: 'Wybierz Swoje Pingi!',
     },
     trust: {
       title: 'Czy Legit',
-      body: '**Pierwszy raz** u nas i __nie wiesz__, czy **woda** jest ciepła? Zerknij, co mówią __inni__!',
+      body: '**Pierwszy raz** u nas i __nie wiesz__, czy **woda** jest ciepła? Nie musisz wierzyć nam na __słowo__ - zerknij na **liczby** i zobacz, co mówią __inni__!',
+      info: 'Fakty O Nas',
       cta: '**Kliknij** przycisk **__poniżej__** i sprawdź __dowody__!',
       lc: 'Legit Checki',
       reviews: 'Opinie Klientów',
@@ -992,14 +1102,15 @@ module.exports = {
       askCtaSoft: '**Czas** mija {when} - potem reakcja __zniknie__!',
       button: 'Dodaj Dowód',
     },
-    stats: { title: 'Statystyki', thanks: '**Dzięki**, że __płyniecie__ **z nami**!' },
-    dailyStats: { title: 'Dzienne Statystyki', thanks: '**Dzięki**, że __wpadacie__ **na plażę**!' },
+    stats: { title: 'Statystyki', people: 'Społeczność', shop: 'Sklep', trust: 'Zaufanie', thanks: '**Dzięki**, że __płyniecie__ **z nami**!' },
+    dailyStats: { title: 'Dzienne Statystyki', people: 'Ruch Na Plaży', shop: 'Zakupy', best: 'Rekordy', thanks: '**Dzięki**, że __wpadacie__ **na plażę**!' },
     // title = nagłówek karty osoby, panel = wiadomość na dole kanału
     blacklist: {
       title: 'Blacklista',
       panel: {
         title: 'Blacklista',
-        body: '**Ktoś** kusi Cię __super dealem__, a Ty **masz** __wątpliwości__? Sprawdź, czy nie siedzi na **naszej liście**!',
+        body: '**Ktoś** kusi Cię __super dealem__, a Ty **masz** __wątpliwości__? Sprawdź, czy nie siedzi na **naszej liście**, zanim wyślesz mu __kasę__!',
+        info: 'Nasza Lista',
         cta: '**Kliknij** przycisk **__poniżej__** i sprawdź tę __osobę__!',
       },
     },
@@ -1007,7 +1118,8 @@ module.exports = {
       title: 'Oszust',
       panel: {
         title: 'Oszuści',
-        body: '**Rekin** wziął Twoją __kasę__ i **odpłynął**? Zgłoś go, zanim __ugryzie__ **następną osobę**!',
+        body: '**Rekin** wziął Twoją __kasę__ i **odpłynął**? Zgłoś go, zanim __ugryzie__ **następną osobę**! Wystarczy __nick__ albo **ID** i krótki opis.',
+        info: 'Nasza Lista',
         cta: '**Kliknij** przycisk **__poniżej__** i sprawdź albo __zgłoś__ osobę!',
       },
     },
@@ -1129,7 +1241,9 @@ module.exports = {
     },
     seller: {
       title: 'Panel Sprzedawcy',
-      body: '**Ciekawi Cię**, ile już __wpadło do sieci__? A może **czas odświeżyć** __dane__ do płatności?',
+      body: '**Ciekawi Cię**, ile już __wpadło do sieci__? A może **czas odświeżyć** __dane__ do płatności? Zerknij też, czy ktoś nie czeka na __ticket__!',
+      info: 'Co Się Dzieje',
+      top: 'Topka Sprzedawców',
       cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
       start: '**Dodaj** swoje dane do płatności na {channel}, a klienci będą mieli __gdzie płacić__!', // PV dla nowej osoby
@@ -1147,7 +1261,8 @@ module.exports = {
     },
     owner: {
       title: 'Panel Ownera',
-      body: '**Przypłynęła** nowa __dostawa__ do oferty? A może **bierzesz** kogoś na pokład **__naszej ekipy__**?',
+      body: '**Przypłynęła** nowa __dostawa__ do oferty? A może **bierzesz** kogoś na pokład **__naszej ekipy__**? Cały __sklep__ ustawisz **stąd**, bez grzebania w plikach!',
+      info: 'Dzisiaj W Sklepie',
       cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },

@@ -16,7 +16,7 @@ const WSTAWKI = {
 registry.register('rules', async () =>
   ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'regulamin')],
+    blocks: ui.uklad(TX, 'regulamin', { tytul: TX.info, wiersze: TX.top.map((x) => ui.linia(e(x.icon), x.text)) }),
     rows: [ui.select('rg:sel', TX.placeholder, config.rules.map((r) => ({ label: r.title, description: r.text, value: r.id, emoji: e(r.icon) })))],
     banner: 'rules',
     footer: TX.title,

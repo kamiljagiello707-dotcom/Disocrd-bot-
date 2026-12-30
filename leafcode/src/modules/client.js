@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲PANEL KLIENTA: statystyki (ile wydane, ranga, ile brakuje, po prawej avatar, a pod kreską ostatnie zakupy),
-// historia zamówień ze szczegółami każdego z nich, ranking z własnym miejscem, ukrywanie rang i przenoszenie wszystkiego na nowe konto kluczem. Rangi za wydaną kwotę (config.clientRanks) nadają się same po każdym zamówieniu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -37,18 +35,13 @@ registry.register('client', async () => {
   });
 });
 
-// ───────────── DANE ─────────────
-// zakupy, które się liczą (po zwrocie zakup wypada ze statystyk i rang)
 const zakonczone = (guildId, dalej = {}) => ({ guildId, type: { $in: ZAKUPY }, realizedAt: { $ne: null }, refundedAt: null, ...dalej });
 async function wydane(guildId, userId) {
   const [r] = await Ticket.aggregate([{ $match: zakonczone(guildId, { userId }) }, { $group: { _id: null, gr: { $sum: '$priceGr' }, n: { $sum: 1 } } }]);
   return { gr: r?.gr || 0, n: r?.n || 0 };
 }
-// najwyższa zdobyta ranga i następna (progi w walucie bota)
 const rangaDla = (gr) => ({ obecna: RANGI.filter((r) => gr >= r.min * 100).pop() || null, nastepna: RANGI.find((r) => r.min * 100 > gr) || null });
 
-// po zamówieniu i po zwrocie: „Klient” + najwyższa zdobyta ranga (ukryte rangi = zostaje samo „Klient”); bez zakupów – bez rangi
-// (osoba z blacklisty rang nie dostaje; zdjeta = właśnie z niej schodzi)
 async function nadajRangi(guild, userId, zdjeta = false) {
   const member = await guild.members.fetch(userId).catch(() => null);
   if (!member || (!zdjeta && ids.maRole(member, ['blacklisted', 'scammer']))) return null;
@@ -67,7 +60,6 @@ async function nadajRangi(guild, userId, zdjeta = false) {
   }
   return { member, gr, nowa };
 }
-// nowa ranga po zakupie: wiadomość na PV i wpis w logach (przy ukrywaniu i odkrywaniu rang – bez tego)
 async function poZakupie(guild, userId) {
   const w = await nadajRangi(guild, userId);
   if (!w?.nowa) return;
@@ -75,11 +67,8 @@ async function poZakupie(guild, userId) {
   await log(guild, 'serwer', 'Nowa ranga', [ui.row('Klient', kto(w.member.user), e('osoba')), ui.row('Ranga', ui.code(nazwaRangi(w.nowa)), e('medal')), ui.row('Wydatki', ui.code(ui.zl(w.gr)), e('pieniadze'))], { user: w.member.user });
 }
 
-// ───────────── WIDOKI ─────────────
 const karta = (tytul, blocks, dalej = {}) => ui.panel({ title: tytul, blocks, ephemeral: true, footer: tytul, ...dalej });
-// prywatna wiadomość nikogo nie pinguje, a z tym telefon pokazuje nick zamiast „@nieznany-użytkownik”
 const widac = (...osoby) => ({ users: osoby.filter(Boolean) });
-// miejsce tej osoby w topce (ta sama kwota: kolejność jak w topce)
 async function miejsce(guildId, userId, gr) {
   const [r] = await Ticket.aggregate([
     { $match: zakonczone(guildId) },
@@ -90,7 +79,6 @@ async function miejsce(guildId, userId, gr) {
 }
 const nazwaZakupu = (t) => t.order?.name || t.product || 'Usługa';
 const pozycja = (t) => ui.pozycja(1, nazwaZakupu(t), t.priceGr, t.method && ustawienia.nazwaMetody(t.method));
-// na górze zawsze to samo: ile wydane • ranga • ile brakuje, a pod kreską ostatnie zakupy (cudze = /klient dla zespołu, bez kodu rabatowego)
 async function kartaStatystyk(guild, user, cudze = false) {
   const [{ gr }, ostatnie, [kod]] = await Promise.all([
     wydane(guild.id, user.id),
@@ -111,7 +99,6 @@ async function kartaStatystyk(guild, user, cudze = false) {
   ], { mentions: widac(user.id) });
 }
 
-// 10 ostatnich zakupów + menu: szczegóły każdego z 25 ostatnich
 async function historia(i) {
   const lista = await Ticket.find(zakonczone(i.guildId, { userId: i.user.id })).sort({ realizedAt: -1 }).limit(25).lean();
   if (!lista.length) return ODP('**Nie masz** u nas jeszcze żadnych __zamówień__.', 'info');
@@ -119,14 +106,13 @@ async function historia(i) {
     rows: [ui.select('cl:zakup', config.texts.client.pickOrder, lista.map((t) => ({ label: ui.clean(nazwaZakupu(t)), description: `${ui.zl(t.priceGr)} • ${ui.dataTxt(t.realizedAt)}`, value: t.code, emoji: e('pudelko') })))],
   });
 }
-// jeden zakup: to, co przydaje się np. przy reklamacji
 async function zakup(i, code) {
   const t = await Ticket.findOne(zakonczone(i.guildId, { userId: i.user.id, code: String(code) })).lean();
-  if (!t) return historia(i); // zwrócony w międzyczasie
+  if (!t) return historia(i);
   const lc = await LegitCheck.findOne({ guildId: i.guildId, ticketCode: t.code }, { messageId: 1 }).lean();
   const kanal = ids.channelUrl(i.guildId, 'lc');
   const kwota = [ui.zl(t.priceGr), t.method ? ustawienia.nazwaMetody(t.method) : '', t.order?.codePct ? `-${t.order.codePct}%` : ''].filter(Boolean).map(ui.code).join(' ');
-  const dalejJest = t.order?.itemKey && (await katalog.produkt(i.guildId, t.order.itemKey)); // „Zamów ponownie” tylko, gdy ta usługa jest jeszcze w ofercie
+  const dalejJest = t.order?.itemKey && (await katalog.produkt(i.guildId, t.order.itemKey));
   return karta('Twoje zamówienie', [
     [
       ui.row('Usługa', ui.code(ui.tnij(ui.clean(nazwaZakupu(t)), 200))),
@@ -142,7 +128,6 @@ async function topka(i) {
   const top = await Ticket.aggregate([{ $match: zakonczone(i.guildId) }, { $group: { _id: '$userId', gr: { $sum: '$priceGr' } } }, { $sort: { gr: -1, _id: 1 } }, { $limit: 10 }]);
   if (!top.length) return ODP('**Ranking** jest jeszcze __pusty__.', 'info');
   const bloki = [top.map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(ui.zl(r.gr))}`)).join('\n')];
-  // poza dziesiątką → własne miejsce na dole
   if (!top.some((r) => r._id === i.user.id)) {
     const { gr, n } = await wydane(i.guildId, i.user.id);
     if (n) bloki.push('sep', ui.row('Twoje miejsce', `${ui.code(await miejsce(i.guildId, i.user.id, gr))} ${ui.code(ui.zl(gr))}`));
@@ -150,14 +135,12 @@ async function topka(i) {
   return karta('Ranking klientów', bloki, { mentions: widac(...top.map((r) => r._id)) });
 }
 
-// ukryte rangi: zostaje „Klient” i „Zweryfikowany”, progi znikają z profilu (wydane kwoty liczą się dalej)
 const ukryj = (hideRanks) => async (i) => {
   await ClientPref.updateOne({ guildId: i.guildId, userId: i.user.id }, { hideRanks }, { upsert: true });
   await nadajRangi(i.guild, i.user.id);
   return ODP(hideRanks ? '**Gotowe!** W Twoim profilu widać teraz tylko __Klient__ i **Zweryfikowany**.' : '**Gotowe!** Twoje rangi są znowu __widoczne__.');
 };
 
-// ───────────── KLUCZ PRZENOSZENIA ─────────────
 const KLUCZ_H = 24;
 async function widokKlucza(i) {
   const t = await Transfer.findOne({ guildId: i.guildId, userId: i.user.id, expiresAt: { $gt: new Date() } }).lean();
@@ -169,7 +152,6 @@ async function widokKlucza(i) {
     { rows: [ui.buttons(t ? ui.button('cl:keyDel', 'Usuń klucz', e('kosz')) : ui.button('cl:keyNew', 'Wygeneruj klucz', e('klucz')), ui.button('cl:keyUse', 'Użyj klucza', e('tak')))] },
   );
 }
-// klucz tworzy ten, kto ma co przenosić (zakupy, opinie albo zaproszenia)
 async function nowyKlucz(i) {
   const moj = { guildId: i.guildId, userId: i.user.id };
   const jest = (await Ticket.exists(zakonczone(i.guildId, { userId: i.user.id }))) || (await Review.exists(moj)) || (await InviteJoin.exists({ guildId: i.guildId, inviterId: i.user.id }));
@@ -195,7 +177,7 @@ async function przeniesDane(guild, staryId, user) {
   ]);
   const bonus = await InviteBonus.findOneAndDelete({ guildId: gid, userId: staryId });
   if (bonus?.bonus) await InviteBonus.updateOne({ guildId: gid, userId: user.id }, { $inc: { bonus: bonus.bonus } }, { upsert: true });
-  await nadajRangi(guild, staryId); // stare konto traci rangi, nowe dostaje je wg wydanej kwoty
+  await nadajRangi(guild, staryId);
   await nadajRangi(guild, user.id);
   return tickety.modifiedCount;
 }
@@ -207,20 +189,17 @@ async function uzyjKlucza(i) {
   const t = await Transfer.findOne({ guildId: i.guildId, key, expiresAt: { $gt: new Date() } }).lean();
   if (!t) return zly();
   if (t.userId === i.user.id) return odp('**Tego klucza** użyj na __nowym koncie__.', 'err');
-  // ticket po zrealizowanym zamówieniu jeszcze wisi → ten zakup zostałby na starym koncie
   if (await Ticket.exists(zakonczone(i.guildId, { userId: t.userId, status: 'open' }))) return odp('**Na starym koncie** jest jeszcze __otwarty ticket__. Użyj klucza, gdy się **zamknie**.', 'info');
-  if (!(await Transfer.findOneAndDelete({ _id: t._id }))) return zly(); // jeden klucz = jedno użycie
+  if (!(await Transfer.findOneAndDelete({ _id: t._id }))) return zly();
   const ile = await przeniesDane(i.guild, t.userId, i.user);
   registry.refreshSoon(i.guild, 'inviteTop');
   await log(i.guild, 'serwer', 'Konto przeniesione', [ui.row('Poprzednie konto', `<@${t.userId}> ${ui.code(t.userId)}`, e('osoba')), ui.row('Nowe konto', kto(i.user), e('konto')), ui.row('Tickety', ui.code(ile), e('ticket'))], { user: i.user });
-  // właściciel starego konta dowiaduje się od razu (gdyby ktoś podkradł klucz)
   const url = ids.channelUrl(i.guildId, 'tickets');
   const stary = await i.client.users.fetch(t.userId).catch(() => null);
   await stary?.send(ui.panel({ title: 'Konto przeniesione', blocks: [ui.row('Nowe konto', `<@${i.user.id}>`, e('konto'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Zgłoś nieprawidłowość', e('uwaga')))] : [], footer: config.texts.client.title })).catch(() => {});
   return odp('**Gotowe!** Wszystko jest już na __tym koncie__.');
 }
 
-// z menu: nowa odpowiedź • z przycisków pod kluczem: ta sama wiadomość się podmienia
 const WIDOKI = {
   stats: (i) => kartaStatystyk(i.guild, i.user), orders: historia, top: topka, hide: ukryj(true), show: ukryj(false), move: widokKlucza,
   keyNew: async (i) => ((await nowyKlucz(i)) ? widokKlucza(i) : NIC()),
@@ -232,7 +211,6 @@ async function handle(i) {
   if (akcja === 'keyUse') return i.showModal(okienkoKlucza());
   if (akcja === 'keyNew') return (await nowyKlucz(i)) ? i.update(ui.forEdit(await widokKlucza(i))) : i.reply(NIC());
   if (akcja === 'keyDel') return usunKlucz(i).then(() => widokKlucza(i)).then((p) => i.update(ui.forEdit(p)));
-  // historia: szczegóły zakupu i powrót do listy w tej samej wiadomości
   if (akcja === 'zakup' || akcja === 'zakupy') {
     await i.deferUpdate();
     return i.editReply(ui.forEdit(await (akcja === 'zakup' ? zakup(i, i.values[0]) : historia(i))));

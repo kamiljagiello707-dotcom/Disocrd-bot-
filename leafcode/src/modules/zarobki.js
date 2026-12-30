@@ -1,7 +1,3 @@
-// 🍂 LeafCode︲ZAROBKI DEVELOPERÓW. Po „Zrealizowano” w tickecie pojawia się karta „Projekt zakończony”, a developer sam zamyka ten ticket –
-// przy zamykaniu MUSI wpisać, ile na nim zarabia (config.tickets.askProfit). Klient tego nie widzi.
-// Na tej samej karcie klient ma przyciski: Wystaw opinię, Zamów ponownie i Zgłoś uwagi.
-// Wpis trafia do bazy (Ticket.profitGr i Sale.profitGr), na #logi-finansów i do Panelu ownera → „Zarobki developerów”.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -15,19 +11,16 @@ const T = config.tickets;
 const TX = config.texts.settled;
 const H = 60 * 60 * 1000;
 
-// ───────────── TICKET ─────────────
-const rozliczany = (t) => Boolean(T.askProfit !== false && t.realizedAt && !t.refundedAt); // przy zwrocie nie ma czego wpisywać
+const rozliczany = (t) => Boolean(T.askProfit !== false && t.realizedAt && !t.refundedAt);
 const czeka = (t) => rozliczany(t) && !Number.isInteger(t.profitGr);
-// developer zamyka tylko swój ticket i dopiero po „Zrealizowano”
 const moj = (t, userId) => Boolean(t.realizedAt) && userId !== t.userId && [t.realizedBy, t.claimedBy].includes(userId);
 const doTicketa = (t) => [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketa', e('ticket')))];
 const przyciskZamknij = () => [ui.buttons(ui.button('tk:close', 'Zamknij Ticketa', e('klodka')))];
 
 const doKanalu = (t) => ids.channelMention(t.guildId, 'tickets', '#stwórz-ticket');
 
-// „Projekt zakończony”: co było zamówione, ile wyszło razem i jaka to ranga, zasady, a pod spodem przyciski klienta i zamykanie dla zespołu
 async function karta(t) {
-  const klient = require('./client.js'); // dopiero tutaj, bo Panel klienta sam korzysta z ticketów
+  const klient = require('./client.js');
   const [{ gr, n }, produkt] = await Promise.all([klient.wydane(t.guildId, t.userId), t.order?.itemKey ? katalog.produkt(t.guildId, t.order.itemKey) : null]);
   const { obecna, nastepna } = klient.rangaDla(gr);
   const { pct } = ustawienia.wez(t.guildId, 'nagroda');
@@ -56,12 +49,10 @@ async function karta(t) {
       ...przyciskZamknij(),
     ],
     footer: ui.MARKA,
-    mentions: { parse: [] }, // ping do klienta jest już pod „Potwierdź odbiór”
+    mentions: { parse: [] },
   });
 }
 
-// ───────────── „ZGŁOŚ UWAGI” ─────────────
-// klient opisuje uwagi → karta z pingiem do developera (i PV), ticket się nie zamyka, a czas na „Potwierdź odbiór” liczy się od nowa (raz)
 const PRZERWA = T.problemEveryMin * 60 * 1000;
 const okienkoProblemu = () => ui.modal('zr:problemM', TX.problemTitle, [{ id: 'text', label: 'Opis uwag', style: 'paragraph', placeholder: 'np. komenda /ticket zwraca błąd', min: 5, max: 500 }]);
 async function problem(i, wyslane) {
@@ -69,12 +60,11 @@ async function problem(i, wyslane) {
   const nie = (tresc, rodzaj = 'info') => i.reply(ui.notice(tresc, rodzaj));
   if (!t || !t.realizedAt || t.refundedAt) return nie(config.texts.errors.old);
   if (i.user.id !== t.userId) return nie(TX.problemOnly, 'err');
-  if (t.closeAt && t.closedBy) return nie(ui.fill(TX.problemClosing, { channel: doKanalu(t) })); // zespół właśnie zamyka ten ticket
+  if (t.closeAt && t.closedBy) return nie(ui.fill(TX.problemClosing, { channel: doKanalu(t) }));
   const czekaj = () => nie(ui.fill(TX.problemWait, { when: ui.ts((t.problemAt.getTime() + PRZERWA) / 1000) }));
   if (t.problemAt && Date.now() - t.problemAt.getTime() < PRZERWA) return czekaj();
   if (!wyslane) return i.showModal(okienkoProblemu());
   const teraz = new Date();
-  // zaplanowane zamknięcie po legit checku odpada; settleAskedAt = „Odbiór potwierdzony” już był, bot nie wyśle go drugi raz
   const r = await Ticket.updateOne(
     { _id: t._id, status: 'open', problemAt: t.problemAt, closeAt: t.closeAt },
     { problemAt: teraz, waitingSince: teraz, lastUserAt: teraz, remindersSent: 0, ...(t.closeAt ? { closeAt: null, closeReason: '', settleAskedAt: t.settleAskedAt || teraz } : {}) },
@@ -91,8 +81,6 @@ async function problem(i, wyslane) {
   return i.editReply(ui.forReply(ui.notice([ui.fill(TX.problemSent, { seller: sprzedawca }), doKiedy ? ui.fill(TX.problemTime, { time: ui.ts(doKiedy, 'f') }) : ''].filter(Boolean).join(' '))));
 }
 
-// ───────────── ZAROBEK PRZY ZAMYKANIU ─────────────
-// okienko przy zamykaniu; musi = pole obowiązkowe (administracja, która zamyka za kogoś, może je zostawić puste)
 const okienko = (t, musi) =>
   ui.modal('tk:closeM', 'Zamknij Ticketa', [
     {
@@ -105,9 +93,7 @@ const okienko = (t, musi) =>
       max: 12,
     },
   ]);
-// zły wpis → tekst, dobry → null
 const blad = (t, gr) => (gr === null ? TX.bad : gr > t.priceGr ? ui.fill(TX.tooMuch, { amount: ui.code(ui.zl(t.priceGr)) }) : null);
-// gr = null: ticket zamyka administracja i nie zna kwoty – owner i tak widzi to w logach
 async function zapisz(guild, t, gr, by) {
   const bylo = Number.isInteger(t.profitGr) ? t.profitGr : null;
   if (gr === null && bylo !== null) return;
@@ -134,7 +120,6 @@ async function zapisz(guild, t, gr, by) {
   );
 }
 
-// legit check już jest, a developer nie zamyka → przypomnienie na PV co T.profitRemindH h (zamknięte PV → w tickecie)
 async function przypomnij(guild, ch, t) {
   if (!T.profitRemindH || !czeka(t) || t.waitingSince) return;
   const ost = t.settleRemindedAt || t.settleAskedAt || t.confirmUntil || t.realizedAt;
@@ -146,7 +131,6 @@ async function przypomnij(guild, ch, t) {
   if (!poszlo) await ch.send(ui.info([ui.linia(e('klodka'), ui.fill(TX.close, { user: `<@${t.realizedBy}>` }))], { title: 'Przypomnienie', footer: ui.MARKA, rows: przyciskZamknij(), mentions: { users: [t.realizedBy] } }));
 }
 
-// ───────────── PANEL OWNERA → „ZAROBKI DEVELOPERÓW” ─────────────
 const OKRESY = [
   { id: 'dzis', label: 'Dzisiaj', od: () => ui.poczatekDnia() },
   { id: 'tydzien', label: 'Ten tydzień', od: () => ui.poczatekDnia(ui.naDate(ui.plusDni(ui.dzien(), -((ui.naDate(ui.dzien()).getUTCDay() + 6) % 7)))) },

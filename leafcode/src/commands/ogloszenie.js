@@ -1,4 +1,3 @@
-// /ogloszenie – okienko z ogłoszeniem dla klientów albo zespołu (ping i zdjęcia do wyboru)
 const { SlashCommandBuilder } = require('../lib.js');
 const { okienko } = require('../modules/ogloszenia.js');
 

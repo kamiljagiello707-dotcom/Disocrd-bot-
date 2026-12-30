@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲szybki test składni wszystkich plików w src/ (npm run check)
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -21,7 +20,6 @@ for (const p of pliki) {
     console.error(`❌ ${path.relative(process.cwd(), p)}\n${e.stderr}`);
   }
 }
-// dwa moduły z tym samym początkiem ID przycisków = jeden z nich przestaje odpowiadać
 const prefiksy = {};
 for (const p of pliki.filter((x) => path.basename(path.dirname(x)) === 'modules')) {
   const prefiks = /\bprefix: '(\w+)'/.exec(fs.readFileSync(p, 'utf8'))?.[1];

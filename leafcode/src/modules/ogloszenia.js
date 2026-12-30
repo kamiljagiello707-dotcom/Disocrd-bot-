@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲OGŁOSZENIA (/ogloszenie): jedno okienko, trzy kanały (klienci, VIP-y i zespół), ping do wyboru i do 4 zdjęć.
-// Zdjęcia bot wgrywa od nowa, więc nie znikną.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -8,7 +6,6 @@ const { pingnij } = require('../services/ping.js');
 
 const { e } = ui;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
-// role = kogo woła „Ping Kanału” na tym kanale, znika = ping leci osobną wiadomością, która zaraz znika (cały zespół to za dużo ról nad ramką)
 const CELE = [
   { key: 'news', label: 'Ogłoszenia', emoji: 'megafon', role: ['pingNews'] },
   { key: 'vipNews', label: 'Oferty VIP', emoji: 'gwiazda', role: config.vipZone },
@@ -24,7 +21,6 @@ const okienko = () =>
     { id: 'ping', label: 'Ping', type: 'select', options: [{ label: 'Bez pingu', value: 'none', emoji: e('nie'), default: true }, { label: 'Ping kanału', value: 'role', emoji: e('dzwonek') }, { label: 'Everyone', value: 'everyone', emoji: e('osoby') }, { label: 'Here', value: 'here', emoji: e('osoba') }] },
     { id: 'images', label: 'Zdjęcia (opcjonalnie)', type: 'file', required: false, maxValues: 4 },
   ]);
-// akapity zostają akapitami; bez ikonki przy każdej linii (jest już w nagłówku)
 const akapity = (txt) => txt.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => p.split('\n').filter((l) => l.trim()).map((l) => ui.quote(l, e('megafon'))).join('\n')).join('\n\n');
 
 async function wyslij(i) {

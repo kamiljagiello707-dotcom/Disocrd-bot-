@@ -1,4 +1,3 @@
-// /klient [osoba] – ta sama karta co „Twoje statystyki” w Panelu klienta; cudze widzi tylko zespół
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');

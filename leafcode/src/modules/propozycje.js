@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲PROPOZYCJE (#propozycje): panel zawsze na dole → okienko → karta z głosami 👍 / 👎 (jedna osoba = jeden głos, można go zmienić albo cofnąć).
-// Administracja klika „Decyzja”: karta pokazuje odpowiedź, głosowanie się kończy, a autor dostaje PV.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -50,7 +48,6 @@ async function odmowa(i) {
   const od = ost ? ost.createdAt.getTime() + config.proposals.cooldownMin * 60 * 1000 : 0;
   return od > Date.now() && !ids.isAdmin(i.member) ? ui.fill(config.texts.errors.cooldown, { when: ui.ts(od / 1000) }) : null;
 }
-// ten sam głos drugi raz = cofnięty (jedno zapytanie, więc dwa kliknięcia naraz niczego nie zepsują)
 async function glosuj(i, p, strona) {
   const druga = strona === 'up' ? 'down' : 'up';
   const byl = p[strona].includes(i.user.id);

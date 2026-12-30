@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲WYLOSUJ ZNIŻKĘ (#wylosuj·rabat): raz na dobę losowanie – kod na tańsze zakupy albo pusto (szanse w config.drop.rewards).
-// Kod działa raz i tylko na koncie, które go trafiło. Pod przyciskiem stoi żywy licznik losujących.
 const { randomInt } = require('crypto');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -26,13 +24,11 @@ registry.register('drop', async (guild) => {
   });
 });
 
-// szanse w procentach z dokładnością do 0.01; suma nie musi być równa 100
 function wylosuj() {
   const waga = (r) => Math.round(r.chance * 100);
   let n = randomInt(D.rewards.reduce((s, r) => s + waga(r), 0));
   return D.rewards.find((r) => (n -= waga(r)) < 0);
 }
-// kod, termin i przycisk do produktów
 function karta(guildId, zdanie, k) {
   const url = ids.channelUrl(guildId, 'products');
   return ui.panel({
@@ -44,7 +40,7 @@ function karta(guildId, zdanie, k) {
   });
 }
 
-const losuja = new Set(); // dwa kliknięcia naraz = jedno losowanie
+const losuja = new Set();
 async function losuj(i) {
   const klucz = `${i.guildId}:${i.user.id}`;
   if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return i.reply(ODP(config.texts.errors.blacklisted, 'err'));
@@ -58,7 +54,6 @@ async function losuj(i) {
     const ost = await DropRoll.findOne({ guildId: i.guildId, userId: i.user.id }).sort({ createdAt: -1 }).lean();
     const znowu = ost ? ost.createdAt.getTime() + D.cooldownH * H : 0;
     if (znowu > Date.now()) {
-      // losowanie już było: przypominamy kod, który jeszcze czeka
       const zdanie = `**Losowanie** masz już za sobą. __Następne__ ${ui.ts(znowu / 1000)}.`;
       const [kod] = await kody.moje(i.guildId, i.user.id);
       return await odp(kod ? karta(i.guildId, zdanie, kod) : ODP(zdanie, 'info'));
@@ -66,7 +61,7 @@ async function losuj(i) {
     const w = wylosuj();
     const kod = w.pct ? await kody.osobisty(i.guildId, i.user.id, w.pct, D.codeValidH) : null;
     await DropRoll.create({ guildId: i.guildId, userId: i.user.id, rewardId: w.id, pct: w.pct, code: kod?.code });
-    registry.refreshSoon(i.guild, 'drop', 2000); // licznik pod przyciskiem
+    registry.refreshSoon(i.guild, 'drop', 2000);
     if (!kod) return await odp(ODP(`**Tym razem** __bez rabatu__. Następne losowanie ${ui.ts((Date.now() + D.cooldownH * H) / 1000)}.`, 'info'));
     await odp(karta(i.guildId, `**Gratulacje!** Twój __rabat__ na następne zamówienie: **-${w.pct}%**`, kod));
     return await log(i.guild, 'serwer', 'Wylosowany rabat', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Rabat', ui.code(`-${w.pct}%`), e('procent')), ui.row('Kod', ui.code(kod.code), e('hashtag'))], { user: i.user });

@@ -1,8 +1,3 @@
-// 🍂 LeafCode︲HOSTING
-// #hosting: pakiety z cennika (oferty z ikonką config.hosting.icon) i menu: Zakup, Przedłuż, Sprawdź. Zakup idzie przez ticket (typ „hosting”) albo od razu
-// przez LTC: bot sam sprawdza TXID, zapisuje zamówienie i dolicza dni. Po „Zrealizowano” w tickecie dni też doliczają się same (poRealizacji).
-// Terminów pilnuje tick, zawsze od daty z bazy: przypomnienia (#hosting-wygasa) → zawieszenie (#hosting-wygasł) → po config.hosting.graceDays usunięcie (#hosting-usunięto).
-// Bot nie ma dostępu do panelu hostingu, dlatego uruchomienie, zawieszenie i usunięcie serwera to zadanie dla zespołu na #hosting-zadania.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -25,16 +20,14 @@ const TX = config.texts.hosting;
 const OR = config.texts.order;
 const MIN = 60 * 1000;
 const DZIEN = 24 * 60 * MIN;
-const MENU = 25; // tyle opcji mieści menu Discorda
+const MENU = 25;
 const KIND = 'hosting';
 const ODP = (tresc, rodzaj = 'ok', rows) => ui.notice(tresc, rodzaj, undefined, rows);
 const tekst = (i, id) => String(ui.wartosc(i, id) || '').trim();
 const nazwaZ = (i, id) => ui.clean(tekst(i, id)).slice(0, 60);
 const dniTxt = (n) => ui.odm(n, 'dzień', 'dni', 'dni');
-const bezSlowa = (s) => ui.duze(String(s).replace(/^hosting\s+/i, '')); // „Hosting 1 Miesiąc” → „1 Miesiąc”
+const bezSlowa = (s) => ui.duze(String(s).replace(/^hosting\s+/i, ''));
 
-// ───────────── DANE ─────────────
-// pakiety z cennika z ceną po promocji → [{ …usługa, dni, gr, promo }]
 async function pakiety(guildId) {
   const [lista, trwa] = await Promise.all([katalog.produkty(guildId), promocje.aktywne(guildId)]);
   return lista
@@ -49,7 +42,6 @@ async function pakiety(guildId) {
 const moje = (guildId, userId) => Hosting.find({ guildId, userId, status: { $ne: 'deleted' } }).sort({ expiresAt: 1 }).limit(MENU);
 const jeden = (guildId, code) => Hosting.findOne({ guildId, code });
 const koniecKarencji = (h) => new Date(h.suspendedAt.getTime() + C.graceDays * DZIEN);
-// najbliższy próg przypomnienia: 6 dni do końca → 7, 20 godzin → 1, daleko → 0
 const prog = (ms) => Math.min(...C.remindDays.filter((d) => ms <= d * DZIEN), Infinity) % Infinity || 0;
 const nazwa = (h) => ui.row('Nazwa serwera', ui.code(h.name), e('p_bot'));
 const wlasciciel = (h) => ui.row('Właściciel', `<@${h.userId}>`, e('osoba'));
@@ -57,7 +49,6 @@ const serwer = (h) => [h.serverId ? ui.row('Server ID', ui.code(h.serverId), e('
 const wiersze = (...x) => x.flat().filter(Boolean).join('\n');
 const szczegoly = (...x) => `${ui.sekcja(e('p_serwer'), TX.details)}\n${wiersze(...x)}`;
 
-// ───────────── PANEL #hosting ─────────────
 const cenaPakietu = (p) => `**${ui.doslownie(bezSlowa(p.name))}:** ${ui.code(ui.zl(p.gr))}${p.promo ? ` zamiast ~~${ui.code(ui.zl(p.priceGr))}~~` : ''} (${dniTxt(p.dni)})`;
 registry.register('hosting', async (guild) => {
   const [lista, portfel] = await Promise.all([pakiety(guild.id), adres(guild.id)]);
@@ -79,7 +70,6 @@ registry.register('hosting', async (guild) => {
   });
 });
 
-// ───────────── MOJE HOSTINGI ─────────────
 const zostalo = (h) => (h.status === 'suspended' ? [ui.row('Status', ui.code(TX.suspended), e('klodka')), ui.row('Usunięcie', ui.ts(koniecKarencji(h)), e('kosz'))] : [ui.row('Pozostały czas', ui.code(ui.trwanie(h.expiresAt - Date.now())), e('zegar')), ui.row('Wygasa', ui.ts(h.expiresAt, 'D'), e('kalendarz'))]);
 const NIC = () => ODP(TX.empty, 'info', [ui.buttons(ui.button('ho:zakup', TX.buy, e('koszyk')))]);
 async function widokMoje(i) {
@@ -89,12 +79,10 @@ async function widokMoje(i) {
   return ui.panel({ title: TX.mine, blocks: bloki.flatMap((b, n) => (n ? ['sep', b] : [b])), rows: [ui.buttons(ui.button('ho:przedluz', TX.extend, e('odswiez')))], ephemeral: true, footer: TX.title });
 }
 
-// ───────────── OKIENKA ─────────────
 const polePakietu = (lista, wybrany) => ({ id: 'pakiet', label: TX.form.plan, type: 'select', placeholder: 'Wybierz pakiet', options: lista.map((p) => ({ label: bezSlowa(p.name), description: `${ui.zl(p.gr)}, ${dniTxt(p.dni)}`, value: p.key, emoji: e('kalendarz'), default: p.key === wybrany })) });
 const poleNazwy = (value, required = true) => ({ id: 'nazwa', label: required ? TX.form.name : TX.form.newName, placeholder: 'np. PixelShop', value, required, max: 60 });
 const opcjaHostingu = (h, wybrany) => ({ label: h.name, description: h.status === 'suspended' ? TX.suspended : `Do ${ui.dataTxt(h.expiresAt)}`, value: h.code, emoji: e('p_bot'), default: h.code === wybrany });
 const poleKodu = (value) => ({ id: 'code', label: OR.code, placeholder: `np. ${config.drop.codePrefix}7KQ2XM`, value, required: false, max: 20 });
-// pre = { key: pakiet z cennika, tryb: 'zakup' | 'przedluz', host: hosting do przedłużenia }
 async function pokazOkienko(i, pre = {}) {
   const bylo = { ...zam.poprzednie(i, KIND), ...pre };
   const [lista, serwery] = await Promise.all([pakiety(i.guildId), moje(i.guildId, i.user.id)]);
@@ -110,7 +98,6 @@ async function pokazOkienko(i, pre = {}) {
     ]),
   );
 }
-// okienko → zamówienie na ticket albo { stop }
 async function przygotuj(i, tryb) {
   const wpis = { tryb, key: tekst(i, 'pakiet'), host: tekst(i, 'host'), nazwa: nazwaZ(i, 'nazwa'), method: tekst(i, 'method'), code: tekst(i, 'code').toUpperCase().replace(/\s+/g, '') };
   zam.zapamietaj(i, KIND, wpis);
@@ -130,7 +117,6 @@ tickets.rejestrujTyp(KIND, {
   poZamknieciu: zam.oddajKod,
 });
 
-// ───────────── DNI NA KONCIE ─────────────
 const naKanal = async (guild, klucz, payload) => {
   const id = ids.channelId(guild.id, klucz);
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
@@ -146,43 +132,38 @@ const pv = async (guild, h, tytul, linie, przycisk = true) => {
   const user = await guild.client.users.fetch(h.userId).catch(() => null);
   await user?.send(ui.panel({ title: tytul, blocks: [wiersze(linie)], rows: url ? [ui.buttons(ui.linkButton(url, TX.extend, e('odswiez')))] : [], footer: TX.title })).catch(() => {});
 };
-// dolicza dni: przedłuża wskazany hosting albo zakłada nowy; ten sam ref (ID ticketa) nigdy nie doliczy się dwa razy → { h, nowy, wraca }
 async function dolicz(guild, { userId, hostId, name, days, ref, dane = {} }) {
   const guildId = guild.id;
   const juz = await Hosting.findOne({ guildId, 'periods.ref': ref });
   if (juz) return { h: juz, powtorka: true };
   for (let n = 0; hostId && n < 5; n += 1) {
     const h = await jeden(guildId, hostId);
-    if (!h || h.status === 'deleted') break; // usunięty, zanim ticket się skończył → klient dostaje nowy
+    if (!h || h.status === 'deleted') break;
     const expiresAt = new Date(Math.max(h.expiresAt.getTime(), Date.now()) + days * DZIEN);
-    // warunek na starą datę: dwa przedłużenia naraz doliczą się oba
     const r = await Hosting.findOneAndUpdate({ _id: h._id, status: h.status, expiresAt: h.expiresAt, 'periods.ref': { $ne: ref } }, { $set: { expiresAt, status: 'active', suspendedAt: null, reminded: prog(expiresAt - Date.now()), card: null }, $push: { periods: { ref, days } } }, { returnDocument: 'after' });
     if (!r) continue;
-    await skasuj(guild, h.card); // „wygasa” i „wygasł” przestają być prawdą
+    await skasuj(guild, h.card);
     return { h: r, wraca: h.status === 'suspended' };
   }
   for (let n = 0; n < 5; n += 1) {
     const h = await Hosting.create({ guildId, code: ui.kodDuzy(8), userId, name: name || 'Bot', expiresAt: new Date(Date.now() + days * DZIEN), reminded: prog(days * DZIEN), periods: [{ ref, days }], ...dane }).catch((err) => {
-      if (err.code === 11000) return null; // kod się powtórzył – losujemy jeszcze raz
+      if (err.code === 11000) return null;
       throw err;
     });
     if (h) return { h, nowy: true };
   }
   throw new Error('Nie udało się wylosować ID hostingu');
 }
-// opłacony okres → dni, zadanie dla zespołu i wiadomość dla klienta
 async function oplacony(guild, dane) {
   const w = await dolicz(guild, dane);
   if (w.powtorka) return w.h;
   const { h } = w;
   if (w.nowy) await zadanie(guild, h, 'uruchom');
-  else if (w.wraca) await (h.task?.kind === 'zawies' ? bezZadania(guild, h) : zadanie(guild, h, 'wznow')); // zespół jeszcze nie zawiesił → nie ma czego wznawiać
+  else if (w.wraca) await (h.task?.kind === 'zawies' ? bezZadania(guild, h) : zadanie(guild, h, 'wznow'));
   await pv(guild, h, w.nowy ? TX.bought.title : TX.extended.title, [ui.quote(w.nowy ? TX.bought.body : TX.extended.body, e('tak')), nazwa(h), w.nowy ? null : ui.row('Wygasa', ui.ts(h.expiresAt, 'D'), e('kalendarz'))], false);
   return h;
 }
-// „Zrealizowano” na tickecie z pakietem hostingu (modules/tickets.js)
 const poRealizacji = async (guild, t) => (t.order?.days ? oplacony(guild, { userId: t.userId, hostId: t.order.hostId, name: t.order.hostName || t.userTag, days: t.order.days, ref: t.code }) : null);
-// zwrot → dni z tego zamówienia znikają, a hosting bez żadnego opłaconego okresu się kończy
 async function poZwrocie(guild, t) {
   const h = t.order?.days ? await Hosting.findOne({ guildId: guild.id, 'periods.ref': t.code, status: { $ne: 'deleted' } }) : null;
   if (!h) return;
@@ -191,7 +172,6 @@ async function poZwrocie(guild, t) {
   await Hosting.updateOne({ _id: h._id }, { $set: { expiresAt, reminded: 0 }, $pull: { periods: { ref: t.code } } });
 }
 
-// ───────────── ZADANIA DLA ZESPOŁU (#hosting-zadania) ─────────────
 const zespol = (member) => ids.isAdmin(member) || ids.maRole(member, C.staff);
 const kartaZadania = (h, kind, zrobil) =>
   ui.info([nazwa(h), wlasciciel(h), ...serwer(h), ui.row('ID hostingu', ui.code(h.code), e('hashtag'))].filter(Boolean), {
@@ -205,7 +185,6 @@ async function bezZadania(guild, h) {
   h.task = null;
   await Hosting.updateOne({ _id: h._id }, { task: null });
 }
-// nowe zadanie zastępuje poprzednie, którego nikt nie zdążył zrobić
 async function zadanie(guild, h, kind) {
   await skasuj(guild, h.task);
   const gdzie = await naKanal(guild, 'hostingTasks', kartaZadania(h, kind));
@@ -227,7 +206,6 @@ const okienkoDanych = (h, customId) =>
     { id: 'uuid', label: 'UUID (opcjonalnie)', placeholder: 'z panelu hostingu', value: h.uuid, required: false, max: 60 },
   ]);
 const daneZ = (i) => ({ name: nazwaZ(i, 'nazwa') || 'Bot', serverId: ui.clean(tekst(i, 'server')).replace(/`/g, ''), uuid: ui.clean(tekst(i, 'uuid')).replace(/`/g, '') });
-// serwer działa → klient dostaje wiadomość, a pierwszy okres liczy się od teraz
 async function uruchomiony(i, code) {
   const h = await jeden(i.guildId, code);
   if (h?.task?.kind !== 'uruchom') return i.reply(ODP(config.texts.errors.old, 'info'));
@@ -240,7 +218,6 @@ async function uruchomiony(i, code) {
   return log(i.guild, 'serwer', TX.started.title, [nazwa(r), wlasciciel(r), ...serwer(r), ui.row('Zespół', `<@${i.user.id}>`, e('support'))], { user: i.user });
 }
 
-// ───────────── PILNOWANIE TERMINÓW (co minutę) ─────────────
 const doKlienta = (h) => ({ top: `<@${h.userId}>`, mentions: { users: [h.userId] } });
 const przedluz = (h) => [ui.buttons(ui.button(`ho:przedluz:${h.code}`, TX.extend, e('odswiez')))];
 const kartaTerminu = (h, tx, bloki, rows = []) => ui.panel({ title: tx.title, blocks: bloki, rows, footer: TX.title, ...doKlienta(h) });
@@ -248,7 +225,7 @@ async function przypomnij(guild, h, ktory) {
   const r = await Hosting.findOneAndUpdate({ _id: h._id, status: 'active', expiresAt: h.expiresAt, reminded: h.reminded }, { reminded: ktory }, { returnDocument: 'after' });
   if (!r) return;
   const czas = [ui.row('Pozostały czas', ui.code(ui.trwanie(h.expiresAt - Date.now())), e('zegar')), ui.row('Wygasa', ui.ts(h.expiresAt, 'f'), e('kalendarz'))];
-  await skasuj(guild, h.card); // jedna karta na hosting
+  await skasuj(guild, h.card);
   const card = await naKanal(guild, 'hostingSoon', kartaTerminu(h, TX.soon, [ui.quote(TX.soon.body, e('uwaga')), 'sep', szczegoly(nazwa(h), wlasciciel(h), czas), ui.cta(TX.soon.cta)], przedluz(h)));
   await Hosting.updateOne({ _id: h._id }, { card });
   await pv(guild, h, TX.soon.title, [ui.quote(TX.soon.body, e('uwaga')), nazwa(h), ...czas]);
@@ -260,12 +237,10 @@ async function zawies(guild, h) {
   const cta = ui.fill(TX.ended.cta, { when: ui.ts(koniecKarencji(r)) });
   const card = await naKanal(guild, 'hostingEnd', kartaTerminu(r, TX.ended, [ui.quote(TX.ended.body, e('klodka')), 'sep', szczegoly(nazwa(r), wlasciciel(r), ui.row('Status', ui.code(TX.suspended), e('klodka')), ui.row('Wygasł', ui.ts(r.expiresAt, 'f'), e('kalendarz'))), ui.cta(cta)], przedluz(r)));
   await Hosting.updateOne({ _id: r._id }, { card });
-  // serwer jeszcze nie ruszył → nie ma czego zawieszać
   if (r.task?.kind !== 'uruchom') await zadanie(guild, r, 'zawies');
   await pv(guild, r, TX.ended.title, [ui.quote(TX.ended.body, e('klodka')), nazwa(r), ui.row('Usunięcie', ui.ts(koniecKarencji(r)), e('kosz'))]);
   await log(guild, 'serwer', TX.ended.title, [nazwa(r), wlasciciel(r), ui.row('ID hostingu', ui.code(r.code), e('hashtag'))]);
 }
-// koniec hostingu: ręcznie, po zwrocie albo po karencji (wtedy z kartą na #hosting-usunięto) → null = już usunięty
 async function zakoncz(guild, h, zKarta = false) {
   const r = await Hosting.findOneAndUpdate({ _id: h._id, status: zKarta ? 'suspended' : { $ne: 'deleted' }, ...(zKarta ? { suspendedAt: h.suspendedAt } : {}) }, { status: 'deleted', deletedAt: new Date(), card: null }, { returnDocument: 'after' });
   if (!r) return null;
@@ -290,13 +265,11 @@ async function tick(guild) {
       return p && (!h.reminded || p < h.reminded) ? przypomnij(guild, h, p) : null;
     });
   for (const h of await Hosting.find({ guildId: guild.id, status: 'suspended', suspendedAt: { $lte: new Date(teraz - C.graceDays * DZIEN) } })) await co(h, () => zakoncz(guild, h, true));
-  // wpłaty LTC: czekające na potwierdzenie i opłacone, przy których bot wyłączył się w połowie
   for (const p of await wplaty.doSprawdzenia(guild.id, KIND)) await co(p, () => sprawdzWplate(guild, p));
   await wplaty.przeterminuj(guild.id, KIND);
   for (const p of await LtcPayment.find({ guildId: guild.id, kind: KIND, status: 'paid', doneAt: null, paidAt: { $lte: new Date(teraz - 2 * MIN) } }).limit(10)) await co(p, () => zrealizuj(guild, p));
 }
 
-// ───────────── PŁATNOŚĆ LTC BEZ TICKETA ─────────────
 const metodaLtc = (guildId) => ustawienia.metoda(guildId, 'ltc');
 async function blokadaLtc(i) {
   if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return config.texts.errors.blacklisted;
@@ -333,7 +306,6 @@ async function zaplacLtc(i) {
   });
   return wplata ? wplaty.widok(wplata, 'ho:txid', TX.title) : ODP(wplaty.POWOD.bezKursu, 'err');
 }
-// wpłata jest potwierdzona → zamówienie do historii i wydatków klienta, sprzedaż, dni (każdy krok można powtórzyć bez podwójnego liczenia)
 async function zrealizuj(guild, p) {
   const o = p.hosting.toObject ? p.hosting.toObject() : p.hosting;
   const user = await guild.client.users.fetch(p.sellerId).catch(() => null);
@@ -360,7 +332,6 @@ async function podanyTxid(i) {
   await wplaty.odNowa(i.guildId, i.user.id, KIND);
   const lista = await LtcPayment.find(wplaty.swieze(i.guildId, i.user.id, KIND, 'waiting')).sort({ amountGr: -1, litoshi: 1 });
   if (!lista.length) return ODP(TX.ltc.none, 'err');
-  // TXID zapisany, sprawdzanie leci dalej w tle
   const dalej = async (p, dane) => ((await wplaty.zapamietaj(p, txid, dane)) ? ODP(wplaty.POWOD.wToku, 'info') : ODP(wplaty.POWOD.uzyty, 'err'));
   let tx;
   try {
@@ -385,13 +356,12 @@ async function sprawdzWplate(guild, p) {
   if (wynik === 'czeka') return null;
   if (wynik === 'ok') {
     const r = await wplaty.oznacz(pasuje, tx, wplynelo);
-    return r && zrealizuj(guild, r); // klient dostaje PV razem z doliczonymi dniami
+    return r && zrealizuj(guild, r);
   }
   await pv(guild, { userId: p.sellerId }, 'Wpłata LTC', ui.quote(wplaty.POWOD[wynik], e('info')));
   return log(guild, 'finanse', 'Wpłata LTC odrzucona', opisLogu(p.sellerId, p.txid, wplynelo, wynik), { color: ui.KOLORY.err });
 }
 
-// ───────────── ZARZĄDZANIE (/hosting i Panel ownera → Hosting) ─────────────
 const karta = (title, blocks, rows) => ui.panel({ title, blocks, rows, ephemeral: true, footer: TX.title });
 async function zarzadzanie(guildId, userId) {
   const filtr = { guildId, status: { $ne: 'deleted' }, ...(userId ? { userId } : {}) };
@@ -427,7 +397,7 @@ async function dodajRecznie(i) {
   if (!userId || dni < 1) return i.reply(ODP(TX.badDays, 'err'));
   await i.deferReply({ flags: ui.EPH });
   const { name, ...dane } = daneZ(i);
-  const { h } = await dolicz(i.guild, { userId, name, days: dni, ref: `reczne-${i.id}`, dane: { ...dane, startedAt: new Date() } }); // dodawany ręcznie już działa
+  const { h } = await dolicz(i.guild, { userId, name, days: dni, ref: `reczne-${i.id}`, dane: { ...dane, startedAt: new Date() } });
   await log(i.guild, 'serwer', TX.add, [nazwa(h), wlasciciel(h), ui.row('Wygasa', ui.ts(h.expiresAt, 'f'), e('zegar')), ui.row('Dodaje', `<@${i.user.id}>`, e('korona'))], { user: i.user });
   return i.editReply(ui.forReply(widokHostingu(h)));
 }
@@ -454,7 +424,6 @@ async function zarzadzaj(i, akcja, code) {
 }
 const okienkoDanychPola = () => [{ id: 'server', label: 'Server ID (opcjonalnie)', placeholder: 'np. 1a2b3c4d', required: false, max: 60 }, { id: 'uuid', label: 'UUID (opcjonalnie)', placeholder: 'z panelu hostingu', required: false, max: 60 }];
 
-// ───────────── PRZYCISKI, MENU, OKIENKA ─────────────
 const ZARZAD = ['lista', 'zarz', 'termin', 'terminM', 'dane', 'daneM', 'usun', 'usunTak', 'dodaj', 'dodajM'];
 async function handle(i) {
   const [, akcja, a1, a2] = i.customId.split(':');
@@ -474,11 +443,9 @@ async function handle(i) {
     if (!zespol(i.member)) return i.reply(ODP(config.texts.errors.noStaff, 'err'));
     return akcja === 'startM' ? uruchomiony(i, a1) : zrobione(i, a1, a2);
   }
-  // LTC
   if (akcja === 'ltc' || akcja === 'ltcNowa') {
     const stop = await blokadaLtc(i);
     if (stop) return i.reply(ODP(stop, stop === wplaty.POWOD.wToku ? 'info' : 'err'));
-    // wystawiona kwota, która jeszcze czeka na przelew, nie ginie po zamknięciu wiadomości
     const stara = akcja === 'ltc' && (await LtcPayment.findOne({ ...wplaty.swieze(i.guildId, i.user.id, KIND, 'waiting'), expiresAt: { $gt: new Date() } }).sort({ createdAt: -1 }));
     if (!stara) return okienkoLtc(i);
     return i.reply(wplaty.widok(stara, 'ho:txid', TX.title, ui.button('ho:ltcNowa', TX.ltc.other, e('odswiez'))));

@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲ANTY NUKE: ktoś (administrator, przejęte konto albo bot) masowo usuwa kanały i rangi, banuje, wyrzuca, robi kanały albo webhooki → bot od razu
-// zabiera mu wszystkie rangi (kwarantanna), a po chwili sam sprząta: stawia usunięte kanały i rangi, zdejmuje bany, kasuje to, co tamten narobił (Auto Naprawa).
-// Kto co zrobił, mówi dziennik zdarzeń Discorda. Limity: config.guard.limits. Po restarcie bot doczytuje, co się działo, gdy był wyłączony.
 const { AuditLogEvent: A } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -15,10 +12,9 @@ const { e } = ui;
 const G = config.guard;
 const TX = config.texts.guard;
 const MIN = 60 * 1000;
-const CISZA = 4000; // tyle po ostatnim ruchu atakującego zaczyna się naprawa (część jego zapytań Discord przyjął przed zabraniem rang)
+const CISZA = 4000;
 const IKONY = { kanalUsun: 'hashtag', kanalNowy: 'plus', kanalNazwa: 'olowek', rolaUsun: 'medal', rolaNowa: 'plus', rolaNazwa: 'olowek', ban: 'mlotek', kick: 'usun_osobe', przerwa: 'zegar', webhook: 'link', emotka: 'obraz', prawa: 'uwaga' };
 
-// wpis z dziennika → { co, id, n, stara } (null = nie liczymy)
 const zmiana = (wpis, klucz) => wpis.changes?.find((c) => c.key === klucz);
 function rozpoznaj(wpis) {
   const id = wpis.targetId;
@@ -39,19 +35,16 @@ function rozpoznaj(wpis) {
   }
 }
 
-// ───────────── LICZENIE ─────────────
-const ruchy = new Map(); // „serwer:osoba” → [{ co, id, n, stara, at }] z ostatniej godziny
-const ataki = new Map(); // „serwer:osoba” → { timer, ruchy, at } – trwa sprzątanie po tej osobie
+const ruchy = new Map();
+const ataki = new Map();
 const klucz = (guildId, userId) => `${guildId}:${userId}`;
 const suma = (lista) => lista.reduce((s, r) => s + (r.n || 1), 0);
-// za dużo tego samego → ruchy, które bot ma cofnąć
 function zaDuzo(lista, co, at) {
   const [wMinute, wGodzine] = G.limits[co] || [Infinity, Infinity];
   const te = lista.filter((r) => r.co === co);
   if (suma(te.filter((r) => at - r.at < MIN)) >= wMinute) return lista.filter((r) => at - r.at < 10 * MIN);
   return suma(te) >= wGodzine ? lista : null;
 }
-// straznik.js też tu liczy (próby zmiany uprawnień), a komendy – wyrzucone osoby
 async function licz(guild, userId, ruch, at = Date.now()) {
   if (straz.pomijany(guild, userId) || !ustawienia.ochrona(guild.id).nuke) return;
   const k = klucz(guild.id, userId);
@@ -67,7 +60,6 @@ async function licz(guild, userId, ruch, at = Date.now()) {
   if (winne) await zatrzymaj(guild, userId, winne);
 }
 
-// ───────────── ZATRZYMANIE I NAPRAWA ─────────────
 const wiersze = (lista) => Object.keys(TX.actions).map((co) => [co, suma(lista.filter((r) => r.co === co))]).filter(([, n]) => n).map(([co, n]) => ui.row(TX.actions[co], ui.code(n), e(IKONY[co])));
 const osoba = (user, userId) => ui.row('Osoba', user ? kto(user) : `<@${userId}>`, e('osoba'));
 async function zatrzymaj(guild, userId, winne) {
@@ -96,7 +88,6 @@ async function napraw(guild, userId, atak) {
     if (!ustawienia.ochrona(guild.id).naprawa) return;
     const lista = atak.ruchy.splice(0);
     const id = (co) => [...new Set(lista.filter((r) => r.co === co).map((r) => r.id).filter(Boolean))];
-    // restart w połowie → po starcie bot kończy z tego zapisu
     await state.ustaw(guild.id, 'settings', 'naprawa', { ...state.get(guild.id).settings.naprawa, [userId]: lista });
     const cofniete = { nowe: 0, bany: 0, nazwy: 0 };
     await kopia.poSetupie(guild, async () => {
@@ -110,7 +101,6 @@ async function napraw(guild, userId, atak) {
       oznacz(x);
       cofniete.bany += await guild.bans.remove(x, TX.fixed).then(() => 1, () => 0);
     }
-    // pierwsza zmiana nazwy pamięta tę prawdziwą
     const nazwy = new Map();
     for (const r of lista) if (['kanalNazwa', 'rolaNazwa'].includes(r.co) && r.stara && !nazwy.has(r.id)) nazwy.set(r.id, r.stara);
     for (const [x, stara] of nazwy) {
@@ -129,19 +119,16 @@ async function napraw(guild, userId, atak) {
       cofniete.nowe ? ui.row('Usunięte zbędne kanały', ui.code(cofniete.nowe), e('kosz')) : null,
       w.bledy ? ui.row('Nie udało się', ui.code(w.bledy), e('uwaga')) : null,
     ].filter(Boolean);
-    // kanał z logami też mógł zniknąć – wtedy alarm idzie dopiero teraz
     if (atak.alarm === false) await straz.alarm(guild, TX.nuke, atak.linie, { user: atak.user, rows: straz.przyciski(userId) });
     if (zrobione.length) await log(guild, 'ochrona', TX.fixed, zrobione, { color: ui.KOLORY.ok });
   } finally {
     atak.naprawia = false;
-    if (atak.ruchy.length) zaplanuj(guild, userId, atak); // coś doszło w trakcie
+    if (atak.ruchy.length) zaplanuj(guild, userId, atak);
     else setTimeout(() => ataki.get(k) === atak && !atak.ruchy.length && ataki.delete(k), MIN).unref?.();
   }
 }
 
-// ───────────── DZIENNIK ZDARZEŃ ─────────────
-// do kiedy bot przeczytał dziennik (settings.auditAt) – po restarcie czyta dalej od tego miejsca
-const czytane = new Map(); // guildId → ms
+const czytane = new Map();
 async function zapiszCzas(guildId) {
   const at = czytane.get(guildId);
   if (at && at !== state.get(guildId).settings.auditAt) await state.ustaw(guildId, 'settings', 'auditAt', at);
@@ -157,7 +144,6 @@ async function doczytaj(guild) {
   if (od === Infinity) return;
   const nowe = [];
   for (let before, n = 0; n < 10; n += 1) {
-    // dziennik idzie od najnowszych, po 100 wpisów
     const strona = [...((await guild.fetchAuditLogs({ limit: 100, before }).catch((err) => console.error('⚠️ Dziennik zdarzeń (bot potrzebuje Administratora):', err.message)))?.entries.values() || [])];
     nowe.unshift(...strona.filter((w) => w.createdTimestamp > od).reverse());
     before = strona.at(-1)?.id;
@@ -174,7 +160,6 @@ async function onReady(client) {
   for (const gid of state.guildIds()) {
     const guild = client.guilds.cache.get(gid);
     if (!guild) continue;
-    // naprawa przerwana restartem
     for (const [userId, lista] of Object.entries(state.get(gid).settings.naprawa || {})) {
       const atak = { ruchy: lista, timer: null };
       ataki.set(klucz(gid, userId), atak);
@@ -185,7 +170,7 @@ async function onReady(client) {
   }
 }
 async function tick(guild) {
-  if (!czytane.has(guild.id)) czytane.set(guild.id, Date.now()); // pierwszy raz po /setup
+  if (!czytane.has(guild.id)) czytane.set(guild.id, Date.now());
   await zapiszCzas(guild.id);
   for (const [k, l] of ruchy) if (Date.now() - l.at(-1).at > 60 * MIN) ruchy.delete(k);
   await kopia.tick(guild);
@@ -193,6 +178,5 @@ async function tick(guild) {
 
 module.exports = {
   name: 'anty nuke', tick, onReady, licz,
-  // skasowany kanał albo ranga trafia do kosza razem z uprawnieniami i osobami (ten moduł jest pierwszy, więc zdąży przed resztą)
   events: { guildAuditLogEntryCreate, channelDelete: (ch) => ch.guild && kopia.wyrzucony(ch, 'channel'), roleDelete: (r) => kopia.wyrzucony(r, 'role') },
 };

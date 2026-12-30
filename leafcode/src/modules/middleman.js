@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲MIDDLEMAN (#utwórz-middlemana): przycisk → druga osoba, przedmiot, kwota i kto kupuje → wspólny ticket obu stron z rangą Middleman.
-// Druga strona potwierdza warunki przyciskiem, kupujący wpłaca środki middlemanowi, a po wszystkim „Transakcja zakończona” zamyka ticket.
-// Middlemana dodaje Panel ownera (Dodaj osobę do zespołu) albo /middleman. Prowizja: config.middleman.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -24,7 +21,6 @@ const okienko = () =>
     { id: 'kwota', label: `Kwota (${config.currency})`, placeholder: 'np. 100', max: 12 },
   ]);
 
-// formularz → dane ticketa albo { stop: powód }
 async function przygotuj(i) {
   const [sideId] = ui.osoby(i, 'strona');
   const strona = sideId && (await i.guild.members.fetch(sideId).catch(() => null));
@@ -51,11 +47,9 @@ tickets.rejestrujTyp('middleman', {
   pokaz: (i) => i.showModal(okienko()),
   wiersze,
   przyciski: () => ui.buttons(ui.button('mm:done', TX.done, e('tak'))),
-  // po potwierdzeniu warunków u middlemana mogą już leżeć pieniądze, więc cisza niczego nie zamyka
   czeka: (t) => Boolean(t.deal?.confirmedAt),
 });
 
-// karta pod podsumowaniem, którą potwierdza druga strona
 const warunki = (t) => {
   const ok = Boolean(t.deal.confirmedAt);
   return ui.panel({
@@ -76,7 +70,6 @@ async function potwierdz(i, t) {
   }
   return i.update(ui.forEdit(warunki(t)));
 }
-// kończy middleman albo administracja, nigdy żadna ze stron
 async function zakoncz(i, t) {
   if (!tickets.obsluga(i.member, t) || Object.values(strony(t)).includes(i.user.id)) return i.reply(ODP(config.texts.errors.noStaff, 'err'));
   if (t.claimedBy && t.claimedBy !== i.user.id && !ids.isAdmin(i.member)) return i.reply(ODP(`Ten ticket prowadzi <@${t.claimedBy}>.`, 'err'));

@@ -1,7 +1,3 @@
-// 🍂 LeafCode︲CENNIK USŁUG i WYSZUKIWARKA: kategoria → lista cen z menu → karta usługi z jednym przyciskiem „Zamów” (albo „Poproś o wycenę”).
-// Każdy widok ma jedno menu, a powrót jest ostatnią opcją na liście, więc nie ma rzędów przycisków. Wszystko po kliknięciu jest prywatne
-// i podmienia się w jednej wiadomości. Wolne terminy liczą się na żywo z otwartych ticketów, a gdy wszystkie są zajęte, zamiast „Zamów”
-// jest „Powiadom mnie”. Klucze siedzą w menu i przyciskach, więc działa też po restarcie bota.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -15,36 +11,29 @@ const TX = config.texts.products;
 const SZ = config.texts.search;
 const K = config.katalog;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
-// opis pod nazwą w menu: co jest w środku („Bot Community, Bot Shop i inne”)
 function wSrodku(nazwy) {
   let ile = nazwy.length;
   while (ile > 1 && nazwy.slice(0, ile).join(', ').length > (ile < nazwy.length ? 38 : 46)) ile -= 1;
   return nazwy.slice(0, ile).join(', ') + (ile < nazwy.length ? ' i inne' : '');
 }
-// pakiet → co w nim jest • kategoria → jakie są w niej usługi
 const opcjeKategorii = (guildId, lista) => Promise.all(lista.map(async (k) => ({ label: k.name, description: wSrodku((await zUslugami(guildId, k)).flatMap((x) => x.lista).map((p) => p.name)), value: k.key, emoji: e(k.icon) })));
 const opcje = (guildId, lista) => Promise.all(lista.map(async (x) => ({ label: x.name, description: wSrodku((await katalog.dzieci(guildId, x.key)).map((y) => y.name)), value: x.key, emoji: e(x.icon) })));
 const zWielkiej = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-// usługi do wyboru; ikonka = pakiet, w którym są, a opis = czas i zakres
 const opcjeUslug = (lista) => lista.map(({ p, icon }) => ({ label: p.name, description: zWielkiej(wSrodku(String(p.info || '').split(',').map((x) => x.trim()).filter(Boolean))), value: p.key, emoji: e(icon) }));
 const powrot = (label, value) => ({ label, value, emoji: e('powrot') });
-const START = 'start'; // wartość opcji „Inna kategoria”
-const BEST = 'top'; // wartość opcji „Najczęściej wybierane”
-const MENU = 25; // tyle opcji mieści menu Discorda
+const START = 'start';
+const BEST = 'top';
+const MENU = 25;
 
-// pakiety z kategorii, w których coś jest → [{ o: pakiet, lista: [usługi] }]
 const zUslugami = async (guildId, k) => (await Promise.all((await katalog.dzieci(guildId, k.key)).map(async (o) => ({ o, lista: await katalog.dzieci(guildId, o.key) })))).filter((x) => x.lista.length);
 
-// ───────────── LISTA CEN ─────────────
 const nazwa = (s) => `**${ui.doslownie(ui.duze(ui.clean(s)))}:**`;
 const ileUslug = (n) => ui.code(ui.odm(n, 'usługa', 'usługi', 'usług'));
-// cennik w skrócie, jeszcze bez cen: „[ikonka] Boty Discord: 4 usługi”
 const przeglad = async (guildId, kategorie) =>
   (await Promise.all(kategorie.map(async (k) => {
     const n = (await zUslugami(guildId, k)).flatMap((x) => x.lista).length;
     return n ? ui.linia(e(k.icon), `${nazwa(k.name)} ${ileUslug(n)}`) : null;
   }))).filter(Boolean).join('\n');
-// „[✔] Bot Shop: 30.00 PLN” – ✔ są wolne terminy, ✖ zajęte
 function wierszCeny(p, z, trwa, kategoria) {
   const promo = p.priceGr && promocje.dla(trwa, p, kategoria);
   const cena = promo ? `${ui.code(ui.zl(promocje.cena(p, promo)))} zamiast ~~${ui.code(ui.zl(p.priceGr))}~~` : ui.code(katalog.cena(p.priceGr));
@@ -52,8 +41,6 @@ function wierszCeny(p, z, trwa, kategoria) {
 }
 const naglowek = (o) => ui.sekcja(e(o.icon), ui.doslownie(ui.duze(ui.clean(o.name))));
 
-// ───────────── PANELE ─────────────
-// pod ramką cennika: wyszukiwarka i kanał z wolnymi terminami
 const dopisek = (guildId) =>
   [['lupa', TX.under.search, 'search', '#wyszukaj-usługę'], ['restock', TX.under.restock, 'restock', '#wolne-terminy']]
     .map(([ikona, tekst, kanal, zapas]) => ui.linia(e(ikona), ui.fill(tekst, { channel: ids.channelMention(guildId, kanal, zapas) })))
@@ -74,14 +61,12 @@ registry.register('products', async (guild) => {
 });
 registry.register('search', async () => ui.panel({ title: SZ.title, blocks: [ui.zaczepka(SZ, 'lupa')], rows: [ui.buttons(ui.button('np:szukaj', SZ.button, e('lupa')))], banner: 'search', footer: SZ.title }));
 
-// ───────────── WIDOKI ─────────────
 const karta = (title, blocks, rows) => ui.panel({ title, blocks, rows, ephemeral: true, cennik: true });
 async function widokKategorii(guildId) {
   const lista = await katalog.kategorie(guildId);
   if (!lista.length) return ODP(TX.none, 'info');
   return karta(TX.title, [[await przeglad(guildId, lista), ui.cta(TX.cta)].filter(Boolean).join('\n\n')], [ui.select('np:kat', TX.placeholder, await opcjeKategorii(guildId, lista))]);
 }
-// cała kategoria na jednej liście i jedno menu z usługami
 async function widokKategoria(guildId, k) {
   const tytul = ui.fill(TX.offer, { name: k.name });
   const [trwa, z, pelne] = await Promise.all([promocje.aktywne(guildId), katalog.zajete(guildId), zUslugami(guildId, k)]);
@@ -91,7 +76,6 @@ async function widokKategoria(guildId, k) {
   const wszystkie = pelne.flatMap(({ o, lista }) => lista.map((p) => ({ p, icon: o.icon })));
   if (wszystkie.length < MENU && bloki.length <= 8 && bloki.join('').length <= 3000)
     return karta(tytul, [...bloki.flatMap((x) => [x, 'sep']), ui.cta(TX.ctaService)], [ui.select('np:us', TX.placeholderService, [...opcjeUslug(wszystkie), inna])]);
-  // za duża kategoria (menu ma 25 opcji, a wiadomość limit znaków): najpierw pakiet, potem usługa
   const krotka = pelne.map(({ o, lista }) => ui.linia(e(o.icon), `${nazwa(o.name)} ${ileUslug(lista.length)}`)).join('\n');
   return karta(tytul, [krotka, 'sep', ui.cta(TX.ctaOffer)], [ui.select('np:of', TX.placeholderOffer, [...(await opcje(guildId, pelne.map((x) => x.o))).slice(0, MENU - 1), inna])]);
 }
@@ -99,11 +83,9 @@ async function widokOferta(guildId, o) {
   const [trwa, z, lista] = await Promise.all([promocje.aktywne(guildId), katalog.zajete(guildId), katalog.dzieci(guildId, o.key)]);
   const inne = powrot(TX.otherOffer, o.parent);
   if (!lista.length) return karta(o.name, [ui.quote(TX.none, e('info'))], [ui.select('np:us', TX.placeholderService, [inne])]);
-  // usługi bez wolnych terminów na końcu
   const kolejno = [...lista].sort((a, b) => !katalog.wolne(a, z) - !katalog.wolne(b, z));
   return karta(o.name, [kolejno.map((p) => wierszCeny(p, z, trwa, o.parent)).join('\n'), 'sep', ui.cta(TX.ctaService)], [ui.select('np:us', TX.placeholderService, [...opcjeUslug(kolejno.map((p) => ({ p, icon: o.icon }))), inne])]);
 }
-// karta usługi: cena, czas realizacji, zakres, wolne terminy, zdjęcia i jeden przycisk „Zamów” (obok „Wróć”)
 async function widokUsluga(guildId, key) {
   const p = await katalog.produkt(guildId, key);
   if (!p) return ODP(TX.gone, 'err');
@@ -124,7 +106,6 @@ async function widokUsluga(guildId, key) {
   const w = karta(p.name, [[...dane, '', ui.cta(cta)].join('\n'), zdjecia.length ? { gallery: zdjecia.map((x) => `attachment://${x.name}`) } : null], [ui.buttons(przycisk, ui.button(`np:wroc:${p.kategoria.key}`, TX.back, e('powrot')))]);
   return { ...w, files: zdjecia };
 }
-// jeden wybór z menu: kategoria, pakiet, usługa, „Najczęściej wybierane” albo powrót na start
 async function widok(guildId, key) {
   if (key === START) return widokKategorii(guildId);
   if (key === BEST) return widokBestsellerow(guildId);
@@ -132,7 +113,6 @@ async function widok(guildId, key) {
   if (!x) return ODP(TX.gone, 'err');
   return x.kind === 'kategoria' ? widokKategoria(guildId, x) : x.kind === 'oferta' ? widokOferta(guildId, x) : widokUsluga(guildId, key);
 }
-// krótka lista usług (wyniki wyszukiwania, najczęściej wybierane) z menu pod spodem
 async function widokListy(guildId, tytul, produkty, gora = [], opcja = [], rows = []) {
   const [z, trwa] = await Promise.all([katalog.zajete(guildId), promocje.aktywne(guildId)]);
   return karta(tytul, [...gora, produkty.map((p) => wierszCeny(p, z, trwa)).join('\n'), 'sep', ui.cta(TX.ctaService)], [ui.select('np:us', TX.placeholderService, [...opcjeUslug(produkty.map((p) => ({ p, icon: p.oferta.icon }))), ...opcja]), ...rows]);
@@ -143,17 +123,14 @@ async function widokWynikow(guildId, tekst) {
   if (!wyniki.length) return karta(SZ.results, [ui.quote(ui.fill(SZ.none, { q: ui.code(ui.tnij(ui.clean(tekst), 60)) }), e('info'))], [ui.buttons(ui.button('np:wycena', TX.quote, e('kalkulator')), jeszcze)]);
   return widokListy(guildId, SZ.results, wyniki, [], [], [ui.buttons(jeszcze)]);
 }
-// najczęściej zamawiane w ostatnich 30 dniach
 async function widokBestsellerow(guildId) {
   const best = (await liczby.bestsellery(guildId)).map((x) => x.p);
-  const swieze = (await Promise.all(best.map((p) => katalog.produkt(guildId, p.key)))).filter(Boolean).slice(0, MENU - 1); // cena i terminy z tej chwili
+  const swieze = (await Promise.all(best.map((p) => katalog.produkt(guildId, p.key)))).filter(Boolean).slice(0, MENU - 1);
   if (!swieze.length) return ODP(TX.none, 'info');
   return widokListy(guildId, TX.best, swieze, [ui.quote(TX.bestBody, e('ogien')), 'sep'], [powrot(TX.otherCategory, START)]);
 }
 const okienkoSzukania = () => ui.modal('np:szukajM', SZ.title, [{ id: 'q', label: 'Nazwa lub słowo kluczowe', placeholder: 'np. bot do sklepu', min: 2, max: 60 }]);
-// zdjęcia usługi z bazy (jako świeże pliki)
 const pliki = async (guildId, key) => (await katalog.zdjecia(guildId, key)).map((x) => ({ attachment: x.data.buffer ? Buffer.from(x.data.buffer) : x.data, name: x.name }));
-// „Zobacz zdjęcia” w Panelu ownera
 async function widokZdjec(guildId, key) {
   const p = await katalog.produkt(guildId, key);
   const lista = p ? await pliki(guildId, key) : [];
@@ -162,14 +139,11 @@ async function widokZdjec(guildId, key) {
   return { ...w, files: lista };
 }
 
-// ───────────── KLIKNIĘCIA ─────────────
 const prywatna = (i) => Boolean(i.message?.flags?.has?.(64));
-// z panelu na kanale: nowa prywatna odpowiedź • w prywatnej wiadomości: podmiana w miejscu (poprzednie zdjęcia znikają razem ze starą kartą)
 const doPodmiany = (p) => ({ ...ui.forEdit(p), files: p.files || [], attachments: [] });
 const pokaz = (i, p) => (prywatna(i) ? i.update(doPodmiany(p)) : i.reply(p));
 async function pokazWybrane(i, key) {
   if (!(await katalog.jeden(i.guildId, key))?.photos) return pokaz(i, await widok(i.guildId, key));
-  // zdjęcia chwilę się wysyłają, więc najpierw „myślę…”
   await (prywatna(i) ? i.deferUpdate() : i.deferReply({ flags: ui.EPH }));
   return i.editReply(doPodmiany(await widok(i.guildId, key)));
 }
@@ -180,7 +154,7 @@ async function handle(i) {
     return akcja === 'kat' && !prywatna(i) ? registry.reset(i, 'products') : null;
   }
   if (akcja === START) return pokazWybrane(i, START);
-  if (akcja === 'wroc' || akcja === 'str') return pokazWybrane(i, key); // „str” = przycisk na ogłoszeniach promocji
+  if (akcja === 'wroc' || akcja === 'str') return pokazWybrane(i, key);
   if (akcja === 'kup') return require('./tickets.js').pokazFormularz(i, 'zamowienie', { key });
   if (akcja === 'wycena') return require('./tickets.js').pokazFormularz(i, 'wycena');
   if (akcja === 'szukaj') return i.showModal(okienkoSzukania());

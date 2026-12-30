@@ -1,8 +1,3 @@
-// 🍂 LeafCode︲ZAMÓWIENIA I WYCENY
-// ZAMÓWIENIE: „Zamówienie usługi” na ticketach albo „Zamów” w cenniku → jedno okienko: menu z usługą (z cennika jest już wybrana), pytania z configu
-// (config.katalog.pytania), metoda płatności i kod rabatowy → ticket z odpowiedziami i ceną z cennika (z promocją, rabatem i prowizją metody). Ticket od razu zajmuje termin (services/katalog.js → zajmij).
-// WYCENA: projekt spoza cennika → developer podaje kwotę w tickecie, a klient wybiera pod nią metodę płatności i od razu dostaje dane do wpłaty.
-// Coś się nie zgadza? „Popraw dane” otwiera okienko z tym, co klient już wpisał (odpowiedzi czekają 15 minut).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -23,10 +18,9 @@ const RODZAJE = config.portfolio.kinds;
 const zajete = (guildId) => ui.fill(TX.soldLong, { channel: ids.channelMention(guildId, 'restock', '#wolne-terminy') });
 const tekst = (i, id) => String(ui.wartosc(i, id) || '').trim();
 
-// ───────────── wpisane dane czekają na poprawkę ─────────────
 const CZEKA = 15 * 60 * 1000;
-const OKNO = 'zamowienie'; // okienko zamówienia (drugie to „wycena”)
-const wpisane = new Map(); // „serwer:osoba:co” → { dane, do }
+const OKNO = 'zamowienie';
+const wpisane = new Map();
 const zapamietaj = (i, co, dane) => {
   for (const [k, x] of wpisane) if (x.do < Date.now()) wpisane.delete(k);
   wpisane.set(`${i.guildId}:${i.user.id}:${co}`, { dane, do: Date.now() + CZEKA });
@@ -36,31 +30,25 @@ const poprzednie = (i, co) => {
   return x && x.do > Date.now() ? x.dane : {};
 };
 const zapomnij = (i, co) => wpisane.delete(`${i.guildId}:${i.user.id}:${co}`);
-// odmowa z przyciskiem „Popraw dane”
 const doPoprawy = (tresc, co, footer) =>
   ui.panel({ title: 'Uwaga', blocks: [ui.quote(tresc, e('nie'))], rows: [ui.buttons(ui.button(`zm:fix:${co}`, OR.fix, e('olowek')))], ephemeral: true, color: ui.KOLORY.err, footer });
 
-// ───────────── okienka ─────────────
 const poleMetody = (guildId, wybrana) => ({
   id: 'method', label: OR.method, type: 'select', placeholder: 'Wybierz metodę',
   options: ustawienia.wlaczone(guildId).map((m) => ({ label: m.fee ? `${m.name} (+${String(m.fee).replace('.', ',')}%)` : m.name, value: m.id, emoji: e(m.emoji), default: m.id === wybrana })),
 });
-const MENU = 25; // tyle opcji mieści menu Discorda
-// wolne usługi w kolejności z cennika
+const MENU = 25;
 async function wolneUslugi(guildId) {
   const [kategorie, z] = await Promise.all([katalog.kategorie(guildId), katalog.zajete(guildId)]);
   const pakiety = (await Promise.all(kategorie.map((k) => katalog.dzieci(guildId, k.key)))).flat();
   const klucze = (await Promise.all(pakiety.map((o) => katalog.dzieci(guildId, o.key)))).flat().filter((p) => katalog.wolne(p, z)).map((p) => p.key);
   return (await Promise.all(klucze.map((k) => katalog.produkt(guildId, k)))).filter(Boolean);
 }
-// cały cennik nie mieści się w jednym menu → najpierw kategoria, potem okienko
 async function wyborKategorii(guildId, uslugi) {
   const kategorie = [...new Map(uslugi.map((p) => [p.kategoria.key, p.kategoria])).values()].slice(0, MENU);
   return ui.panel({ title: OR.title, blocks: [ui.cta(TX.cta)], rows: [ui.select('zm:kat', TX.placeholder, kategorie.map((k) => ({ label: k.name, value: k.key, emoji: e(k.icon) })))], ephemeral: true });
 }
-// key = usługa wybrana już w cenniku, kat = kategoria z wyborKategorii
 async function pokazZamowienie(i, { key, kat } = {}) {
-  // pakiet hostingu wybrany w cenniku ma swoje okienko (nazwa bota zamiast opisu projektu)
   if (key && katalog.dniHostingu(await katalog.produkt(i.guildId, key))) return tickets.pokazFormularz(i, 'hosting', { key });
   let uslugi = await wolneUslugi(i.guildId);
   const p = uslugi.find((x) => x.key === key);
@@ -70,7 +58,6 @@ async function pokazZamowienie(i, { key, kat } = {}) {
     const wKategorii = p?.kategoria.key || kat || uslugi.find((x) => x.key === bylo.usluga)?.kategoria.key;
     if (!wKategorii) return i.reply(await wyborKategorii(i.guildId, uslugi));
     uslugi = uslugi.filter((x) => x.kategoria.key === wKategorii);
-    // nawet kategoria jest za duża: z cennika bierzemy pakiet tej usługi, a z ticketów odsyłamy do jej listy
     if (uslugi.length > MENU && !p) return i.reply(await produkty.widok(i.guildId, wKategorii));
     if (uslugi.length > MENU) uslugi = uslugi.filter((x) => x.oferta.key === p.oferta.key);
   }
@@ -88,7 +75,6 @@ async function pokazZamowienie(i, { key, kat } = {}) {
     ]),
   );
 }
-// pre = { kind, links, desc } – z karty portfolio albo z kalkulatora
 async function pokazWycene(i, pre = {}) {
   const bylo = { ...pre, ...poprzednie(i, 'wycena') };
   return i.showModal(
@@ -102,9 +88,7 @@ async function pokazWycene(i, pre = {}) {
   );
 }
 
-// ───────────── sprawdzenie okienka ─────────────
 const odpowiedzi = (i, pytania) => pytania.map((q) => ({ label: q.short || q.label, value: tekst(i, q.id).slice(0, 1000) })).filter((x) => x.value);
-// okienko → gotowe zamówienie albo { stop: dlaczego nie }; termin zajmujemy na końcu, gdy cała reszta się zgadza
 async function przygotuj(i) {
   const key = tekst(i, 'usluga');
   const p = await katalog.produkt(i.guildId, key);
@@ -114,17 +98,15 @@ async function przygotuj(i) {
   const w = await rozlicz(i, p, wpis, OKNO);
   return w.stop ? w : { ...w, answers: odpowiedzi(i, K.pytania) };
 }
-// usługa z cennika → cena z promocją, rabatem i prowizją metody albo { stop } (wspólne z hostingiem: modules/hosting.js)
 async function rozlicz(i, p, wpis, okno) {
   const popraw = (tresc) => ({ stop: doPoprawy(tresc, okno) });
-  const m = ustawienia.wlaczone(i.guildId).find((x) => x.id === wpis.method); // brak = właściciel właśnie ją wyłączył
+  const m = ustawienia.wlaczone(i.guildId).find((x) => x.id === wpis.method);
   if (!m) return popraw(OR.noMethod);
-  const { promo, gr: unitGr } = await promocje.wycen(i.guildId, p); // cena z trwającej promocji
+  const { promo, gr: unitGr } = await promocje.wycen(i.guildId, p);
   if (promo && wpis.code && !config.promo.withCodes) return popraw(config.texts.promo.code);
   if (unitGr && m.minGr > unitGr) return popraw(ui.fill(OR.minMethod, { method: m.name, min: ui.code(ui.zl(m.minGr)) }));
   const zwolnij = await katalog.zajmij(i.guildId, p.key);
   if (!zwolnij) return { stop: `${OR.taken} ${zajete(i.guildId)}` };
-  // kod na samym końcu – użyty przepada, więc cała reszta musi już się zgadzać
   const k = wpis.code ? await kody.uzyj(i.guildId, i.user.id, wpis.code).catch((err) => (zwolnij(), Promise.reject(err))) : { pct: 0 };
   if (k.stop) {
     zwolnij();
@@ -156,7 +138,6 @@ async function zaloz(i, typ, co, fn) {
   return w;
 }
 
-// ───────────── podpięcie do ticketów ─────────────
 const wiersz = (label, value) => ({ label, value });
 const metodaTicketa = (t) => wiersz(OR.method, t.method && ustawienia.nazwaMetody(t.method));
 const otwarte = (guildId) => (ustawienia.wlaczone(guildId).length ? null : config.texts.errors.closed);
@@ -165,13 +146,11 @@ const opis = (t) => {
   return [wiersz(/^do\s/i.test(czas) ? 'Czas realizacji' : 'Okres', czas), { label: 'Zakres', value: zawiera && ui.pigulki(zawiera), gotowe: true }];
 };
 const znizki = (t) => [wiersz('Promocja', t.order?.promoPct ? `${t.order.promo} (-${t.order.promoPct}%)` : ''), wiersz('Kod rabatowy', t.order?.code && `${t.order.code} (-${t.order.codePct}%)`)];
-// kwota od developera → kwota do zapłaty (przy wycenie indywidualnej kod rabatowy klienta odlicza się sam)
 const cena = (t, gr) => {
   if (!t.order || t.order.unitGr) return gr;
   t.order.fullGr = gr;
   return kody.poKodzie(gr, t.order.codePct);
 };
-// ticket zamknięty bez realizacji → kod rabatowy wraca do klienta
 const oddajKod = (guild, t) => (t.order?.code && !t.realizedAt ? kody.zwolnij(guild.id, t.userId, t.order.code) : null);
 tickets.rejestrujTyp('zamowienie', {
   sprawdz: async (i) => otwarte(i.guildId) || ((await katalog.produkty(i.guildId)).length ? null : TX.none),
@@ -188,7 +167,6 @@ tickets.rejestrujTyp('wycena', {
   wiersze: (t) => [wiersz(OR.kind, t.order?.name), ...t.answers, metodaTicketa(t)],
 });
 
-// ───────────── KWOTA WYCENY → KLIENT WYBIERA METODĘ PŁATNOŚCI ─────────────
 const metodyDla = (guildId, gr) => ustawienia.wlaczone(guildId).filter((m) => !ustawienia.zaMalo(gr, m));
 function kartaWyceny(t) {
   const metody = metodyDla(t.guildId, t.baseGr);
@@ -201,7 +179,6 @@ function kartaWyceny(t) {
     },
   );
 }
-// (jedna karta naraz – zmiana kwoty podmienia poprzednią; miejsce to samo, w którym wiszą potem dane do płatności)
 async function wyslijWycene(ch, t) {
   const stara = t.payMsgId && (await ch.messages.fetch(t.payMsgId).catch(() => null));
   const msg = await ch.send(kartaWyceny(t));
@@ -223,7 +200,6 @@ async function wybranaMetoda(i) {
   await tickets.odswiezPodsumowanie(i.guild, t);
   kolejka.odswiez(i.guild);
   const wiersze = [ui.row('Do zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row(OR.method, ui.code(m.name), e(m.emoji))];
-  // karta znika, a na jej miejsce wchodzą dane do płatności; nikt jeszcze nie prowadzi ticketa → dane przyjdą po przejęciu
   await i.editReply(ui.forEdit(ui.info(wiersze, { title: OR.accepted })));
   if (t.claimedBy) await tickets.wyslijDane(i.channel, t, t.claimedBy);
   return log(i.guild, 'tickety', OR.accepted, [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ...wiersze, ui.row('ID ticketa', ui.code(t.code), e('ticket'))], { user: i.user });

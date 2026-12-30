@@ -1,8 +1,3 @@
-// 🍂 LeafCode︲BLACKLISTA I OSZUŚCI: /blacklista i /oszust → karta na #blacklista / #oszuści (kto, od kiedy, za co) z trzema przyciskami:
-// usunięcie wpisu (moderacja), dowody i „Odwołaj Się” (tylko osoba z karty – otwiera ticket z odwołaniem).
-// Osoba z listy traci rangę Zweryfikowany i dostaje „Blacklista” albo „Oszust” (config.blacklist.onJoin) – także wtedy, gdy wejdzie jeszcze raz.
-// Zdjęcie z listy oddaje dostęp.
-// Na dole obu kanałów zawsze wisi panel: „Sprawdź Osobę” (z listy albo po ID) i na #oszuści „Zgłoś Oszusta” (ticket).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -16,14 +11,12 @@ const { log, kto } = require('../logs.js');
 
 const { e } = ui;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
-// kanał i rola każdej listy
 const LISTY = {
   blacklist: { nazwa: config.texts.blacklist.title, kanal: 'blacklist', rola: 'blacklisted', usun: 'Usuń z listy' },
   oszust: { nazwa: config.texts.scam.title, kanal: 'scam', rola: 'scammer', usun: 'Usuń z listy' },
 };
 const naLiscie = (guildId, userId) => Blacklist.find({ guildId, userId }).lean();
 
-// ───────────── PANELE „SPRAWDŹ OSOBĘ” ─────────────
 const TX = config.texts.check;
 for (const { kanal } of Object.values(LISTY)) {
   const tx = config.texts[kanal].panel;
@@ -61,7 +54,6 @@ async function sprawdz(i) {
   return i.editReply(ui.forReply(ui.panel({ title: TX.title, blocks: bloki, rows: dowody.length ? [ui.buttons(...dowody)] : [], ephemeral: true, color: ui.KOLORY.err })));
 }
 
-// ───────────── KARTA ─────────────
 async function karta(guild, b) {
   const L = LISTY[b.kind];
   const user = await guild.client.users.fetch(b.userId).catch(() => null);
@@ -83,7 +75,6 @@ async function wiadomosc(guild, b) {
   return ch && b.messageId ? ch.messages.fetch(b.messageId).catch(() => null) : null;
 }
 
-// ───────────── KARA I DOSTĘP ─────────────
 const KARA = { role: 'Ranga', kick: 'Wyrzucenie', ban: 'Ban', nic: 'Sam wpis' };
 async function ukarz(guild, b) {
   const member = await guild.members.fetch(b.userId).catch(() => null);
@@ -100,7 +91,6 @@ async function ukarz(guild, b) {
   if (akcja !== 'role') return KARA.nic;
   const rola = ids.roleId(guild.id, LISTY[b.kind].rola);
   if (!rola) return 'Brak rangi - użyj /setup';
-  // te rangi dają dostęp do kanałów, więc muszą zniknąć (samo dołożenie rangi niczego by nie zasłoniło)
   const dostep = ['member', ...config.vipZone].map((k) => ids.roleId(guild.id, k)).filter((r) => r && member.roles.cache.has(r));
   if (dostep.length) await member.roles.remove(dostep, powod).catch(blad);
   return member.roles.add(rola, powod).then(ok, blad);
@@ -117,10 +107,9 @@ async function oddajDostep(guild, userId, kind) {
   const uzytkownik = ids.roleId(guild.id, 'member');
   if (!uzytkownik || (await naLiscie(guild.id, userId)).length) return null;
   await member.roles.add(uzytkownik, 'Zdjęcie z listy').catch(() => {});
-  return require('./client.js').nadajRangi(guild, userId, true); // ranga za wydaną kwotę wraca (Media daje się od nowa)
+  return require('./client.js').nadajRangi(guild, userId, true);
 }
 
-// ───────────── DODAJ / USUŃ ─────────────
 async function dodaj(guild, { kind, user, reason, pliki = [], by }) {
   const L = LISTY[kind];
   const osoba = ui.row('Osoba', kto(user), e('osoba'));
@@ -134,7 +123,6 @@ async function dodaj(guild, { kind, user, reason, pliki = [], by }) {
   const id = ids.channelId(guild.id, L.kanal);
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
   if (ch) {
-    // ta sama osoba drugi raz = poprawiona karta, a nie druga
     const stara = await wiadomosc(guild, b);
     if (stara) await ui.edytuj(stara, await karta(guild, b));
     else await Blacklist.updateOne({ _id: b._id }, { messageId: (await ch.send(await karta(guild, b))).id, channelId: ch.id });
@@ -152,7 +140,6 @@ async function usun(guild, userId, kind, byId) {
   return ODP(`Wpis <@${userId}> został **usunięty** z listy.`);
 }
 
-// ───────────── PRZYCISKI ─────────────
 async function handle(i) {
   const [, akcja, kind, userId] = i.customId.split(':');
   if (akcja === 'kto') return i.showModal(okienkoOsoby());
@@ -174,7 +161,6 @@ async function handle(i) {
   if (i.user.id !== userId) return i.reply(ODP(`**Odwołać się** może tylko <@${userId}>.`, 'err'));
   return tickets.pokazFormularz(i, 'odwolanie', { refId: kind });
 }
-// w tickecie z odwołaniem od razu widać, czego ono dotyczy
 tickets.rejestrujTyp('odwolanie', {
   wiersze: async (t) => {
     const b = LISTY[t.refId] && (await Blacklist.findOne({ guildId: t.guildId, userId: t.userId, kind: t.refId }).lean());
@@ -182,8 +168,6 @@ tickets.rejestrujTyp('odwolanie', {
   },
 });
 
-// ───────────── /blacklista i /oszust ─────────────
-// ta sama budowa: dodaj (osoba, powód, do 3 dowodów) | usun (osoba)
 const poleOsoby = (o) => o.setName('osoba').setDescription('Osoba (można wkleić ID)').setRequired(true);
 const komenda = (k) =>
   k
@@ -206,7 +190,6 @@ async function zKomendy(i, kind) {
   return i.editReply(ui.forReply(ODP(`**Gotowe!** <@${user.id}> jest już na __liście__.`)));
 }
 
-// ktoś z listy wchodzi na serwer → kara jeszcze raz
 async function guildMemberAdd(member) {
   for (const b of await naLiscie(member.guild.id, member.id)) {
     const kara = await ukarz(member.guild, b);
@@ -214,7 +197,6 @@ async function guildMemberAdd(member) {
   }
 }
 
-// ktoś z administracji pisze na kanale → panel wraca na dół
 async function messageCreate(msg) {
   const L = msg.guild && !msg.author?.bot && Object.values(LISTY).find((l) => ids.channelId(msg.guild.id, l.kanal) === msg.channelId);
   if (L) sticky.poWiadomosci(msg.channel, L.kanal);

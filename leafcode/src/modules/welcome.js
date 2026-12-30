@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲POWITANIA: karta z awatarem nowej osoby, droga do cennika i ticketów, regulamin z przyciskiem obok.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');

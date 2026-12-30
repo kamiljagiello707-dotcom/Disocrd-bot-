@@ -1,4 +1,3 @@
-// /ticket zamknij | przejmij | dodaj | usun | cena | wezwij – to samo co przyciski w tickecie, tylko szybciej (te same zasady)
 const { SlashCommandBuilder } = require('../lib.js');
 const tickets = require('../modules/tickets.js');
 

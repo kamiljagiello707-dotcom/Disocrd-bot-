@@ -1,4 +1,3 @@
-// /dane – Twoje dane płatnicze (BLIK, konto…), które klient dostaje po przejęciu ticketa; widzi je tylko ich właściciel
 const { SlashCommandBuilder } = require('../lib.js');
 const ui = require('../style/ui.js');
 const { widokDanych } = require('../modules/payments.js');

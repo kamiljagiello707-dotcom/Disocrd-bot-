@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲PROMOCJE (#promocje): Panel ownera → Promocje → co, ile % i na jak długo. Bot sam przelicza ceny, wrzuca ogłoszenie z pingiem
-// i nowymi cenami, a po czasie przerabia je na „Promocja Zakończona”. Liczenie cen: services/promocje.js.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -16,20 +14,17 @@ const P = config.promo;
 const TX = config.texts.promo;
 const MIN = 60 * 1000;
 const DZIEN = 24 * 60 * MIN;
-const WSZYSTKO = '*'; // cała oferta
+const WSZYSTKO = '*';
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj, TX.title);
 const naCo = (x) => x.itemName || TX.all;
 const zKluczem = async (guildId, key) => (key === WSZYSTKO ? { key: '', name: TX.all, icon: 'koszyk', kind: '' } : katalog.jeden(guildId, key));
 
-// ───────────── KARTA ─────────────
-// kilka usług z nową i starą ceną (najtańsze z różnych pakietów; wycena indywidualna nie ma ceny, więc jej tu nie ma)
 async function przyklady(guildId, x) {
   const lista = (await katalog.produkty(guildId)).filter((p) => p.priceGr && p.stock !== 0 && promocje.dla([x], p)).sort((a, b) => a.priceGr - b.priceGr);
   const wybrane = [];
   for (const p of lista) if (!wybrane.some((y) => y.parent === p.parent)) wybrane.push(p);
   return [...wybrane, ...lista.filter((p) => !wybrane.includes(p))].slice(0, P.examples).map((p) => ui.linia(e(p.oferta.icon), `**${ui.doslownie(p.name)}** - ${ui.code(ui.zl(promocje.cena(p, x)))} zamiast ~~${ui.code(ui.zl(p.priceGr))}~~`));
 }
-// przycisk „Zobacz Ofertę” otwiera dokładnie to, co jest w promocji
 async function przyciskOferty(guildId, x) {
   const co = x.itemKey && (await katalog.jeden(guildId, x.itemKey));
   const id = !co ? 'np:start' : co.kind === 'kategoria' ? `np:wroc:${co.key}` : co.kind === 'oferta' ? `np:str:${co.key}:0` : `np:kup:${co.key}`;
@@ -62,8 +57,6 @@ const kanal = async (guild) => {
 };
 const odswiezOferte = (guild) => ['products', 'hosting'].forEach((k) => registry.refreshSoon(guild, k, 1000));
 
-// ───────────── START I KONIEC ─────────────
-// → { x } albo { stop: dlaczego nie }
 async function start(guild, key, { name, pct, czas }, user) {
   const co = await zKluczem(guild.id, key);
   if (!co) return { stop: config.texts.products.gone };
@@ -74,7 +67,7 @@ async function start(guild, key, { name, pct, czas }, user) {
   if (ms < P.minMinutes * MIN || ms > P.maxDays * DZIEN) return { stop: `Promocja może trwać od ${ui.code(`${P.minMinutes} min`)} do ${ui.code(ui.odm(P.maxDays, 'dnia', 'dni', 'dni'))}.` };
   const ch = await kanal(guild);
   if (!ch) return { stop: config.texts.errors.notSetup };
-  await zakonczStare(guild); // ta, która właśnie minęła, nie blokuje nowej
+  await zakonczStare(guild);
   const x = await Promo.create({ guildId: guild.id, code: ui.kodDuzy(6), name: ui.clean(name).slice(0, 60) || TX.title, itemKey: co.key, itemName: co.name === TX.all ? '' : co.name.slice(0, 100), pct: ile, endAt: new Date(Date.now() + ms), channelId: ch.id, createdBy: user.id }).catch((err) => {
     if (err.code === 11000) return null;
     throw err;
@@ -85,7 +78,7 @@ async function start(guild, key, { name, pct, czas }, user) {
     x.messageId = (await ch.send(await karta(guild, x))).id;
     await x.save();
   } catch (err) {
-    await Promo.deleteOne({ _id: x._id }); // bez ogłoszenia nikt by o niej nie wiedział
+    await Promo.deleteOne({ _id: x._id });
     promocje.zapomnij(guild.id);
     throw err;
   }
@@ -95,7 +88,6 @@ async function start(guild, key, { name, pct, czas }, user) {
   await log(guild, 'serwer', 'Nowa promocja', wiersze, { user });
   return { x };
 }
-// koniec (po czasie albo ręcznie): ceny wracają od razu, a karta na kanale robi się „Promocja Zakończona”
 async function zakoncz(guild, code, byId) {
   const x = await Promo.findOneAndUpdate({ guildId: guild.id, code, status: 'active' }, { status: 'ended', ...(byId ? { endAt: new Date() } : {}) }, { returnDocument: 'after' }).lean();
   promocje.zapomnij(guild.id);
@@ -111,13 +103,11 @@ async function zamknijKarte(guild, x) {
   if (msg) await ui.edytuj(msg, await karta(guild, x));
   await Promo.updateOne({ _id: x._id }, { closed: true });
 }
-// po czasie (także gdy bot był wtedy wyłączony) i karty, których koniec przerwał restart
 async function zakonczStare(guild) {
   const lista = await Promo.find({ guildId: guild.id, closed: false, $or: [{ status: 'active', endAt: { $lte: new Date() } }, { status: 'ended' }] }).limit(5).lean();
   for (const x of lista) await (x.status === 'active' ? zakoncz(guild, x.code) : zamknijKarte(guild, x)).catch((err) => console.error('⚠️ Promocja:', err.message));
 }
 
-// ───────────── PANEL OWNERA → PROMOCJE ─────────────
 const karteczka = (blocks, rows) => ui.panel({ title: TX.title, blocks, rows, ephemeral: true, footer: config.texts.owner.title });
 async function widok(guildId) {
   const lista = await promocje.aktywne(guildId);
@@ -128,7 +118,6 @@ async function widok(guildId) {
 }
 const powrot = () => ui.button('pm:start', 'Wstecz', e('powrot'));
 const opcja = (x) => ({ label: x.name, value: x.key, emoji: e(x.icon) });
-// zakres promocji: wszystko albo kategoria → w niej cała kategoria albo jeden pakiet
 const widokCo = async (guildId) =>
   karteczka([ui.cta('**Wybierz** z listy **__poniżej__**, co ma być __taniej__!')], [ui.select('pm:kat', 'Wybierz zakres promocji', [{ label: TX.all, value: WSZYSTKO, emoji: e('koszyk') }, ...(await katalog.kategorie(guildId)).slice(0, 24).map(opcja)]), ui.buttons(powrot())]);
 const widokOfert = async (guildId, k) =>

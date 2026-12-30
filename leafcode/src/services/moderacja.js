@@ -1,6 +1,4 @@
-// 🍂 LeafCode︲KARY, które bot daje sam: przerwa (reakcja „nie legit” bez dowodu), wyrzucenie i ban (osoba z blacklisty – config.blacklist.onJoin).
-// bany i wiadomości usunięte przez bota mają swój pełny log, więc zdarzenie Discorda nie loguje ich drugi raz
-const swoje = new Set(); // ID osób i wiadomości
+const swoje = new Set();
 const oznacz = (id) => {
   swoje.add(id);
   setTimeout(() => swoje.delete(id), 30000).unref?.();

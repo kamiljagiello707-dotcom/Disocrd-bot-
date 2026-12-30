@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲RANGI SAME SIĘ UBIERAJĄ: serwer wbił 2. poziom boostów → rangi dostają ikonki zamiast emoji (a po stracie poziomu odwrotnie),
-// ktoś pierwszy raz zboostował → ranga boosterów dostaje nazwę i ikonkę w naszym stylu. Wygląd rang: services/rangi.js.
 const config = require('../config.js');
 const state = require('../state.js');
 const rangi = require('../services/rangi.js');
@@ -7,7 +5,7 @@ const rangi = require('../services/rangi.js');
 const POWOD = `${config.name} – wygląd rang`;
 async function tick(guild) {
   const { roles, settings } = state.get(guild.id);
-  if (!Object.keys(roles).length) return; // przed /setup
+  if (!Object.keys(roles).length) return;
   const def = config.roles.find((r) => r.booster);
   const booster = def && rangi.boosterow(guild);
   const nowyBooster = booster && roles[def.key] !== booster.id;

@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲transkrypt HTML ticketa – wygląda jak Discord (awatary, kolory ról, wzmianki, linki, zdjęcia), ciemny motyw w kolorze marki.
-// Zdjęcia z rozmowy są zapisane W PLIKU (linki Discorda wygasają po dobie), a nasze banery pomijamy – transkrypt jest lekki i czytelny.
 const path = require('path');
 const config = require('./config.js');
 
@@ -7,7 +5,6 @@ const BANERY = new Set(Object.values(config.banners || {}).filter(Boolean).map((
 const nazwaPliku = (url) => decodeURIComponent(String(url || '').split('?')[0].split('/').pop() || '').toLowerCase();
 const naszBaner = (url) => BANERY.has(nazwaPliku(url));
 
-// ───────────── zdjęcia z rozmowy → do pliku (data:) ─────────────
 const MB = 1024 * 1024;
 const LIMIT = { plik: 3 * MB, razem: 6 * MB, ile: 25, czasMs: 8000 };
 const CDN = /^https:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\//i;
@@ -19,7 +16,7 @@ async function pobierzObraz(url) {
     const dane = Buffer.from(await res.arrayBuffer());
     return dane.length <= LIMIT.plik ? { typ, dane } : null;
   } catch {
-    return null; // nie udało się – w transkrypcie zostanie zwykły link
+    return null;
   }
 }
 async function wbudujZdjecia(urls) {
@@ -42,14 +39,13 @@ const fmtDate = (d) =>
   d.toLocaleString('pl-PL', { timeZone: config.timezone, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const hex = (n) => `#${Number(n || 0).toString(16).padStart(6, '0')}`;
 
-// komponenty V2 → płaska lista do wyrenderowania
 function flattenComps(comps, out = []) {
   for (const c of comps || []) {
     if (c.type === 10 && c.content) out.push({ kind: 'text', content: c.content });
     else if (c.type === 14) out.push({ kind: 'sep' });
     else if (c.type === 12) {
       const zdjecia = (c.items || []).map((it) => it.media?.url).filter((u) => u && !naszBaner(u));
-      if (!zdjecia.length && out[out.length - 1]?.kind === 'sep') out.pop(); // baner znika razem z linią nad nim
+      if (!zdjecia.length && out[out.length - 1]?.kind === 'sep') out.pop();
       for (const url of zdjecia) out.push({ kind: 'img', url });
     }
     else if (c.type === 13) out.push({ kind: 'file', url: c.file?.url });
@@ -57,7 +53,7 @@ function flattenComps(comps, out = []) {
     else if (c.type === 2) out.push({ kind: 'button', label: c.label || '', emoji: c.emoji });
     if (c.type === 17) {
       const items = flattenComps(c.components);
-      while (items[0]?.kind === 'sep') items.shift(); // linia na samej górze ramki niczego nie oddziela
+      while (items[0]?.kind === 'sep') items.shift();
       out.push({ kind: 'container', color: c.accent_color, items });
     } else if (c.type === 9) {
       out.push({ kind: 'section', items: flattenComps(c.components), thumb: c.accessory?.media?.url });
@@ -66,7 +62,6 @@ function flattenComps(comps, out = []) {
   return out;
 }
 
-// prosty markdown Discorda → HTML
 function makeMd(nazwy, role, kanaly) {
   const emojiImg = (id, n, a) => `<img class="emoji" src="https://cdn.discordapp.com/emojis/${id}.${a ? 'gif' : 'png'}" alt=":${esc(n)}:">`;
   const inline = (s) => {
@@ -75,7 +70,7 @@ function makeMd(nazwy, role, kanaly) {
     const emotki = [];
     h = h.replace(/`([^`\n]+)`/g, (_, c) => (kody.push(c), `\u0000${kody.length - 1}\u0000`));
     h = h.replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, a, n, id) => (emotki.push(emojiImg(id, n, a)), `\u0001${emotki.length - 1}\u0001`));
-    const linki = []; // [tekst](adres) – razem z pigułką w środku
+    const linki = [];
     h = h.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, napis, url) => (linki.push(url), `<a href="\u0002${linki.length - 1}\u0002">${napis}</a>`));
     h = h
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
@@ -103,7 +98,7 @@ function makeMd(nazwy, role, kanaly) {
     String(src)
       .split(/```(?:\w*\n)?([\s\S]*?)```/g)
       .forEach((p, i) => {
-        if (i % 2) return out.push(`<pre>${esc(p.trim())}</pre>`); // blok kodu bez wcięć
+        if (i % 2) return out.push(`<pre>${esc(p.trim())}</pre>`);
         let cytat = [];
         const zamknij = () => {
           if (cytat.length) out.push(`<blockquote>${cytat.join('')}</blockquote>`);
@@ -142,7 +137,6 @@ function renderItems(items, md, zdjecia = new Map()) {
     .join('');
 }
 
-// guild - serwer (role, kanały), channel - kanał ticketa, messages - od najstarszej, t - dane ticketa
 async function renderTranscript({ guild, channel, messages, t, categoryLabel }) {
   const nazwy = new Map([[t.userId, t.userTag]]);
   for (const m of guild?.members?.cache?.values?.() || []) nazwy.set(m.id, m.displayName || m.user?.username);
@@ -159,7 +153,6 @@ async function renderTranscript({ guild, channel, messages, t, categoryLabel }) 
   const komponenty = new Map(messages.map((m) => [m, flattenComps((m.components || []).map((c) => (c.toJSON ? c.toJSON() : c)))]));
   const czyObraz = (a) => a.contentType?.startsWith('image/') || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(a.url);
   const zRamek = (lista) => lista.flatMap((it) => (it.kind === 'img' ? [it.url] : zRamek(it.items || [])));
-  // załączniki bez naszych banerów i bez plików, które są już pokazane w ramce
   const zalaczniki = (m) => {
     const wRamce = new Set(zRamek(komponenty.get(m)).map(nazwaPliku));
     return [...(m.attachments?.values?.() || [])].filter((a) => !naszBaner(a.url) && !wRamce.has(nazwaPliku(a.url)));
@@ -215,7 +208,6 @@ footer{max-width:980px;margin:0 auto;padding:16px 20px 30px;color:var(--dim);fon
 <main>${wiersze.join('\n')}</main><footer>© ${new Date().getFullYear()} ${esc(config.name)} × Otwarty ${fmtDate(new Date(t.createdAt || Date.now()))} × Zamknięty ${fmtDate(new Date(t.closedAt || Date.now()))}${t.closeReason ? ` × Powód: ${esc(t.closeReason)}` : ''}</footer></body></html>`;
 }
 
-// wszystkie wiadomości z kanału (od najstarszej), max 2000
 async function fetchAllMessages(channel, max = 2000) {
   const wszystkie = [];
   let before;

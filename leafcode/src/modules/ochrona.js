@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲OCHRONA SERWERA (Panel ownera): co jest włączone, dozwolone strony, Zaufani, Kopia Serwera (i przywracanie), Sprawdź Serwer, Kwarantanna,
-// Tryb RAID i Zamknij Serwer na przycisk. Czat i kary: modules/automod.js i antyscam.js, wejścia: antyraid.js, ataki od środka: antynuke.js i straznik.js.
-// Mocne zabezpieczenia (MOCNE) wyłączy, a kopię i rangi z kwarantanny odda tylko założyciel serwera i Zaufani – przejęte konto zarządu tu nic nie zdziała.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -40,11 +37,9 @@ async function widok(guild) {
 const zapisz = (i, zmiany, wiersze) =>
   ustawienia.zmienOchrone(i.guildId, zmiany).then(() => log(i.guild, 'ochrona', TX.title, [...wiersze, ui.row('Zmienia', `<@${i.user.id}>`, e('korona'))], { user: i.user }));
 
-// ───────────── ZAUFANI ─────────────
 const widokZaufanych = (guild) =>
   karta(TX.trusted, [[ui.quote(TX.trustedBody, e('kadra')), '', ui.row('Założyciel', `<@${guild.ownerId}>`, e('korona')), straz.zaufani(guild.id).length ? ui.row(TX.trusted, straz.zaufani(guild.id).map((x) => `<@${x}>`).join(' '), e('osoby')) : null].filter((x) => x !== null).join('\n')], [ui.buttons(ui.button('oc:zaufaniE', TX.trustedEdit, e('olowek')))]);
 
-// ───────────── KOPIE ─────────────
 async function widokKopii(guild) {
   const lista = await kopia.kopie(guild.id);
   const data = (d) => new Intl.DateTimeFormat('pl-PL', { timeZone: config.timezone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(d));
@@ -72,7 +67,6 @@ async function przywroc(i, id) {
   return i.editReply(ui.forEdit(karta(TX.copyDone, [wiersze.filter(Boolean).join('\n')], [], { color: ui.KOLORY.ok }))).catch(() => {});
 }
 
-// ───────────── SPRAWDŹ SERWER ─────────────
 async function widokPrzegladu(guild) {
   const w = await przeglad.sprawdz(guild);
   const zle = w.filter((p) => !p.ok);
@@ -82,7 +76,6 @@ async function widokPrzegladu(guild) {
   });
 }
 
-// ───────────── KWARANTANNA ─────────────
 async function widokKwarantanny(guild) {
   const lista = await straz.lista(guild.id);
   if (!lista.length) return ui.notice(TX.jailNone, 'info');
@@ -137,7 +130,6 @@ async function handle(i) {
     }
     return i.editReply(ui.forEdit(await widok(i.guild)));
   }
-  // reszta: osobna prywatna wiadomość albo podmiana tej, w której ktoś kliknął
   const wMiejscu = ['kopiuj', 'napraw', 'oddaj'].includes(akcja);
   await (wMiejscu ? i.deferUpdate() : i.deferReply({ flags: ui.EPH }));
   const pokaz = (p) => i.editReply(wMiejscu ? ui.forEdit(p) : ui.forReply(p));

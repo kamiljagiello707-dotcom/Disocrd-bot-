@@ -1,4 +1,3 @@
-// /termin usluga [miejsca] [info] – wolny termin: ogłoszenie z pingiem na #wolne·terminy (developerzy i administracja)
 const { SlashCommandBuilder } = require('../lib.js');
 const { zKomendy, podpowiedz } = require('../modules/restock.js');
 

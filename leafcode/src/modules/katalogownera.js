@@ -1,7 +1,3 @@
-// 🍂 LeafCode︲CENNIK (Panel ownera → „Cennik”): kategoria → pakiet → usługa, wszystko w jednej prywatnej wiadomości.
-// Dodawanie, zmiana i usuwanie na każdym poziomie, a „Zmień ceny” poprawia wszystkie ceny z pakietu naraz. Cena 0 albo puste pole = wycena indywidualna.
-// „Projekty jednocześnie” to limit tej usługi (potem jest „Brak terminów”). Zdjęcia (np. podgląd bota) dodajesz w tym samym okienku co cenę – bot trzyma je w bazie.
-// Panel #cennik odświeża się sam, a nowe tickety liczą już po nowej cenie.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -16,7 +12,7 @@ const K = config.katalog;
 const TYTUL = 'Cennik';
 const NAZWY = { kategoria: 'Kategoria', oferta: 'Pakiet', produkt: 'Usługa' };
 const KOGO = { kategoria: 'kategorię', oferta: 'pakiet', produkt: 'usługę' };
-const RODZAJ = { kategoria: 'a', oferta: 'y', produkt: 'a' }; // „Nowa kategoria”, „Nowy pakiet”
+const RODZAJ = { kategoria: 'a', oferta: 'y', produkt: 'a' };
 const ILE = { kategoria: ['kategoria', 'kategorie', 'kategorii'], oferta: ['pakiet', 'pakiety', 'pakietów'], produkt: ['usługa', 'usługi', 'usług'] };
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const BRAK = () => ODP('**Tej pozycji** nie ma już w __cenniku__.', 'err');
@@ -25,7 +21,6 @@ const limitTxt = (n) => (n === null ? 'Bez limitu' : String(n));
 const kto = (i, slowo) => ui.row(slowo, `<@${i.user.id}>`, e('korona'));
 const opcje = (lista) => lista.map((x) => ({ label: x.name, value: x.key, emoji: e(x.icon) }));
 
-// ───────────── WIDOKI ─────────────
 const karta = (title, blocks, rows) => ui.panel({ title, blocks, rows, ephemeral: true, cennik: true });
 const pusto = (kind) => ui.quote(`**Nie ma** tu jeszcze ${ILE[kind][2]}. Dodaj **${{ kategoria: 'pierwszą kategorię', oferta: 'pierwszy pakiet', produkt: 'pierwszą usługę' }[kind]}**.`, e('info'));
 async function start(guildId) {
@@ -73,15 +68,12 @@ function widokProduktu(p) {
     ],
   );
 }
-// widok miejsca o tym kluczu ('' = lista kategorii); już go nie ma → lista kategorii
 async function widok(guildId, key) {
   const x = key && (await katalog.jeden(guildId, key));
   if (!x) return start(guildId);
   return x.kind === 'kategoria' ? widokKategorii(guildId, x) : x.kind === 'oferta' ? widokOferty(guildId, x) : widokProduktu(x);
 }
 
-// ───────────── OKIENKA ─────────────
-// aktualna ikonka zawsze jest na liście (także spoza config.katalog.icons)
 const ikonki = (teraz) => {
   const lista = K.icons.some(([k]) => k === teraz) || !teraz ? K.icons : [[teraz, 'Obecna'], ...K.icons];
   return lista.slice(0, 25).map(([value, label], n) => ({ label, value, emoji: e(value), default: teraz ? value === teraz : !n }));
@@ -101,21 +93,18 @@ const okienkoProduktu = (id, tytul, p) =>
   ]);
 const linieCen = (lista) => lista.map((p, n) => `${n + 1}. ${p.name.replace(/=/g, '-')} = ${cenaTxt(p.priceGr)}`).join('\n');
 
-// nazwa bez znaków formatowania
 const nazwaZ = (s) => ui.clean(s).replace(/[*~|]/g, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 const zlaCena = (gr) => (gr === null ? '**Cenę** wpisz jako liczbę, np. __100.00__.' : gr > K.maxOrder * 100 ? `Maksymalna **cena** to ${ui.code(ui.kwota(K.maxOrder))}.` : null);
-// to, co wpisał właściciel → { dane } albo { blad }
 function czytaj(i, kind) {
   const name = nazwaZ(ui.wartosc(i, 'name'));
   if (name.length < 2) return { blad: '**Nazwa** musi mieć co najmniej __2 znaki__.' };
   if (kind !== 'produkt') return { dane: { name, icon: config.emojis[ui.wartosc(i, 'icon')] ? ui.wartosc(i, 'icon') : K.icons[0][0] } };
-  const priceGr = ui.wartosc(i, 'price') ? ui.grosze(ui.wartosc(i, 'price')) : 0; // 0 = wycena indywidualna
+  const priceGr = ui.wartosc(i, 'price') ? ui.grosze(ui.wartosc(i, 'price')) : 0;
   if (zlaCena(priceGr)) return { blad: zlaCena(priceGr) };
   const ile = ui.wartosc(i, 'stock');
   if (ile && !/^\d{1,5}$/.test(ile)) return { blad: '**Liczbę projektów** wpisz jako liczbę, np. __3__.' };
   return { dane: { name, priceGr, info: nazwaZ(ui.wartosc(i, 'info')), stock: ile ? Number(ile) : null } };
 }
-// zdjęcia z okienka → { zdjecia } (null = nikt nic nie dodał) albo { blad }
 const OBRAZ = /\.(png|jpe?g|gif|webp)$/i;
 async function czytajZdjecia(i) {
   const pliki = ui.pliki(i, 'photos').slice(0, K.photos);
@@ -129,7 +118,6 @@ async function czytajZdjecia(i) {
   }));
   return { zdjecia };
 }
-// zapisuje zdjęcia i mówi, gdy się nie uda (sama usługa i tak jest już zapisana)
 async function zapiszZdjecia(i, key) {
   const { zdjecia, blad } = await czytajZdjecia(i).catch((err) => {
     console.error('⚠️ Zdjęcia usługi:', err.message);
@@ -140,8 +128,6 @@ async function zapiszZdjecia(i, key) {
   return zdjecia ? zdjecia.length : 0;
 }
 
-// ───────────── ZAPIS ─────────────
-// panel z kategoriami, #zmiany i log – po każdej zmianie to samo
 async function ogloszenie(i, tytul, wiersze) {
   registry.refreshSoon(i.guild, 'products', 1000);
   registry.refreshSoon(i.guild, 'calculator', 1000);
@@ -164,7 +150,7 @@ async function zapiszNowy(i, kind, parent = '') {
   await i.deferUpdate();
   const x = await katalog.dodaj(i.guildId, { ...dane, kind, parent });
   const fotki = kind === 'produkt' ? await zapiszZdjecia(i, x.key) : 0;
-  await i.editReply(ui.forEdit(await widok(i.guildId, kind === 'produkt' ? parent : x.key))); // od razu widać, gdzie dodać następne
+  await i.editReply(ui.forEdit(await widok(i.guildId, kind === 'produkt' ? parent : x.key)));
   return ogloszenie(i, `Now${RODZAJ[kind]} ${NAZWY[kind].toLowerCase()}`, [ui.row(NAZWY[kind], ui.code(x.name), e(x.icon || 'pudelko')), await gdzie(i.guildId, x), ...(kind === 'produkt' ? [ui.row('Cena', ui.code(katalog.cena(x.priceGr)), e('pieniadze')), x.stock === null ? null : ui.row('Projekty jednocześnie', ui.code(limitTxt(x.stock)), e('zegar')), fotki ? ui.row('Zdjęcia', ui.code(fotki), e('obraz')) : null] : []), kto(i, 'Dodaje')].filter(Boolean));
 }
 const strzalka = (a, b) => `${ui.code(a || 'Brak')} ➜ ${ui.code(b || 'Brak')}`;
@@ -186,11 +172,10 @@ async function zapiszZmiane(i, key) {
     stary.stock === nowy.stock ? null : ui.row('Projekty jednocześnie', strzalka(limitTxt(stary.stock), limitTxt(nowy.stock)), e('zegar')),
     fotki ? ui.row('Nowe zdjęcia', ui.code(fotki), e('obraz')) : null,
   ].filter(Boolean);
-  if (!wiersze.length && stary.icon === nowy.icon) return null; // nic się nie zmieniło
-  if (!wiersze.length) return ['products', 'hosting'].forEach((k) => registry.refreshSoon(i.guild, k, 1000)); // sama ikonka
+  if (!wiersze.length && stary.icon === nowy.icon) return null;
+  if (!wiersze.length) return ['products', 'hosting'].forEach((k) => registry.refreshSoon(i.guild, k, 1000));
   return ogloszenie(i, stary.priceGr === nowy.priceGr ? 'Zmiana w cenniku' : 'Zmiana ceny', [ui.row(NAZWY[x.kind], ui.code(nowy.name), e(x.icon || 'metka')), ...wiersze, kto(i, 'Zmienia')]);
 }
-// „1. Bot Shop = 100.00” – liczy się numer linii i kwota po „=”
 async function zapiszCeny(i, key) {
   const o = await katalog.jeden(i.guildId, key, 'oferta');
   if (!o) return i.update(ui.forEdit(BRAK()));
@@ -217,7 +202,6 @@ async function usun(i, x) {
   return ogloszenie(i, `Usunięt${RODZAJ[x.kind]} ${NAZWY[x.kind].toLowerCase()}`, [ui.row(NAZWY[x.kind], ui.code(x.name), e('kosz')), droga, x.kind === 'produkt' ? null : ui.row('Usunięte usługi', ui.code(ile), e('pudelko')), kto(i, 'Usuwa')].filter(Boolean));
 }
 
-// ───────────── KLIKNIĘCIA ─────────────
 async function handle(i) {
   const [, akcja, a1, a2] = i.customId.split(':');
   if (!ids.isBoss(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
@@ -247,7 +231,6 @@ async function handle(i) {
     if (!lista.length) return pokaz(x.key);
     return i.showModal(ui.modal(`kt:cenyM:${x.key}`, 'Zmień ceny', [{ id: 'ceny', label: 'Kwoty po znaku „=” (0 = wycena)', style: 'paragraph', value: linieCen(lista), max: 4000 }]));
   }
-  // usuwanie kasuje też to, co w środku, więc bot pyta drugi raz
   if (akcja === 'us') {
     return i.update(ui.forEdit(ui.panel({
       title: 'Potwierdź usunięcie',

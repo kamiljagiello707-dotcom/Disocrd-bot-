@@ -1,8 +1,3 @@
-// 🍂 LeafCode︲ROZLICZENIA (#rozliczenia): co X dni o 00:00 nowa lista – kto ile sprzedał, ile ma do zapłaty i ✖ / ✔ czy zapłacone. Dwa przyciski:
-//   Zapłać LTC → kwota w LTC po kursie z teraz (ważna X min) i adres właściciela
-//   Podaj TXID → bot sam sprawdza przelew w blockchainie (adres, kwota, data, potwierdzenia), a niepotwierdzony sprawdza dalej co X min
-// Zapłacone → ✔ na liście, PV i log, a zawieszenie za rozliczenia znika samo. Nowe rozliczenie i przypomnienia (config.settlements.remindDays) lecą na PV.
-// Wszystko liczy się od dat w bazie, więc działa też po restarcie. Kwotę, termin, adres i kto płaci ustawia Panel Rozliczeń (settlepanel.js).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -23,34 +18,29 @@ const C = config.ltc;
 const MIN = 60 * 1000;
 const H = 60 * MIN;
 const DZIEN = 24 * H;
-const NA_LISCIE = 25; // tyle osób mieści się w jednej wiadomości
+const NA_LISCIE = 25;
 const [RECZNIE, DAROWANE] = ['Ręcznie', 'Darowane'];
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 const { goly, linkTx } = wplaty;
 const POWOD = { ...wplaty.POWOD, stary: '**Ten przelew** jest __starszy__ niż rozliczenie.' };
-const ROZL = 'rozliczenie'; // rodzaj wpłaty w LtcPayment
+const ROZL = 'rozliczenie';
 
-// ───────────── DANE ─────────────
 const ustawieniaSerwera = async (guildId) => (await Guild.findOne({ guildId }, { ltcAddress: 1, settleNext: 1 }).lean()) || {};
 const adres = async (guildId) => (await ustawieniaSerwera(guildId)).ltcAddress || C.address;
 const nastepne = async (guildId) => (await ustawieniaSerwera(guildId)).settleNext || '';
 const niezaplacone = (guildId, sellerId) => Due.find({ guildId, sellerId, paidAt: null }).sort({ number: 1 }).lean();
 const suma = (lista) => lista.reduce((a, d) => a + d.amountGr, 0);
 const dlug = async (guildId, sellerId) => suma(await niezaplacone(guildId, sellerId));
-// kto ile ma do zapłaty (ze wszystkich rozliczeń), od największej kwoty → Map(id → kwota)
 async function dlugi(guildId) {
   const lista = await Due.aggregate([{ $match: { guildId, paidAt: null } }, { $group: { _id: '$sellerId', gr: { $sum: '$amountGr' } } }, { $sort: { gr: -1, _id: 1 } }]);
   return new Map(lista.map((d) => [d._id, d.gr]));
 }
-// ile kto sprzedał od podanej daty → Map(id → kwota)
 async function obroty(guildId, osoby, od) {
   const lista = await Sale.aggregate([{ $match: { guildId, sellerId: { $in: osoby }, ...(od ? { createdAt: { $gte: od } } : {}) } }, { $group: { _id: '$sellerId', gr: { $sum: '$amountGr' } } }]);
   return new Map(lista.map((d) => [d._id, d.gr]));
 }
 const platnicy = (guildId) => sellers.aktywni(guildId, { free: false });
 
-// ───────────── LISTA ─────────────
-// „✖︲@osoba” i pod spodem szare „Obrót: … • Do zapłaty: …” (znak: tak = zapłacone, nie = czeka)
 const osoba = (id, obrot, gr, znak = 'zegar') => `${ui.linia(e(znak), `<@${id}>`)}\n> -# Obrót: ${ui.code(ui.zl(obrot))} • ${znak === 'tak' ? 'Zapłacone' : 'Do zapłaty'}: ${ui.code(ui.zl(gr))}`;
 function wyglad(linie, przyciski) {
   const reszta = linie.length > NA_LISCIE ? [ui.quote(`i jeszcze ${ui.code(ui.odm(linie.length - NA_LISCIE, 'osoba', 'osoby', 'osób'))}`)] : [];
@@ -62,13 +52,11 @@ function wyglad(linie, przyciski) {
     footer: TX.title,
   });
 }
-// lista jednego rozliczenia: najnowsza ma przyciski i całą zaległość, starsze zostają jako historia
 async function karta(guild, okres, najnowsza = true) {
   const [lista, razem] = await Promise.all([Due.find({ guildId: guild.id, number: okres.number }).sort({ turnoverGr: -1, _id: 1 }).lean(), dlugi(guild.id)]);
   const linie = lista.map((d) => osoba(d.sellerId, d.turnoverGr, !d.paidAt && najnowsza ? razem.get(d.sellerId) || d.amountGr : d.amountGr, d.paidAt ? 'tak' : 'nie'));
   return wyglad(linie, najnowsza);
 }
-// zanim minie pierwszych X dni: kto będzie płacił i ile
 async function zapowiedz(guild) {
   const osoby = (await platnicy(guild.id)).map((s) => s.userId);
   if (!osoby.length) return wyglad([ui.quote(TX.empty, e('info'))], true);
@@ -84,7 +72,6 @@ const wiadomosc = async (guild, { channelId, messageId }) => {
   const ch = channelId && (await guild.channels.fetch(channelId).catch(() => null));
   return ch && messageId ? ch.messages.fetch(messageId).catch(() => null) : null;
 };
-// ktoś zapłacił → ✔ na każdej liście, której to dotyczy
 async function odswiez(guild, numery) {
   const okresy = await Period.find({ guildId: guild.id, number: { $in: [...new Set(numery)] } }).lean();
   const nowy = await ostatnie(guild.id);
@@ -95,13 +82,10 @@ async function odswiez(guild, numery) {
   for (const k of ['settlements', 'settlePanel']) registry.refreshSoon(guild, k, 1000);
 }
 
-// ───────────── NOWE ROZLICZENIE ─────────────
-// pierwsza osoba zaczyna sprzedawać → pierwsze rozliczenie za X dni
 async function zaplanuj(guild) {
   if ((await nastepne(guild.id)) || !(await platnicy(guild.id)).length) return;
   await Guild.updateOne({ guildId: guild.id, settleNext: { $in: ['', null] } }, { settleNext: ui.plusDni(ui.dzien(), ustawienia.wez(guild.id, 'settleDays')) });
 }
-// przerwane w połowie (restart) dokończy się samo: ten sam dzień to dalej to samo rozliczenie, a każda osoba jest w nim raz
 async function nowe(guild, dzis) {
   const gid = guild.id;
   const wszyscy = await platnicy(gid);
@@ -112,11 +96,9 @@ async function nowe(guild, dzis) {
     const ile = await obroty(gid, osoby, poprzednie?.createdAt);
     for (const sellerId of osoby) await Due.updateOne({ guildId: gid, number: okres.number, sellerId }, { $setOnInsert: { day: dzis, amountGr: okres.amountGr, turnoverGr: ile.get(sellerId) || 0 } }, { upsert: true });
   }
-  // nikt już nie sprzedaje → termin ustawi się od nowa razem z pierwszą osobą
   await Guild.updateOne({ guildId: gid }, { settleNext: wszyscy.length ? ui.plusDni(dzis, ustawienia.wez(gid, 'settleDays')) : '' });
   for (const k of ['settlements', 'settlePanel']) registry.refreshSoon(guild, k);
 }
-// lista nowego rozliczenia: nowa wiadomość z pingiem, a poprzednia traci przyciski (panel sprzed pierwszego rozliczenia znika)
 async function wyslijListe(guild) {
   const okres = await ostatnie(guild.id);
   if (!okres || okres.messageId) return;
@@ -132,15 +114,13 @@ async function wyslijListe(guild) {
   const m = stary && (await wiadomosc(guild, stary));
   if (!m) return;
   if (!poprzednie) return void (await m.delete().catch(() => {}));
-  await Period.updateOne({ _id: poprzednie._id }, { channelId: m.channelId, messageId: m.id }); // po /setup lista mogła wisieć gdzie indziej
+  await Period.updateOne({ _id: poprzednie._id }, { channelId: m.channelId, messageId: m.id });
   await ui.edytuj(m, await karta(guild, poprzednie, false)).catch((err) => console.error('⚠️ Stara lista rozliczeń:', err.message));
 }
 
-// ───────────── PV ─────────────
 const pv = async (guild, userId, tytul, linie, rows = []) => (await guild.client.users.fetch(userId).catch(() => null))?.send(ui.panel({ title: tytul, blocks: [[].concat(linie).filter((x) => x !== null).join('\n')], rows, footer: TX.title })).catch(() => {});
 const doListy = (guild) => (ids.channelUrl(guild.id, 'settlements') ? [ui.buttons(ui.linkButton(ids.channelUrl(guild.id, 'settlements'), 'Opłać rozliczenie', e('ltc')))] : []);
 const przypomnienie = async (guild, id) => pv(guild, id, 'Przypomnienie', ui.quote(`**Czeka** na Ciebie __rozliczenie__ do opłacenia: ${ui.code(ui.zl(await dlug(guild.id, id)))}`, e('zegar')), doListy(guild));
-// po X dniach w południe; bot był wyłączony dłużej → leci tylko jedno
 async function przypomnij(guild) {
   const okres = await ostatnie(guild.id);
   const dni = okres ? (Date.now() - ui.poczatekDnia(ui.naDate(okres.day)).getTime()) / DZIEN : 0;
@@ -151,7 +131,6 @@ async function przypomnij(guild) {
     if (moje.modifiedCount) await przypomnienie(guild, d.sellerId);
   }
 }
-// „Wyślij przypomnienie” w Panelu rozliczeń → do ilu osób poszło
 async function przypomnijWszystkim(guild) {
   const osoby = [...(await dlugi(guild.id)).keys()];
   for (const id of osoby) await przypomnienie(guild, id);
@@ -159,8 +138,6 @@ async function przypomnijWszystkim(guild) {
   return osoby.length;
 }
 
-// ───────────── ZAPŁACONE ─────────────
-// dueIds = które opłaty (brak = wszystkie zaległe tej osoby) → { gr, numery rozliczeń }; dwa kliknięcia naraz nie policzą nic dwa razy
 async function oplac(guild, sellerId, { dueIds, method = 'LTC', txid = '', byId = null, wplynelo }) {
   const lista = (await niezaplacone(guild.id, sellerId)).filter((d) => !dueIds || dueIds.some((x) => String(x) === String(d._id)));
   const moje = [];
@@ -168,7 +145,6 @@ async function oplac(guild, sellerId, { dueIds, method = 'LTC', txid = '', byId 
   const gr = suma(moje);
   const darowane = method === DAROWANE;
   if (!gr && !wplynelo) return { gr, numery: [] };
-  // przelew za coś, co administracja odhaczyła już ręcznie = nadpłata
   await log(guild, 'finanse', !gr ? 'Nadpłata' : darowane ? 'Zwolnienie z opłaty' : 'Rozliczenie opłacone', [
     ui.row('Developer', `<@${sellerId}>`, e('osoba')),
     gr ? ui.row('Kwota', ui.code(ui.zl(gr)), e('pieniadze')) : null,
@@ -183,7 +159,6 @@ async function oplac(guild, sellerId, { dueIds, method = 'LTC', txid = '', byId 
   if (!(await dlug(guild.id, sellerId))) await zawieszenia.poWplacie(guild, sellerId);
   return { gr, numery: moje.map((d) => d.number) };
 }
-// pomyłka przy odhaczaniu (wpłat LTC cofnąć się nie da – są sprawdzone w blockchainie) → ile wróciło na listę
 async function cofnij(guild, sellerId, numery, byId) {
   const filtr = { guildId: guild.id, sellerId, number: { $in: numery }, paidAt: { $ne: null }, method: { $in: [RECZNIE, DAROWANE] } };
   const lista = await Due.find(filtr).lean();
@@ -194,11 +169,9 @@ async function cofnij(guild, sellerId, numery, byId) {
   return suma(lista);
 }
 
-// ───────────── PŁATNOŚĆ LTC ─────────────
 const widokPlatnosci = (p) => wplaty.widok(p, 'st:txid', TX.title);
 const swieze = (i, status) => wplaty.swieze(i.guildId, i.user.id, ROZL, status);
 const NIC = '**Nie masz** nic do __zapłaty__!';
-// kwota za wszystkie zaległe opłaty (null = nie ma kursu LTC)
 const wystaw = (i, lista, address) => wplaty.wystaw(i.guildId, i.user.id, ROZL, { amountGr: suma(lista), dueIds: lista.map((d) => d._id), address, since: new Date(Math.min(...lista.map((d) => d.createdAt.getTime())) - DZIEN) });
 async function zaplacLtc(i) {
   const lista = await niezaplacone(i.guildId, i.user.id);
@@ -211,8 +184,6 @@ async function zaplacLtc(i) {
   return p ? widokPlatnosci(p) : ODP(POWOD.bezKursu, 'err');
 }
 
-// ───────────── TXID ─────────────
-// zapłacone → opłaty tej osoby znikają z listy; null = ktoś już użył tego TXID
 async function przyjmij(guild, p, tx, wplynelo) {
   const r = await wplaty.oznacz(p, tx, wplynelo);
   if (!r) return null;
@@ -229,23 +200,21 @@ async function podanyTxid(i) {
   const lista = await niezaplacone(i.guildId, i.user.id);
   if (!lista.length) return ODP(NIC, 'info');
   if (await wplaty.uzyty(txid, i.user.id)) return ODP(POWOD.uzyty, 'err');
-  await wplaty.odNowa(i.guildId, i.user.id, ROZL); // liczy się ten TXID, a nie poprzedni
+  await wplaty.odNowa(i.guildId, i.user.id, ROZL);
   let platnosci = await LtcPayment.find(swieze(i, 'waiting')).sort({ amountGr: -1, litoshi: 1 });
   if (!platnosci.length) {
-    // przelew bez klikania „Zapłać LTC” – liczymy po kursie z teraz
     const adr = await adres(i.guildId);
     if (!ltc.czyAdres(adr)) return ODP(POWOD.bezLtc, 'err');
     const p = await wystaw(i, lista, adr);
     if (!p) return ODP(POWOD.bezKursu, 'err');
     platnosci = [p];
   }
-  // zapamiętaj TXID i sprawdzaj dalej w tle
   const dalej = async (p, dane) => ((await wplaty.zapamietaj(p, txid, dane)) ? ODP(POWOD.wToku, 'info') : ODP(POWOD.uzyty, 'err'));
   let tx;
   try {
     tx = await ltc.transakcja(txid);
   } catch (err) {
-    if (!err.brak) console.error('⚠️ TXID:', err.message); // świeżego przelewu może jeszcze nie być widać, a blockchain chwilowo nie odpowiadać
+    if (!err.brak) console.error('⚠️ TXID:', err.message);
     return dalej(platnosci[0]);
   }
   const { wynik, p, wplynelo } = await wplaty.ocen(platnosci, tx);
@@ -258,7 +227,6 @@ async function podanyTxid(i) {
   return ODP(POWOD[wynik], 'err');
 }
 
-// ───────────── PRZYCISKI ─────────────
 async function handle(i) {
   const [, akcja] = i.customId.split(':');
   if (akcja === 'txid') {
@@ -270,7 +238,6 @@ async function handle(i) {
   return i.editReply(ui.forReply(await (akcja === 'ltc' ? zaplacLtc(i) : podanyTxid(i))));
 }
 
-// ───────────── AUTOMAT (co minutę) ─────────────
 async function sprawdz(guild, p) {
   const { wynik, p: pasuje, tx, wplynelo } = await wplaty.sprawdz(p);
   if (wynik === 'czeka') return null;

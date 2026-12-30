@@ -1,4 +1,3 @@
-// /hosting [osoba] – hostingi klientów: termin, dane serwera, dodawanie i usuwanie
 const { SlashCommandBuilder } = require('../lib.js');
 const ui = require('../style/ui.js');
 const hosting = require('../modules/hosting.js');

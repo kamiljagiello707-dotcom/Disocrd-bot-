@@ -1,4 +1,3 @@
-// /awans osoba ranga [powod] – nowa ranga w zespole (stara znika sama) i karta na #awanse
 const { SlashCommandBuilder } = require('../lib.js');
 const team = require('../modules/team.js');
 

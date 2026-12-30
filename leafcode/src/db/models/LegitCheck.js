@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲legit checki (bot wystawia je po „Potwierdź Odbiór” w tickecie) – z nich liczą się dzienne statystyki, rekord i statystyki developerów
 const { Schema, model } = require('mongoose');
 const { id, grosze } = require('./wspolne.js');
 
@@ -6,13 +5,13 @@ const schema = new Schema(
   {
     guildId: id(),
     number: { type: Number, required: true, min: 1 },
-    userId: id(), // kto kupił
-    sellerId: id(), // od kogo
+    userId: id(),
+    sellerId: id(),
     product: { type: String, required: true, maxlength: 200 },
     amountGr: grosze(),
     method: { type: String, default: '', maxlength: 60 },
-    text: { type: String, default: '', maxlength: 400 }, // cała treść – pokazuje ją „Nasza Kadra” (ostatnie legit checki)
-    confirmed: { type: Boolean, default: false }, // klient potwierdził odbiór (false = czas minął)
+    text: { type: String, default: '', maxlength: 400 },
+    confirmed: { type: Boolean, default: false },
     confirmedAt: { type: Date, default: null },
     messageId: { type: String, default: null },
     ticketCode: { type: String, default: null },
@@ -24,6 +23,6 @@ schema.index({ guildId: 1, number: 1 }, { unique: true });
 schema.index({ guildId: 1, day: 1 });
 schema.index({ guildId: 1, sellerId: 1, createdAt: -1 });
 schema.index({ guildId: 1, userId: 1 });
-schema.index({ guildId: 1, ticketCode: 1 }, { unique: true, partialFilterExpression: { ticketCode: { $type: 'string' } } }); // jeden ticket = jedna legit check
+schema.index({ guildId: 1, ticketCode: 1 }, { unique: true, partialFilterExpression: { ticketCode: { $type: 'string' } } });
 schema.index({ messageId: 1 }, { sparse: true });
 module.exports = model('LegitCheck', schema);

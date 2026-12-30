@@ -1,9 +1,3 @@
-// 🍂 LeafCode︲LEGIT CHECKI. Po „Zrealizowano” w tickecie pojawia się „Potwierdź odbiór” z zielonym przyciskiem.
-//   klient klika na czas    → na #legit-checki pojawia się karta „Odbiór projektu potwierdzony”, a ticket po chwili zamyka się sam
-//   nie klika przez X h     → karta i tak jest publikowana, ale jako niepotwierdzona; ticket też się zamyka,
-//                             chyba że klient coś jeszcze napisał – wtedy zostaje otwarty, a późne kliknięcie poprawia kartę na potwierdzoną
-//   zespół zamyka wcześniej → karta jest publikowana jako niepotwierdzona • zwrot → karta znika
-// Termin siedzi w bazie (Ticket.confirmUntil), więc restart bota niczego nie gubi. Nowy rekord dnia → wiadomość na kanale LC.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -24,7 +18,6 @@ const kanalLc = async (guild) => {
   return (id && (await guild.channels.fetch(id).catch(() => null))) || null;
 };
 
-// jeden ticket = jedna rzecz naraz (kliknięcie klienta i koniec czasu w tej samej chwili nie wystawią dwóch legit checków)
 const wKolejce = new Map();
 function poKolei(klucz, fn) {
   const ostatnia = (wKolejce.get(klucz) || Promise.resolve()).catch(() => {}).then(fn);
@@ -34,17 +27,14 @@ function poKolei(klucz, fn) {
   return ostatnia;
 }
 
-// ───────────── STATYSTYKI DNIA I REKORD ─────────────
 async function statyDnia(guildId, day) {
   const [r] = await LegitCheck.aggregate([{ $match: { guildId, day } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$amountGr' } } }]);
   return { n: r?.n || 0, gr: r?.gr || 0 };
 }
-// najlepszy dzień → { n, day } (liczony z samych legit checków, więc usunięty LC niczego nie psuje); przed = tylko dni przed tym dniem
 async function rekord(guildId, przed) {
   const [r] = await LegitCheck.aggregate([{ $match: { guildId, ...(przed ? { day: { $lt: przed } } : {}) } }, { $group: { _id: '$day', n: { $sum: 1 } } }, { $sort: { n: -1, _id: 1 } }, { $limit: 1 }]);
   return r ? { n: r.n, day: r._id } : null;
 }
-// po każdym LC: licznik w nazwie kanału i wiadomość, gdy dzisiejszy dzień właśnie przebił najlepszy
 async function poLc(guild, ch) {
   await liczniki.odswiez(guild, 'lc');
   const dzis = ui.dzien();
@@ -53,7 +43,6 @@ async function poLc(guild, ch) {
   await ch?.send(ui.info([ui.quote(`**Najlepszy dzień** w naszej __historii__: ${ui.code(lcTxt(n))}`, e('ogien'))], { title: 'Nowy rekord', footer: TX.title })).catch(() => {});
 }
 
-// ───────────── KARTA NA #legit-checki ─────────────
 const kartaLc = (lc) =>
   ui.panel({
     title: TX.title,
@@ -67,7 +56,6 @@ const kartaLc = (lc) =>
     banner: 'lc',
     footer: ui.MARKA,
   });
-// wystawia legit check z ticketa (tylko raz) → { lc, nowa }; karta, której nie udało się wysłać przed restartem, leci teraz
 async function wystaw(guild, t, confirmed) {
   const gid = guild.id;
   let lc = await LegitCheck.findOne({ guildId: gid, ticketCode: t.code });
@@ -104,7 +92,6 @@ async function wystaw(guild, t, confirmed) {
   return { lc, nowa };
 }
 
-// ───────────── „POTWIERDŹ ODBIÓR” W TICKECIE ─────────────
 const kartaOdbioru = (t, { klikniete = false } = {}) =>
   ui.panel({
     title: TX.confirmTitle,
@@ -130,7 +117,6 @@ async function popros(guild, ch, t) {
   await user?.send(ui.panel({ title: TX.confirmTitle, blocks: [ui.quote(ui.fill(TX.dm, { time: ui.ts(t.confirmUntil, 'f') }), e('pudelko'))], rows: zarobki.doTicketa(t), footer: TX.title })).catch(() => {});
 }
 const kartaOdbioruMsg = async (ch, t) => (t.confirmMsgId && (await ch.messages.fetch(t.confirmMsgId).catch(() => null))) || null;
-// ostatnia wiadomość w tickecie: co się stało + kiedy się zamknie; developer nie wpisał jeszcze zarobku → ticket czeka, aż sam go zamknie
 async function koniec(guild, ch, t, linie, { title, reason }) {
   const { profitGr } = (await Ticket.findById(t._id, { profitGr: 1 }).lean()) || {};
   t.profitGr = profitGr ?? null;
@@ -143,7 +129,6 @@ async function koniec(guild, ch, t, linie, { title, reason }) {
   await ch.send(ui.info([...linie, ui.linia(e('zegar'), ui.fill(TX.closing, { when: ui.ts(kiedy) }))], { title, footer: ui.MARKA, mentions: { users: [t.userId] } })).catch(() => {});
   await require('./tickets.js').zaplanujZamkniecie(guild, t, { reason, delaySec: L.closeAfterSec, cicho: true });
 }
-// klient zgłasza problem → czas na „Potwierdź odbiór” liczy się od nowa (→ nowy termin albo null, gdy nie ma już czego przedłużać)
 const przedluz = (ch, stary) =>
   poKolei(stary.code, async () => {
     const t = await Ticket.findOneAndUpdate({ _id: stary._id, status: 'open', confirmUntil: { $ne: null }, confirmedAt: null, lcDone: { $ne: true }, refundedAt: null }, { confirmUntil: new Date(Date.now() + L.confirmH * H), lcRemindedAt: null }, { returnDocument: 'after' });
@@ -169,18 +154,17 @@ async function potwierdz(i) {
   });
 }
 
-// co minutę, dla każdego zrealizowanego ticketa (woła to tick ticketów)
 const pilnuj = (guild, ch, stary) =>
   poKolei(stary.code, async () => {
     const t = await Ticket.findOne({ _id: stary._id, status: 'open', closeAt: null, refundedAt: null, realizedAt: { $ne: null } });
     if (!t) return;
     const teraz = Date.now();
-    if (t.confirmedAt && !t.settleAskedAt) return dokonczPotwierdzone(guild, ch, t); // przerwane w połowie (restart bota) → dokańczamy
+    if (t.confirmedAt && !t.settleAskedAt) return dokonczPotwierdzone(guild, ch, t);
     if (t.lcDone) return zarobki.przypomnij(guild, ch, t);
     if (!t.confirmUntil) return teraz - t.realizedAt.getTime() > 2 * MIN ? popros(guild, ch, t) : null;
     if (t.confirmUntil.getTime() <= teraz) {
       await wystaw(guild, t, false);
-      if (t.waitingSince) return; // klient coś jeszcze pisze – ticket zostaje, a przycisk dalej działa
+      if (t.waitingSince) return;
       const msg = await kartaOdbioruMsg(ch, t);
       if (msg) await msg.delete().catch(() => {});
       return koniec(guild, ch, t, [ui.linia(e('uwaga'), TX.expired)], { title: 'Czas minął', reason: 'Brak potwierdzenia odbioru' });
@@ -189,20 +173,17 @@ const pilnuj = (guild, ch, stary) =>
     const r = await Ticket.updateOne({ _id: t._id, lcRemindedAt: null }, { lcRemindedAt: new Date() });
     if (r.modifiedCount) await ch.send(ui.info([ui.linia(e('zegar'), ui.fill(TX.remind, { user: `<@${t.userId}>`, when: ui.ts(t.confirmUntil) }))], { title: 'Przypomnienie', footer: ui.MARKA, mentions: { users: [t.userId] } }));
   });
-// ticket znika przed potwierdzeniem (zamknięty przez zespół albo usunięty kanał) → legit check i tak zostaje
 const przyZamknieciu = (guild, t) => (t.realizedAt && !t.refundedAt && !t.lcDone ? poKolei(t.code, () => wystaw(guild, t, Boolean(t.confirmedAt))) : null);
 
-// PV dla developera: „Nowy legit check”
 async function powiadomSprzedawce(guild, lc, t) {
   if (L.notifySeller === false) return;
-  const zamknij = t.status === 'open' && zarobki.czeka(t); // ticket czeka już tylko na developera
+  const zamknij = t.status === 'open' && zarobki.czeka(t);
   const [ile, user] = await Promise.all([LegitCheck.countDocuments({ guildId: guild.id, sellerId: lc.sellerId }), guild.client.users.fetch(lc.sellerId).catch(() => null)]);
   await user
     ?.send(ui.panel({ title: 'Nowy legit check', blocks: [[ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Usługa', ui.code(lc.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)), e('pieniadze')), ui.row('Łącznie', ui.code(lcTxt(ile)), e('legit')), ...(zamknij ? ['', ui.cta(config.texts.settled.dmCta)] : [])].join('\n')], rows: zamknij ? zarobki.doTicketa(t) : [], footer: TX.title }))
     .catch(() => {});
 }
 
-// ktoś usunął kartę z kanału → LC znika z bazy (liczniki wracają)
 async function messageDelete(msg) {
   if (!msg.guild || msg.channelId !== ids.channelId(msg.guild.id, 'lc')) return;
   const lc = await LegitCheck.findOneAndDelete({ guildId: msg.guild.id, messageId: msg.id });
@@ -210,7 +191,6 @@ async function messageDelete(msg) {
   await liczniki.odswiez(msg.guild, 'lc');
   await log(msg.guild, 'lc', `Usunięty legit check #${lc.number}`, [ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Usługa', ui.code(lc.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)), e('pieniadze'))]);
 }
-// zwrot zamówienia → legit check znika razem z kartą, a „Potwierdź odbiór” z ticketa
 const usunPoZwrocie = (guild, t) =>
   poKolei(t.code, async () => {
     const naTickecie = t.status === 'open' && t.confirmMsgId && (await guild.channels.fetch(t.channelId).catch(() => null));

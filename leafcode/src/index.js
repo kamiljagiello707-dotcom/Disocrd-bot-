@@ -1,12 +1,6 @@
-// 🍂 LeafCode︲start bota: .env → MongoDB → Discord. Moduły z folderu modules/ same się podpinają:
-//   prefix + handle(i)  → przyciski, menu i okienka (customId „prefix:akcja:…”)
-//   events { messageCreate, guildMemberAdd, … } → zdarzenia Discorda
-//   tick(guild) → co minutę (powiadomienia, przypomnienia, zamykanie, statystyki, rozliczenia, konkursy, promocje) – liczone od dat w bazie,
-//   więc po restarcie wszystko wraca na swoje miejsce.
 const fs = require('fs');
 const path = require('path');
 
-// .env – przez dotenv, a jak go brak, to prosty odczyt pliku
 const ENV = path.join(__dirname, '..', '.env');
 try {
   require('dotenv').config({ path: ENV, quiet: true });
@@ -31,7 +25,6 @@ const logo = require('./services/logo.js');
 const { aktualizuj } = require('./setup.js');
 const { log } = require('./logs.js');
 
-// ───────────── moduły i komendy ─────────────
 const wczytaj = (dir) =>
   fs
     .readdirSync(path.join(__dirname, dir))
@@ -45,19 +38,17 @@ const MODULY = Object.fromEntries(moduly.filter((m) => m.prefix && m.handle).map
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers, // powitalnia, weryfikacja, zaproszenia (uprzywilejowany – „Server Members Intent”)
+    GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.GuildMessageReactions, // #zaznacz·reakcje (✔ / ✖ pod panelem)
-    GatewayIntentBits.MessageContent, // cisza w ticketach, transkrypty i logi wiadomości (uprzywilejowany – „Message Content Intent”)
-    GatewayIntentBits.GuildInvites, // kto kogo zaprosił
-    GatewayIntentBits.GuildModeration, // logi: bany i dziennik zdarzeń (Anty Nuke)
-    GatewayIntentBits.GuildVoiceStates, // logi: kanały głosowe
+    GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildInvites,
+    GatewayIntentBits.GuildModeration,
+    GatewayIntentBits.GuildVoiceStates,
   ],
-  partials: [Partials.Message, Partials.Reaction, Partials.User, Partials.GuildMember], // zdarzenia także dla starszych wiadomości i osób spoza pamięci
+  partials: [Partials.Message, Partials.Reaction, Partials.User, Partials.GuildMember],
 });
 
-// ───────────── 🔒 jeden serwer ─────────────
-// bot działa tylko na serwerze z GUILD_ID (.env); z każdego innego od razu wychodzi i nic tam nie robi
 const obcy = (guildId) => Boolean(config.guildId && guildId && guildId !== config.guildId);
 async function opuscObcy(guild) {
   console.log(`🔒 Obcy serwer „${guild.name}” (${guild.id}) – bot stamtąd wychodzi.`);
@@ -74,7 +65,6 @@ async function pilnujSerwera() {
   return null;
 }
 
-// ───────────── interakcje ─────────────
 async function bezpiecznie(interaction, fn) {
   try {
     if (!db.gotowa()) {
@@ -93,7 +83,7 @@ async function bezpiecznie(interaction, fn) {
 }
 
 async function onInteraction(interaction) {
-  if (!interaction.inGuild() || obcy(interaction.guildId)) return null; // na PV bot tylko pisze – przyciski i komendy działają na serwerze
+  if (!interaction.inGuild() || obcy(interaction.guildId)) return null;
   if (interaction.isAutocomplete()) {
     const k = komendy.get(interaction.commandName);
     const wolno = k?.autocomplete && db.gotowa() && !dostep.odmowa(k, interaction.member);
@@ -108,17 +98,15 @@ async function onInteraction(interaction) {
     }
     if (!interaction.customId) return null;
     await MODULY[interaction.customId.split(':')[0]]?.handle(interaction);
-    // przycisk albo opcja z poprzedniej wersji bota – zamiast „Interakcja się nie powiodła”
     return interaction.replied || interaction.deferred ? null : interaction.reply(ui.notice(config.texts.errors.old, 'info'));
   });
 }
 client.on(Events.InteractionCreate, (i) => onInteraction(i).catch(() => {}));
 
-// ───────────── zdarzenia → moduły ─────────────
 const ZDARZENIA = [
   'messageCreate', 'messageUpdate', 'messageDelete', 'messageReactionAdd', 'messageReactionRemove', 'guildMemberAdd', 'guildMemberRemove', 'guildMemberUpdate', 'inviteCreate', 'inviteDelete',
   'channelCreate', 'channelUpdate', 'channelDelete', 'roleCreate', 'roleDelete', 'guildBanAdd', 'guildBanRemove', 'voiceStateUpdate', 'userUpdate',
-  'guildAuditLogEntryCreate', // dziennik zdarzeń: kto usuwa, banuje, zmienia uprawnienia (ochrona serwera)
+  'guildAuditLogEntryCreate',
 ];
 async function zdarzenie(nazwa, ...args) {
   if (!db.gotowa() || obcy(args[0]?.guild?.id || args[0]?.guildId || args[0]?.message?.guildId || (nazwa === 'guildAuditLogEntryCreate' && args[1].id))) return;
@@ -134,7 +122,6 @@ async function zdarzenie(nazwa, ...args) {
 }
 for (const n of ZDARZENIA) client.on(n, (...a) => zdarzenie(n, ...a));
 
-// ───────────── automaty co minutę ─────────────
 let tickTrwa = false;
 async function tick() {
   if (tickTrwa || !db.gotowa()) return;
@@ -160,7 +147,6 @@ function rotacjaStatusu() {
     if (!lista.length || !client.user) return;
     const g = client.guilds.cache.get(config.guildId) || client.guilds.cache.first();
     const dane = { name: config.name, slogan: config.slogan, members: g?.memberCount };
-    // status bez liczby (np. „Legit checki: 0” na nowym serwerze) pomijamy – bot bierze następny z listy
     let tekst = '';
     for (let n = 0; n < lista.length && !tekst; n += 1) {
       const wzor = lista[i++ % lista.length];
@@ -176,10 +162,8 @@ function rotacjaStatusu() {
   statusTimer.unref?.();
 }
 
-// cała lista osób w pamięci: skład zespołu, developera i role na panelach są znane od razu po starcie
 const poznajOsoby = (guild) => guild.members.fetch().catch((e) => console.error('⚠️ Lista osób:', e.message));
 
-// tylko = jeden serwer (bot właśnie na niego wszedł); bez tego – wszystkie
 async function rejestrujKomendy(tylko) {
   const dane = [...komendy.values()].map(dostep.dane);
   const serwery = (config.guildId ? [config.guildId] : [...client.guilds.cache.keys()]).filter((id) => !tylko || id === tylko);
@@ -208,11 +192,10 @@ async function onReady() {
   await syncAppEmojis(client);
   const serwery = await state.wczytajWszystkie();
   console.log(`✅ Ustawienia z bazy: ${serwery} ${serwery === 1 ? 'serwer' : 'serwerów'}`);
-  await pilnujSerwera(); // po wczytaniu ustawień – wtedy bot wie, na który kanał idzie log
+  await pilnujSerwera();
   for (const g of client.guilds.cache.values()) await poznajOsoby(g);
   await rejestrujKomendy();
   for (const m of moduly) if (m.onReady) await m.onReady(client).catch((e) => console.error(`⚠️ Start (${m.name || m.prefix}):`, e.message));
-  // nowa wersja bota → serwer aktualizuje się sam (kanały, role, banery); tak samo panele po każdym restarcie, a usunięte kanały znikają z bazy
   for (const gid of state.guildIds()) {
     const g = !obcy(gid) && client.guilds.cache.get(gid);
     if (!g) continue;
@@ -232,7 +215,6 @@ async function onReady() {
   console.log(`🍂 ${config.name} gotowy. Na nowym serwerze użyj komendy /setup.`);
 }
 client.once(Events.ClientReady, () => onReady().catch((e) => console.error('⚠️ Start:', e)));
-// bot dodany już po starcie: swój serwer → /setup działa bez restartu, obcy → bot od razu wychodzi
 const onGuildCreate = async (g) => {
   if (obcy(g.id)) return opuscObcy(g);
   await rejestrujKomendy(g.id);
@@ -240,7 +222,6 @@ const onGuildCreate = async (g) => {
 };
 client.on(Events.GuildCreate, (g) => onGuildCreate(g).catch((e) => console.error('⚠️ Nowy serwer:', e.message)));
 
-// ───────────── start i zamykanie ─────────────
 async function start() {
   console.log(`▶ Start bota ${config.name}...`);
   if (!config.token) {
@@ -293,6 +274,6 @@ function uruchom() {
   process.on('unhandledRejection', (e) => console.error('⚠️ Nieobsłużony błąd:', e));
   return start();
 }
-if (require.main === module) uruchom(); // „node src/index.js”; hostingi z panelem startują przez index.js w głównym folderze
+if (require.main === module) uruchom();
 
 module.exports = { uruchom, client, komendy, onInteraction, onGuildCreate, zdarzenie, tick, onReady, start, zatrzymajAutomaty };

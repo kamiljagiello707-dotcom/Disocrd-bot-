@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲wszystkie modele w jednym miejscu
 module.exports = {
   Guild: require('./Guild.js'),
   Ticket: require('./Ticket.js'),

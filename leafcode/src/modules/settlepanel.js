@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲PANEL ROZLICZEŃ (administracja): ile jest do zebrania, ile już zebrane i kiedy następne rozliczenie. Menu: odhacz wpłatę
-// (np. BLIK), daruj opłatę, zawieś za brak wpłaty, przypomnij wszystkim, kto płaci, kwota i termin, adres LTC (tylko właściciel), historia wpłat.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -14,7 +12,7 @@ const { log } = require('../logs.js');
 
 const { e } = ui;
 const TX = config.texts.settlePanel;
-const MAX_KWOTA = 1000; // PLN
+const MAX_KWOTA = 1000;
 const MAX_DNI = 60;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const zmienia = (i) => ui.row('Zmienia', `<@${i.user.id}>`, e('korona'));
@@ -55,13 +53,11 @@ registry.register('settlePanel', async (guild) => {
 });
 
 const karteczka = (title, blocks, rows = []) => ui.panel({ title, blocks, rows, ephemeral: true, footer: TX.title });
-// nick do menu; kto wyszedł z serwera – sam nick konta
 const nick = async (guild, id) => {
   const m = await guild.members.fetch(id).catch(() => null);
   return m ? sellers.czysty(m.displayName) : (await guild.client.users.fetch(id).catch(() => null))?.username || id;
 };
 
-// ───────────── ODHACZ / DARUJ ─────────────
 const ODHACZ = {
   paid: { tytul: 'Potwierdź wpłatę', tresc: '**Czyja** wpłata już __dotarła__?', ikona: 'tak', method: rozliczenia.RECZNIE, gotowe: 'Wpłata <@{id}> została **potwierdzona**: {kwota}' },
   waive: { tytul: 'Zwolnij z opłaty', tresc: '**Komu** darujesz tę __opłatę__?', ikona: 'prezent', method: rozliczenia.DAROWANE, gotowe: '<@{id}>: **zwolnienie z opłaty** {kwota}' },
@@ -69,7 +65,6 @@ const ODHACZ = {
 };
 async function ktoWisi(i, akcja) {
   const A = ODHACZ[akcja];
-  // swojej opłaty nikt sobie nie odhaczy (poza właścicielem)
   const lista = [...(await rozliczenia.dlugi(i.guildId))].filter(([id]) => !ids.swojeKonto(i.member, id)).slice(0, 25);
   if (!lista.length) return ODP('**Wszystkie** rozliczenia są __opłacone__!', 'info');
   const opcje = await Promise.all(lista.map(async ([id, gr]) => ({ label: `${ui.tnij(await nick(i.guild, id), 60)} (${ui.zl(gr)})`, value: id })));
@@ -87,7 +82,6 @@ async function odhacz(i, akcja, id) {
   return karteczka(A.tytul, [ui.quote(ui.fill(A.gotowe, { id, kwota: ui.code(ui.zl(gr)) }), e('tak'))], [ui.buttons(ui.button(`pr:undo:${id}:${numery.slice(-12).join(',')}`, 'Cofnij', e('zwrot')))]);
 }
 
-// ───────────── OSOBY OBJĘTE ROZLICZENIAMI ─────────────
 const wszyscy = async (i) => (await sellers.aktywni(i.guildId)).filter((s) => !ids.swojeKonto(i.member, s.userId)).slice(0, 25);
 async function ktoPlaci(i) {
   const lista = await wszyscy(i);
@@ -109,8 +103,6 @@ async function zapiszKtoPlaci(i) {
   return ODP('**Gotowe!** Lista osób jest __zapisana__.');
 }
 
-// ───────────── KWOTA I TERMIN ─────────────
-// „24.12.2026” → „2026-12-24” (null = nie ma takiego dnia)
 const zDaty = (txt) => {
   const m = /^\s*(\d{1,2})[.\-/ ](\d{1,2})[.\-/ ](\d{4})\s*$/.exec(txt);
   const d = m && `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
@@ -139,7 +131,6 @@ async function zapiszPlan(i) {
   const [gid, bylo] = [i.guildId, { gr: ustawienia.wez(i.guildId, 'settleGr'), ile: ustawienia.wez(i.guildId, 'settleDays'), dzien: await rozliczenia.nastepne(i.guildId) }];
   if (gr !== bylo.gr) await ustawienia.ustaw(gid, 'settleGr', gr);
   if (ile !== bylo.ile) await ustawienia.ustaw(gid, 'settleDays', ile);
-  // bez developerów nie ma czego planować – termin ustawi się sam razem z pierwszą osobą
   if (dzien && dzien !== bylo.dzien && bylo.dzien) await Guild.updateOne({ guildId: gid }, { settleNext: dzien });
   const jest = await rozliczenia.nastepne(gid);
   const data2 = (d) => ui.code(ui.dataTxt(ui.naDate(d)));
@@ -154,7 +145,6 @@ async function zapiszPlan(i) {
   return i.editReply(ui.forReply(ODP(`**Gotowe!** Rozliczenie: ${ui.code(ui.zl(gr))} od osoby co ${ui.code(dni(ile))}.`)));
 }
 
-// ───────────── ADRES LTC ─────────────
 async function okienkoLtc(i) {
   if (!ids.isOwner(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
   return i.showModal(ui.modal('pr:ltcM', 'Adres LTC', [{ id: 'adres', label: 'Adres do rozliczeń', description: 'Na ten adres developerzy przesyłają opłaty', placeholder: 'np. ltc1q...', value: await rozliczenia.adres(i.guildId), max: 100 }]));
@@ -172,13 +162,12 @@ async function zapiszLtc(i) {
   return i.editReply(ui.forReply(ODP(`**Gotowe!** Nowy adres: ${ui.code(adres)}`)));
 }
 
-// ───────────── HISTORIA I PRZYPOMNIENIE ─────────────
 async function historia(i) {
   const lista = await Due.find({ guildId: i.guildId, paidAt: { $ne: null } }).sort({ paidAt: -1 }).limit(15).lean();
   if (!lista.length) return ODP('**Nie ma** jeszcze żadnych __wpłat__.', 'info');
   return karteczka('Historia wpłat', [ui.numery('Ostatnie wpłaty', lista.map((d) => `<@${d.sellerId}> [${ui.zl(d.amountGr)}] ${d.txid ? rozliczenia.linkTx(d.txid) : `[${d.method}]`} ${ui.ts(d.paidAt)}`))]);
 }
-const ostatnio = new Map(); // guildId → kiedy poszło (raz na 10 min, żeby nikt nie dostał serii PV)
+const ostatnio = new Map();
 async function przypomnij(i) {
   const kiedy = ostatnio.get(i.guildId) || 0;
   if (Date.now() - kiedy < 10 * 60 * 1000) return ODP(ui.fill(config.texts.errors.cooldown, { when: ui.ts(kiedy / 1000 + 600) }), 'err');
@@ -187,7 +176,6 @@ async function przypomnij(i) {
   return n ? ODP(`**Gotowe!** Przypomnienie idzie do ${ui.code(ui.odm(n, 'osoby', 'osób', 'osób'))}.`) : ODP('**Wszystkie** rozliczenia są __opłacone__!', 'info');
 }
 
-// ───────────── OBSŁUGA ─────────────
 const WIDOKI = { paid: (i) => ktoWisi(i, 'paid'), waive: (i) => ktoWisi(i, 'waive'), suspend: (i) => ktoWisi(i, 'suspend'), remind: przypomnij, who: ktoPlaci, history: historia };
 async function handle(i) {
   const [, akcja, id, numery] = i.customId.split(':');

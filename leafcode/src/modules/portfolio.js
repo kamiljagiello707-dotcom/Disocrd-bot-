@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲PORTFOLIO (#portfolio): zespół dodaje realizację z Panelu developera → karta ze zdjęciami, przyciskiem do projektu i „Zamów podobny projekt”
-// (otwiera wycenę z wybranym rodzajem) oraz ping dla chętnych. Panel na dole kanału filtruje realizacje według rodzaju.
-// Usunięta karta znika też z bazy, więc lista i licznik w nazwie kanału zawsze się zgadzają.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -30,7 +27,6 @@ registry.register('portfolio', async () =>
   }),
 );
 
-// ───────────── LISTA (po wyborze rodzaju) ─────────────
 async function lista(guildId, kind) {
   const k = rodzaj(kind);
   const projekty = await Project.find({ guildId, kind: k.id, messageId: { $ne: null } }).sort({ createdAt: -1 }).limit(NA_LISCIE).lean();
@@ -44,7 +40,6 @@ async function lista(guildId, kind) {
   });
 }
 
-// ───────────── NOWA REALIZACJA ─────────────
 const okienko = () =>
   ui.modal('pf:nowaM', 'Dodaj realizację', [
     { id: 'title', label: 'Nazwa projektu', placeholder: 'np. PixelShop', min: 2, max: 80 },
@@ -91,7 +86,7 @@ async function dodaj(i) {
     mentions,
   });
   const msg = await ch.send({ ...p, files: [...p.files, ...files] }).catch(async (err) => {
-    await Project.deleteOne({ _id: projekt._id }); // karta nie poszła → realizacji nie ma też w bazie
+    await Project.deleteOne({ _id: projekt._id });
     throw err;
   });
   await Project.updateOne({ _id: projekt._id }, { channelId: ch.id, messageId: msg.id });

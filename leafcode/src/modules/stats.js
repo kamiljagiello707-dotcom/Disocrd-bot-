@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲STATYSTYKI: #statystyki (żywe liczby całego sklepu), #czy·legit (potwierdzone zakupy, oceny i głosy w jednym miejscu) i #dzienne·statystyki (kto wszedł, tickety, legit checki i sprzedaż z dzisiaj + rekordy).
-// Panele i liczniki na górze serwera odświeżają się same co config.stats.everyMin min – o „okrągłych” godzinach (12:05, 12:10…),
-// więc po restarcie nic się nie przesuwa. O północy dzień liczy się od nowa. Wiersz pojawia się dopiero, gdy jest co pokazać.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -18,7 +15,6 @@ const srednia = async (guildId, ile = true) => {
   return o ? ui.row('Średnia ocena', ui.code(`${o.sr.toFixed(1)}/5${ile ? ` (${ui.odm(o.n, 'opinia', 'opinie', 'opinii')})` : ''}`), e('gwiazda')) : null;
 };
 
-// ───────────── #czy·legit ─────────────
 registry.register('trust', async (guild) => {
   const tx = config.texts.trust;
   const guildId = guild.id;
@@ -37,7 +33,6 @@ registry.register('trust', async (guild) => {
   });
 });
 
-// ───────────── #statystyki ─────────────
 registry.register('stats', async (guild) => {
   const tx = config.texts.stats;
   const guildId = guild.id;
@@ -45,7 +40,7 @@ registry.register('stats', async (guild) => {
     liczniki.wartosc(guild, 'lc'),
     liczniki.wartosc(guild, 'clients'),
     Sale.aggregate([{ $match: { guildId } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$amountGr' }, max: { $max: '$amountGr' } } }]),
-    srednia(guildId, false), // obok ikony serwera jest mało miejsca
+    srednia(guildId, false),
   ]);
   const wiersze = [
     ui.row('Osoby na serwerze', ui.code(guild.memberCount), e('osoby')),
@@ -64,8 +59,6 @@ registry.register('stats', async (guild) => {
   });
 });
 
-// ───────────── #dzienne·statystyki ─────────────
-// sprzedaż z danego dnia i z najlepszego dnia → { dzis: grosze, naj: { gr, day } | null }
 async function sprzedaz(guildId, dzis) {
   const dni = [{ $match: { guildId } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: config.timezone } }, gr: { $sum: '$amountGr' } } }];
   const [[d], [naj]] = await Promise.all([Sale.aggregate([...dni, { $match: { _id: dzis } }]), Sale.aggregate([...dni, { $sort: { gr: -1, _id: 1 } }, { $limit: 1 }])]);
@@ -109,8 +102,7 @@ registry.register('dailyStats', async (guild) => {
   });
 });
 
-// ───────────── odświeżanie ─────────────
-const ostatnio = new Map(); // guildId → kiedy ostatnio odświeżone (po restarcie od razu)
+const ostatnio = new Map();
 async function tick(guild) {
   const teraz = Date.now();
   const ost = ostatnio.get(guild.id);

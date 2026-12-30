@@ -1,9 +1,8 @@
-// 🍂 LeafCode︲liczniki (kolejny numer LC i opinii) – $inc jest atomowy, więc dwie naraz nie dostaną tego samego numeru
 const { Schema, model } = require('mongoose');
 
 const counterSchema = new Schema(
   {
-    _id: { type: String, required: true }, // np. „123456789012345678:lc”
+    _id: { type: String, required: true },
     seq: { type: Number, default: 0, min: 0 },
   },
   { versionKey: false, collection: 'counters' },

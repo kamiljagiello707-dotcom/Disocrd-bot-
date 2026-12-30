@@ -1,4 +1,3 @@
-// /kwarantanna daj|zdejmij – przejęte konto albo podejrzana osoba: bot zabiera wszystkie rangi i daje przerwę, a potem je oddaje (tylko administracja)
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -11,7 +10,6 @@ const { log, kto } = require('../logs.js');
 
 const TX = config.texts.ochrona;
 const osoba = (o) => o.setName('osoba').setDescription('Osoba').setRequired(true);
-// wyżej stojących w zespole rusza tylko ktoś jeszcze wyżej
 const wyzej = (kto_, kogo) => ids.isOwner(kto_) || (ids.isBoss(kto_) && !ids.isBoss(kogo)) || !ids.isAdmin(kogo);
 
 module.exports = {
@@ -29,7 +27,7 @@ module.exports = {
     if (i.options.getSubcommand() === 'zdejmij') {
       const q = await Quarantine.findOne({ guildId: i.guildId, userId: user.id }).lean();
       if (!q) return odp(TX.jailNone, 'info');
-      if (!q.by && !straz.zaufany(i.guild, i.user.id)) return odp(TX.onlyTrusted, 'err'); // dał ją bot po ataku
+      if (!q.by && !straz.zaufany(i.guild, i.user.id)) return odp(TX.onlyTrusted, 'err');
       await oddaj(i.guild, user.id, i.user);
       return odp(TX.jailDone);
     }
@@ -39,7 +37,7 @@ module.exports = {
     const powod = i.options.getString('powod');
     const r = await straz.zamknij(i.guild, user.id, powod, i.user.id);
     await log(i.guild, 'ochrona', TX.jail, [ui.row('Osoba', kto(user), ui.e('osoba')), ui.row('Powód', ui.code(powod), ui.e('info')), ui.row('Kara', ui.code(r.kara), ui.e('klodka')), ui.row('Daje', `<@${i.user.id}>`, ui.e('korona'))], { user, rows: r.blad ? [] : straz.przyciski(user.id), color: ui.KOLORY.err });
-    await antynuke.licz(i.guild, i.user.id, { co: 'kick', id: user.id }); // przejęte konto administratora nie zamknie w ten sposób całej zespołu
+    await antynuke.licz(i.guild, i.user.id, { co: 'kick', id: user.id });
     return r.blad ? odp(TX.jailFail, 'err') : odp(TX.jailGiven);
   },
 };

@@ -1,16 +1,11 @@
-// 🍂 LeafCode︲DOWODY: pliki z okienek (screeny wpłat) bot wgrywa na #dowody.
-// Linki do plików z Discorda po czasie wygasają, więc w bazie trzymamy link do WIADOMOŚCI na #dowody,
-// a „Pokaż Screeny” pobiera ją na nowo i pokazuje świeże pliki.
 const ui = require('../style/ui.js');
 const logs = require('../logs.js');
 
-// limit Discorda na jeden plik (MB) zależy od boostów serwera: 10 • poziom 2: 50 • poziom 3: 100
 const limitMb = (guild) => ({ 2: 50, 3: 100 }[guild?.premiumTier] || 10);
 const zaDuzy = (guild, plik) => plik.size > limitMb(guild) * 1024 * 1024;
 const LINK_RE = /discord(?:app)?\.com\/channels\/(\d{17,20})\/(\d{17,20})\/(\d{17,20})/;
 const OBRAZ = /\.(png|jpe?g|gif|webp)(\?|$)/i;
 
-// świeże pliki z wiadomości: załączniki + zdjęcia i pliki z ramek (Components V2 potrafi trzymać je tylko tam) → [{ url, name }]
 function plikiZ(msg) {
   const out = new Map();
   const dodaj = (url, nazwa) => {
@@ -28,8 +23,6 @@ function plikiZ(msg) {
   return [...out.values()];
 }
 
-// wgraj pliki na #dowody z krótką kartą (tytuł + wiersze) → [{ url: link do wiadomości, name }]
-// plik większy niż limit serwera zostaje jako zwykły link (nic nie ginie po cichu)
 async function zapisz(guild, tytul, linie, pliki = [], { user } = {}) {
   const wszystkie = pliki.filter((p) => p?.url).slice(0, 10);
   if (!wszystkie.length) return [];
@@ -38,11 +31,9 @@ async function zapisz(guild, tytul, linie, pliki = [], { user } = {}) {
   const files = lista.map((p, n) => ({ attachment: p.url, name: `zalacznik-${n + 1}.${(/\.([a-z0-9]{2,5})$/i.exec(p.name || '')?.[1] || 'png').toLowerCase()}` }));
   const duze = zaDuze.length ? ui.row('Duże pliki', zaDuze.map((p) => `[${ui.code(p.name || 'plik')}](${p.url})`).join(' ')) : null;
   const msg = await logs.log(guild, 'proofy', tytul, [].concat(linie, duze), { user, files });
-  // brak kanału #dowody – zostają oryginalne linki (lepsze to niż nic)
   return [...lista.map((p, n) => ({ url: msg?.url || p.url, name: files[n].name })), ...zaDuze.map((p) => ({ url: p.url, name: p.name || 'plik' }))];
 }
 
-// świeże pliki dla zapisanych dowodów (wiadomość na #dowody) → [{ url, name }]
 async function pokaz(guild, proofs = []) {
   const out = [];
   const pobrane = new Map();
@@ -60,7 +51,6 @@ async function pokaz(guild, proofs = []) {
   }
   return out;
 }
-// gotowy widok „Załączniki” (prywatny): zdjęcia w galerii, inne pliki jako linki; null = nie ma czego pokazać
 async function widok(guild, proofs, tytul = 'Załączniki') {
   const swieze = await pokaz(guild, proofs);
   if (!swieze.length) return null;

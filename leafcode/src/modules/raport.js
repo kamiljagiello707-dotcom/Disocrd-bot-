@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲RAPORT DNIA: zaraz po północy właściciel dostaje podsumowanie wczoraj (na #logi·finansów i na PV) – sprzedaż, zamówienia,
-// legit checki, nowe osoby i kto sprzedał najwięcej. Dzień bez ruchu = bez raportu. Bot stał o północy? Raport leci zaraz po starcie.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const state = require('../state.js');
@@ -11,7 +9,6 @@ const { e } = ui;
 const R = config.raport;
 const TX = config.texts.raport;
 
-// dzień „2026-12-28” → { wiersze, sekcje } albo null (nic się nie działo)
 async function policz(guild, day) {
   const guildId = guild.id;
   const [od, doKiedy, dzienWczesniej] = [day, ui.plusDni(day, 1), ui.plusDni(day, -1)].map((d) => ui.poczatekDnia(ui.naDate(d)));
@@ -45,8 +42,8 @@ async function tick(guild) {
   if (ostatni === dzis) return;
   robie.add(guild.id);
   try {
-    await state.ustaw(guild.id, 'settings', 'raport', dzis); // najpierw zapis – restart w trakcie nie wyśle dwóch
-    if (ostatni) await wyslij(guild, ui.plusDni(dzis, -1)); // pierwszy dzień bota – jeszcze nie ma czego podsumować
+    await state.ustaw(guild.id, 'settings', 'raport', dzis);
+    if (ostatni) await wyslij(guild, ui.plusDni(dzis, -1));
   } finally {
     robie.delete(guild.id);
   }

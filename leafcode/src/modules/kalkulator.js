@@ -1,7 +1,3 @@
-// 🍂 LeafCode︲KALKULATORY
-// KOSZT PROJEKTU (#kalkulator): klient zaznacza usługi na listach (po jednej na kategorię cennika), a bot od razu podaje sumę z trwającymi promocjami.
-// Zaznaczone pozycje siedzą w samej wiadomości, więc kalkulator działa też po restarcie bota. „Zamów wybrane usługi” otwiera gotowy formularz.
-// KWOTA Z PROWIZJĄ (#metody-płatności): kwota i metoda → ile wyjdzie do zapłaty.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -13,15 +9,13 @@ const ustawienia = require('../services/ustawienia.js');
 const { e } = ui;
 const TX = config.texts.calculator;
 const MAX_KWOTA = config.katalog.maxOrder * 100;
-const MAX = config.calculator.max; // tyle usług naraz
-const LIST = 6; // tyle list (kategorii) mieści się w jednej wiadomości razem z przyciskami
+const MAX = config.calculator.max;
+const LIST = 6;
 
 registry.register('calculator', async () =>
   ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'kalkulator')], rows: [ui.buttons(ui.button('kl:koszt', TX.button, e('kalkulator')))], banner: 'calculator', footer: TX.title }),
 );
 
-// ───────────── KOSZT PROJEKTU ─────────────
-// zaznaczone usługi z list w wiadomości: Map(klucz kategorii → [klucze usług])
 function zaznaczone(msg) {
   const out = new Map();
   const przejdz = (c) => {
@@ -61,7 +55,6 @@ async function widok(guildId, wybrane = new Map()) {
     cennik: true,
   });
 }
-// jedna usługa → jej formularz; kilka → wycena z gotową listą (zespół potwierdza kwotę całości)
 async function zamow(i) {
   const klucze = [...zaznaczone(i.message).values()].flat();
   const lista = (await Promise.all(klucze.map((k) => katalog.produkt(i.guildId, k)))).filter(Boolean).slice(0, MAX);
@@ -72,7 +65,6 @@ async function zamow(i) {
   return pokazFormularz(i, 'wycena', { kind, desc: `Wybrane usługi:\n${lista.map((p) => `- ${p.name}`).join('\n')}\n` });
 }
 
-// ───────────── KWOTA Z PROWIZJĄ ─────────────
 const okienko = (guildId) =>
   ui.modal('kl:form', TX.feeTitle, [
     { id: 'kwota', label: `Kwota (${config.currency})`, placeholder: 'np. 50', max: 12 },

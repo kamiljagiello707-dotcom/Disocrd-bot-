@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲LOGI SERWERA: usunięte i edytowane wiadomości, nowe boty, role i nicki, bany, kanały
-// i kanały głosowe. Każdy rodzaj można wyłączyć w config.serverLogs. Tickety mają swoje logi, więc tu ich nie ma.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -14,12 +12,10 @@ const { ChannelType } = require('../lib.js');
 const { e } = ui;
 const L = config.serverLogs;
 const { ok: ZIELONY, err: CZERWONY } = ui.KOLORY;
-// kanały logów i dowodów nie logują same siebie (inaczej pętla)
 const kanalLogow = (guildId, channelId) => Object.values(KANAL).some((k) => ids.channelId(guildId, k) === channelId);
 const tresc = (s) => ui.code(ui.tnij(s || 'Bez tekstu (sam załącznik)', 900));
 const lista = (kolekcja) => kolekcja.map((r) => ui.code(r.name)).join(' ');
 const osoba = (u) => ui.row('Osoba', kto(u), e('osoba'));
-// kanał, który robi sam bot: w trakcie /setup, kategorie developerów i tickety (mają swoje logi)
 async function kanalBota(ch) {
   const gid = ch.guild.id;
   if (wTrakcie(gid)) return true;
@@ -28,7 +24,6 @@ async function kanalBota(ch) {
   return Boolean(await Ticket.exists({ channelId: ch.id }));
 }
 
-// ───────────── WIADOMOŚCI ─────────────
 async function messageDelete(msg) {
   if (!L.messages || !msg.guild || msg.author?.bot || zrobilBot(msg.id) || kanalLogow(msg.guild.id, msg.channelId)) return null;
   const kanal = ui.row('Kanał', `<#${msg.channelId}>`, e('hashtag'));
@@ -38,12 +33,10 @@ async function messageDelete(msg) {
 }
 async function messageUpdate(stara, nowa) {
   if (!L.messages || !nowa.guild || !nowa.author || nowa.author.bot || kanalLogow(nowa.guild.id, nowa.channelId)) return null;
-  if (stara.partial || stara.content === nowa.content || !nowa.content) return null; // podgląd linku albo nieznana treść
+  if (stara.partial || stara.content === nowa.content || !nowa.content) return null;
   return log(nowa.guild, 'wiadomosci', 'Edytowana wiadomość', [osoba(nowa.author), ui.row('Przed', tresc(stara.content), e('minus')), ui.row('Po', tresc(nowa.content), e('plus')), ui.row('Wiadomość', nowa.url, e('link'))], { user: nowa.author });
 }
 
-// ───────────── LUDZIE ─────────────
-// wejścia i wyjścia osób loguje modules/invites.js (od razu z tym, kto zaprosił) – tu zostają same boty
 const bot = (tytul, color) => async (m) => (L.members && m.user.bot ? log(m.guild, 'wejscia', tytul, [ui.row('Bot', kto(m.user), e('ustawienia'))], { user: m.user, color }) : null);
 const guildMemberAdd = bot('Nowy bot', ZIELONY);
 const guildMemberRemove = bot('Usunięty bot', CZERWONY);
@@ -54,7 +47,6 @@ async function guildMemberUpdate(stary, nowy) {
     const zabrane = stary.roles.cache.filter((r) => !nowy.roles.cache.has(r.id));
     if (dodane.size || zabrane.size) await log(nowy.guild, 'serwer', 'Zmiana ról', [osoba(nowy.user), dodane.size ? ui.row('Dodane', lista(dodane), e('plus')) : null, zabrane.size ? ui.row('Zabrane', lista(zabrane), e('minus')) : null], { user: nowy.user });
   }
-  // sam dopisek „[Limit 100PLN]” robi bot, więc go nie logujemy
   if (L.nicks && stary.nickname !== nowy.nickname && bezLimitu(stary.displayName) !== bezLimitu(nowy.displayName) && !(nowy.user.bot && wTrakcie(nowy.guild.id)))
     await log(nowy.guild, 'serwer', 'Zmiana nicku', [osoba(nowy.user), stary.nickname ? ui.row('Przed', ui.code(stary.nickname), e('minus')) : null, nowy.nickname ? ui.row('Po', ui.code(nowy.nickname), e('plus')) : null], { user: nowy.user });
 }
@@ -77,7 +69,6 @@ async function voiceStateUpdate(stary, nowy) {
   return log(nowy.guild, 'serwer', tytul, [osoba(u), ...wiersze], { user: u });
 }
 
-// ───────────── KANAŁY I ROLE ─────────────
 const TYP = { 0: 'Tekstowy', 2: 'Głosowy', 4: 'Kategoria', 5: 'Ogłoszeniowy', 13: 'Scena', 15: 'Forum' };
 const typ = (ch) => ui.row('Typ', ui.code(TYP[ch.type] || ch.type), e('folder'));
 const bezCyfr = (s) => String(s).replace(/\d+/g, '');
@@ -90,7 +81,6 @@ async function channelDelete(ch) {
   return log(ch.guild, 'serwer', 'Usunięty kanał', [ui.row('Kanał', ui.code(ch.name), e('hashtag')), typ(ch)], { color: CZERWONY });
 }
 async function channelUpdate(stary, nowy) {
-  // sama zmiana liczby = licznik w nazwie kanału
   if (!L.channels || !nowy.guild || bezCyfr(stary.name) === bezCyfr(nowy.name) || (await kanalBota(nowy))) return null;
   return log(nowy.guild, 'serwer', 'Zmiana nazwy kanału', [ui.row('Kanał', `<#${nowy.id}>`, e('hashtag')), ui.row('Przed', ui.code(stary.name), e('minus')), ui.row('Po', ui.code(nowy.name), e('plus'))]);
 }

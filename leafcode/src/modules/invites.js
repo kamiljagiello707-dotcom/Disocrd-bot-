@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲ZAPROSZENIA: bot widzi, kto kogo zaprosił (porównuje liczniki zaproszeń) i wysyła kartę na #zaproszenia.
-// Nowe konta i osoby, które wyszły, się nie liczą. #ranking-zaproszeń odświeża się na żywo.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -15,10 +13,9 @@ const I = config.invites;
 const LOGI = config.serverLogs.members;
 const TX = config.texts.invites;
 const DZIEN = 24 * 60 * 60 * 1000;
-const cache = new Map(); // guildId → Map(code → { uses, inviterId, maxUses })
+const cache = new Map();
 const zapro = (n) => ui.odm(n, 'zaproszenie', 'zaproszenia', 'zaproszeń');
 
-// zaproszenia zrobione przez boty nie liczą się nikomu
 const osoba = (u) => (u && !u.bot ? u.id : null);
 async function wczytajZaproszenia(guild) {
   const lista = await guild.invites.fetch().catch(() => null);
@@ -32,12 +29,10 @@ async function wczytajZaproszenia(guild) {
   return m;
 }
 
-// licznik jednej osoby: prawdziwe (konto nie jest nowe i dalej tu jest) + bonus z /zaproszenia bonus
 async function liczba(guildId, userId) {
   const [prawdziwe, b] = await Promise.all([InviteJoin.countDocuments({ guildId, inviterId: userId, fake: false, left: false }), InviteBonus.findOne({ guildId, userId }).lean()]);
   return Math.max(0, prawdziwe + (b?.bonus || 0));
 }
-// ranking: [{ _id, n }] – najwięcej na górze (limit 0 = wszyscy)
 async function ranking(guildId, limit = I.top) {
   const [joins, bonusy] = await Promise.all([
     InviteJoin.aggregate([{ $match: { guildId, inviterId: { $ne: null }, fake: false, left: false } }, { $group: { _id: '$inviterId', n: { $sum: 1 } } }]),
@@ -49,14 +44,12 @@ async function ranking(guildId, limit = I.top) {
   return limit ? lista.slice(0, limit) : lista;
 }
 
-// ───────────── RANKING ─────────────
 registry.register('inviteTop', async (guild) => {
   const tx = config.texts.inviteTop;
   const linie = (await ranking(guild.id)).map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(zapro(r.n))}`));
   return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'topka', ...(linie.length ? linie : [ui.quote(tx.empty, e('info'))]))], rows: [ui.buttons(ui.button('iv:moje', tx.button, e('zaproszenie')))], banner: 'inviteTop', footer: tx.title });
 });
 
-// prywatnie: ile zaproszeń i które miejsce (cudze: /zaproszenia sprawdz osoba)
 async function widokMoje(guild, user, tytul = 'Twoje zaproszenia') {
   const [ile, lista] = await Promise.all([liczba(guild.id, user.id), ranking(guild.id, 0)]);
   const nr = lista.findIndex((r) => r._id === user.id) + 1;
@@ -67,7 +60,6 @@ async function handle(i) {
   return i.customId === 'iv:moje' ? i.reply(await widokMoje(i.guild, i.user)) : null;
 }
 
-// ręczna korekta (/zaproszenia bonus) – tylko administracja
 async function bonus(guild, user, ile, byId) {
   await InviteBonus.updateOne({ guildId: guild.id, userId: user.id }, { $inc: { bonus: ile } }, { upsert: true });
   registry.refreshSoon(guild, 'inviteTop');
@@ -76,7 +68,6 @@ async function bonus(guild, user, ile, byId) {
   return razem;
 }
 
-// ───────────── KARTA NA #ZAPROSZENIA ─────────────
 function karta(guild, member, { inviterId, razem, fake }) {
   const tekst = !inviterId ? TX.unknown : fake ? TX.fake : TX.known;
   return ui.panel({
@@ -91,8 +82,7 @@ function karta(guild, member, { inviterId, razem, fake }) {
   });
 }
 
-// ───────────── ZDARZENIA ─────────────
-const kolejka = new Map(); // guildId → Promise (kilka osób naraz: każda porównuje licznik po poprzedniej)
+const kolejka = new Map();
 function guildMemberAdd(member) {
   if (member.user.bot || wyrzucony(member.id)) return null;
   const poprzednie = kolejka.get(member.guild.id) || Promise.resolve();
@@ -105,9 +95,7 @@ async function noweWejscie(member) {
   const stare = cache.get(guild.id) || new Map();
   const swieze = await wczytajZaproszenia(guild);
   const nowe = swieze || new Map();
-  // użyte zaproszenie = to, którego licznik urósł; jednorazowe znika od razu po użyciu, więc szukamy też tego, którego już nie ma
   const uzyte = [...nowe].find(([c, v]) => v.uses > (stare.get(c)?.uses || 0)) || (swieze && [...stare].find(([c, v]) => !nowe.has(c) && v.maxUses && v.uses + 1 >= v.maxUses));
-  // dwie osoby naraz na jednym zaproszeniu: licznik skoczył o 2 → drugą osobę też mu zapisujemy
   if (uzyte && nowe.has(uzyte[0]) && uzyte[1].uses - (stare.get(uzyte[0])?.uses || 0) > 1 && stare.has(uzyte[0])) nowe.get(uzyte[0]).uses = stare.get(uzyte[0]).uses + 1;
   const code = uzyte?.[0] || '';
   const inviterId = uzyte && uzyte[1].inviterId !== member.id ? uzyte[1].inviterId : null;
@@ -163,7 +151,6 @@ async function inviteCreate(inv) {
   cache.set(inv.guild.id, m);
 }
 async function inviteDelete(inv) {
-  // nie usuwamy od razu – jednorazowe zaproszenie znika ZARAZ po użyciu i musimy je jeszcze rozpoznać w guildMemberAdd
   setTimeout(() => cache.get(inv.guild?.id)?.delete(inv.code), 10000).unref?.();
 }
 async function onReady(client) {

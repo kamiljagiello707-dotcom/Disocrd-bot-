@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲EKIPA: AWANSE (#awanse – rangi od Okresu Próbnego do Współwłaściciela) i ZMIANY (#zmiany – developera, ceny, zasady).
-// Każda zmiana w składzie = karta na kanale + PV do tej osoby + log. Nikt nie ruszy osoby z taką samą albo wyższą rangą.
-// Rangi zmieniają /awans i /degradacja, a developerów Panel ownera albo /developer.
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -10,31 +7,24 @@ const { pingnij } = require('../services/ping.js');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
-const RANGI = config.team.ladder; // od najwyższej
+const RANGI = config.team.ladder;
 const nazwa = (klucz) => config.roles.find((r) => r.key === klucz)?.name || klucz;
 const NA_LISCIE = '**Ta osoba** jest na __blackliście__.';
 
-// ───────────── KTO KOGO MOŻE RUSZYĆ ─────────────
-// najwyższa ranga osoby (klucz roli z configu) albo null
 const ranga = (m) => (m && ids.isOwner(m) ? 'owner' : RANGI.find((k) => ids.maRole(m, [k]))) || null;
-// miejsce na liście: 0 = najwyżej, bez rangi = na samym dole; uprawnienie Administrator działa jak ranga Administrator
 const poziom = (m) => {
   const r = ranga(m) ? RANGI.indexOf(ranga(m)) : RANGI.length;
   return ids.isAdmin(m) ? Math.min(r, RANGI.indexOf('admin')) : r;
 };
-// → powód odmowy albo null
 function mozna(ktoRobi, kogo) {
   if (!kogo) return '**Tej osoby** nie ma na __serwerze__.';
   if (kogo.user.bot) return '**To konto** to __bot__.';
   if (kogo.id === ktoRobi.id) return config.texts.errors.self;
   return ktoRobi.guild.ownerId === ktoRobi.id || poziom(kogo) > poziom(ktoRobi) ? null : '**Ta osoba** ma rangę __równą lub wyższą__ od Twojej.';
 }
-// dawać można tylko rangi niższe niż własna
 const mozeDac = (ktoRobi, klucz) => ktoRobi.guild.ownerId === ktoRobi.id || RANGI.indexOf(klucz) > poziom(ktoRobi);
 
-// ───────────── KARTY ─────────────
 const STOPKI = { changes: 'Zmiany', promotions: 'Awanse' };
-// karta na #zmiany albo #awanse: co się stało, kogo dotyczy i szczegóły (osoba = z awatarem po prawej i pingiem)
 async function karta(guild, kanal, { tytul, osoba, wiersze, banner = kanal }) {
   const id = ids.channelId(guild.id, kanal);
   const ch = id && (await guild.channels.fetch(id).catch(() => null));
@@ -49,7 +39,6 @@ async function karta(guild, kanal, { tytul, osoba, wiersze, banner = kanal }) {
     }),
   ).catch((err) => console.error(`⚠️ Karta na #${kanal}:`, err.message));
 }
-// zmiana w składzie: karta + PV + log (byId null = rola nadana ręcznie na Discordzie)
 async function sklad(guild, kanal, { tytul, osoba, wiersze = [], pv, byId }) {
   const zatwierdza = byId ? ui.row('Zatwierdza', `<@${byId}>`, e('korona')) : null;
   await karta(guild, kanal, { tytul, osoba, wiersze: [...wiersze, zatwierdza] });
@@ -57,12 +46,10 @@ async function sklad(guild, kanal, { tytul, osoba, wiersze = [], pv, byId }) {
   await log(guild, 'team', tytul, [ui.row('Osoba', kto(osoba), e('osoba')), ...wiersze, zatwierdza], { user: osoba });
 }
 
-// ───────────── AWANS I DEGRADACJA ─────────────
-// klucz = nowa ranga (null = koniec w zespole) → { tekst } albo { blad }
 async function zmienRange(guild, member, klucz, { byId, powod = '', awans }) {
   const rola = klucz && ids.roleId(guild.id, klucz);
   if (klucz && !rola) return { blad: config.texts.errors.notSetup };
-  const stare = config.team.manage.filter((k) => ids.maRole(member, [k])); // config.team.manage idzie od najwyższej
+  const stare = config.team.manage.filter((k) => ids.maRole(member, [k]));
   const bylo = stare[0] || null;
   if (klucz && bylo === klucz) return { blad: `<@${member.id}> ma już rangę **${nazwa(klucz)}**.` };
   if (!klucz && !bylo) return { blad: `<@${member.id}> **nie ma** rangi w zespole.` };
@@ -79,15 +66,12 @@ async function zmienRange(guild, member, klucz, { byId, powod = '', awans }) {
   return { tekst: klucz ? `Ranga <@${member.id}>: **${nazwa(klucz)}**` : `<@${member.id}> **nie jest** już w __zespole__.` };
 }
 
-// ───────────── DEVELOPERZY ─────────────
-// powitanie na PV – co ta osoba ma teraz zrobić
 const powitanie = (guild, stanowisko = nazwa('seller')) => [
   ui.quote(`**Witamy** w zespole __${config.name}__ jako **${stanowisko}**!`, e('serce')),
   '',
   ui.cta(ui.fill(config.texts.seller.start, { channel: ids.channelMention(guild.id, 'sellerPanel', '#panel-developera') })),
 ];
 const RANGA = (stanowisko = nazwa('seller')) => ui.row('Ranga', ui.code(stanowisko), e('medal'));
-// stanowisko = wpis z config.recruit.positions (np. Grafik dostaje też rangę „Grafik”)
 async function dodaj(guild, member, byId, limitGr = 0, stanowisko = null) {
   if (!ids.roleId(guild.id, 'seller')) return { blad: config.texts.errors.notSetup };
   if (member.user.bot) return { blad: '**To konto** to __bot__.' };
@@ -100,9 +84,7 @@ async function dodaj(guild, member, byId, limitGr = 0, stanowisko = null) {
   await sklad(guild, 'changes', { tytul: 'Nowa osoba w zespole', osoba: member.user, wiersze: [RANGA(jako), limitGr ? ui.row('Limit', ui.code(ui.zl(limitGr)), e('statystyki')) : null], byId, pv: powitanie(guild, jako) });
   return { tekst: `**Gotowe!** <@${member.id}> dołącza do zespołu jako __${jako}__.` };
 }
-// limit developera: największe zamówienie, jakie może wziąć (0 = bez limitu); bot od razu poprawia dopisek w nicku
 const limitOpis = (gr) => ui.code(gr ? ui.zl(gr) : 'Bez limitu');
-// tekst z okienka albo komendy → grosze (puste, „NL”, „0” = bez limitu; null = to nie jest liczba)
 const czytajLimit = (txt) => (/^\s*(?:nl|brak|bez limitu)?\s*$/i.test(txt || '') ? 0 : ui.grosze(txt));
 const ZLY_LIMIT = '**Limit** wpisz jako liczbę, np. __500__.';
 async function zmienLimit(guild, member, limitGr, byId) {
@@ -111,7 +93,6 @@ async function zmienLimit(guild, member, limitGr, byId) {
   if (stary.limitGr !== limitGr) await sklad(guild, 'changes', { tytul: 'Zmiana limitu', osoba: member.user, wiersze: [ui.row('Limit', `${limitOpis(stary.limitGr)} ➜ ${limitOpis(limitGr)}`, e('statystyki'))], byId });
   return { tekst: `Limit zamówienia <@${member.id}>: ${limitOpis(limitGr)}` };
 }
-// (tej osoby mogło już nie być na serwerze – wtedy znika sam wpis z bazy)
 async function usun(guild, userId, byId, powod = '') {
   const member = await guild.members.fetch(userId).catch(() => null);
   const mial = ids.maRole(member, ['seller']);
@@ -121,7 +102,6 @@ async function usun(guild, userId, byId, powod = '') {
   return { tekst: `**Gotowe!** <@${userId}> nie jest już __developerem__.` };
 }
 
-// ───────────── MIDDLEMANI ─────────────
 const MM = 'middleman';
 async function dodajMiddlemana(guild, member, byId) {
   const id = ids.roleId(guild.id, MM);
@@ -142,10 +122,8 @@ async function usunMiddlemana(guild, userId, byId, powod = '') {
 }
 const middlemani = (guild) => [...guild.members.cache.filter((m) => ids.maRole(m, [MM])).values()];
 
-// ───────────── KOMENDY ─────────────
 const ODP = (w) => ui.notice(w.blad || w.tekst, w.blad ? 'err' : 'ok');
 const DO_WYBORU = config.team.manage.map((k) => ({ name: nazwa(k), value: k }));
-// /awans i /degradacja (bez rangi = koniec w zespole)
 async function zKomendy(i, awans) {
   const member = i.options.getMember('osoba');
   const klucz = i.options.getString('ranga');
@@ -154,7 +132,6 @@ async function zKomendy(i, awans) {
   await i.deferReply({ flags: ui.EPH });
   return i.editReply(ui.forReply(ODP(await zmienRange(i.guild, member, klucz, { byId: i.user.id, powod: ui.clean(i.options.getString('powod')), awans }))));
 }
-// /developer dodaj | usun | limit
 const poleOsoby = (o) => o.setName('osoba').setDescription('Osoba').setRequired(true);
 const poleLimitu = (o) => o.setName('limit').setDescription('Maksymalna kwota zamówienia w PLN, np. 500 (puste = bez limitu)').setMaxLength(12);
 const komendaDevelopera = {
@@ -181,7 +158,6 @@ const komendaDevelopera = {
   },
 };
 
-// /middleman dodaj | usun
 const komendaMiddlemana = {
   dostep: 'admin',
   data: new SlashCommandBuilder()
@@ -200,8 +176,6 @@ const komendaMiddlemana = {
   },
 };
 
-// ───────────── /zmiana ─────────────
-// własny wpis na #zmiany (każda linia = osobny punkt), z pingiem całego zespołu albo bez
 const okienkoZmiany = () =>
   ui.modal('tm:zmianaM', 'Nowa zmiana', [
     { id: 'tresc', label: 'Treść zmiany', description: 'Każda zmiana w nowej linii', style: 'paragraph', placeholder: 'np. Minimalna kwota zamówienia wynosi 50 PLN', max: 1500 },

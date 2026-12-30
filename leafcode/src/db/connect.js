@@ -1,17 +1,15 @@
-// 🍂 LeafCode︲połączenie z MongoDB (Mongoose): ponawianie przy starcie, logi zerwania/powrotu, indeksy, zamykanie
 const mongoose = require('mongoose');
 const { dbName } = require('../config.js');
 
-mongoose.set('strictQuery', true); // filtr z polem spoza schematu = błąd zamiast cichego „znajdź wszystko”
+mongoose.set('strictQuery', true);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// adres bez loginu i hasła – do logów (nigdy nie wypisujemy danych dostępowych)
 const bezHasla = (uri) => String(uri).replace(/\/\/[^@/]*@/, '//***@');
 
 const zleHaslo = (e) => e?.code === 8000 || e?.code === 18 || /bad auth|authentication failed/i.test(e?.message || '');
 
 let zdarzenia = false;
-let dzialala = false; // logi zerwania dopiero po pierwszym udanym połączeniu (próby startowe mają swój log)
+let dzialala = false;
 function podepnijZdarzenia() {
   if (zdarzenia) return;
   zdarzenia = true;
@@ -21,22 +19,21 @@ function podepnijZdarzenia() {
   c.on('error', (e) => dzialala && console.error('⚠️ MongoDB:', e.message));
 }
 
-// łączy się (kilka prób z rosnącą przerwą) i czeka, aż wszystkie indeksy będą gotowe
 async function polacz(uri, { proby = 5, przerwaMs = 3000 } = {}) {
   if (!uri) throw Object.assign(new Error('Brak MONGODB_URI'), { code: 'BRAK_URI' });
   podepnijZdarzenia();
-  require('./models'); // rejestruje modele przed init()
+  require('./models');
   for (let i = 1; i <= proby; i += 1) {
     try {
       await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 8000, maxPoolSize: 10 });
-      await Promise.all(Object.values(mongoose.models).map((m) => m.init())); // indeksy (m.in. unikalne) przed pierwszym zapisem
+      await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
       dzialala = true;
       console.log(`✅ MongoDB połączona: ${bezHasla(uri).replace(/\?.*$/, '')} (baza: ${mongoose.connection.name})`);
       return mongoose.connection;
     } catch (e) {
       console.error(`⚠️ MongoDB (próba ${i}/${proby}): ${e.message}`);
       await mongoose.disconnect().catch(() => {});
-      if (i === proby || zleHaslo(e)) throw e; // złe hasło samo się nie naprawi – nie ma co próbować dalej
+      if (i === proby || zleHaslo(e)) throw e;
       await sleep(przerwaMs * i);
     }
   }

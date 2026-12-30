@@ -1,7 +1,3 @@
-// 🍂 LeafCode︲NASZA KADRA: przycisk na panelu → prywatne menu ze developerami → karta: ile legit checków, ile kwoty przyjęte i ile zamówień,
-// po prawej avatar, a pod kreską ostatnie legit checki. Opinie siedzą pod przyciskiem. Wszystko dzieje się w jednej wiadomości.
-// Lista to aktywni developera (services/sellers.js), więc jest zawsze aktualna. To, co sprzedaje, każdy ustawia w Panelu developera.
-// Zarobku developera tu nie ma – widzi go tylko zarząd (modules/zarobki.js). Zwrócone zamówienia same wypadają z liczb.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const registry = require('../panels/registry.js');
@@ -14,7 +10,6 @@ const K = config.kadra;
 
 registry.register('kadra', async () => ui.panel({ title: TX.title, blocks: [ui.zaczepka(TX, 'kadra')], rows: [ui.buttons(ui.button('kd:lista', TX.button, e('osoby')))], banner: 'kadra', footer: TX.title }));
 
-// ───────────── DANE ─────────────
 const umie = (s) => K.skills.filter((x) => s.skills?.includes(x.id));
 const zamowien = (n) => ui.odm(n, 'zamówienie', 'zamówienia', 'zamówień');
 const opinii = (n) => ui.odm(n, 'opinia', 'opinie', 'opinii');
@@ -26,14 +21,12 @@ async function oceny(moje) {
   const [o] = await Review.aggregate([{ $match: moje }, { $group: { _id: null, n: { $sum: 1 }, srednia: { $avg: { $avg: ['$ratings.quality', '$ratings.time', '$ratings.process'] } } } }]);
   return o || null;
 }
-// developer, który dalej jest w zespole i na serwerze → { s, member } albo null
 async function osoba(guild, userId) {
   const s = await sellers.aktywny(guild.id, userId);
   const member = s && (await guild.members.fetch(userId).catch(() => null));
   return member ? { s, member } : null;
 }
 
-// ───────────── WIDOKI ─────────────
 const powrot = () => ui.button('kd:wroc', TX.back, e('powrot'));
 async function wybor(guild) {
   const [lista, ile] = await Promise.all([sellers.aktywni(guild.id), Sale.aggregate([{ $match: { guildId: guild.id } }, { $group: { _id: '$sellerId', n: { $sum: 1 } } }])]);
@@ -49,9 +42,7 @@ async function wybor(guild) {
   return ui.panel({ title: TX.title, blocks: [ui.quote(TX.pick, e('osoby'))], rows: [ui.select('kd:os', TX.placeholder, osoby)], ephemeral: true });
 }
 
-// prywatna wiadomość nikogo nie pinguje, a z tym telefon pokazuje nick zamiast „@nieznany-użytkownik”
 const widac = (...osoby) => ({ users: osoby });
-// kto to i liczby z avatarem po prawej
 const wizytowka = (member, wiersze) => ({ text: [ui.row('Developer', `<@${member.id}>`), ...wiersze].filter(Boolean).join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) });
 async function karta(guild, userId) {
   const kto = await osoba(guild, userId);
@@ -74,14 +65,13 @@ async function karta(guild, userId) {
   });
 }
 
-// ostatnie opinie o tej osobie i średnia ze wszystkich
 async function opinie(guild, userId) {
   const kto = await osoba(guild, userId);
   if (!kto) return ui.notice(TX.gone, 'err');
   const moje = { guildId: guild.id, sellerId: userId };
   const [oc, lista] = await Promise.all([oceny(moje), Review.find(moje).sort({ createdAt: -1 }).limit(K.lastReviews).lean()]);
-  if (!oc) return karta(guild, userId); // ostatnia opinia zniknęła w międzyczasie
-  const tresc = (x) => ui.clean(x).replace(/[*_~|`]/g, '').replace(/\s+/g, ' ').trim(); // w jednej linii i bez cudzych pogrubień
+  if (!oc) return karta(guild, userId);
+  const tresc = (x) => ui.clean(x).replace(/[*_~|`]/g, '').replace(/\s+/g, ' ').trim();
   const gwiazdki = (r) => ui.stars(Math.round((r.quality + r.time + r.process) / 3));
   return ui.panel({
     title: TX.reviews,
@@ -97,7 +87,6 @@ async function opinie(guild, userId) {
   });
 }
 
-// z panelu: nowa prywatna wiadomość • w środku: ta sama wiadomość się podmienia
 const W_SRODKU = { wroc: (i) => wybor(i.guild), os: (i) => karta(i.guild, i.values[0]), karta: (i, id) => karta(i.guild, id), op: (i, id) => opinie(i.guild, id) };
 async function handle(i) {
   const [, akcja, id] = i.customId.split(':');

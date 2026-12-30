@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲ANTY RAID: fala wejść (config.raid) włącza Tryb RAID. Wtedy zaproszenia, weryfikacja i PV między osobami stoją, świeże konta od razu wypadają,
-// a administracja dostaje ping na #logi-ochrony z przyciskiem do wyłączenia. Po czasie wszystko wraca samo (koniec siedzi w bazie, więc restart nic nie psuje).
-// Ręcznie: Panel ownera → Ochrona Serwera. Spam na czacie pilnuje modules/automod.js.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -16,17 +13,16 @@ const TX = config.texts.raid;
 const MIN = 60 * 1000;
 const DZIEN = 24 * 60 * MIN;
 
-const wejscia = new Map(); // guildId → [{ member, at }] z ostatnich R.seconds s
-const zmiana = new Set(); // serwery, na których tryb właśnie się włącza (cała fala wpada w tej samej sekundzie)
-const wyrzuceni = new Set(); // bez powitania, karty zaproszenia i logu wejścia
+const wejscia = new Map();
+const zmiana = new Set();
+const wyrzuceni = new Set();
 
-const dane = (guildId) => state.get(guildId).settings.raid || null; // { until, since, kicked }
+const dane = (guildId) => state.get(guildId).settings.raid || null;
 const trwa = (guildId) => zmiana.has(guildId) || (dane(guildId)?.until || 0) > Date.now();
 const koniecO = (guildId) => dane(guildId)?.until || Date.now() + R.minutes * MIN;
 const wyrzucony = (userId) => wyrzuceni.has(userId);
 const swieze = (member) => Date.now() - member.user.createdTimestamp < R.youngDays * DZIEN;
 
-// zaproszenia i PV wstrzymuje sam Discord (Ustawienia serwera → Akcje bezpieczeństwa)
 async function wstrzymaj(guild, until) {
   const kiedy = until ? new Date(until) : null;
   return guild.setIncidentActions({ invitesDisabledUntil: R.pauseInvites ? kiedy : null, dmsDisabledUntil: R.pauseDms ? kiedy : null }).then(
@@ -52,18 +48,17 @@ async function wyrzuc(member) {
 async function dolicz(guildId, n) {
   const r = dane(guildId);
   if (!r || !n) return;
-  r.kicked += n; // ten sam obiekt trafia do bazy i pamięci, więc kilka wyrzuceń naraz się nie zgubi
+  r.kicked += n;
   await state.ustaw(guildId, 'settings', 'raid', r);
 }
 
-// włącz: auto (fala wejść) albo ręcznie (by = kto kliknął)
 async function wlacz(guild, { osoby = [], by } = {}) {
   if (zmiana.has(guild.id) || trwa(guild.id)) return false;
   zmiana.add(guild.id);
   try {
     const until = Date.now() + R.minutes * MIN;
     const r = { since: Date.now(), until, kicked: 0 };
-    state.get(guild.id).settings.raid = r; // od razu w pamięci – kolejne wejścia liczą się już w trakcie zapisu
+    state.get(guild.id).settings.raid = r;
     await state.ustaw(guild.id, 'settings', 'raid', r);
     const zapro = await wstrzymaj(guild, until);
     let kicked = 0;
@@ -93,7 +88,7 @@ async function wylacz(guild, by) {
   if (!r) return false;
   await state.usun(guild.id, 'settings', 'raid');
   wejscia.delete(guild.id);
-  if (by && !zamek.trwa(guild.id)) await wstrzymaj(guild, null); // po czasie Discord sam wszystko puszcza
+  if (by && !zamek.trwa(guild.id)) await wstrzymaj(guild, null);
   await log(guild, 'ochrona', TX.off, [by ? ui.row('Wyłącza', `<@${by.id}>`, e('korona')) : null, ui.row('Trwał', ui.code(ui.trwanie(Date.now() - r.since)), e('zegar')), r.kicked ? ui.row('Wyrzucone świeże konta', ui.code(r.kicked), e('usun_osobe')) : null], { color: ui.KOLORY.ok });
   return true;
 }

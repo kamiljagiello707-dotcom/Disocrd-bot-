@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲wpisy na #blacklista (kind: blacklist) i #oszuści (kind: oszust) – karta z dowodami
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 
@@ -9,9 +8,9 @@ const blacklist = new Schema(
     kind: { type: String, enum: ['blacklist', 'oszust'], default: 'blacklist' },
     tag: { type: String, default: '' },
     reason: { type: String, required: true, maxlength: 400 },
-    proofs: [{ _id: false, url: String, name: String }], // kopie plików wgrane na #dowody
+    proofs: [{ _id: false, url: String, name: String }],
     addedBy: id(),
-    addedByTag: { type: String, default: '' }, // „Wystawione przez: nick” w stopce
+    addedByTag: { type: String, default: '' },
     channelId: { type: String, default: null },
     messageId: { type: String, default: null },
   },

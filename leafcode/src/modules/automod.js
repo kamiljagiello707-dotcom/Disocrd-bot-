@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲OCHRONA CZATU: Anty Link, Anty Reklama, handel na czacie i spam. Wiadomość znika, osoba dostaje upomnienie (samo się kasuje),
-// a za kolejne wpadki bot sam daje przerwę (config.automod.penalties). Każda wpadka idzie na #logi-kar. Ekipy bot nie rusza.
-// Co jest włączone i jakie strony wolno wrzucać, ustawia Panel ownera → Ochrona Serwera (modules/ochrona.js).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -14,14 +11,11 @@ const { e } = ui;
 const A = config.automod;
 const TX = config.texts.automod;
 const MIN = 60 * 1000;
-// pilnujemy tylko kanałów, na których pisze każdy (na ticketach link do PayPala jest w porządku, a #legit-checki sprawdza lc.js)
 const PILNOWANE = config.categories.flatMap((k) => k.channels).filter((c) => ['write', 'vipWrite'].includes(c.type) && c.key !== 'lc').map((c) => c.key);
-const zalatwione = new Set(); // ID wiadomości, które skasował już Anty Scam (modules/antyscam.js jest przed tym modułem)
+const zalatwione = new Set();
 const pilnowany = (msg) => PILNOWANE.some((k) => ids.channelId(msg.guild.id, k) === msg.channelId);
-// treść razem z przekazanymi dalej wiadomościami („Przekaż”)
 const tresc = (msg) => [msg.content, ...[...(msg.messageSnapshots?.values?.() || [])].map((m) => m.content)].filter(Boolean).join('\n');
 
-// zaproszenie na NASZ serwer jest w porządku
 async function obceZaproszenie(guild, kody) {
   for (const kod of kody.slice(0, 3)) {
     if (kod === guild.vanityURLCode || guild.invites.cache.has(kod)) continue;
@@ -40,9 +34,7 @@ async function wpadka(guild, tekst) {
   return O.rynek && filtr.oferta(tekst) ? 'handel' : null;
 }
 
-// ───────────── SPAM ─────────────
-// dużo wiadomości naraz, w kółko to samo albo wiele wzmianek (krótka pamięć – po restarcie liczy od nowa)
-const ostatnie = new Map(); // „serwer:osoba” → [{ at, co, msg }]
+const ostatnie = new Map();
 function spam(msg) {
   const S = A.spam;
   const klucz = `${msg.guild.id}:${msg.author.id}`;
@@ -57,16 +49,14 @@ function spam(msg) {
   if (winne) ostatnie.delete(klucz);
   return winne?.map((x) => x.msg);
 }
-// co jakiś czas zapominamy tych, co już nic nie piszą
 async function tick() {
   if (zalatwione.size > 500) zalatwione.clear();
   for (const [k, l] of ostatnie) if (Date.now() - l.at(-1).at > MIN) ostatnie.delete(k);
 }
 
-// ───────────── KARA ─────────────
 const usun = async (msg) => {
   zalatwione.add(msg.id);
-  oznacz(msg.id); // zwykły log „Usunięta Wiadomość” byłby drugim o tym samym
+  oznacz(msg.id);
   await msg.delete().catch(() => {});
 };
 async function ukarz(msg, co, wiadomosci = [msg]) {
@@ -110,7 +100,6 @@ async function sprawdz(msg, nowa = true) {
   const co = tekst && (await wpadka(msg.guild, tekst));
   return co ? ukarz(msg, co) : null;
 }
-// dopisany później link też znika
 const messageUpdate = (stara, nowa) => (nowa.partial || stara.content === nowa.content ? null : sprawdz(nowa, false));
 
 module.exports = { name: 'ochrona czatu', tick, events: { messageCreate: (msg) => sprawdz(msg), messageUpdate }, wpadka, ukarz, tresc, zalatwione };

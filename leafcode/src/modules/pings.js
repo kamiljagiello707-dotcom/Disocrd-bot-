@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲PINGI (#wybierz·pingi): menu włącza i wyłącza role pingów – dzięki nim ogłoszenia, restock i konkursy
-// pingują tylko chętnych, a nie cały serwer. Ten sam przełącznik jest pod ogłoszeniem o restocku („Otrzymuj powiadomienia”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -13,7 +11,6 @@ const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj, TX.title);
 registry.register('pings', async () =>
   ui.panel({
     title: TX.title,
-    // nazwa pingu, a pod nią szare zdanie
     blocks: [[ui.quote(TX.body, e('dzwonek')), ...PINGI.map((p) => `${ui.linia(e(p.emoji), `**${p.label}**`)}\n${ui.cta(p.text, '')}`)].join('\n\n')],
     rows: [ui.select('pg:sel', TX.placeholder, PINGI.map((p) => ({ label: p.label, value: p.role, emoji: e(p.emoji) })), { min: 1, max: PINGI.length })],
     banner: 'pings',
@@ -21,12 +18,10 @@ registry.register('pings', async () =>
   }),
 );
 
-// ping roli nad ramką ogłoszenia: { top, mentions } (rola nie istnieje = bez pingu)
 function naGore(guildId, klucz) {
   const rola = ids.roleId(guildId, klucz);
   return rola ? { top: `<@&${rola}>`, mentions: { roles: [rola] } } : {};
 }
-// przycisk „Otrzymuj powiadomienia” pod ogłoszeniem (jeden konkretny ping)
 const przycisk = (klucz, napis) => ui.button(`pg:one:${klucz}`, napis, e('pinezka'));
 
 async function przelacz(i, wybrane) {

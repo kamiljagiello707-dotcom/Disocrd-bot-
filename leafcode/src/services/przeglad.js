@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲SPRAWDŹ SERWER: szuka dziur w ustawieniach serwera. Każdy punkt: { nazwa, ok, co: zdanie, co jest nie tak, napraw: funkcja, gdy bot umie to poprawić sam }
 const { PermissionFlagsBits: P, WebhookType, AutoModerationRuleTriggerType: T, AutoModerationRuleEventType: Z, AutoModerationActionType: K } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -16,7 +15,6 @@ const POTRZEBNE = [
 const KLIENCI = ['legend', 'vip', 'booster', 'regular', 'client', 'member', 'blacklisted', 'scammer'];
 const EKIPA = ['seller', 'sellerWrite', 'team', 'teamWrite', 'teamVoice', 'mod', 'admin', 'owner'];
 const NAZWA = (co) => `${config.name}︲${co}`;
-// reguły Discorda działają nawet wtedy, gdy bot jest wyłączony
 const REGULY = [
   { nazwa: NAZWA('Wzmianki'), triggerType: T.MentionSpam, triggerMetadata: { mentionTotalLimit: 6, mentionRaidProtectionEnabled: true } },
   { nazwa: NAZWA('Spam'), triggerType: T.Spam },
@@ -34,7 +32,6 @@ async function sprawdz(guild) {
   const brak = admin ? [] : POTRZEBNE.filter(([b]) => !me.permissions.has(b)).map(([, n]) => ui.code(n));
   dodaj('Uprawnienia bota', !brak.length, `Nadaj roli bota uprawnienie **Administrator**. Brakuje: ${lista(brak)}`);
 
-  // zwykłe rangi z groźnymi uprawnieniami
   const zwykle = [guild.roles.everyone, ...KLIENCI.map((k) => guild.roles.cache.get(ids.roleId(guild.id, k)))].filter(Boolean);
   const grozne = zwykle.filter((r) => r.permissions.bitfield & straz.GROZNE);
   dodaj('Rangi klientów', !grozne.length, `Role klientów mają **zbyt szerokie uprawnienia**: ${lista(grozne.map((r) => (r.id === guild.id ? '@everyone' : `<@&${r.id}>`)))}`, async () => {
@@ -54,7 +51,6 @@ async function sprawdz(guild) {
     for (const { ch, def } of widac) await ch.permissionOverwrites.set(uprawnienia(guild, def.type, role, guild.client.user.id), POWOD);
   });
 
-  // ustawienia serwera
   dodaj('2FA dla zespołu', guild.mfaLevel > 0, 'Włącz **2FA dla moderacji** w ustawieniach serwera, w sekcji bezpieczeństwa.');
   dodaj('Weryfikacja Discorda', guild.verificationLevel >= 2, 'Poziom **weryfikacji Discorda** jest zbyt niski.', () => guild.setVerificationLevel(2, POWOD));
   dodaj('Filtr zdjęć', guild.explicitContentFilter >= 2, '**Filtr zdjęć** nie obejmuje wszystkich osób.', () => guild.setExplicitContentFilter(2, POWOD));
@@ -69,7 +65,6 @@ async function sprawdz(guild) {
     }
   });
 
-  // kto może najwięcej
   const zAdminem = guild.members.cache.filter((m) => m.permissions.has(P.Administrator) && !straz.pomijany(guild, m.id));
   dodaj('Administratorzy', !zAdminem.size, `Uprawnienie **Administrator** mają osoby spoza listy zaufanych: ${lista(zAdminem.map((m) => `<@${m.id}>`))}`);
   const webhooki = [...((await guild.fetchWebhooks().catch(() => null))?.values() || [])].filter((w) => w.type === WebhookType.Incoming && !w.applicationId && !straz.pomijany(guild, w.owner?.id));
@@ -77,7 +72,6 @@ async function sprawdz(guild) {
   dodaj('Kopia serwera', await Backup.exists({ guildId: guild.id }), '**Brak** kopii serwera.', () => kopia.zrob(guild));
   return wynik;
 }
-// → ile poprawiło, ile nie wyszło
 async function napraw(guild) {
   const w = { ok: 0, zle: 0 };
   for (const p of (await sprawdz(guild)).filter((x) => x.napraw))

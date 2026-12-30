@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲AUTO PING: zaraz po „Zrealizowano” klient dostaje ping na #legit·checki, #opinie·klientów, #zaznacz·reakcje i #czy·legit –
-// od razu widzi, gdzie potwierdzić zakup, wystawić opinię i zostawić reakcję. Ping znika po 1 s, więc na kanałach nic nie zostaje.
-// Kanały i włącznik: Panel ownera → Auto Ping (na start to, co w config.autoPing).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -11,13 +8,11 @@ const { log } = require('../logs.js');
 const { e } = ui;
 const A = config.autoPing;
 const TX = config.texts.autoPing;
-// kanały do wyboru: [{ key, icon, name: „Legit Checki” }]
 const DO_WYBORU = Object.entries(A.pick).map(([key, icon]) => ({ key, icon, name: (config.categories.flatMap((k) => k.channels).find((c) => c.key === key)?.name || key).replace(/(^|\s)\S/g, (x) => x.toUpperCase()) }));
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj, TX.title);
 const stan = (guildId) => ustawienia.wez(guildId, 'autoPing');
 const sekund = () => ui.odm(A.seconds, 'sekundzie', 'sekundach', 'sekundach');
 
-// ping na wszystkich wybranych kanałach naraz → na ilu się udało (osoby, która kanału nie widzi, tam nie pingujemy)
 async function wyslij(guild, userId, klucze) {
   const member = await guild.members.fetch(userId).catch(() => null);
   if (!member) return 0;
@@ -31,13 +26,11 @@ async function wyslij(guild, userId, klucze) {
   );
   return wynik.filter(Boolean).length;
 }
-// po „Zrealizowano” (modules/tickets.js → zakoncz, leci raz na zamówienie)
 async function poZakupie(guild, userId) {
   const s = stan(guild.id);
   return s.on ? wyslij(guild, userId, s.channels) : 0;
 }
 
-// ───────────── PANEL OWNERA → AUTO PING ─────────────
 function widok(guildId) {
   const s = stan(guildId);
   const gdzie = s.channels.map((k) => ids.channelMention(guildId, k)).join(' ');

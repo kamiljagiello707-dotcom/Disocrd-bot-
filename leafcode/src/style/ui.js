@@ -1,7 +1,3 @@
-// 🍂 LeafCode︲system stylu. Panel = duży nagłówek w ramce, zaczepka, szare „Wybierz…”, baner, a POD banerem menu albo przycisk i stopka.
-// Między każdą częścią stoi kreska: nagłówek ─ treść ─ baner ─ menu ─ stopka.
-// Panel z banerem ma duży nagłówek, a wiadomość bez banera (odpowiedzi prywatne, PV, logi) – mniejszy.
-// JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -17,29 +13,24 @@ const ROOT = path.join(__dirname, '..', '..');
 const V2 = MessageFlags.IsComponentsV2;
 const EPH = MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral;
 const KOLORY = { ok: 0x2ecc71, err: 0xff4757, info: config.color };
-const MAX_TEKSTU = 4000; // limit Discorda na wszystkie teksty w jednej wiadomości V2
+const MAX_TEKSTU = 4000;
 
-// ───────────── drobiazgi ─────────────
 const e = (klucz) => config.emojis[klucz] ?? klucz;
-// emotka + separator: „»︲Tekst” (jedno miejsce – tak samo w tekście, nagłówku, przyciskach i menu)
 const S = (ikona) => (ikona ? `${ikona}${SYM.sep}` : '');
 const SEP_RE = new RegExp(` *${SYM.sep} *`, 'g');
 const ciasno = (s) => String(s ?? '').replace(SEP_RE, SYM.sep);
 const rok = () => config.year || new Date().getFullYear();
 const fill = (tekst, zmienne = {}) => String(tekst ?? '').replace(/\{(\w+)\}/g, (m, k) => (zmienne[k] !== undefined ? String(zmienne[k]) : m));
 const clean = (s) => String(s ?? '').replace(/`/g, 'ˋ').replace(/\n+/g, ' ').trim();
-// „50.00 PLN” czy „1x @everyone” nie łamie się na telefonie w połowie (twarda spacja); numery i adresy do skopiowania zostają bez zmian
 const twarda = (s) => (s.length <= 13 && /^[+\d][\d.,]*[x%]? \D+$/.test(s) ? s.replace(/ /g, '\u00a0') : s);
 const code = (v) => `\`${twarda(clean(v)) || '—'}\``;
-// „14 Boostów, 1 miesiąc” → `14 Boostów` `1 miesiąc`
 const pigulki = (lista) => String(lista ?? '').split(',').filter((x) => x.trim()).map(code).join(' ');
-const gruby = (v) => `**${code(v)}**`; // pogrubiona pigułka (prowizje, treść opinii, rozliczenia)
+const gruby = (v) => `**${code(v)}**`;
 const kwota = (n) => `${Number(n || 0).toFixed(2)} ${config.currency}`;
-const zl = (gr) => kwota(Number(gr || 0) / 100); // grosze (setne części waluty) → „25.00 PLN”
+const zl = (gr) => kwota(Number(gr || 0) / 100);
 const now = () => Math.floor(Date.now() / 1000);
 const ts = (unix, f = 'R') => `<t:${Math.floor(unix instanceof Date ? unix.getTime() / 1000 : unix)}:${f}>`;
 const tnij = (s, max) => (String(s ?? '').length > max ? `${String(s).slice(0, max - 1)}…` : String(s ?? ''));
-// polska odmiana: odm(3, 'osoba', 'osoby', 'osób') → „3 osoby”
 const forma = (n, jeden, kilka, wiele) => {
   const a = Math.abs(Math.trunc(n));
   if (a === 1) return jeden;
@@ -47,14 +38,12 @@ const forma = (n, jeden, kilka, wiele) => {
 };
 const odm = (n, jeden, kilka, wiele) => `${n} ${forma(n, jeden, kilka, wiele)}`;
 const stars = (n) => '⭐'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(5 - Math.max(0, Math.min(5, n)));
-// „12.50”, „12,5 PLN”, „€12” → setne części waluty (null = zła kwota)
 const WALUTY = [...new Set(['pln', 'zł', 'zl', 'eur', 'euro', 'usd', 'gbp', '€', '\\$', '£', config.currency.toLowerCase()])].join('|');
 const KWOTA_RE = new RegExp(`^\\s*(?:${WALUTY})?\\s*(\\d{1,3}(?:\\s\\d{3})+|\\d{1,7})(?:[.,](\\d{1,2}))?\\s*(?:${WALUTY})?\\s*$`, 'i');
 const grosze = (txt) => {
   const m = KWOTA_RE.exec(String(txt ?? ''));
   return m ? Number(m[1].replace(/\s/g, '')) * 100 + Number((m[2] || '0').padEnd(2, '0')) : null;
 };
-// „24h”, „3d”, „90m”, „2d 12h” → milisekundy (sama liczba = godziny; null = zły zapis)
 const czas = (txt) => {
   const t = String(txt || '').toLowerCase().replace(/\s+/g, '');
   const MIN = 60 * 1000;
@@ -63,31 +52,25 @@ const czas = (txt) => {
   const ms = kawalki.reduce((x, m) => x + Number(m[1]) * { d: 24 * 60, h: 60, m: 1, min: 1 }[m[2]] * MIN, 0);
   return kawalki.map((m) => m[0]).join('') === t && ms > 0 ? ms : null;
 };
-// dzień w strefie serwera: „2026-12-15” (do bazy) i „15.12.2026” (do tekstu)
 const dzien = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: config.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const dataTxt = (d = new Date()) => new Intl.DateTimeFormat('pl-PL', { timeZone: config.timezone, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
-// „2026-12-24” → środek tego dnia i „2026-12-24” + n dni (bez godzin, więc zmiana czasu niczego nie przesunie)
 const naDate = (d) => new Date(`${d}T12:00:00Z`);
 const plusDni = (d, n) => new Date(naDate(d).getTime() + n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-// północ w strefie serwera
 const poczatekDnia = (d = new Date()) => {
   const utc = new Date(`${dzien(d)}T00:00:00Z`);
   const przesuniecie = new Date(utc.toLocaleString('en-US', { timeZone: config.timezone })) - new Date(utc.toLocaleString('en-US', { timeZone: 'UTC' }));
   return new Date(utc.getTime() - przesuniecie);
 };
-// kody bez znaków, które łatwo pomylić (0/O, 1/l): zwykły (tickety) i wielkimi literami (promocje, nagrody, klucze…)
 const losowy = (n, znaki) => Array.from({ length: n }, () => znaki[randomInt(znaki.length)]).join('');
 const losowyKod = (n = 10) => losowy(n, 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789');
 const kodDuzy = (n = 6) => losowy(n, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
 
-// ile coś trwało: „1 min”, „2 h 15 min”, „3 dni 4 h”
 const trwanie = (ms) => {
   const min = Math.max(1, Math.round(ms / 60000));
   const [d, h, m] = [Math.floor(min / 1440), Math.floor(min / 60) % 24, min % 60];
   return [d && odm(d, 'dzień', 'dni', 'dni'), h && `${h} h`, !d && m && `${m} min`].filter(Boolean).join(' ');
 };
 
-// zwykłe emoji w ramce `🔥` i ozdobne litery w nazwach (symbols.js → litery) – poza kodem, wzmiankami i własnymi emotkami <:x:id>
 const EMOTKA = /(?:[0-9#*]️?⃣|[\u{1F1E6}-\u{1F1FF}]{2}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?)(?:️|[\u{1F3FB}-\u{1F3FF}]|‍(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}️?))*)+/gu;
 const GW = new RegExp(`[⭐☆]*⭐[⭐☆]*|${EMOTKA.source}`, 'gu');
 const wRamce = (s) =>
@@ -103,61 +86,44 @@ function parseEmoji(s) {
   return /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(s) ? { name: s } : undefined;
 }
 
-// reakcja: nasza emotka (gdy jest wgrana), a jak nie – zwykłe emoji z configu
 const reakcja = (klucz, zapas) => (/^<a?:\w+:\d+>$/.test(config.emojis[klucz] || '') ? config.emojis[klucz] : zapas);
 
-// ───────────── klocki tekstu ─────────────
-const tekst = (tresc) => ciasno(wRamce(tresc)); // treść w ostatecznej postaci (emoji w ramkach, separatory bez spacji)
-// wygląd cennika: „🛒︲Tekst” → „[🛒] Tekst” (config.katalog.iconStyle); włącza go panel({ cennik: true })
+const tekst = (tresc) => ciasno(wRamce(tresc));
 const Z_IKONA = new RegExp(`^((?:> |-# |#{1,3} )*)(\\S+?)${SYM.sep} *`, 'gm');
 const jakWCenniku = (s) => String(s ?? '').replace(Z_IKONA, (_, przed, ikona) => przed + config.katalog.iconStyle.replace('{icon}', () => ikona));
 const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
-// nagłówek: „# ```      🍂︲LεɑfCodε™ × Stwórz Tιckεt      ```”, a mniejszy (small) tak samo, tylko z „##”.
-// Spacje z przodu ustawiają go na środku (na komputerze; na telefonie napis przechodzi do następnej linii, jak u innych shopów).
-// (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
-const KLEJ = '\u2060'; // niewidoczny znak – emotka marki nie zostaje sama w linii
+const KLEJ = '\u2060';
 const headerText = (title, small = false) => {
   const napisy = `${brandText()} ${SYM.times} ${title}`;
   const zostaje = (small ? config.headerWidth?.small : config.headerWidth?.big) - S(config.brandEmoji).length - napisy.length;
-  const najwiecej = (small ? config.headerIndentMax?.small : config.headerIndentMax?.big) ?? 99; // żeby na telefonie nie robiła się pusta linijka
+  const najwiecej = (small ? config.headerIndentMax?.small : config.headerIndentMax?.big) ?? 99;
   const wciecie = Math.min(najwiecej, Math.max(0, Math.floor(zostaje / 2) || 0));
   return `${small ? '##' : '#'} \`\`\`${' '.repeat(wciecie)}${[...S(config.brandEmoji)].join(KLEJ)}${KLEJ}${naglowek(napisy)}\`\`\``;
 };
 
-// linia w cytacie: > ikonka︲tekst
 const linia = (ikona, tresc) => `> ${S(ikona)}${String(tresc).replace(/\n/g, '\n> ')}`;
-// akapit: każda linia z ikonką (domyślnie »)
 const quote = (tresc, ikona = e('strzalki')) =>
   String(tresc)
     .split('\n')
     .filter((l) => l.trim())
     .map((l) => linia(ikona, l))
     .join('\n');
-// szare wezwanie do akcji: osobny cytat, zawsze na końcu treści
 const cta = (tresc, ikona = e('strzalki')) => `> -# ${S(ikona)}${String(tresc).replace(/\n/g, '\n> -# ')}`;
-// wiersz danych: > »︲**Etykieta:** wartość
 const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${duze(etykieta)}:** ${wartosc}`;
-// wiersz listy: > »︲tekst
 const li = (tresc, ikona = e('strzalki')) => linia(ikona, tresc);
-// ponumerowana lista (ostatnie legit checki, zamówienia): > »︲**Tytuł:** i szare > -# **1.** …
 const numery = (tytul, lista) => [linia(e('strzalki'), `**${duze(tytul)}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
-// usługa w jednej linii, jak w legit checku: Bot Shop [30.00 PLN] [BLIK]
 const pozycja = (ile, nazwa, gr, metoda) => `${ile > 1 ? `x${ile} ` : ''}${tnij(clean(nazwa).replace(/https?:\/\/\S+|[*_~|`[\]]/g, '').trim() || 'Usługa', 70)} [${zl(gr)}]${metoda ? ` [${metoda}]` : ''}`;
-// nagłówek sekcji: ### 👤︲Informacje o kliencie:
 const sekcja = (ikona, tytul, poziom = 3) => `${'#'.repeat(poziom)} ${S(ikona)}${duze(tytul)}`;
-// stopka: „logo • © 2026 LεɑfCodε™ × Nazwa” albo sama marka (footer: MARKA)
 const MARKA = Symbol('marka');
 const footerText = (nazwa) => `-# ${e('logo')} • ${SYM.copy} ${rok()} ${brandText()}${nazwa === MARKA ? '' : ` ${SYM.times} ${duze(nazwa)}`}`;
-// zaczepka na górze + pusta linia + szare „Wybierz… / Kliknij…” (układ KAŻDEGO panelu)
 const zaczepka = (tx, ikona, ...srodek) => {
-  const dane = srodek.filter(Boolean); // puste wiersze (null / '') pomijamy
+  const dane = srodek.filter(Boolean);
   return [quote(tx.body, e(ikona)), '', ...(dane.length ? [...dane, ''] : []), tx.cta ? cta(tx.cta) : null].filter((x) => x !== null).join('\n').trimEnd();
 };
 
-// ───────────── banery ─────────────
 function bannerOf(klucz) {
   const v = klucz && fill(config.banners[klucz], { rok: rok() });
   if (!v) return null;
@@ -168,13 +134,9 @@ function bannerOf(klucz) {
   return { url: `attachment://${nazwa}`, file: new AttachmentBuilder(plik, { name: nazwa }) };
 }
 
-// ───────────── komponenty ─────────────
-// krótkie nazwy piszemy Każde Słowo Z Wielkiej Litery, a całe zdania („Kliknij, aby się zweryfikować!”) – normalnie
 const nazwij = (l) => (/[.!?…]$/.test(String(l).trim()) ? String(l) : duze(l));
-// podpowiedź w menu: „Wybierz Kategorię Ticketa!”
 const zacheta = (l) => { const s = String(l).trim(); return /[.!?…]$/.test(s) ? s : `${duze(s)}!`; };
 const etykieta = (l, max) => tnij(napis(`${SYM.sep}${nazwij(String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), ''))}`), max);
-// opcja menu: z ikoną „🛒︲Etykieta”; bez ikony (lista osób, nagród) i w okienku – tekst bez zmian
 function opcja(o, wPanelu = true) {
   const opt = { label: o.emoji && wPanelu ? etykieta(o.label, 100) : tnij(String(o.label), 100), value: String(o.value).slice(0, 100) };
   if (o.description) opt.description = tnij(wPanelu ? napis(o.description) : o.description, 100);
@@ -183,7 +145,6 @@ function opcja(o, wPanelu = true) {
   if (o.default) opt.default = true;
   return opt;
 }
-// menu – max 25 opcji, label/description 100, placeholder 150
 function select(customId, placeholder, opcje, { min, max, emoji = config.menuEmoji } = {}) {
   const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(napis(`${S(emoji)}${ciasno(zacheta(placeholder))}`), 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
@@ -200,8 +161,6 @@ function button(customId, label, emoji, styl = 'gray', disabled = false) {
   if (em) b.setEmoji(em);
   return b;
 }
-// wynik na całą szerokość panelu (jak „Odbiór projektu potwierdzony” na legit checkach): wyłączony przycisk rozepchnięty niewidocznymi znakami.
-// Z przodu jest ich mało, żeby na telefonie zmieścił się cały tekst, a nie samo „Za…”.
 const PUSTY = '\u2800';
 function wynik(customId, label, emoji) {
   const przed = PUSTY.repeat(Math.max(1, Math.round((32 - label.length) / 2)));
@@ -214,29 +173,19 @@ function linkButton(url, label, emoji) {
   return b;
 }
 const buttons = (...lista) => new ActionRowBuilder().addComponents(...lista.filter(Boolean).slice(0, 5));
-// przyciski jeden pod drugim – każdy w swoim rzędzie
 const stack = (...lista) => lista.filter(Boolean).map((b) => new ActionRowBuilder().addComponents(b));
 
-// te same klocki, ale wprost w wiadomości (bez ramki z kolorowym paskiem)
 const bezRamki = (out) => {
   const dodaj = (...x) => out.push(...x.flat());
   return { addTextDisplayComponents: dodaj, addSeparatorComponents: dodaj, addMediaGalleryComponents: dodaj, addSectionComponents: dodaj, addActionRowComponents: dodaj, addFileComponents: dodaj };
 };
 
-// ───────────── PANEL ─────────────
-// blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
-//         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
-// rows: rzędy przycisków i menu – zawsze POD banerem (a bez banera od razu pod treścią), 'sep' między nimi = kreska
-// top: tekst NAD ramką (np. ping „@Developer | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek między treścią a menu
-// small: mniejszy nagłówek (domyślnie wtedy, gdy panel nie ma banera ani zdjęć)
-// footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
 function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, pod, frame = true, cennik = false }) {
   const ubierz = cennik ? jakWCenniku : (s) => s;
   const obraz = ephemeral ? null : bannerOf(banner);
   const glowa = title === null ? '' : headerText(title, small ?? !obraz);
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
-  // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
   const teksty = klocki.filter((b) => b.text !== undefined);
   for (const b of teksty) b.text = tekst(ubierz(b.text));
   let nadmiar = glowa.length + stopka.length + (top?.length || 0) + (pod?.length || 0) + teksty.reduce((n, b) => n + b.text.length, 0) - (MAX_TEKSTU - 20);
@@ -291,28 +240,21 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
   return { components: out, files, flags: ephemeral ? EPH : V2, allowedMentions: mentions || { parse: [] } };
 }
 
-// odpowiedź prywatna w tym samym stylu: nagłówek, jedno zdanie i stopka
 const TYTULY = { ok: 'Gotowe', err: 'Uwaga', info: 'Informacja' };
 function notice(tresc, typ = 'info', tytul, rows = []) {
   const ikona = { ok: e('tak'), err: e('nie'), info: e('info') }[typ] || e('info');
   return panel({ title: tytul || TYTULY[typ] || TYTULY.info, blocks: [quote(tresc, ikona)], rows, ephemeral: true, color: KOLORY[typ] ?? config.color });
 }
-// mały komunikat na kanale („Projekt przejęty”, „Powiadomienie”…): nagłówek, treść, przyciski i stopka
 function info(linie, { title, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null } = {}) {
   return panel({ title: title || stopka, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner });
 }
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
-// po deferReply wiadomość nie ma jeszcze plików – muszą iść razem z treścią
 const forReply = (p) => ({ ...forEdit(p), files: p.files || [] });
-// edycja bez ponownego wysyłania banera; wiadomość nie ma tego pliku (baner ma już inną nazwę) → druga próba razem z nim
 const edytuj = (msg, p) => msg.edit(forEdit(p)).catch((err) => (p.files?.length ? msg.edit({ ...p, attachments: [] }) : Promise.reject(err)));
 
-// ───────────── formularze (okienka) ─────────────
-// pole: { id, label, placeholder, style:'paragraph', required, max, min, value, type:'select'|'file'|'user', options:[{label,value,emoji,description}], description }
 function pole(q) {
   const l = new LabelBuilder().setLabel(tnij(duze(clean(q.label)), 45));
   if (q.description) l.setDescription(tnij(q.description, 100));
-  // pliki (screeny, dowody) – Discord sam pokazuje okienko „Dodaj pliki”
   if (q.type === 'file') {
     const f = new FileUploadBuilder().setCustomId(q.id).setRequired(q.required !== false).setMinValues(q.required === false ? 0 : 1).setMaxValues(Math.min(10, q.maxValues || 5));
     return l.setFileUploadComponent(f);
@@ -339,7 +281,7 @@ function pole(q) {
   if (q.min) input.setMinLength(q.min);
   if (q.placeholder) input.setPlaceholder(tnij(q.placeholder, 100));
   const wpisane = String(q.value ?? '').slice(0, max);
-  if (wpisane && wpisane.length >= (q.min || 0)) input.setValue(wpisane); // za krótkiej wartości Discord nie przyjmie
+  if (wpisane && wpisane.length >= (q.min || 0)) input.setValue(wpisane);
   return l.setTextInputComponent(input);
 }
 const modal = (customId, tytul, pola) =>
@@ -347,7 +289,6 @@ const modal = (customId, tytul, pola) =>
     .setCustomId(customId)
     .setTitle(tnij(duze(clean(tytul)), 45))
     .addLabelComponents(...pola.filter(Boolean).slice(0, 5).map(pole));
-// odczyt pola z okienka (tekst albo wybór z menu)
 function wartosc(interaction, id) {
   try {
     const v = interaction.fields.getStringSelectValues(id);
@@ -359,7 +300,6 @@ function wartosc(interaction, id) {
     return '';
   }
 }
-// pliki z okienka (FileUpload) → [{ url, name, contentType, size }]
 function pliki(interaction, id) {
   try {
     const kolekcja = interaction.fields.getUploadedFiles(id, false);
@@ -368,7 +308,6 @@ function pliki(interaction, id) {
     return [];
   }
 }
-// osoby z okienka (UserSelect) → [id…]
 function osoby(interaction, id) {
   try {
     const kolekcja = interaction.fields.getSelectedUsers(id, false);

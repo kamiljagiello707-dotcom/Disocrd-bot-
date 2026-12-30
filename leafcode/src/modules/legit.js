@@ -1,7 +1,3 @@
-// 🍂 LeafCode︲ZAZNACZ REAKCJE: panel z prawdziwymi reakcjami ✔ i ✖ pod wiadomością, a w nazwie kanału licznik ✔.
-// Jedna osoba = jedna reakcja (nowa zdejmuje starą). Reakcja ✖ wymaga dowodu: bot woła tę osobę pod panelem i daje czas (config.legit.proofMin),
-// a bez dowodu reakcja znika i leci przerwa (config.legit.breakDays). Zdjęcie ✖ przed czasem = nic się nie dzieje.
-// Czas liczy się od daty w bazie, a po starcie bot sam wyrównuje bazę z tym, co stoi pod panelem.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -19,14 +15,12 @@ const TX = config.texts.legit;
 const L = config.legit;
 const MIN = 60 * 1000;
 const DZIEN = 24 * 60 * MIN;
-const PRZERWA = Math.min(L.breakDays || 0, 28) * DZIEN; // 28 dni to najdłuższa przerwa na Discordzie
+const PRZERWA = Math.min(L.breakDays || 0, 28) * DZIEN;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
-// ───────────── REAKCJE ─────────────
-const ZWYKLE = { tak: '✅', nie: '❌' }; // gdy nasza emotka nie jest wgrana
+const ZWYKLE = { tak: '✅', nie: '❌' };
 const emotka = (vote) => ui.reakcja(vote, ZWYKLE[vote]);
-const znak = (em) => /:(\d+)>$/.exec(em)?.[1] || em; // ID własnej emotki albo sam znak
-// emotka reakcji → 'tak' | 'nie' | null (obca reakcja); po zmianie obrazka liczą się też reakcje z poprzednią wersją emotki
+const znak = (em) => /:(\d+)>$/.exec(em)?.[1] || em;
 const obecna = (emoji, v) => [znak(emotka(v)), ZWYKLE[v]].includes(emoji.id || emoji.name);
 const glosZ = (emoji) => Object.keys(ZWYKLE).find((v) => obecna(emoji, v) || (emoji.id && toNasza(emoji.name, v))) || null;
 async function zdejmij(msg, vote, userId) {
@@ -50,11 +44,10 @@ registry.register(
       footer: TX.title,
     });
   },
-  // po wysłaniu panelu: ✔ i ✖ od bota, żeby wystarczyło kliknąć
   async (msg) => {
     for (const vote of Object.keys(ZWYKLE)) {
       const stara = msg.reactions.cache.find((r) => r.me && glosZ(r.emoji) === vote);
-      if (stara && (obecna(stara.emoji, vote) || stara.count > 1)) continue; // klikniętej przez kogoś nie ruszamy
+      if (stara && (obecna(stara.emoji, vote) || stara.count > 1)) continue;
       await stara?.remove().catch(() => {});
       await msg.react(emotka(vote)).catch(() => msg.react(ZWYKLE[vote]));
     }
@@ -62,14 +55,12 @@ registry.register(
   },
 );
 
-// ───────────── GŁOSY ─────────────
 const licznik = (guild) => liczniki.odswiez(guild, 'legit');
 async function usunPytanie(guild, glos) {
   const ch = glos?.askMessageId && (await guild.channels.fetch(glos.askChannelId).catch(() => null));
   const msg = ch && (await ch.messages.fetch(glos.askMessageId).catch(() => null));
   if (msg) await msg.delete().catch(() => {});
 }
-// „dodaj dowód” pod panelem – widać je na kanale, ale kliknie tylko ta osoba
 async function popros(msg, userId, dueAt) {
   const pytanie = await msg.channel
     .send(
@@ -84,14 +75,13 @@ async function popros(msg, userId, dueAt) {
     .catch((err) => console.error('⚠️ Prośba o dowód:', err.message));
   if (!pytanie) return;
   const r = await LegitVote.updateOne({ guildId: msg.guildId, userId, vote: 'nie', dueAt }, { askChannelId: msg.channelId, askMessageId: pytanie.id });
-  if (!r.matchedCount) await pytanie.delete().catch(() => {}); // reakcja zniknęła, zanim wiadomość doszła
+  if (!r.matchedCount) await pytanie.delete().catch(() => {});
 }
 async function zaglosuj(msg, userId, vote) {
   const { guild } = msg;
   const member = await guild.members.fetch(userId).catch(() => null);
   const user = member?.user || (await guild.client.users.fetch(userId).catch(() => null));
   if (!user || user.bot) return;
-  // ✖ nie dla zespołu, osób z blacklisty i tych, których już tu nie ma
   if (ids.maRole(member, ['blacklisted', 'scammer']) || (vote === 'nie' && (!member || ids.isTeam(member)))) return void (await zdejmij(msg, vote, userId));
   const dueAt = vote === 'nie' && L.proofMin ? new Date(Date.now() + L.proofMin * MIN) : null;
   const stary = await LegitVote.findOneAndUpdate({ guildId: guild.id, userId }, { vote, reason: '', proofs: [], dueAt, askChannelId: null, askMessageId: null }, { upsert: true, runValidators: true }).lean();
@@ -100,17 +90,16 @@ async function zaglosuj(msg, userId, vote) {
   if (dueAt) await popros(msg, userId, dueAt);
   await licznik(guild);
 }
-// baza = to, co stoi pod panelem (ktoś mógł zmienić reakcję, gdy bot był wyłączony)
 async function wyrownaj(msg) {
-  const reakcje = new Map(); // userId → ['tak', 'nie']
+  const reakcje = new Map();
   for (const r of [...msg.reactions.cache.values()]) {
     const vote = glosZ(r.emoji);
     if (!vote) {
-      if (r.me) await r.remove().catch(() => {}); // stara wersja naszej emotki
+      if (r.me) await r.remove().catch(() => {});
       continue;
     }
     for (let after; ; ) {
-      const strona = await r.users.fetch({ limit: 100, ...(after ? { after } : {}) }); // błąd = nic nie ruszamy, spróbujemy przy następnym starcie
+      const strona = await r.users.fetch({ limit: 100, ...(after ? { after } : {}) });
       for (const u of strona.values()) if (!u.bot) reakcje.set(u.id, [...(reakcje.get(u.id) || []), vote]);
       if (strona.size < 100) break;
       after = strona.lastKey();
@@ -125,14 +114,12 @@ async function wyrownaj(msg) {
   for (const [userId, lista] of reakcje) {
     const teraz = baza.get(userId)?.vote;
     if (lista.length === 1 && lista[0] === teraz) continue;
-    // obie naraz: nowsza jest ta, której nie ma w bazie; bez głosu w bazie zostaje ✔
     if (lista.length > 1 && !teraz) await zdejmij(msg, 'nie', userId);
     await zaglosuj(msg, userId, lista.length > 1 ? (teraz === 'tak' ? 'nie' : 'tak') : lista[0]);
   }
   await licznik(msg.guild);
 }
 
-// reakcja pod naszym panelem? → jego wiadomość
 async function naPanelu({ message }) {
   const p = message.guild && state.get(message.guild.id).panels.legit;
   if (!p || p.messageId !== message.id) return null;
@@ -146,14 +133,12 @@ async function messageReactionAdd(reaction, user) {
 async function messageReactionRemove(reaction, user) {
   const vote = glosZ(reaction.emoji);
   if (!vote || !(await naPanelu(reaction))) return;
-  // gdy to bot zdjął starą reakcję, w bazie jest już nowy głos i nic tu nie pasuje
   const glos = await LegitVote.findOneAndDelete({ guildId: reaction.message.guild.id, userId: user.id, vote }).lean();
   if (!glos) return;
   await usunPytanie(reaction.message.guild, glos);
   await licznik(reaction.message.guild);
 }
 
-// ───────────── DOWÓD ─────────────
 async function handle(i) {
   const [, akcja, userId] = i.customId.split(':');
   if (akcja === 'dowod' || akcja === 'dowodM') {
@@ -179,7 +164,6 @@ async function handle(i) {
     await log(i.guild, 'lc', 'Reakcja „nie legit”', [...wiersze, ui.row('Dowód', proofy.linki(proofs), e('obraz'))], { user: i.user, color: ui.KOLORY.err, rows: [ui.buttons(ui.button(`lg:del:${userId}`, 'Usuń reakcję', e('kosz')))] });
     return i.editReply(ui.forReply(ODP('**Dziękujemy!** Administracja zaraz to __sprawdzi__.')));
   }
-  // administracja: reakcja bez pokrycia znika
   if (akcja === 'del') {
     if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));
     const glos = await LegitVote.findOneAndDelete({ guildId: i.guildId, userId, vote: 'nie' }).lean();
@@ -192,8 +176,6 @@ async function handle(i) {
   return null;
 }
 
-// ───────────── AUTOMATY ─────────────
-// czas minął bez dowodu → reakcja znika i leci przerwa
 async function bezDowodu(guild, glos) {
   const g = await LegitVote.findOneAndDelete({ _id: glos._id, dueAt: { $ne: null } }).lean();
   if (!g) return;

@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲SERWER ZAPASOWY (#serwer·zapasowy): przycisk z zaproszeniem na drugi serwer i licznik osób, które już tam są.
-// Link wkleja Panel ownera → Serwer zapasowy. Bot sprawdza go co godzinę: odświeża licznik, a gdy zaproszenie przestanie działać, zdejmuje je z panelu i daje znać na #logi·serwera.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -11,15 +9,15 @@ const { e } = ui;
 const TX = config.texts.backup;
 const CO_ILE = 60 * 60 * 1000;
 const KOD = /^(?:https?:\/\/)?(?:www\.)?(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)?([\w-]{2,64})\/?(?:\?\S*)?$/i;
-const NIE_ISTNIEJE = 10006; // Discord: „Unknown Invite”
+const NIE_ISTNIEJE = 10006;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
-const zapis = (guildId) => ustawienia.wez(guildId, 'backup'); // { code, members } albo null
+const zapis = (guildId) => ustawienia.wez(guildId, 'backup');
 
 registry.register('backup', async (guild) => {
   const z = zapis(guild.id);
   return ui.panel({
     title: TX.title,
-    blocks: [z ? ui.zaczepka(TX, 'tarcza') : ui.quote(TX.body, e('tarcza'))], // bez linku nie ma w co kliknąć
+    blocks: [z ? ui.zaczepka(TX, 'tarcza') : ui.quote(TX.body, e('tarcza'))],
     rows: [
       ui.buttons(z ? ui.linkButton(`https://discord.gg/${z.code}`, TX.button, e('link')) : ui.button('bk:soon', TX.soon, e('zegar'), 'gray', true)),
       z?.members ? ui.buttons(ui.button('bk:n', ui.fill(TX.members, { n: ui.odm(z.members, 'osoba', 'osoby', 'osób') }), e('osoby'), 'gray', true)) : null,
@@ -29,7 +27,6 @@ registry.register('backup', async (guild) => {
   });
 });
 
-// Panel ownera → Serwer zapasowy (puste pole = link znika z panelu)
 const okienko = (guildId) => {
   const z = zapis(guildId);
   return ui.modal('bk:linkM', TX.title, [{ id: 'link', label: TX.label, placeholder: 'np. https://discord.gg/abc123', description: 'Zalecane zaproszenie bezterminowe (puste = usuń link)', value: z ? `https://discord.gg/${z.code}` : '', required: false, max: 120 }]);
@@ -58,13 +55,13 @@ async function zapisz(i) {
   return koniec(ui.fill(TX.saved, { channel: ids.channelMention(i.guildId, 'backup') }) + wygasa);
 }
 
-const sprawdzone = new Map(); // guildId → kiedy (po restarcie od razu)
+const sprawdzone = new Map();
 async function tick(guild) {
   const z = zapis(guild.id);
   if (!z || Date.now() - (sprawdzone.get(guild.id) || 0) < CO_ILE) return;
   sprawdzone.set(guild.id, Date.now());
   const inv = await guild.client.fetchInvite(z.code).catch((err) => (err.code === NIE_ISTNIEJE ? 'brak' : null));
-  if (!inv || zapis(guild.id)?.code !== z.code) return; // chwilowy błąd Discorda albo ktoś właśnie zmienił link
+  if (!inv || zapis(guild.id)?.code !== z.code) return;
   if (inv === 'brak') {
     await ustawienia.ustaw(guild.id, 'backup', null);
     await log(guild, 'serwer', TX.title, [ui.quote(TX.dead, e('uwaga')), ui.row('Zaproszenie', ui.code(`discord.gg/${z.code}`), e('link'))]);

@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲PANEL OWNERA (właściciel i współwłaściciel). Menu: cennik (modules/katalogownera.js), promocje, metody płatności, limit projektów
-// (modules/kolejka.js), developerzy (dodaj, usuń, limit, zawieszenie, zarobki), rekrutacja, auto ping, FAQ, serwer zapasowy, ochrona serwera i wstrzymanie zamówień.
-// Ceny, usługi, skład i wstrzymane zamówienia trafiają też na #zmiany, żeby zespół wiedział o nich od razu.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -15,7 +12,7 @@ const { log } = require('../logs.js');
 
 const { e } = ui;
 const TX = config.texts.owner;
-const MAX_PROWIZJA = 50; // %
+const MAX_PROWIZJA = 50;
 const BRAK_METODY = '**Tej metody** płatności już __nie ma__.';
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const kto = (i, slowo) => ui.row(slowo, `<@${i.user.id}>`, e('korona'));
@@ -53,9 +50,8 @@ registry.register('owner', async (guild) => {
 });
 const karteczka = (title, blocks, rows = [], dane = {}) => ui.panel({ title, blocks, rows, ephemeral: true, footer: TX.title, ...dane });
 
-const plnTxt = (gr) => (gr ? String(gr % 100 ? (gr / 100).toFixed(2) : gr / 100) : ''); // 1250 → „12.50”, 0 → „”
+const plnTxt = (gr) => (gr ? String(gr % 100 ? (gr / 100).toFixed(2) : gr / 100) : '');
 
-// ───────────── METODY PŁATNOŚCI ─────────────
 const PCT = (txt) => Math.round(Number(String(txt).replace(',', '.').replace('%', '').trim()) * 10) / 10;
 const pct = (n) => ui.code(`${String(n).replace('.', ',')}%`);
 function widokMetod(guildId) {
@@ -91,7 +87,6 @@ async function zapiszMetode(i, id) {
   ], { user: i.user });
 }
 
-// ───────────── DEVELOPERZY I MIDDLEMANI ─────────────
 const LIMIT = (gr) => ({ id: 'limit', label: `Limit zamówienia (${config.currency})`, description: 'Maksymalna kwota jednego zamówienia', placeholder: 'np. 500 (puste = bez limitu)', value: plnTxt(gr), required: false, max: 12 });
 const okienkoOsoby = () =>
   ui.modal('ow:przyjmijM', 'Dodaj osobę do zespołu', [
@@ -109,7 +104,6 @@ async function przyjmij(i) {
   const r = ui.wartosc(i, 'rola') === team.MM ? await team.dodajMiddlemana(i.guild, member, i.user.id) : await team.dodaj(i.guild, member, i.user.id, limitGr);
   return i.editReply(ui.forReply(ODP(r.blad || r.tekst, r.blad ? 'err' : 'ok')));
 }
-// nick do menu; kto wyszedł z serwera – sam nick konta
 const nick = async (guild, id) => {
   const m = await guild.members.fetch(id).catch(() => null);
   return ui.tnij(m ? sellers.czysty(m.displayName) : (await guild.client.users.fetch(id).catch(() => null))?.username || id, 60);
@@ -128,7 +122,7 @@ const SPRZEDAWCA = {
 async function widokSprzedawcow(i, co) {
   const W = SPRZEDAWCA[co];
   const lista = (await sellers.aktywni(i.guildId)).filter((s) => !ids.swojeKonto(i.member, s.userId));
-  const mm = co === 'zwolnij' ? team.middlemani(i.guild) : []; // middleman nie ma limitu ani zawieszeń, więc jest tylko przy usuwaniu
+  const mm = co === 'zwolnij' ? team.middlemani(i.guild) : [];
   if (!lista.length && !mm.length) return ODP(config.texts.settlements.empty, 'info');
   const opcje = [
     ...(await Promise.all(lista.map(async (s) => ({ label: `${await nick(i.guild, s.userId)}${W.dopisek(s) ? ` (${W.dopisek(s)})` : ''}`, value: s.userId })))),
@@ -136,11 +130,10 @@ async function widokSprzedawcow(i, co) {
   ].slice(0, 25);
   return karteczka(W.tytul, [ui.zaczepka({ body: W.body, cta: '**Wybierz** osobę z listy **__poniżej__**!' }, W.ikona)], [ui.select(`ow:${co}`, 'Wybierz osobę', opcje)]);
 }
-// wybrana osoba: limit i usuwanie → okienko • zawieszenie → okienko z powodem albo (gdy już je ma) zdejmujemy
 async function wybranySprzedawca(i, co) {
   const [id] = i.values;
   const powod = (cel) => i.showModal(ui.modal(`ow:zwolnijM:${cel}`, 'Usuń osobę z zespołu', [{ id: 'powod', label: 'Powód (opcjonalnie)', placeholder: 'np. rezygnacja', required: false, max: 200 }]));
-  if (co === 'zwolnij' && id.startsWith(`${team.MM}:`)) return powod(id.split(':').reverse().join(':')); // „ID:middleman”
+  if (co === 'zwolnij' && id.startsWith(`${team.MM}:`)) return powod(id.split(':').reverse().join(':'));
   const s = await sellers.aktywny(i.guildId, id);
   if (!s || ids.swojeKonto(i.member, id)) return i.update(ui.forEdit(ODP(s ? config.texts.errors.self : '**Ta osoba** nie jest już __developerem__.', 'err')));
   if (co === 'zwolnij') return powod(id);
@@ -159,8 +152,6 @@ async function zapiszSprzedawce(i, co, id) {
   return i.editReply(ui.forEdit(ODP(w.blad || w.tekst, w.blad ? 'err' : 'ok')));
 }
 
-// ───────────── WSTRZYMANE ZAMÓWIENIA ─────────────
-// (atomowo – dwa kliknięcia naraz zmienią to tylko raz)
 async function przelacz(i) {
   const stop = !(await wstrzymane(i.guildId));
   const r = await Guild.updateOne({ guildId: i.guildId, ordersClosed: { $ne: stop } }, { ordersClosed: stop });
@@ -175,7 +166,6 @@ async function przelacz(i) {
   return ODP(stop ? '**Gotowe!** Nowe zamówienia są __wstrzymane__.' : '**Gotowe!** Znowu __przyjmujemy__ zamówienia.');
 }
 
-// ───────────── OBSŁUGA ─────────────
 async function opcja(i, v) {
   if (v === 'produkty') return i.reply(await katalog.start(i.guildId));
   if (v === 'przyjmij') return i.showModal(okienkoOsoby());

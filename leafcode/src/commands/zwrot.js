@@ -1,4 +1,3 @@
-// /zwrot id powod [screen] – zwrot za wydane zamówienie, także gdy ticket jest już zamknięty (na otwartym: Ustawienia)
 const { SlashCommandBuilder } = require('../lib.js');
 const tickets = require('../modules/tickets.js');
 

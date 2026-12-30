@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲REGULAMIN: menu z regulaminami → prywatnie strony z punktami (Poprzednia / Następna).
-// Punkty są w config.js (rules), a liczby w nich bot bierze z configu. Tu jest też „Sprawdź nasz regulamin” z #lobby i #zaproszenia.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -23,7 +21,6 @@ registry.register('rules', async () =>
   }),
 );
 
-// jedna strona: tytuł działu i ponumerowane punkty (bez cytatu – wyglądają jak umowa) (punkt o karze wyłączonej w configu znika)
 function strona(id, nr) {
   const r = config.rules.find((x) => x.id === id);
   if (!r?.pages.length) return null;
@@ -47,7 +44,6 @@ async function handle(i) {
   return registry.reset(i, 'rules');
 }
 
-// linia + „Sprawdź nasz regulamin” z przyciskiem po prawej + szary dopisek; bez kanału regulaminu sekcji nie ma
 function sekcja(guildId) {
   const url = ids.channelUrl(guildId, 'rules');
   return url ? ['sep', { text: ui.sekcja(e('info'), TX.check), button: ui.linkButton(url, TX.open, e('info')) }, `-# ${TX.note}`] : [];

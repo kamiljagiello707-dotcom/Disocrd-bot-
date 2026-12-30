@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲ochrona serwera: kwarantanna (komu bot zabrał rangi i jakie, żeby dało się je oddać) i kopie serwera (kanały, rangi, uprawnienia)
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 
@@ -7,9 +6,9 @@ const quarantine = new Schema(
     guildId: id(),
     userId: id(),
     userTag: { type: String, default: '' },
-    roles: [String], // rangi, które wracają po „Oddaj Rangi”
+    roles: [String],
     reason: { type: String, default: '', maxlength: 200 },
-    by: { type: String, default: null }, // null = bot
+    by: { type: String, default: null },
   },
   { timestamps: true },
 );
@@ -18,12 +17,12 @@ quarantine.index({ guildId: 1, userId: 1 }, { unique: true });
 const backup = new Schema(
   {
     guildId: id(),
-    sig: { type: String, default: '' }, // odcisk układu – bez zmian na serwerze kopia tylko się odświeża
+    sig: { type: String, default: '' },
     at: { type: Date, default: Date.now },
     roles: { type: [Schema.Types.Mixed], default: [] },
     channels: { type: [Schema.Types.Mixed], default: [] },
-    members: { type: Schema.Types.Mixed, default: {} }, // { idRangi: [idOsoby] }
-    keys: { type: Schema.Types.Mixed, default: {} }, // które kanały i rangi są bota: { roles, categories, channels }
+    members: { type: Schema.Types.Mixed, default: {} },
+    keys: { type: Schema.Types.Mixed, default: {} },
   },
   { minimize: false },
 );

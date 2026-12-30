@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲gdzie wiszą panele (MongoDB → guilds.panels) – wysyłka bez dublowania i odświeżanie po zmianach
 const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
@@ -6,8 +5,8 @@ const config = require('../config.js');
 const state = require('../state.js');
 const ui = require('../style/ui.js');
 
-const builders = {}; // klucz → async (guild) => payload  (rejestrują je moduły)
-const poWyslaniu = {}; // klucz → async (msg) => … (np. reakcje pod panelem)
+const builders = {};
+const poWyslaniu = {};
 function register(klucz, build, po) {
   builders[klucz] = build;
   if (po) poWyslaniu[klucz] = po;
@@ -18,7 +17,6 @@ const dokoncz = async (klucz, msg) => {
 };
 const builder = (klucz) => builders[klucz] || null;
 
-// odcisk banerów: podmieniony obrazek w assets/banery (albo inny plik w configu) → panele po starcie bota dostają go same
 const BANERY = path.join(__dirname, '..', '..', 'assets', 'banery');
 function odciskBanerow() {
   const h = createHash('sha1').update(JSON.stringify(config.banners));
@@ -27,7 +25,6 @@ function odciskBanerow() {
 }
 const zapamietajBanery = (guildId) => state.ustaw(guildId, 'settings', 'banners', odciskBanerow());
 
-// wyślij panel na kanał: jak już tam wisi – podmień treść, jak nie – wyślij nowy (stary z innego kanału usuń)
 async function sendPanel(channel, klucz) {
   const guildId = channel.guild.id;
   const zapis = state.get(guildId).panels[klucz];
@@ -35,12 +32,10 @@ async function sendPanel(channel, klucz) {
   if (zapis?.channelId === channel.id) {
     const stara = await channel.messages.fetch(zapis.messageId).catch(() => null);
     if (stara) {
-      // skasowana w tej samej chwili (bot ma ją jeszcze w pamięci) → niżej idzie nowa
       const ok = await stara.edit({ ...payload, attachments: [] }).then(() => true, (e) => (e.code === 10008 ? false : Promise.reject(e)));
       if (ok) return dokoncz(klucz, stara);
     }
   } else if (zapis) {
-    // panel przeniesiony na inny kanał – stara wiadomość znika, żeby nie było dwóch
     const ch = await channel.guild.channels.fetch(zapis.channelId).catch(() => null);
     const msg = ch && (await ch.messages.fetch(zapis.messageId).catch(() => null));
     if (msg) await msg.delete().catch(() => {});
@@ -50,7 +45,6 @@ async function sendPanel(channel, klucz) {
   return dokoncz(klucz, msg);
 }
 
-// panel, którego nie ma już w bocie – znika z kanału i z bazy
 async function sprzatnij(guild) {
   for (const [klucz, zapis] of Object.entries(state.get(guild.id).panels)) {
     if (builder(klucz)) continue;
@@ -61,9 +55,6 @@ async function sprzatnij(guild) {
   }
 }
 
-// odśwież treść panelu na jednym serwerze (bez ponownego wysyłania banera; zPlikami = razem z nim);
-// panel, którego kanału albo wiadomości już nie ma, znika z bazy (sprzątanie)
-// → true = odświeżony • false = nie ma czego odświeżać • null = nie wyszło, następnym razem
 async function refresh(guild, klucz, zPlikami = false) {
   const zapis = guild && state.get(guild.id).panels[klucz];
   if (!zapis || !builder(klucz)) return false;
@@ -74,7 +65,7 @@ async function refresh(guild, klucz, zPlikami = false) {
     console.log(`🧹 Panel ${klucz}: kanał albo wiadomość usunięte – wpis wyczyszczony (wyślij go znowu przez /setup).`);
     return false;
   }
-  if (!msg) return null; // chwilowy błąd Discorda
+  if (!msg) return null;
   const payload = await builder(klucz)(guild);
   return (zPlikami ? msg.edit({ ...payload, attachments: [] }) : ui.edytuj(msg, payload)).then(() => true, async (e) => {
     if (e.code === 10008) {
@@ -86,7 +77,6 @@ async function refresh(guild, klucz, zPlikami = false) {
   });
 }
 
-// odśwież wszystkie panele (albo jeden klucz) na wszystkich serwerach, gdzie wiszą
 async function refreshAll(client, tylko) {
   let n = 0;
   const odcisk = tylko ? null : odciskBanerow();
@@ -106,13 +96,11 @@ async function refreshAll(client, tylko) {
   return n;
 }
 
-// po wyborze w menu panelu – przywróć panel, żeby placeholder wrócił i dało się wybrać tę samą opcję jeszcze raz
 async function reset(interaction, klucz) {
   if (!builder(klucz) || !interaction.message || interaction.message.flags?.has?.(64)) return;
   await ui.edytuj(interaction.message, await builder(klucz)(interaction.guild)).catch(() => {});
 }
 
-// odśwież za chwilę (kilka zmian pod rząd = jedna edycja wiadomości)
 const czeka = new Map();
 function refreshSoon(guild, klucz, ms = 5000) {
   const id = `${guild?.id}:${klucz}`;

@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲KONKURSY (#konkursy): karta z przyciskiem dołączania (drugi klik = wypisanie), licznikiem osób na drugim przycisku i końcem liczonym od daty w bazie.
-// Losowanie robi się samo: gratulacje z pingiem jako odpowiedź na kartę, PV z linkiem do ticketów, a w tickecie zespół widzi, że wygrana się zgadza.
-// /konkurs (administracja): nowy, zakończ teraz, nowa osoba w miejsce tej, która nie odebrała nagrody.
 const { randomInt } = require('crypto');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -19,8 +16,7 @@ const osob = (n) => ui.odm(n, 'osoba', 'osoby', 'osób');
 const wzmianki = (lista) => lista.map((id) => `<@${id}>`).join(' ');
 const nagroda = (k) => ui.row('Nagroda', ui.code(k.prize), e('prezent'));
 
-// ───────────── KARTA ─────────────
-const forma = (n, ...slowa) => ui.odm(n, ...slowa).replace(/^\S+ /, ''); // samo słowo, bez liczby
+const forma = (n, ...slowa) => ui.odm(n, ...slowa).replace(/^\S+ /, '');
 function karta(guild, k) {
   const koniec = k.status === 'ended';
   const n = k.entrants.length;
@@ -40,7 +36,6 @@ function karta(guild, k) {
     ...naGore(guild.id, 'pingGiveaway'),
   });
 }
-// odpowiedź na kartę po losowaniu: kto wygrywa i gdzie odebrać nagrodę
 function wyniki(guild, komu) {
   const tk = ids.channelId(guild.id, 'tickets');
   const tresc = komu.length
@@ -59,7 +54,6 @@ async function odswiez(guild, k) {
   const msg = ch && k.messageId && (await ch.messages.fetch(k.messageId).catch(() => null));
   if (msg) await ui.edytuj(msg, karta(guild, k)).catch((err) => console.error('⚠️ Karta konkursu:', err.message));
 }
-// kilka zapisów pod rząd = jedna edycja karty
 const czeka = new Set();
 function odswiezZaChwile(guild, code) {
   if (czeka.has(code)) return;
@@ -71,8 +65,6 @@ function odswiezZaChwile(guild, code) {
   }, 3000).unref?.();
 }
 
-// ───────────── START ─────────────
-// → { k } albo { stop: dlaczego nie }
 async function start(guild, { prize, winners, czas }, byId) {
   const ms = ui.czas(czas);
   const ile = Number(winners || 1);
@@ -89,15 +81,13 @@ async function start(guild, { prize, winners, czas }, byId) {
     k.messageId = (await ch.send(karta(guild, k))).id;
     await k.save();
   } catch (err) {
-    await Giveaway.deleteOne({ _id: k._id }); // bez karty nikt się nie zapisze
+    await Giveaway.deleteOne({ _id: k._id });
     throw err;
   }
   await log(guild, 'serwer', 'Nowy konkurs', [nagroda(k), ui.row('Zwycięzców', ui.code(k.winners), e('topka')), ui.row('Koniec', ui.ts(k.endAt, 'f'), e('zegar')), ui.row('Kanał', `<#${ch.id}>`, e('hashtag')), ui.row('Dodaje', `<@${byId}>`, e('korona'))]);
   return { k };
 }
 
-// ───────────── LOSOWANIE ─────────────
-// wygrywa tylko osoba, która dalej jest na serwerze i nie jest na blackliście
 async function losuj(guild, pula, ile) {
   const lista = [...new Set(pula)];
   const out = [];
@@ -108,7 +98,6 @@ async function losuj(guild, pula, ile) {
   }
   return out;
 }
-// wyniki na kanale (odpowiedź na kartę, ping zwycięzców) + PV z linkiem do ticketów
 async function rozdaj(guild, k, komu) {
   const ch = await kanal(guild, k);
   await ch?.send({ ...wyniki(guild, komu), reply: { messageReference: k.messageId, failIfNotExists: false } }).catch((err) => console.error('⚠️ Wyniki konkursu:', err.message));
@@ -116,14 +105,13 @@ async function rozdaj(guild, k, komu) {
   const pv = ui.panel({ title: 'Wygrana w konkursie', blocks: [ui.quote(`**Gratulacje!** Twoja __nagroda__ to **${k.prize}**`, e('prezent'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
   for (const id of komu) await (await guild.client.users.fetch(id).catch(() => null))?.send(pv).catch(() => {});
 }
-const koncze = new Set(); // tick i ręczne zakończenie naraz = jedno losowanie
+const koncze = new Set();
 async function zakoncz(guild, code) {
   if (koncze.has(code)) return null;
   koncze.add(code);
   try {
     const k = await Giveaway.findOne({ guildId: guild.id, code }).lean();
     if (!k || k.announced) return null;
-    // wyniki i koniec to jeden zapis: przerwane w połowie ogłaszanie tick dokończy, ale nie wylosuje drugi raz
     const po = k.status === 'ended' ? k : await Giveaway.findOneAndUpdate({ _id: k._id, status: 'active' }, { status: 'ended', endAt: new Date(), winnerIds: await losuj(guild, k.entrants, k.winners) }, { returnDocument: 'after' }).lean();
     if (!po) return null;
     await odswiez(guild, po);
@@ -135,7 +123,6 @@ async function zakoncz(guild, code) {
     koncze.delete(code);
   }
 }
-// ktoś nie odebrał nagrody → w to miejsce losujemy nową osobę (jedną na raz) → komunikat dla administracji
 async function losujNowa(guild, code) {
   const k = await Giveaway.findOne({ guildId: guild.id, code, status: 'ended' }).lean();
   if (!k) return ODP('**Nie ma** jeszcze żadnego __zakończonego konkursu__.', 'err');
@@ -152,8 +139,6 @@ async function losujNowa(guild, code) {
   return ODP(`**Nagroda** trafia teraz do <@${nowa}>!`);
 }
 
-// ───────────── ODBIÓR (ticket) ─────────────
-// w tickecie „Odbiór nagrody” zespół od razu widzi, czy ta osoba naprawdę wygrała
 tickets.rejestrujTyp('nagroda', {
   wiersze: async (t) => {
     const lista = await Giveaway.find({ guildId: t.guildId, status: 'ended', winnerIds: t.userId, endAt: { $gte: new Date(t.createdAt.getTime() - 30 * DZIEN) } }).sort({ endAt: -1 }).limit(3).lean();
@@ -161,7 +146,6 @@ tickets.rejestrujTyp('nagroda', {
   },
 });
 
-// ───────────── /konkurs ─────────────
 async function widok(guild) {
   const [trwaja, stare] = await Promise.all([Giveaway.find({ guildId: guild.id, status: 'active' }).sort({ endAt: 1 }).limit(10).lean(), Giveaway.find({ guildId: guild.id, status: 'ended', 'winnerIds.0': { $exists: true } }).sort({ endAt: -1 }).limit(10).lean()]);
   const opcje = (lista) => lista.map((k) => ({ label: `${ui.tnij(k.prize, 60)} (${osob(k.entrants.length)})`, value: k.code }));
@@ -183,7 +167,6 @@ const okienko = () =>
     { id: 'winners', label: 'Liczba zwycięzców', placeholder: 'np. 1', value: '1', max: 2 },
   ]);
 
-// ───────────── PRZYCISKI ─────────────
 async function handle(i) {
   const [, akcja, code] = i.customId.split(':');
   if (akcja === 'join') {
@@ -195,7 +178,6 @@ async function handle(i) {
     odswiezZaChwile(i.guild, code);
     return i.reply(wypis ? ODP('**Gotowe!** Nie bierzesz już __udziału__ w tym konkursie.', 'info') : ODP('**Bierzesz** udział w konkursie. __Powodzenia__!'));
   }
-  // reszta tylko dla administracji
   if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));
   if (akcja === 'new') return i.showModal(okienko());
   if (akcja === 'newM') {
@@ -212,7 +194,6 @@ async function handle(i) {
   return null;
 }
 
-// co minutę: konkursy po czasie (także te, które skończyły się, gdy bot był wyłączony) i niedokończone ogłoszenia
 async function tick(guild) {
   const lista = await Giveaway.find({ guildId: guild.id, $or: [{ status: 'active', endAt: { $lte: new Date() } }, { status: 'ended', announced: false }] }, { code: 1 }).limit(5).lean();
   for (const k of lista) await zakoncz(guild, k.code).catch((err) => console.error('⚠️ Konkurs:', err.message));

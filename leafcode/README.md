@@ -2,7 +2,7 @@
 
 Tickety, powitalnia, zaproszenia, cennik usług, wyceny, kalkulator kosztów, kolejka projektów, portfolio, legit checki, opinie,
 panel klienta, developera i ownera, rozliczenia LTC, rekrutacja, konkursy, promocje, ochrona serwera i logi.
-Wygląd i teksty są jak w BeachShop, tylko grzeczniej i pod studio kodu. **Menu i przyciski stoją pod banerem.** Dane siedzą w **MongoDB**.
+**Menu i przyciski stoją pod banerem**, a dane siedzą w **MongoDB**.
 
 `/setup` stawia cały serwer sam: kategorie, **74 kanały**, rangi, uprawnienia i **32 panele**. Ustawia też nazwę `🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika`.
 
@@ -174,7 +174,7 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 
 ### 5. Start (Node.js 20.19 albo nowszy)
 **NestHost / Pterodactyl:**
-1. Zatrzymaj serwer i wgraj zawartość folderu `leafcode` prosto do **głównego katalogu** (`index.js`, `package.json` i `.env` obok siebie, nie w podfolderze).
+1. Zatrzymaj serwer i wgraj zawartość folderu bota prosto do **głównego katalogu** (`index.js`, `package.json` i `.env` obok siebie, nie w podfolderze).
 2. **Startup:** `MAIN_FILE` = `index.js`, Node.js **22**.
 3. **Start**. Paczki zainstalują się same.
 

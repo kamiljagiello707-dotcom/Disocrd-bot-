@@ -1,4 +1,3 @@
-// /zmiana – własny wpis na #zmiany (zmiany cen i składu bot dodaje tam sam)
 const { SlashCommandBuilder } = require('../lib.js');
 const { okienkoZmiany } = require('../modules/team.js');
 

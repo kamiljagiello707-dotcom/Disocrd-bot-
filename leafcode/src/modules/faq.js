@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲FAQ (#faq): menu z pytaniami → prywatnie krótka odpowiedź z przyciskiem do kanału. Nie ma odpowiedzi? „Mam Inne Pytanie” otwiera ticket „Pomoc”.
-// Pytania na start są w config.js (faq), a dodaje, zmienia i usuwa je Panel ownera → FAQ (wtedy siedzą w bazie). Panel odświeża się sam.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -10,7 +8,7 @@ const { log } = require('../logs.js');
 
 const { e } = ui;
 const TX = config.texts.faq;
-const MAX = 25; // tyle opcji mieści menu
+const MAX = 25;
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const od = (key) => ui.code(ui.kwota(config.clientRanks.find((r) => r.key === key)?.min));
 const WSTAWKI = {
@@ -20,7 +18,6 @@ const WSTAWKI = {
   regular: od('regular'),
   vip: od('vip'),
 };
-// kanały, do których może prowadzić przycisk pod odpowiedzią
 const KANALY = ['tickets', 'products', 'hosting', 'search', 'portfolio', 'queue', 'calculator', 'payments', 'restock', 'deals', 'rules', 'lc', 'reviews', 'trust', 'clientPanel', 'drop', 'inviteTop', 'news', 'giveaways', 'pings', 'kadra', 'recruit', 'partners', 'proposals', 'backup', 'chat'];
 const nazwaKanalu = (klucz) => config.categories.flatMap((k) => k.channels).find((c) => c.key === klucz)?.name || klucz;
 
@@ -38,7 +35,6 @@ registry.register('faq', async (guild) =>
   }),
 );
 
-// pytanie, odpowiedź i przycisk do kanału; rows = przyciski właściciela pod podglądem
 function odpowiedz(guildId, p, rows) {
   const url = p.channel && ids.channelUrl(guildId, p.channel);
   return ui.panel({
@@ -50,7 +46,6 @@ function odpowiedz(guildId, p, rows) {
   });
 }
 
-// ───────────── PANEL OWNERA → FAQ ─────────────
 function widokOwnera(guildId) {
   const n = lista(guildId).length;
   return ui.panel({
@@ -84,7 +79,6 @@ async function poZmianie(i, tytul, q) {
   return log(i.guild, 'serwer', tytul, [ui.row('Pytanie', ui.code(q), e('pytajnik')), ui.row('Zmienia', `<@${i.user.id}>`, e('korona'))], { user: i.user });
 }
 
-// ───────────── OBSŁUGA ─────────────
 async function handle(i) {
   const [, akcja, id] = i.customId.split(':');
   if (akcja === 'sel') {
@@ -93,7 +87,6 @@ async function handle(i) {
     return registry.reset(i, 'faq');
   }
   if (akcja === 'other') {
-    // #faq widać też przed weryfikacją, a tickety są dopiero po niej (osoba z blacklisty dostaje swój komunikat od ticketów)
     if (!ids.maRole(i.member, ['member', 'blacklisted', 'scammer']) && !ids.isTeam(i.member)) return i.reply(ODP(`**Najpierw** przejdź __weryfikację__ na ${ids.channelMention(i.guildId, 'verify')}.`, 'info'));
     return tickets.pokazFormularz(i, 'pomoc');
   }

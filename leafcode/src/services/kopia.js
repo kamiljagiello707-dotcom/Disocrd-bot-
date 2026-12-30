@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲KOPIA SERWERA: kanały, kategorie, rangi, uprawnienia i to, kto miał którą rangę. Kopie siedzą w MongoDB (kolekcja backups) i robią się same
-// co config.guard.backup.everyH godzin, gdy coś się zmieniło. W pamięci jest też świeże zdjęcie serwera (co minutę), a skasowane rzeczy czekają w „koszu”
-// razem z tym, co do nich należało – dzięki temu po ataku bot stawia je z powrotem dokładnie takie, jakie były. Wiadomości Discord nie oddaje.
 const { createHash } = require('crypto');
 const { ChannelType } = require('../lib.js');
 const config = require('../config.js');
@@ -17,7 +14,6 @@ const KAT = ChannelType.GuildCategory;
 const GDZIE = ['roles', 'categories', 'channels'];
 const spij = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ───────────── opis kanału i rangi (zwykłe obiekty – takie idą do bazy) ─────────────
 const nakladki = (ch) => [...(ch.permissionOverwrites?.cache.values() || [])].map((o) => ({ id: o.id, type: o.type, allow: String(o.allow.bitfield), deny: String(o.deny.bitfield) }));
 const opisKanalu = (ch) => ({
   id: ch.id, name: ch.name, type: ch.type, parentId: ch.parentId || null, position: ch.rawPosition ?? 0, topic: ch.topic || null, nsfw: Boolean(ch.nsfw), slow: ch.rateLimitPerUser || 0,
@@ -36,14 +32,11 @@ const kluczOf = (keys, id) => {
   for (const gdzie of GDZIE) for (const [klucz, x] of Object.entries(keys?.[gdzie] || {})) if (x === id) return { gdzie, klucz };
   return null;
 };
-// co minutę: świeże zdjęcie do pamięci
-const migawki = new Map(); // guildId → zdjęcie
+const migawki = new Map();
 const migawka = (guild) => migawki.set(guild.id, zdjecie(guild));
 
-// ───────────── KOSZ: co właśnie zniknęło ─────────────
-const kosz = new Map(); // „serwer:id” → { typ, dane, klucz, osoby, gdzie, at }
+const kosz = new Map();
 const zKosza = (guildId, id) => kosz.get(`${guildId}:${id}`);
-// uprawnienia skasowanej rangi na kanałach (Discord kasuje je razem z nią)
 const naKanalach = (channels, roleId) => channels.flatMap((c) => c.perms.filter((p) => p.id === roleId).map((p) => ({ channelId: c.id, allow: p.allow, deny: p.deny })));
 function wyrzucony(co, typ) {
   const m = migawki.get(co.guild.id);
@@ -66,7 +59,6 @@ const zeZdjecia = (z, id) => {
   if (!r && !c) return null;
   return { typ: r ? 'role' : 'channel', dane: r || c, klucz: kluczOf(z.keys, id), osoby: (r && z.members?.[id]) || [], gdzie: r ? naKanalach(z.channels, id) : [], dzieci: c?.type === KAT ? z.channels.filter((x) => x.parentId === id).map((x) => x.id) : [] };
 };
-// skasowana rzecz: z kosza, a gdy bot był wtedy wyłączony – z ostatniej kopii w bazie
 async function znajdz(guildId, id) {
   const jest = zKosza(guildId, id);
   if (jest) return jest;
@@ -74,12 +66,10 @@ async function znajdz(guildId, id) {
   return b ? zeZdjecia(b, id) : null;
 }
 
-// ───────────── KOPIE W BAZIE ─────────────
-// liczniki w nazwach („➔165”) i kolejność zmieniają się ciągle, więc nie liczą się jako zmiana
 const odcisk = (z) => createHash('sha1').update(JSON.stringify([z.roles.map((r) => [r.id, r.name, r.permissions, r.color]), z.channels.map((c) => [c.id, c.name.replace(/\d+/g, ''), c.parentId, c.perms])])).digest('hex').slice(0, 16);
 async function zrob(guild) {
   const z = zdjecie(guild);
-  if (!z.channels.length) return null; // awaria Discorda
+  if (!z.channels.length) return null;
   const sig = odcisk(z);
   const ostatnia = await Backup.findOne({ guildId: guild.id }, { sig: 1 }).sort({ at: -1 }).lean();
   if (ostatnia?.sig === sig) return Backup.findByIdAndUpdate(ostatnia._id, { ...z, at: new Date() }, { returnDocument: 'after' }).lean();
@@ -90,15 +80,13 @@ async function zrob(guild) {
 }
 const kopie = (guildId) => Backup.aggregate([{ $match: { guildId } }, { $sort: { at: -1 } }, { $limit: 25 }, { $project: { at: 1, kanaly: { $size: '$channels' }, role: { $size: '$roles' } } }]);
 const kopia = (guildId, id) => (/^[a-f\d]{24}$/.test(id) ? Backup.findOne({ _id: id, guildId }).lean() : null);
-// czego z tej kopii brakuje na serwerze (zamknięte tickety nie są brakiem)
 async function braki(guild, b) {
   const zniknely = b.channels.filter((c) => !guild.channels.cache.has(c.id));
   const zamkniete = new Set(await Ticket.distinct('channelId', { guildId: guild.id, channelId: { $in: zniknely.map((c) => c.id) }, status: 'closed', closeReason: { $ne: 'Kanał usunięty' } }));
-  const jest = (c) => guild.channels.cache.some((x) => x.type === c.type && x.name.replace(/\d+/g, '') === c.name.replace(/\d+/g, '')); // to samo postawione od nowa, np. przez /setup
+  const jest = (c) => guild.channels.cache.some((x) => x.type === c.type && x.name.replace(/\d+/g, '') === c.name.replace(/\d+/g, ''));
   return { role: b.roles.filter((r) => !guild.roles.cache.has(r.id) && !guild.roles.cache.some((x) => x.name === r.name)), kanaly: zniknely.filter((c) => !zamkniete.has(c.id) && !jest(c)) };
 }
 
-// co minutę: zdjęcie do pamięci i co kilka godzin kopia do bazy (nie w trakcie /setup i nie zaraz po ataku – kopia zepsutego serwera nic nie daje)
 async function tick(guild) {
   if (pracuje(guild.id) || guild.available === false || !guild.channels.cache.size) return;
   migawka(guild);
@@ -109,17 +97,14 @@ async function tick(guild) {
 }
 const zapamietaj = (guildId, zmiany) => state.ustaw(guildId, 'settings', 'guard', { ...state.get(guildId).settings.guard, ...zmiany });
 
-// ───────────── PRZYWRACANIE ─────────────
-// lista: wynik „znajdz” → { role, kanaly, bledy }. Najpierw rangi, potem kategorie i kanały, na końcu uprawnienia, osoby, panele i tickety.
 const odtworz = (guild, lista, powod) => poSetupie(guild, () => stawiaj(guild, lista.filter(Boolean), `${config.name} – ${powod}`));
-// czeka, aż skończy się /setup albo inna naprawa (razem zrobiłyby kanały podwójnie), a logi serwera w tym czasie milczą
 async function poSetupie(guild, fn) {
   for (let n = 0; n < 600 && pracuje(guild.id); n += 1) await spij(500);
   return wCiszy(guild, fn);
 }
 async function stawiaj(guild, lista, reason) {
   const wynik = { role: 0, kanaly: 0, bledy: 0 };
-  const mapa = new Map(); // stare ID → nowe
+  const mapa = new Map();
   const nowe = (id) => mapa.get(id) || id;
   const blad = (co) => (err) => {
     console.error(`⚠️ Przywracanie (${co}):`, err.message);
@@ -131,10 +116,9 @@ async function stawiaj(guild, lista, reason) {
   const kanaly = lista.filter((x) => x.typ === 'channel').sort((a, b) => (b.dane.type === KAT) - (a.dane.type === KAT) || a.dane.position - b.dane.position);
   const maAdmina = me.permissions.has('Administrator');
 
-  // 1. rangi
   for (const x of role) {
     const { dane } = x;
-    let r = guild.roles.cache.find((y) => y.name === dane.name && !y.managed && ![...mapa.values()].includes(y.id)); // druga próba po przerwaniu w połowie
+    let r = guild.roles.cache.find((y) => y.name === dane.name && !y.managed && ![...mapa.values()].includes(y.id));
     if (!r) {
       const prawa = BigInt(dane.permissions);
       r = await guild.roles
@@ -151,7 +135,7 @@ async function stawiaj(guild, lista, reason) {
     }
     mapa.set(dane.id, r.id);
     if (x.klucz) {
-      await state.zapiszMapy(guild.id, { roles: { [x.klucz.klucz]: r.id } }); // od razu do bazy – inne moduły muszą znać nowe ID
+      await state.zapiszMapy(guild.id, { roles: { [x.klucz.klucz]: r.id } });
       const def = config.roles.find((d) => d.key === x.klucz.klucz);
       const ikony = rangi.zapis(guild.id);
       delete ikony[x.klucz.klucz];
@@ -161,7 +145,6 @@ async function stawiaj(guild, lista, reason) {
     await Quarantine.updateMany({ guildId: guild.id, roles: dane.id }, { $set: { 'roles.$': r.id } });
   }
 
-  // 2. kategorie i kanały (z uprawnieniami, także tych rang, które właśnie wróciły)
   const prawaRang = role.flatMap((x) => x.gdzie.map((p) => ({ ...p, id: x.dane.id })));
   const perms = (dane) => {
     const wszystkie = [...dane.perms, ...prawaRang.filter((p) => p.channelId === dane.id && !dane.perms.some((o) => o.id === p.id)).map((p) => ({ ...p, type: 0 }))];
@@ -184,14 +167,12 @@ async function stawiaj(guild, lista, reason) {
     if (x.klucz) await state.zapiszMapy(guild.id, { [x.klucz.gdzie]: { [x.klucz.klucz]: ch.id } });
     if (dane.type !== KAT) continue;
     await Seller.updateMany({ guildId: guild.id, categoryId: dane.id }, { categoryId: ch.id });
-    // kanały, które zostały, ale wypadły ze skasowanej kategorii
     for (const id of x.dzieci || []) {
       const dziecko = guild.channels.cache.get(id);
       if (dziecko && !dziecko.parentId) await dziecko.setParent(ch.id, { lockPermissions: false, reason }).catch(blad(`kategoria ${dane.name}`));
     }
   }
 
-  // 3. uprawnienia przywróconych rang na kanałach, które przetrwały
   const stoja = new Map();
   for (const p of prawaRang) if (!mapa.has(p.channelId) && mapa.has(p.id) && guild.channels.cache.has(p.channelId)) stoja.set(p.channelId, [...(stoja.get(p.channelId) || []), p]);
   for (const [channelId, lista2] of stoja) {
@@ -202,12 +183,10 @@ async function stawiaj(guild, lista, reason) {
   }
   await przepiszZamek(guild.id, mapa);
 
-  // 4. panele wracają na swoje kanały, a tickety dostają nowe podsumowanie
   for (const { klucz, ch } of zrobione.filter((x) => x.klucz?.gdzie === 'channels'))
     for (const [panel, kanal] of Object.entries(config.panels || {})) if (kanal === klucz.klucz && registry.builder(panel)) await registry.sendPanel(ch, panel).catch(blad(`panel ${panel}`));
   for (const { dane, ch } of zrobione) await require('../modules/tickets.js').przywroc(guild, dane.id, ch).catch(blad(`ticket ${dane.name}`));
 
-  // 5. rangi wracają do osób (jedno zapytanie na osobę)
   const komu = new Map();
   for (const x of role) if (mapa.has(x.dane.id)) for (const uid of x.osoby) komu.set(uid, [...(komu.get(uid) || []), mapa.get(x.dane.id)]);
   for (const [uid, noweRangi] of komu) {
@@ -218,7 +197,6 @@ async function stawiaj(guild, lista, reason) {
   migawka(guild);
   return wynik;
 }
-// serwer był zamknięty („Zamknij Serwer”) – przy otwieraniu bot szuka kanałów po ID, więc zapis też musi znać nowe
 async function przepiszZamek(guildId, mapa) {
   const z = state.get(guildId).settings.zamek;
   if (!z || !mapa.size) return;

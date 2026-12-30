@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲pingi, które zaraz znikną (services/ping.js) – po restarcie bot wie, co jeszcze posprzątać
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 

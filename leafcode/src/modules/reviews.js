@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲OPINIE: panel „Wystaw Opinię” zawsze na dole kanału → wybór developera (gdy było ich kilku) → okienko (treść, co poprawić, 3 oceny)
-// → karta z awatarem, reakcje bota i licznik w nazwie kanału. Tylko po prawdziwym zakupie, 1 opinia na X h.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -41,19 +39,17 @@ const karta = (r, user) =>
         thumbnail: user.displayAvatarURL({ size: 256 }),
       },
       'sep',
-      oceny(r.ratings).join('\n'), // pod spodem, na całą szerokość – gwiazdki nie łamią się na telefonie
+      oceny(r.ratings).join('\n'),
     ],
     banner: 'reviews',
     footer: STOPKA,
   });
 
-// kto realizował zamówienia tej osoby (od ostatniego)
 async function sprzedawcy(guildId, userId) {
   const lista = await Ticket.find(zakonczone(guildId, { userId }), { realizedBy: 1 }).sort({ realizedAt: -1 }).lean();
   return [...new Set(lista.map((t) => t.realizedBy).filter(Boolean))].slice(0, 25);
 }
 
-// dlaczego ta osoba nie wystawi teraz opinii (null = może) – sprawdzane przy otwarciu okienka i jeszcze raz przy wysłaniu
 async function odmowa(i, lista) {
   if (!lista.length) return TX.none;
   const ost = await Review.findOne({ guildId: i.guildId, userId: i.user.id }).sort({ createdAt: -1 }).lean();
@@ -76,7 +72,6 @@ async function wybor(guild, lista) {
   return ui.panel({ title: TX.title, blocks: [ui.quote(TX.pick, e('osoba'))], rows: [ui.select('rv:kto', TX.placeholder, opcje)], ephemeral: true, footer: STOPKA });
 }
 
-// ───────────── RABAT ZA OPINIĘ (Panel ownera) ─────────────
 const MAX = { pct: 50, days: 60 };
 const okienkoNagrody = (guildId) => {
   const { pct, days } = ustawienia.wez(guildId, 'nagroda');
@@ -96,7 +91,6 @@ async function zapiszNagrode(i) {
   await log(i.guild, 'serwer', TX.rewardTitle, [ui.row('Rabat', ui.code(pct ? `-${pct}%` : 'Wyłączony'), e('procent')), pct ? ui.row('Ważność', ui.code(ui.odm(days, 'dzień', 'dni', 'dni')), e('zegar')) : null], { user: i.user });
   return i.editReply(ui.forReply(ODP(pct ? ui.fill(TX.rewardOn, { pct: ui.code(`-${pct}%`), days: ui.code(ui.odm(days, 'dzień', 'dni', 'dni')) }) : TX.rewardOff)));
 }
-// jeden rabat na jedno zamówienie: liczy się tylko zamówienie zakończone po ostatniej nagrodzonej opinii
 async function nagroda(guildId, r) {
   const { pct, days } = ustawienia.wez(guildId, 'nagroda');
   if (!pct) return null;
@@ -140,12 +134,11 @@ async function handle(i) {
   for (const k of R.reactions) await msg.react(e(k)).catch(() => {});
   sticky.poWiadomosci(ch, 'reviews', 1500);
   await liczniki.odswiez(i.guild, 'reviews');
-  const kod = await nagroda(i.guildId, r).catch((err) => console.error('⚠️ Rabat za opinię:', err.message)); // opinia już wisi, więc błąd nie może jej popsuć
+  const kod = await nagroda(i.guildId, r).catch((err) => console.error('⚠️ Rabat za opinię:', err.message));
   await log(i.guild, 'lc', `Opinia #${number}`, [ui.row('Klient', kto(i.user), e('osoba')), ui.row('Developer', `<@${sellerId}>`, e('kadra')), ...oceny(ratings), kod ? ui.row('Rabat', ui.code(`${kod.code} (-${kod.pct}%)`), e('procent')) : null, ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
   return i.editReply(ui.forReply(kod ? kartaNagrody(i.guildId, kod) : ODP(TX.thanks)));
 }
 
-// ktoś pisze na kanale opinii → panel wraca na dół; usunięta karta → znika z bazy i licznika
 async function messageCreate(msg) {
   if (msg.guild && !msg.author?.bot && msg.channelId === ids.channelId(msg.guild.id, 'reviews')) sticky.poWiadomosci(msg.channel, 'reviews');
 }

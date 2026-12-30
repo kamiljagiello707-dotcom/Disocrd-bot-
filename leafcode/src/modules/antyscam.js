@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲ANTY SCAM: na każdym kanale (także na ticketach) bot kasuje fałszywe Nitro i Steam, strony zbierające IP i groźne pliki, a gdy ktoś w minutę
-// wrzuca to samo na kilka kanałów, to znak, że konto jest przejęte. Klient dostaje przerwę i PV z radą, a ktoś z zespołu – kwarantannę, bo jego konto widzi tickety.
-// Webhook, który woła @everyone albo reklamuje, znika razem z wiadomością. Handel, zwykłe linki i spam na czacie pilnuje modules/automod.js.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -25,9 +22,7 @@ const usun = async (msg) => {
   await msg.delete().catch(() => {});
 };
 
-// ───────────── to samo na kilku kanałach ─────────────
-const kopie = new Map(); // „serwer:osoba” → [{ at, co, channelId, msg }]
-// → { msgs, scam }: scam = z linkiem, plikiem albo @everyone, a sam tekst to zwykły spam
+const kopie = new Map();
 async function przejete(msg, tekst, ekipa) {
   const zal = pliki(msg).map((a) => `${a.name}:${a.size}`).join('|');
   const lapie = zal || filtr.everyone(tekst) || filtr.zaproszenia(tekst).length || filtr.linki(tekst).length;
@@ -41,7 +36,6 @@ async function przejete(msg, tekst, ekipa) {
   const ile = () => new Set(takie.map((x) => x.channelId)).size;
   const prog = ekipa ? C.teamChannels : C.channels;
   if (ile() < prog) return null;
-  // to samo na kilku ticketach jest w porządku (link do płatności, dowód wpłaty)
   const tickety = new Set(await Ticket.distinct('channelId', { guildId: msg.guild.id, channelId: { $in: takie.map((x) => x.channelId) } }));
   takie = takie.filter((x) => !tickety.has(x.channelId));
   if (ile() < prog) return null;
@@ -49,7 +43,6 @@ async function przejete(msg, tekst, ekipa) {
   return { msgs: takie.map((x) => x.msg), scam: Boolean(lapie) };
 }
 
-// ───────────── KARA ─────────────
 async function ukarz(msg, powod, wiadomosci, ekipa) {
   const { guild, author } = msg;
   await Promise.all(wiadomosci.map(usun));
@@ -72,7 +65,6 @@ async function ukarz(msg, powod, wiadomosci, ekipa) {
   return log(guild, 'ochrona', TX.hacked, [...wiersze, ui.row('Kara', ui.code(kara), e('mlotek'))], { user: author, color: ui.KOLORY.err });
 }
 
-// ───────────── WEBHOOKI ─────────────
 async function webhook(msg, tekst) {
   if (msg.applicationId || !(filtr.everyone(tekst) || filtr.zaproszenia(tekst).length || scam.oszustwo(tekst))) return null;
   const w = await msg.fetchWebhook().catch(() => null);

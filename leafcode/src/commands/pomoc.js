@@ -1,4 +1,3 @@
-// /pomoc – komendy, których może użyć ta osoba (klient widzi swoje, zespół i administracja też swoje)
 const fs = require('fs');
 const path = require('path');
 const { SlashCommandBuilder } = require('../lib.js');

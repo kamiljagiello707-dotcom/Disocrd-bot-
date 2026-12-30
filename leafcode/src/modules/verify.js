@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲WERYFIKACJA: przycisk → okienko z prostym działaniem (anty-boty) → ranga Zweryfikowany.
-// Za młode konta (np. < 3 dni) nie przejdą. Za dużo błędów = chwila przerwy.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -13,7 +11,7 @@ const { log, kto } = require('../logs.js');
 const { e } = ui;
 const V = config.verify;
 const DZIEN = 24 * 60 * 60 * 1000;
-const proby = new Map(); // userId → { n, until } (krótkotrwałe – po restarcie liczy od nowa)
+const proby = new Map();
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 
 registry.register('verify', async () => {

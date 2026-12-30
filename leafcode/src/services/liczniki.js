@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲liczniki w nazwach kanałów („✅ヽlεgιt·chεckι➔142”) i na kanałach głosowych u góry serwera („🧡ヽKlιεncι: 12”).
-// Discord pozwala zmienić nazwę kanału max 2 razy na 10 min – dlatego zmiany idą przez kolejkę:
-// zapamiętujemy tylko NAJNOWSZĄ nazwę, a zmiana leci, gdy limit na to pozwala (nic się nie gubi i nic nie blokuje bota).
 const config = require('../config.js');
 const ids = require('../ids.js');
 const state = require('../state.js');
@@ -9,17 +6,15 @@ const { dzien, zl } = require('../style/ui.js');
 
 const LIMIT = 2;
 const OKNO = 10 * 60 * 1000;
-const historia = new Map(); // channelId → [czasy zmian]
-const czeka = new Map(); // channelId → { nazwa, timer }
+const historia = new Map();
+const czeka = new Map();
 const swieze = (id) => (historia.get(id) || []).filter((t) => Date.now() - t < OKNO);
 const zapiszZmiane = (id) => historia.set(id, [...swieze(id), Date.now()]);
-// Discord gubi czasem znak FE0F przy emotce – to dalej ta sama nazwa
 const goly = (nazwa) => String(nazwa).replace(/\uFE0F/g, '');
 const taSama = (a, b) => goly(a) === goly(b);
 
 const definicje = () => config.categories.flatMap((k) => k.channels).filter((c) => c.counter);
 
-// aktualna wartość licznika z bazy (config: counter: 'lc' | 'today' | 'reviews' | 'legit' | 'members' | 'clients' | 'sold' | 'spent' | 'portfolio')
 async function wartosc(guild, licznik) {
   const guildId = guild.id;
   const { LegitCheck, Review, LegitVote, Sale, Project } = require('../db/models');
@@ -34,7 +29,6 @@ async function wartosc(guild, licznik) {
   }
   if (licznik === 'portfolio') return Project.countDocuments({ guildId, messageId: { $ne: null } });
   if (licznik === 'reviews') return Review.countDocuments({ guildId });
-  // tyle samo, ile Discord pokazuje przy reakcji ✔ (razem z reakcją bota)
   if (licznik === 'legit') return (await LegitVote.countDocuments({ guildId, vote: 'tak' })) + (state.get(guildId).panels.legit ? 1 : 0);
   return 0;
 }
@@ -42,15 +36,14 @@ async function nazwa(guild, def) {
   return counterName(def.emoji, def.name, await wartosc(guild, def.counter).catch(() => 0));
 }
 
-// (używa tego też kłódka w tickecie – services/klodka.js)
 function zmien(ch, nowa, powod = 'Licznik') {
   const h = swieze(ch.id);
   const stary = czeka.get(ch.id);
   if (taSama(ch.name, nowa)) {
-    clearTimeout(stary?.timer); // kanał ma już dobrą nazwę – zaplanowana zmiana nie może jej popsuć
+    clearTimeout(stary?.timer);
     return czeka.delete(ch.id);
   }
-  if (stary) return (stary.nazwa = nowa); // już czeka w kolejce – podmieniamy tylko nazwę
+  if (stary) return (stary.nazwa = nowa);
   const za = h.length < LIMIT ? 0 : h[0] + OKNO - Date.now() + 1000;
   const wpis = { nazwa: nowa };
   wpis.timer = setTimeout(async () => {
@@ -65,7 +58,6 @@ function zmien(ch, nowa, powod = 'Licznik') {
   return null;
 }
 
-// zmiana od razu (nowy wygląd serwera – setup.js). Gdy Discord każe poczekać, bot nie stoi w miejscu: zmiana dokończy się sama w tle
 const CIERPLIWOSC = 5000;
 async function zmienTeraz(ch, nowa, powod) {
   if (taSama(ch.name, nowa)) return;
@@ -79,11 +71,9 @@ async function zmienTeraz(ch, nowa, powod) {
   clearTimeout(zegar);
 }
 
-// po sprzedaży i zwrocie
 const poSprzedazy = async (guild) => {
   for (const licznik of ['sold', 'clients', 'spent']) await odswiez(guild, licznik);
 };
-// odśwież jeden licznik (np. 'lc') albo wszystkie
 async function odswiez(guild, tylko) {
   if (!guild) return;
   for (const def of definicje()) {

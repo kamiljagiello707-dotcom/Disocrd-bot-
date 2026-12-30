@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲PARTNERSTWA (#partnerstwa): administracja wkleja tu reklamy partnerów, a panel zawsze wraca na dół.
-// Przycisk otwiera ticket „Współpraca” (config.tickets.types).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');

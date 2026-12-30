@@ -1,10 +1,7 @@
-// 🍂 LeafCode︲LITECOIN: kurs LTC → config.currency (CoinGecko, zapas: Coinbase) i sprawdzanie transakcji po TXID w blockchainie
-// (BlockCypher, zapas: litecoinspace.org). Bez kluczy API – opcjonalny BLOCKCYPHER_TOKEN w .env daje większe limity.
 const config = require('../config.js');
 
 const LITOSHI = 100000000;
 const TIMEOUT = 15000;
-// adres LTC: stary (L…/M…/3…) albo bech32 (ltc1…)
 const ADRES = /^(?:[LM3][a-km-zA-HJ-NP-Z1-9]{26,33}|ltc1[a-z0-9]{39,59})$/;
 const TXID = /^[a-f0-9]{64}$/i;
 const czyAdres = (a) => ADRES.test(String(a || '').trim());
@@ -18,8 +15,7 @@ async function json(url) {
   return res.json();
 }
 
-// ───────────── KURS ─────────────
-let kursPamiec = null; // { cena, at, zrodlo }
+let kursPamiec = null;
 async function kurs() {
   if (kursPamiec && Date.now() - kursPamiec.at < 60 * 1000) return kursPamiec;
   const W = String(config.currency).toLowerCase();
@@ -41,12 +37,9 @@ async function kurs() {
   }
   throw new Error(`Brak kursu LTC (${ostatniBlad?.message || 'pusta odpowiedź'})`);
 }
-// grosze → litoshi (w górę, żeby serwer nie dostał mniej)
 const naLitoshi = (gr, cena) => Math.ceil(((gr / 100) / cena) * LITOSHI);
 const ltcTxt = (litoshi) => `${(litoshi / LITOSHI).toFixed(8)} LTC`;
 
-// ───────────── TRANSAKCJA ─────────────
-// → { txid, confirmations, time: Date|null, outputs: [{ address, litoshi }], zrodlo }
 async function blockcypher(txid) {
   const token = config.ltc.blockcypherToken ? `&token=${encodeURIComponent(config.ltc.blockcypherToken)}` : '';
   const d = await json(`https://api.blockcypher.com/v1/ltc/main/txs/${txid}?limit=100${token}`);
@@ -73,7 +66,6 @@ async function litecoinspace(txid) {
     zrodlo: 'litecoinspace',
   };
 }
-// pierwsze API, które odpowie; „brak” tylko gdy ŻADNE nie zna tej transakcji
 async function transakcja(txid) {
   const bledy = [];
   for (const fn of [blockcypher, litecoinspace]) {
@@ -86,7 +78,6 @@ async function transakcja(txid) {
   if (bledy.every((b) => b.brak)) throw Object.assign(new Error('Nie ma takiej transakcji w sieci Litecoin'), { brak: true });
   throw new Error(`Blockchain nie odpowiada (${bledy.map((b) => b.message).join(' / ')})`);
 }
-// ile litoshi ta transakcja wysłała na nasz adres
 const naAdres = (tx, adres) => tx.outputs.filter((o) => takiSam(o.address, adres)).reduce((a, o) => a + o.litoshi, 0);
 
 module.exports = { czyAdres, kurs, naLitoshi, ltcTxt, transakcja, naAdres };

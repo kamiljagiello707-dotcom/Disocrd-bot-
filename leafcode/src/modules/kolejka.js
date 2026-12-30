@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲KOLEJKA PROJEKTÓW (#kolejka-projektów): ile projektów jest w realizacji, ile miejsc zostało i średni czas z ostatnich zamówień.
-// Wszystko liczy się z ticketów w bazie, a panel odświeża się po każdej zmianie. „Sprawdź swój projekt” pokazuje klientowi jego miejsce w kolejce.
-// Limit projektów ustawia właściciel (Panel ownera → „Kolejka projektów”). Zapełniona kolejka nie blokuje zamówień – klient dostaje tylko informację.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -13,15 +10,14 @@ const { e } = ui;
 const TX = config.texts.queue;
 const Q = config.queue;
 const ZAKUPY = config.tickets.types.filter((t) => t.order).map((t) => t.id);
-const SREDNIA_Z = 20; // średni czas z tylu ostatnich projektów
+const SREDNIA_Z = 20;
 const projekty = (n) => ui.odm(n, 'projekt', 'projekty', 'projektów');
 
-// projekt w realizacji = otwarte zamówienie albo zaakceptowana wycena, w kolejności złożenia
 const aktywne = (guildId) => Ticket.find({ guildId, status: 'open', realizedAt: null, $or: [{ type: 'zamowienie' }, { type: 'wycena', priceGr: { $gt: 0 }, method: { $ne: '' } }] }, { userId: 1, channelId: 1, product: 1, createdAt: 1 }).sort({ createdAt: 1, _id: 1 }).lean();
 const limit = (guildId) => ustawienia.wez(guildId, 'queueMax');
 async function sredni(guildId) {
   const lista = await Ticket.find({ guildId, type: { $in: ZAKUPY }, realizedAt: { $ne: null }, refundedAt: null }, { createdAt: 1, realizedAt: 1 }).sort({ realizedAt: -1 }).limit(SREDNIA_Z).lean();
-  return lista.length < 3 ? 0 : lista.reduce((n, t) => n + (t.realizedAt - t.createdAt), 0) / lista.length; // z jednego czy dwóch projektów średnia nic nie mówi
+  return lista.length < 3 ? 0 : lista.reduce((n, t) => n + (t.realizedAt - t.createdAt), 0) / lista.length;
 }
 const stanKolejki = (n, max, stop) => (stop ? 'closed' : max && n >= max ? 'full' : max && n >= max * Q.low ? 'low' : 'ok');
 const IKONY = { ok: 'tak', low: 'zegar', full: 'nie', closed: 'klodka' };
@@ -46,7 +42,6 @@ registry.register('queue', async (guild) => {
   });
 });
 const odswiez = (guild) => registry.refreshSoon(guild, 'queue', 3000);
-// informacja dla klienta po złożeniu zamówienia (null = jest miejsce)
 async function dopisek(guild) {
   const max = limit(guild.id);
   return max && (await aktywne(guild.id)).length > max ? TX.full : null;
@@ -66,7 +61,6 @@ async function moje(i) {
   })));
 }
 
-// ───────────── PANEL OWNERA ─────────────
 const okienko = (guildId) => ui.modal('kj:maxM', TX.title, [{ id: 'max', label: TX.max, description: TX.maxHelp, placeholder: 'np. 12', value: String(limit(guildId)), max: 3 }]);
 async function zapisz(i) {
   if (!ids.isBoss(i.member)) return i.reply(ui.notice(config.texts.errors.noOwner, 'err'));

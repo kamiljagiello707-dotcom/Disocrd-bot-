@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲STARE KANAŁY: /setup → „Usuń Stare Kanały” → bot pokazuje, co zniknie → potwierdzenie → stare znikają, a /setup stawia nowe.
-// Nigdy nie rusza: otwartych ticketów, kanałów z historią (config.oldChannels.keep, jeśli coś w nich jest) i kanałów, których pilnuje Discord (serwer „Społeczność”).
-// Lista do usunięcia siedzi w bazie (settings.oldChannels), więc przerwana w połowie (restart) robota sama się dokończy.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const state = require('../state.js');
@@ -15,16 +12,13 @@ const { e } = ui;
 const TX = config.texts.oldChannels;
 const kanalow = (n) => ui.code(ui.odm(n, 'kanał', 'kanały', 'kanałów'));
 
-// ───────────── co jest stare ─────────────
-// kanał z historią = jest w nim coś poza panelem bota (nie da się sprawdzić → też zostaje)
 async function maHistorie(guild, ch, klucz) {
   if (!config.oldChannels.keep.includes(klucz)) return false;
-  if (klucz === 'legit') return Boolean(await LegitVote.exists({ guildId: guild.id })); // głosy wiszą na panelu jako reakcje
+  if (klucz === 'legit') return Boolean(await LegitVote.exists({ guildId: guild.id }));
   const panele = new Set(Object.values(state.get(guild.id).panels).map((p) => p.messageId));
   const ostatnie = await ch.messages.fetch({ limit: 5 }).catch(() => null);
   return !ostatnie || ostatnie.some((m) => !panele.has(m.id));
 }
-// → { obce: kanały i kategorie spoza bota, nasze: kanały bota bez historii, zostaja: kanały bota z historią }
 async function przejrzyj(guild) {
   const s = state.get(guild.id);
   const klucze = new Map(Object.entries(s.channels).map(([k, id]) => [id, k]));
@@ -43,16 +37,14 @@ async function przejrzyj(guild) {
   return { ...out, tickety: tickety.size };
 }
 
-// ───────────── usuwanie (zawsze w wCiszy – logi serwera nie zasypią kanału) ─────────────
 async function dokoncz(guild, powiedz) {
-  const z = state.get(guild.id).settings.oldChannels; // { ids, fresh, byId }
+  const z = state.get(guild.id).settings.oldChannels;
   if (!z) return null;
-  // najpierw kanały, potem kategorie
   const lista = z.ids.map((id) => guild.channels.cache.get(id)).filter(Boolean).sort((a, b) => (a.type === ChannelType.GuildCategory) - (b.type === ChannelType.GuildCategory));
   const zle = [];
   for (const ch of lista)
     await ch.delete(`${config.name} – stare kanały`).catch((err) => {
-      if (err.code === 10003 || err.status === 404) return; // ktoś był szybszy
+      if (err.code === 10003 || err.status === 404) return;
       console.error(`⚠️ Stary kanał ${ch.name}:`, err.message);
       zle.push(ch.id);
     });
@@ -65,7 +57,7 @@ async function dokoncz(guild, powiedz) {
   ].filter(Boolean);
   const url = ids.channelUrl(guild.id, 'ownerPanel');
   const wynik = (ephemeral) => ui.panel({ title: 'Nowe kanały', blocks: [[ui.quote(w ? TX.done : TX.doneOnly, e('tak')), '', ...wiersze].join('\n')], rows: url ? [ui.buttons(ui.linkButton(url, config.texts.owner.title, e('korona')))] : [], footer: 'Setup', ephemeral });
-  await powiedz?.(wynik(true)).catch(() => {}); // kanał, na którym ktoś kliknął, mógł właśnie zniknąć – dlatego to samo leci na PV
+  await powiedz?.(wynik(true)).catch(() => {});
   const osoba = await guild.client.users.fetch(z.byId).catch(() => null);
   await osoba?.send(wynik(false)).catch(() => {});
   return log(guild, 'serwer', 'Nowe kanały', [...wiersze, ui.row('Zleca', `<@${z.byId}>`, e('osoba'))], { user: osoba });
@@ -77,7 +69,6 @@ async function onReady(client) {
   }
 }
 
-// ───────────── przyciski (su:list, su:all, su:foreign) ─────────────
 async function handle(i) {
   const odmowa = dostep.odmowa({ dostep: 'setup' }, i.member);
   if (odmowa) return i.reply(ui.notice(config.texts.errors[odmowa], 'err'));
@@ -106,7 +97,7 @@ async function handle(i) {
   if (!['all', 'foreign'].includes(co)) return null;
   return wCiszy(i.guild, async () => {
     await i.update(ui.forEdit(ui.notice(TX.working, 'info')));
-    const p = await przejrzyj(i.guild); // liczone jeszcze raz – od otwarcia listy mógł ktoś otworzyć ticket albo wystawić legit checka
+    const p = await przejrzyj(i.guild);
     const lista = [...p.obce, ...(co === 'all' ? p.nasze : [])];
     if (!lista.length) return i.editReply(ui.forEdit(ui.notice(TX.none, 'info')));
     await state.ustaw(i.guildId, 'settings', 'oldChannels', { ids: lista.map((c) => c.id), fresh: co === 'all', byId: i.user.id });

@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲LICZBY: sprzedaż z wybranego czasu, ranking developerów i najczęściej wybierane usługi
 const ui = require('../style/ui.js');
 const katalog = require('./katalog.js');
 const { Ticket, Sale } = require('../db/models');
@@ -6,8 +5,7 @@ const { Ticket, Sale } = require('../db/models');
 const DZIEN = 24 * 60 * 60 * 1000;
 const poczatekMiesiaca = () => ui.poczatekDnia(ui.naDate(`${ui.dzien().slice(0, 8)}01`));
 
-// ta sama liczba kilka razy pod rząd = jedno zapytanie do bazy na minutę
-const pamiec = new Map(); // „serwer:co” → { do, wynik }
+const pamiec = new Map();
 function naChwile(guildId, co, fn) {
   const klucz = `${guildId}:${co}`;
   const jest = pamiec.get(klucz);
@@ -18,15 +16,12 @@ function naChwile(guildId, co, fn) {
   return wynik;
 }
 
-// sprzedaż od – do → { n, gr }
 async function sprzedaz(guildId, od, doKiedy) {
   const [s] = await Sale.aggregate([{ $match: { guildId, createdAt: { $gte: od, ...(doKiedy ? { $lt: doKiedy } : {}) } } }, { $group: { _id: null, n: { $sum: 1 }, gr: { $sum: '$amountGr' } } }]);
   return { n: s?.n || 0, gr: s?.gr || 0 };
 }
-// developerzy od największego obrotu → [{ _id, n, gr }]
 const ranking = (guildId, od, doKiedy, limit = 10) =>
   Sale.aggregate([{ $match: { guildId, sellerId: { $ne: null }, createdAt: { $gte: od, ...(doKiedy ? { $lt: doKiedy } : {}) } } }, { $group: { _id: '$sellerId', n: { $sum: 1 }, gr: { $sum: '$amountGr' } } }, { $sort: { gr: -1, n: -1, _id: 1 } }, { $limit: limit }]);
-// najczęściej zamawiane usługi z ostatnich 30 dni, które dalej są w ofercie → [{ p, n }]
 const bestsellery = (guildId, ile = 5) =>
   naChwile(guildId, `bestsellery${ile}`, async () => {
     const lista = await Ticket.aggregate([
@@ -42,6 +37,6 @@ const bestsellery = (guildId, ile = 5) =>
     }
     return out;
   });
-const zapomnij = () => pamiec.clear(); // testy i zmiany, które mają być widoczne od razu
+const zapomnij = () => pamiec.clear();
 
 module.exports = { DZIEN, poczatekMiesiaca, sprzedaz, ranking, bestsellery, zapomnij };

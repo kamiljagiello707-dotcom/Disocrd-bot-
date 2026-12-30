@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲propozycje klientów z #propozycje: głosy 👍 / 👎 i decyzja administracji
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 
@@ -10,8 +9,8 @@ const schema = new Schema(
     text: { type: String, required: true, maxlength: 600 },
     channelId: id(),
     messageId: { type: String, default: null },
-    up: [String], // kto jest za
-    down: [String], // kto jest przeciw
+    up: [String],
+    down: [String],
     status: { type: String, enum: ['open', 'accepted', 'rejected'], default: 'open' },
     answer: { type: String, default: '', maxlength: 300 },
     decidedBy: { type: String, default: null },

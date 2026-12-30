@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲ZAWIESZENIA SPRZEDAWCÓW: zawieszona osoba nie weźmie nowego ticketa (te, które już prowadzi, dokończy).
-// Zawiesza i odwiesza administracja: /zawieszenie, Panel ownera albo Panel Rozliczeń (za brak wpłaty). Każda zmiana = karta na #zmiany + PV + log.
-// Zawieszenie za rozliczenia zdejmuje się samo, gdy developer zapłaci wszystko (woła to modules/settlements.js).
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
@@ -11,7 +8,7 @@ const { log, kto } = require('../logs.js');
 const team = require('./team.js');
 
 const { e } = ui;
-const ROZLICZENIA = 'rozliczenia'; // powód, przy którym zawieszenie znika samo po wpłacie
+const ROZLICZENIA = 'rozliczenia';
 const TYTUL = { true: 'Zawieszenie', false: 'Koniec zawieszenia' };
 
 async function ogloszenie(guild, userId, { nowe, byId, powod }) {
@@ -29,7 +26,6 @@ async function ogloszenie(guild, userId, { nowe, byId, powod }) {
   ).catch(() => {});
   await log(guild, 'team', TYTUL[nowe], [ui.row('Osoba', osoba ? kto(osoba) : `<@${userId}>`, e('osoba')), ...dalej], { user: osoba, color: nowe ? ui.KOLORY.err : ui.KOLORY.ok });
 }
-// → { tekst } albo { blad }; atomowo – dwa kliknięcia naraz dadzą jedną kartę
 async function ustaw(guild, userId, { byId, powod = '' }) {
   const r = await Seller.updateOne({ guildId: guild.id, userId, active: true, suspendedAt: null }, { suspendedAt: new Date(), suspendedBy: byId, suspendReason: powod });
   if (!r.modifiedCount) return { blad: (await sellers.aktywny(guild.id, userId)) ? `<@${userId}> **ma już** __zawieszenie__.` : `<@${userId}> **nie jest** __developerem__.` };
@@ -42,10 +38,8 @@ async function zdejmij(guild, userId, { byId, filtr = {} }) {
   await ogloszenie(guild, userId, { nowe: false, byId, powod: stary.suspendReason });
   return { tekst: `**Gotowe!** <@${userId}> nie ma już __zawieszenia__.` };
 }
-// wszystko zapłacone → zawieszenie za rozliczenia znika samo
 const poWplacie = (guild, userId) => zdejmij(guild, userId, { byId: guild.client.user.id, filtr: { suspendReason: ROZLICZENIA } });
 
-// ───────────── /zawieszenie ─────────────
 const komenda = {
   dostep: 'admin',
   data: new SlashCommandBuilder()

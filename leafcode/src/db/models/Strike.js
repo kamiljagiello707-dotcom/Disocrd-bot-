@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲upomnienia z czatu (linki, reklamy, handel, spam, groźne pliki) – z nich bot liczy, kiedy dać przerwę. Po 7 dniach wpis znika sam.
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 

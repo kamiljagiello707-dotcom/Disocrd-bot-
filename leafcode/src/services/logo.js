@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲avatar bota: assets/avatar.gif (animowany) albo avatar.png ustawia się sam (raz na każdą nową wersję pliku – Discord pozwala na to tylko co jakiś czas)
 const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');

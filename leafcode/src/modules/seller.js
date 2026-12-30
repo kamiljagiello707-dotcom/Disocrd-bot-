@@ -1,6 +1,3 @@
-// 🍂 LeafCode︲PANEL DEVELOPERA: obrót, ostatnie zamówienia, dodawanie realizacji do portfolio, specjalizacje (widać je na #nasz-zespół) i własne dane do płatności.
-// Rola „Developer” nadana albo zabrana ręcznie na Discordzie liczy się tak samo jak z Panelu ownera (także gdy bot był wtedy wyłączony).
-// Pilnuje też dopisku z limitem w nicku developera („Klon [LIMIT 500]”).
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -35,12 +32,10 @@ registry.register('seller', async () =>
   }),
 );
 
-// ───────────── SPRZEDAŻ ─────────────
 const sprzedaz = async (guildId, sellerId, od) => {
   const [r] = await Sale.aggregate([{ $match: { guildId, sellerId, ...(od ? { createdAt: { $gte: od } } : {}) } }, { $group: { _id: null, gr: { $sum: '$amountGr' }, zarobek: { $sum: '$profitGr' }, n: { $sum: 1 } } }]);
   return { gr: r?.gr || 0, zarobek: r?.zarobek || 0, n: r?.n || 0 };
 };
-// poniedziałek, 00:00 w strefie serwera
 const poczatekTygodnia = () => {
   const dzis = ui.dzien();
   return ui.poczatekDnia(ui.naDate(ui.plusDni(dzis, -((ui.naDate(dzis).getUTCDay() + 6) % 7))));
@@ -68,7 +63,6 @@ async function ostatnie(i) {
   if (!lista.length) return ui.notice('**Nie masz** jeszcze żadnych __zrealizowanych zamówień__.', 'info');
   return ui.panel({ title: 'Ostatnie zamówienia', blocks: [ui.numery('Zrealizowane zamówienia', lista.map((s) => `${ui.tnij(ui.clean(s.product) || 'Usługa', 80)} . ${ui.zl(s.amountGr)} . ${ui.ts(s.createdAt)}`))], ephemeral: true, footer: TX.title });
 }
-// ranking z tego miesiąca; kto jest poza dziesiątką (albo nie ma jeszcze zamówień), ma swój wynik na dole
 async function topka(i) {
   const wszyscy = await liczby.ranking(i.guildId, liczby.poczatekMiesiaca(), null, 1000);
   if (!wszyscy.length) return ui.notice('**W tym miesiącu** nie ma jeszcze żadnych __zamówień__.', 'info');
@@ -85,7 +79,6 @@ async function topka(i) {
   });
 }
 const WIDOKI = { zarobki, ostatnie, topka, dane: (i) => require('./payments.js').widokDanych(i) };
-// to, co widać w profilu na #nasz-zespół (administracja nie jest na liście developerów, więc nie ma czego ustawiać)
 const SKILLE = config.kadra.skills;
 const okienkoSprzedaje = (s) =>
   ui.modal('sp:skillsM', 'Specjalizacje', [
@@ -116,8 +109,6 @@ async function handle(i) {
   return registry.reset(i, 'seller');
 }
 
-// ───────────── ROLA NADANA RĘCZNIE ─────────────
-// (gdy rolę daje sam bot, osoba jest już zapisana, więc nic nie zrobi się drugi raz)
 async function doszla(member) {
   if (member.user.bot || !(await sellers.wlacz(member))) return;
   await sellers.poZmianie(member.guild);
@@ -133,11 +124,9 @@ async function guildMemberUpdate(stary, nowy) {
   if (!rola) return;
   const ma = nowy.roles.cache.has(rola);
   if (stary.partial || stary.roles.cache.has(rola) !== ma) await (ma ? doszla(nowy) : odeszla(nowy.guild, nowy.id, nowy.user));
-  // zmiana nicku nie zdejmie dopisku z limitem
   else if (ma && stary.nickname !== nowy.nickname) await sellers.ustawNick(nowy, await sellers.aktywny(nowy.guild.id, nowy.id));
 }
 const guildMemberRemove = (member) => odeszla(member.guild, member.id, member.user);
-// start bota: role i lista developerów znowu się zgadzają
 async function onReady(client) {
   for (const gid of state.guildIds()) {
     const guild = client.guilds.cache.get(gid);
@@ -147,7 +136,7 @@ async function onReady(client) {
     for (const m of zRola.values()) await doszla(m);
     for (const s of await sellers.aktywni(gid)) {
       if (zRola.has(s.userId)) continue;
-      const m = await guild.members.fetch(s.userId).catch((err) => (err.code === 10007 ? 'brak' : null)); // null = Discord chwilowo nie odpowiada
+      const m = await guild.members.fetch(s.userId).catch((err) => (err.code === 10007 ? 'brak' : null));
       if (m === 'brak' || (m && !m.roles.cache.has(rola))) await odeszla(guild, s.userId, m.user || (await client.users.fetch(s.userId).catch(() => null)));
     }
     await sellers.ustawNicki(guild);

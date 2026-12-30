@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲discord.js (z czytelnym komunikatem, gdy paczki nie są jeszcze zainstalowane)
 let discord;
 try {
   discord = require('discord.js');

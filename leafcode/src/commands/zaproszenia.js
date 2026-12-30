@@ -1,4 +1,3 @@
-// /zaproszenia sprawdz [osoba] – licznik zaproszeń (każdy) • /zaproszenia bonus – ręczna poprawka (administracja)
 const { SlashCommandBuilder } = require('../lib.js');
 const config = require('../config.js');
 const ui = require('../style/ui.js');

@@ -1,5 +1,3 @@
-// 🍂 LeafCode︲WOLNE TERMINY (#wolne-terminy): w zajętej usłudze zwolniło się miejsce → ogłoszenie z pingiem, ceną i przyciskiem „Złóż zamówienie”.
-// Wysyła się samo (zakończony projekt albo większy limit w Panelu ownera), a ręcznie dodaje je /termin.
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -45,7 +43,6 @@ async function ogloszenie(guild, ch, p, { byId, dopisek = '' } = {}) {
   const powiadomione = await powiadom.rozeslij(guild, p, msg.url).catch((err) => (console.error('⚠️ Powiadomienia o terminie:', err.message), 0));
   await log(guild, 'serwer', TX.title, [ui.row('Usługa', ui.code(p.name), e(p.oferta.icon)), ui.row('Dodaje', byId ? `<@${byId}>` : ui.code('System'), e('korona')), powiadomione ? ui.row('Powiadomienia na PV', ui.code(powiadomione), e('dzwonek')) : null, ui.row('Wiadomość', msg.url, e('link'))]);
 }
-// co się właśnie zwolniło → ogłoszenie (co minutę)
 async function sprawdz(guild) {
   const klucze = await katalog.sprawdzMiejsca(guild.id);
   const ch = klucze.length ? await kanal(guild) : null;
@@ -56,13 +53,12 @@ async function sprawdz(guild) {
   }
 }
 
-// /termin usluga [miejsca] [info]
 async function zKomendy(i) {
   if (!ids.isSeller(i.member)) return i.reply(ODP(config.texts.errors.noSeller, 'err'));
   await i.deferReply({ flags: ui.EPH });
   const odp = (tresc, rodzaj) => i.editReply(ui.forReply(ODP(tresc, rodzaj)));
   const wpis = i.options.getString('usluga');
-  const p = (await katalog.produkt(i.guildId, wpis)) || (await katalog.szukaj(i.guildId, wpis))[0]; // podpowiedź z listy albo wpisana nazwa
+  const p = (await katalog.produkt(i.guildId, wpis)) || (await katalog.szukaj(i.guildId, wpis))[0];
   if (!p) return odp(config.texts.products.gone, 'err');
   const ch = await kanal(i.guild);
   if (!ch) return odp(config.texts.errors.notSetup, 'err');
@@ -71,13 +67,11 @@ async function zKomendy(i) {
   const miejsca = i.options.getInteger('miejsca');
   const nowy = { ...p, stock: miejsca ?? p.stock };
   if (!katalog.wolne(nowy, await katalog.zajete(i.guildId))) return odp('**Wszystkie terminy** tej usługi są __zajęte__. Wpisz w komendzie **większą** liczbę miejsc.', 'err');
-  // „ostatnie ogłoszenie” zapisane od razu, więc automat nie wrzuci drugiego ogłoszenia
   await katalog.zmien(i.guildId, p.key, { stock: nowy.stock, fullAt: null, restockAt: new Date() });
   if (p.stock !== nowy.stock) registry.refreshSoon(i.guild, 'products', 1000);
   await ogloszenie(i.guild, ch, nowy, { byId: i.user.id, dopisek: i.options.getString('info') || '' });
   return odp(`**Ogłoszenie** jest już na <#${ch.id}>.`);
 }
-// podpowiedzi przy pisaniu nazwy usługi (najpierw te bez wolnych terminów)
 async function podpowiedz(i) {
   const q = i.options.getFocused();
   const z = await katalog.zajete(i.guildId);

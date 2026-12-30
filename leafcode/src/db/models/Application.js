@@ -1,4 +1,3 @@
-// 🍂 LeafCode︲podania z #rekrutacja (Developer, Grafik, Support) i decyzja administracji
 const { Schema, model } = require('mongoose');
 const { id } = require('./wspolne.js');
 
@@ -7,12 +6,11 @@ const schema = new Schema(
     guildId: id(),
     userId: id(),
     userTag: { type: String, default: '' },
-    position: { type: String, required: true, match: /^[a-z0-9_-]{2,20}$/ }, // id z config.recruit.positions
+    position: { type: String, required: true, match: /^[a-z0-9_-]{2,20}$/ },
     age: { type: Number, default: 0, min: 0 },
-    lc: { type: Number, default: 0, min: 0 }, // legit checki podane w formularzu
-    proofs: [{ _id: false, url: String, name: String }], // przesłane prace na #dowody
+    lc: { type: Number, default: 0, min: 0 },
+    proofs: [{ _id: false, url: String, name: String }],
     ticketCode: { type: String, default: '' },
-    // closed = ticket zamknięty bez decyzji (np. ktoś się rozmyślił) – następne podanie można wysłać od razu
     status: { type: String, enum: ['open', 'accepted', 'rejected', 'closed'], default: 'open' },
     decidedBy: { type: String, default: null },
     decidedAt: { type: Date, default: null },

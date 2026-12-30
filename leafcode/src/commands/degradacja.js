@@ -1,4 +1,3 @@
-// /degradacja osoba [ranga] [powod] – niższa ranga albo (bez rangi) koniec w zespole; karta leci na #awanse
 const { SlashCommandBuilder } = require('../lib.js');
 const team = require('../modules/team.js');
 

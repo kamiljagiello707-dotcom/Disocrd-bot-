@@ -109,7 +109,7 @@ Każdy widzi tylko to, czego może użyć. Listę dla swojej rangi pokazuje `/po
 ## 🚀 Odpalenie krok po kroku
 
 ### 1. Bot w Developer Portal
-1. Wejdź na https://discord.com/developers/applications → **New Application** → nazwa `LeafCode`.
+1. Wejdź na https://discord.com/developers/applications → **New Application** → nazwa `🍂ヽLeafCode™ヽStudio`.
 2. Zakładka **Bot** → **Reset Token** → skopiuj token (to „hasło” bota, nikomu go nie dawaj).
 3. Na tej samej stronie włącz **Server Members Intent** i **Message Content Intent**, zapisz. Bez tego bot nie wstanie.
 4. **OAuth2 → URL Generator** → zaznacz `bot` + `applications.commands` → **Administrator** → otwórz link i dodaj bota.

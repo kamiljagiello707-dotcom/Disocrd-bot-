@@ -55,7 +55,7 @@ module.exports = {
   ticketSep: '│', // kanały ticketów „💻│zamowienie-nick”
   timezone: 'Europe/Warsaw',
   currency: 'PLN', // waluta, w której liczą się kwoty
-  botNick: 'LeafCode™ヽBot', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
+  botNick: '🍂ヽLeafCode™ヽStudio', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
   autoAvatar: true, // bot sam ustawia sobie avatar z assets/avatar.gif (animowany) albo avatar.png (false = zostaje ten z Developer Portal)
 
   // ───────────── START (.env) ─────────────

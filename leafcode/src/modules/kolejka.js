@@ -36,6 +36,7 @@ registry.register('queue', async (guild) => {
       ui.zaczepka(TX, 'zegar', [
         ui.row(TX.state, ui.code(TX.states[stan]), e(IKONY[stan])),
         ui.row(TX.active, ui.code(max ? `${lista.length}/${max}` : lista.length), e('kod')),
+        max && !stop ? ui.row(TX.free, ui.code(Math.max(0, max - lista.length)), e('kalendarz')) : null,
         czas ? ui.row(TX.avg, ui.code(ui.trwanie(czas)), e('zegar')) : null,
       ].filter(Boolean).join('\n')),
     ],

@@ -277,25 +277,25 @@ function kartaTranskryptu(t, ty, plik, pv) {
     ui.sekcja(e('info'), 'Szczegóły ticketa'),
     punkt('ID ticketa', ui.code(t.code)),
     pv ? null : punkt('Klient', `<@${t.userId}> ${ui.code(t.userTag)}`),
-    pv ? null : punkt('Zamknięcie', ui.ts(t.closedAt, 'F')),
+    punkt('Zamknięcie', ui.ts(t.closedAt, 'F')),
     punkt('Kategoria', ui.code(ty.label)),
     t.claimedBy ? punkt('Obsługa', `<@${t.claimedBy}>`) : null,
     t.closeReason && !t.realizedAt ? punkt('Powód', ui.code(t.closeReason)) : null, // po zrealizowanym zamówieniu powód jest oczywisty
-    pv ? null : punkt('Czas trwania', ui.code(ui.trwanie(t.closedAt - t.createdAt))),
+    punkt('Czas trwania', ui.code(ui.trwanie(t.closedAt - t.createdAt))),
   ];
   const zakup = [
     ui.sekcja(e('koszyk'), 'Szczegóły zamówienia'),
     punkt('Usługa', ui.code(t.product || ty.label)),
     punkt(t.refundedAt ? 'Zwrócono' : 'Kwota', ui.code(ui.zl(t.priceGr))),
-    pv ? null : punkt('Metoda płatności', ui.code(ustawienia.nazwaMetody(t.method))),
+    punkt('Metoda płatności', ui.code(ustawienia.nazwaMetody(t.method))),
   ];
   const nazwa = pv ? 'Ticket zamknięty' : 'Transkrypt';
   return ui.panel({
     title: nazwa,
     blocks: [
-      ...(pv ? [ui.quote(`<@${t.userId}>, dziękujemy za **__zaufanie__**!`, e('serce')), 'sep'] : []),
+      ...(pv ? [ui.quote(`<@${t.userId}>, Twój ticket jest **zamknięty**. Dziękujemy za __zaufanie__ i do zobaczenia!`, e('serce')), 'sep'] : []),
       ticket.filter(Boolean).join('\n'),
-      ...(t.realizedAt && ty.order ? ['sep', zakup.filter(Boolean).join('\n')] : []),
+      ...(t.realizedAt && ty.order ? ['sep', zakup.join('\n')] : []),
       ...(plik ? ['sep', { file: plik }] : []),
     ],
     banner: 'transcript',

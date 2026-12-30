@@ -53,8 +53,11 @@ function wierszCeny(p, z, trwa, kategoria) {
 const naglowek = (o) => ui.sekcja(e(o.icon), ui.doslownie(ui.duze(ui.clean(o.name))));
 
 // ───────────── PANELE ─────────────
-// pod ramką cennika
-const dopisek = (guildId) => ui.linia(e('lupa'), ui.fill(TX.under, { channel: ids.channelMention(guildId, 'search', '#wyszukaj-usługę') }));
+// pod ramką cennika: wyszukiwarka i kanał z wolnymi terminami
+const dopisek = (guildId) =>
+  [['lupa', TX.under.search, 'search', '#wyszukaj-usługę'], ['restock', TX.under.restock, 'restock', '#wolne-terminy']]
+    .map(([ikona, tekst, kanal, zapas]) => ui.linia(e(ikona), ui.fill(tekst, { channel: ids.channelMention(guildId, kanal, zapas) })))
+    .join('\n');
 registry.register('products', async (guild) => {
   const [kategorie, best] = await Promise.all([katalog.kategorie(guild.id), liczby.bestsellery(guild.id)]);
   const menu = await opcjeKategorii(guild.id, kategorie);

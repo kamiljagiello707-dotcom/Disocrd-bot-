@@ -61,7 +61,7 @@ Klient kupuje, przedłuża i sprawdza hosting na `#hosting`. Dni i terminów pil
 
 ## 🧮 Kalkulator, kolejka i portfolio
 - **`#kalkulator-kosztów`:** klient zaznacza kilka usług, widzi sumę i od razu może złożyć zamówienie.
-- **`#kolejka-projektów`:** ile projektów robicie i czy są wolne terminy. Klient sprawdza tam też swoje miejsce. Limit (teraz **12**) i wstrzymanie zamówień: `#panel-ownera` → `Kolejka projektów`.
+- **`#kolejka-projektów`:** ile projektów robicie i ile jest wolnych miejsc. Klient sprawdza tam też swoje miejsce. Limit (teraz **12**) i wstrzymanie zamówień: `#panel-ownera` → `Kolejka projektów`.
 - **`#portfolio`:** developer wrzuca realizację ze zdjęciami przez `#panel-developera` → `Dodaj realizację`. Pod każdą jest `Zamów podobny projekt`.
 
 ## 💰 Jak zmienić ceny i usługi

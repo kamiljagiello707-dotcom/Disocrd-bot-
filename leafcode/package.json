@@ -1,0 +1,19 @@
+{
+  "name": "leafcode",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LeafCode – bot Discord dla studia programistycznego: tickety, wyceny, cennik usług, portfolio, kolejka projektów, legit check, zaproszenia (Components V2 + MongoDB)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^9.13.6"
+  }
+}

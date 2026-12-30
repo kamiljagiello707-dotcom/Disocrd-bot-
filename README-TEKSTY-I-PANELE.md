@@ -562,3 +562,29 @@ Wszystko z Twoich uwag:
 - [ ] Błędy mówią, co poprawić
 - [ ] Zero literówek i zero tekstów skopiowanych z innego sklepu
 - [ ] Podgląd sprawdzony na komputerze **i na telefonie**
+
+---
+
+## 15. Ton firmowy (wzór: LeafCode)
+
+Właściciel chciał bota dla studia kodu, który pisze **firmowo**: „a nie *chcesz chapnąć* czy *halo*”. Bierz ten ton, gdy sklep to firma, studio albo usługi. Długość i układ bez zmian, zmieniają się tylko słowa i wygląd nagłówka.
+
+**Zasady:**
+- **Góra panelu to jedno zdanie oznajmujące**, nie pytanie-zaczepka: `Zamów **usługę**, poproś o **wycenę** lub skontaktuj się z **zespołem**.`
+- **Dół bez wykrzyknika:** `Wybierz kategorię z listy **poniżej**.`
+- **Zero slangu i wykrzykników:** bez „kaska”, „śmiga”, „wbijaj”, „ziomek”, „halo”, „ups”, „lecimy”.
+- **Forma „Ty” zostaje**, ale grzecznie: „Twój projekt jest gotowy”, nie „Panie/Pani”.
+- **Bez podkreśleń `__`**, 1–3 pogrubienia na zdanie. Duże litery tylko na początku zdania: `Metoda płatności`, nie `Metoda Płatności`.
+- **Formy bez płci:** „Zmienia: @osoba”, „dołącza z zaproszenia”, nie „zmienił”, „dołączył”.
+- **Zero żartów przy błędach:** co jest nie tak i co zrobić, jednym zdaniem.
+
+| Sytuacja | Luźno (sklep) | Firmowo (studio) |
+|---|---|---|
+| Brak uprawnień | Hola hola, to tylko dla ekipy! | Ta opcja jest dostępna **tylko dla zespołu**. |
+| Cisza klienta | Halo, jesteś tam? | Czekamy na **Twoją odpowiedź**. |
+| Powitanie | Siema, wpadaj na zakupy! | Dziękujemy za dołączenie do naszego **serwera**. |
+| Projekt gotowy | Twoja kaska już leci! | Twój projekt jest **gotowy**. Sprawdź go i **potwierdź odbiór**. |
+| Koniec ticketa | Dzięki, że wpadłeś! | Dziękujemy za **zaufanie** i zapraszamy ponownie. |
+| Handel na czacie | Czat to nie rynek! | Oferty składamy wyłącznie w **ticketach**. |
+
+**Wygląd w tej wersji:** nagłówek bez ramki: `# <ikona>︲Stwórz ticket`, pod nim szara linijka `LeafCode™︲Boty, strony i grafika`. Małe wiadomości mają `### <ikona>︲Tytuł`. Tekst paneli bez cytatu, cytat zostaje tylko przy wierszach danych.

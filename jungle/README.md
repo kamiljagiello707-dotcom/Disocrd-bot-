@@ -192,7 +192,7 @@ Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Panele odświ
 | Regulamin i teksty | gotowe | `src/config.js` → `rules` i `texts` |
 
 ## 🎨 Grafiki
-- **Folder `grafiki/`** wrzucasz ręcznie w Ustawieniach Serwera: `ikona-serwera.gif` (animowana, od **1. poziomu** boostów), `ikona-serwera.png` (zwykła, od razu) i `baner-serwera.jpg` (od **2. poziomu** boostów).
+- **Folder `grafiki/`** wrzucasz ręcznie w Ustawieniach Serwera: `ikona-serwera.gif` (animowana, od **1. poziomu** boostów), `ikona-serwera.png` (zwykła, od razu), `baner-serwera.jpg` (od **2. poziomu** boostów) i `logo-bez-tla.png` (do czego chcesz).
 - **Banery paneli:** podmień plik w `assets/banery/` (ta sama nazwa) i zrestartuj bota.
 - **Emotki:** bot przy starcie sam wgrywa ikonki z `emotki/`. Podmienisz plik i zrestartujesz bota? Nowa wejdzie sama.
 - **Ikonki rang** z `ikony-rang/` działają od **2. poziomu** boostów. Niżej bot daje na końcu nazwy zwykłe emoji.

@@ -1,6 +1,6 @@
-// 🍂 LeafCode︲system stylu. Panel = tytuł z ikonką działu i szarą linijką marki, jedno zdanie, szare „Wybierz…”, menu albo przycisk, baner i stopka.
-// Między każdą częścią stoi kreska: nagłówek ─ treść ─ menu ─ baner ─ stopka. Zdania są zwykłym tekstem, a dane (etykieta: wartość) i listy – w cytacie.
-// Panel z banerem ma duży tytuł, a wiadomość bez banera (odpowiedzi prywatne, PV, logi) – mniejszy.
+// 🍂 LeafCode︲system stylu. Panel = duży nagłówek w ramce, zaczepka, szare „Wybierz…”, baner, a POD banerem menu albo przycisk i stopka.
+// Między każdą częścią stoi kreska: nagłówek ─ treść ─ baner ─ menu ─ stopka.
+// Panel z banerem ma duży nagłówek, a wiadomość bez banera (odpowiedzi prywatne, PV, logi) – mniejszy.
 // JEDYNE miejsce, gdzie powstają wiadomości bota – dzięki temu każdy panel, odpowiedź i log wygląda tak samo.
 const { randomInt } = require('crypto');
 const fs = require('fs');
@@ -11,7 +11,7 @@ const {
   ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, FileUploadBuilder, UserSelectMenuBuilder,
 } = require('../lib.js');
 const config = require('../config.js');
-const { SYM, brandText, naglowek, litery, etykieta: napis, doslownie } = require('./symbols.js');
+const { SYM, brandText, naglowek, litery, duze, etykieta: napis, doslownie } = require('./symbols.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const V2 = MessageFlags.IsComponentsV2;
@@ -33,6 +33,7 @@ const twarda = (s) => (s.length <= 13 && /^[+\d][\d.,]*[x%]? \D+$/.test(s) ? s.r
 const code = (v) => `\`${twarda(clean(v)) || '—'}\``;
 // „14 Boostów, 1 miesiąc” → `14 Boostów` `1 miesiąc`
 const pigulki = (lista) => String(lista ?? '').split(',').filter((x) => x.trim()).map(code).join(' ');
+const gruby = (v) => `**${code(v)}**`; // pogrubiona pigułka (prowizje, treść opinii, rozliczenia)
 const kwota = (n) => `${Number(n || 0).toFixed(2)} ${config.currency}`;
 const zl = (gr) => kwota(Number(gr || 0) / 100); // grosze (setne części waluty) → „25.00 PLN”
 const now = () => Math.floor(Date.now() / 1000);
@@ -111,53 +112,46 @@ const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
-// NAGŁÓWEK (config.headerStyle):
-//   'ikona' = „# 🎫︲Stwórz ticket”, a pod nim szara linijka „LeafCode™︲Boty, strony i grafika”; mniejszy (small) = „### 🎫︲Tytuł” bez linijki
-//   'ramka' = „# ```      🍂︲LeafCode™ × Stwórz ticket      ```” – spacje z przodu ustawiają go na środku (na komputerze)
+// nagłówek: „# ```      🍂︲LεɑfCodε™ × Stwórz Tιckεt      ```”, a mniejszy (small) tak samo, tylko z „##”.
+// Spacje z przodu ustawiają go na środku (na komputerze; na telefonie napis przechodzi do następnej linii, jak u innych shopów).
+// (w ramce z kodem działają tylko zwykłe emoji – własne <:x:id> widać tam jako tekst)
 const KLEJ = '\u2060'; // niewidoczny znak – emotka marki nie zostaje sama w linii
-const IKONY_TYTULOW = (config.headerIcons || []).map(([slowa, klucz]) => [new RegExp(`(?<!\\p{L})(?:${slowa})`, 'iu'), klucz]);
-// ikonka działu: pierwsza pasująca linia z config.headerIcons, a gdy nic nie pasuje – logo
-const ikonaTytulu = (title) => e((IKONY_TYTULOW.find(([re]) => re.test(title)) || [])[1] || 'logo');
-const ramka = (title, small) => {
+const headerText = (title, small = false) => {
   const napisy = `${brandText()} ${SYM.times} ${title}`;
   const zostaje = (small ? config.headerWidth?.small : config.headerWidth?.big) - S(config.brandEmoji).length - napisy.length;
-  return `${small ? '##' : '#'} \`\`\`${' '.repeat(Math.max(0, Math.floor(zostaje / 2) || 0))}${[...S(config.brandEmoji)].join(KLEJ)}${KLEJ}${naglowek(napisy)}\`\`\``;
-};
-const headerText = (title, small = false, icon) => {
-  if (config.headerStyle === 'ramka') return ramka(title, small);
-  const glowa = `${small ? '###' : '#'} ${S(icon ? e(icon) : ikonaTytulu(title))}${naglowek(title)}`;
-  const linijka = !small && config.headerLine ? `\n-# ${fill(config.headerLine, { marka: brandText(), slogan: config.slogan })}` : '';
-  return tekst(glowa + linijka);
+  const najwiecej = (small ? config.headerIndentMax?.small : config.headerIndentMax?.big) ?? 99; // żeby na telefonie nie robiła się pusta linijka
+  const wciecie = Math.min(najwiecej, Math.max(0, Math.floor(zostaje / 2) || 0));
+  return `${small ? '##' : '#'} \`\`\`${' '.repeat(wciecie)}${[...S(config.brandEmoji)].join(KLEJ)}${KLEJ}${naglowek(napisy)}\`\`\``;
 };
 
 // linia w cytacie: > ikonka︲tekst
 const linia = (ikona, tresc) => `> ${S(ikona)}${String(tresc).replace(/\n/g, '\n> ')}`;
-// akapit: zwykły tekst, każda linia z ikonką (domyślnie »; '' = bez)
+// akapit: każda linia z ikonką (domyślnie »)
 const quote = (tresc, ikona = e('strzalki')) =>
   String(tresc)
     .split('\n')
     .filter((l) => l.trim())
-    .map((l) => `${S(ikona)}${l}`)
+    .map((l) => linia(ikona, l))
     .join('\n');
-// szare wezwanie do akcji
-const cta = (tresc, ikona = e('strzalki')) => `-# ${S(ikona)}${String(tresc).replace(/\n/g, '\n-# ')}`;
+// szare wezwanie do akcji: osobny cytat, zawsze na końcu treści
+const cta = (tresc, ikona = e('strzalki')) => `> -# ${S(ikona)}${String(tresc).replace(/\n/g, '\n> -# ')}`;
 // wiersz danych: > »︲**Etykieta:** wartość
-const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${etykieta}:** ${wartosc}`;
+const row = (etykieta, wartosc, ikona = e('strzalki')) => `> ${S(ikona)}**${duze(etykieta)}:** ${wartosc}`;
 // wiersz listy: > »︲tekst
 const li = (tresc, ikona = e('strzalki')) => linia(ikona, tresc);
 // ponumerowana lista (ostatnie legit checki, zamówienia): > »︲**Tytuł:** i szare > -# **1.** …
-const numery = (tytul, lista) => [linia(e('strzalki'), `**${tytul}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
+const numery = (tytul, lista) => [linia(e('strzalki'), `**${duze(tytul)}:**`), ...lista.map((x, n) => `> -# **${n + 1}.** ${x}`)].join('\n');
 // usługa w jednej linii, jak w legit checku: Bot Shop [30.00 PLN] [BLIK]
 const pozycja = (ile, nazwa, gr, metoda) => `${ile > 1 ? `x${ile} ` : ''}${tnij(clean(nazwa).replace(/https?:\/\/\S+|[*_~|`[\]]/g, '').trim() || 'Usługa', 70)} [${zl(gr)}]${metoda ? ` [${metoda}]` : ''}`;
 // nagłówek sekcji: ### 👤︲Informacje o kliencie:
-const sekcja = (ikona, tytul, poziom = 3) => `${'#'.repeat(poziom)} ${S(ikona)}${tytul}`;
-// stopka: „logo︲LeafCode™ © 2026” – wszędzie taka sama
+const sekcja = (ikona, tytul, poziom = 3) => `${'#'.repeat(poziom)} ${S(ikona)}${duze(tytul)}`;
+// stopka: „logo • © 2026 LεɑfCodε™ × Nazwa” albo sama marka (footer: MARKA)
 const MARKA = Symbol('marka');
-const footerText = () => `-# ${S(e('logo'))}${brandText()} ${SYM.copy} ${rok()}`;
-// zdanie na górze + pusta linia + szare „Wybierz… / Kliknij…” (układ KAŻDEGO panelu). Ikonka działu jest już w tytule, więc tu jej nie powtarzamy.
+const footerText = (nazwa) => `-# ${e('logo')} • ${SYM.copy} ${rok()} ${brandText()}${nazwa === MARKA ? '' : ` ${SYM.times} ${duze(nazwa)}`}`;
+// zaczepka na górze + pusta linia + szare „Wybierz… / Kliknij…” (układ KAŻDEGO panelu)
 const zaczepka = (tx, ikona, ...srodek) => {
   const dane = srodek.filter(Boolean); // puste wiersze (null / '') pomijamy
-  return [quote(tx.body, config.headerStyle === 'ramka' ? e(ikona) : ''), '', ...(dane.length ? [...dane, ''] : []), tx.cta ? cta(tx.cta) : null].filter((x) => x !== null).join('\n').trimEnd();
+  return [quote(tx.body, e(ikona)), '', ...(dane.length ? [...dane, ''] : []), tx.cta ? cta(tx.cta) : null].filter((x) => x !== null).join('\n').trimEnd();
 };
 
 // ───────────── banery ─────────────
@@ -172,11 +166,14 @@ function bannerOf(klucz) {
 }
 
 // ───────────── komponenty ─────────────
-const etykieta = (l, max) => tnij(napis(`${SYM.sep}${String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), '')}`), max);
-// opcja menu: z ikoną „🛒︲Etykieta”, a z opisem pod spodem sama etykieta; bez ikony (lista osób, nagród) i w okienku – tekst bez zmian
+// krótkie nazwy piszemy Każde Słowo Z Wielkiej Litery, a całe zdania („Kliknij, aby się zweryfikować!”) – normalnie
+const nazwij = (l) => (/[.!?…]$/.test(String(l).trim()) ? String(l) : duze(l));
+// podpowiedź w menu: „Wybierz Kategorię Ticketa!”
+const zacheta = (l) => { const s = String(l).trim(); return /[.!?…]$/.test(s) ? s : `${duze(s)}!`; };
+const etykieta = (l, max) => tnij(napis(`${SYM.sep}${nazwij(String(l).replace(new RegExp(`^\\s*${SYM.sep}\\s*`), ''))}`), max);
+// opcja menu: z ikoną „🛒︲Etykieta”; bez ikony (lista osób, nagród) i w okienku – tekst bez zmian
 function opcja(o, wPanelu = true) {
-  const tx = o.emoji && wPanelu ? napis : String;
-  const opt = { label: o.emoji && wPanelu && !o.description ? etykieta(o.label, 100) : tnij(tx(o.label), 100), value: String(o.value).slice(0, 100) };
+  const opt = { label: o.emoji && wPanelu ? etykieta(o.label, 100) : tnij(String(o.label), 100), value: String(o.value).slice(0, 100) };
   if (o.description) opt.description = tnij(wPanelu ? napis(o.description) : o.description, 100);
   const em = parseEmoji(o.emoji);
   if (em) opt.emoji = em;
@@ -185,7 +182,7 @@ function opcja(o, wPanelu = true) {
 }
 // menu – max 25 opcji, label/description 100, placeholder 150
 function select(customId, placeholder, opcje, { min, max, emoji = config.menuEmoji } = {}) {
-  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(napis(`${S(emoji)}${ciasno(placeholder)}`), 150));
+  const m = new StringSelectMenuBuilder().setCustomId(customId).setPlaceholder(tnij(napis(`${S(emoji)}${ciasno(zacheta(placeholder))}`), 150));
   const lista = opcje.slice(0, 25).map((o) => opcja(o));
   m.addOptions(lista.length ? lista : [{ label: 'Pusto', value: 'none' }]);
   if (min !== undefined) m.setMinValues(min);
@@ -226,14 +223,14 @@ const bezRamki = (out) => {
 // ───────────── PANEL ─────────────
 // blocks: string (akapit), { text, thumbnail } (sekcja z miniaturką), { text, button } (sekcja z przyciskiem obok), { row } (przyciski w środku),
 //         { gallery: [url…] } (zdjęcia, np. dowody), { file: { attachment, name } } (plik do pobrania W ŚRODKU ramki – sam trafia do załączników), 'sep' (linia)
-// rows: rzędy przycisków i menu pod treścią, 'sep' między nimi = kreska
-// top: tekst NAD ramką (np. ping „@Developer | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek na dole
+// rows: rzędy przycisków i menu – zawsze POD banerem (a bez banera od razu pod treścią), 'sep' między nimi = kreska
+// top: tekst NAD ramką (np. ping „@Developer | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek między treścią a menu
 // small: mniejszy nagłówek (domyślnie wtedy, gdy panel nie ma banera ani zdjęć)
-// icon: klucz emotki przy tytule (domyślnie dobiera go config.headerIcons) • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
-function panel({ title, icon, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, pod, frame = true }) {
+// footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, pod, frame = true }) {
   const obraz = ephemeral ? null : bannerOf(banner);
-  const glowa = title === null ? '' : headerText(title, small ?? !obraz, icon);
-  const stopka = nazwaStopki === false ? '' : tekst(footerText());
+  const glowa = title === null ? '' : headerText(title, small ?? !obraz);
+  const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
   const teksty = klocki.filter((b) => b.text !== undefined);
@@ -272,14 +269,14 @@ function panel({ title, icon, blocks = [], rows = [], banner = null, footer: naz
     else if (b.button) c.addSectionComponents(new SectionBuilder().addTextDisplayComponents(wyswietl(b.text)).setButtonAccessory(b.button));
     else c.addTextDisplayComponents(wyswietl(b.text));
   }
+  if (obraz) {
+    c.addSeparatorComponents(divider());
+    wstaw(obraz);
+  }
   const wiersze = rows.flat().filter(Boolean);
   if (wiersze.length) {
     if (frame) c.addSeparatorComponents(divider());
     for (const r of wiersze.slice(0, 9)) r === 'sep' ? c.addSeparatorComponents(divider()) : c.addActionRowComponents(r);
-  }
-  if (obraz) {
-    c.addSeparatorComponents(divider());
-    wstaw(obraz);
   }
   if (stopka) {
     if (frame) c.addSeparatorComponents(divider());
@@ -297,8 +294,8 @@ function notice(tresc, typ = 'info', tytul, rows = []) {
   return panel({ title: tytul || TYTULY[typ] || TYTULY.info, blocks: [quote(tresc, ikona)], rows, ephemeral: true, color: KOLORY[typ] ?? config.color });
 }
 // mały komunikat na kanale („Projekt przejęty”, „Powiadomienie”…): nagłówek, treść, przyciski i stopka
-function info(linie, { title, icon, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null } = {}) {
-  return panel({ title: title || stopka, icon, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner });
+function info(linie, { title, color = config.color, mentions, footer: stopka = 'Powiadomienie', rows = [], top, banner = null } = {}) {
+  return panel({ title: title || stopka, blocks: [[].concat(linie).filter((x) => x !== null && x !== undefined).join('\n')], rows, footer: stopka, color, mentions, top, banner });
 }
 const forEdit = (p) => ({ components: p.components, flags: V2, allowedMentions: p.allowedMentions || { parse: [] } });
 // po deferReply wiadomość nie ma jeszcze plików – muszą iść razem z treścią
@@ -309,7 +306,7 @@ const edytuj = (msg, p) => msg.edit(forEdit(p)).catch((err) => (p.files?.length 
 // ───────────── formularze (okienka) ─────────────
 // pole: { id, label, placeholder, style:'paragraph', required, max, min, value, type:'select'|'file'|'user', options:[{label,value,emoji,description}], description }
 function pole(q) {
-  const l = new LabelBuilder().setLabel(tnij(q.label, 45));
+  const l = new LabelBuilder().setLabel(tnij(duze(clean(q.label)), 45));
   if (q.description) l.setDescription(tnij(q.description, 100));
   // pliki (screeny, dowody) – Discord sam pokazuje okienko „Dodaj pliki”
   if (q.type === 'file') {
@@ -344,7 +341,7 @@ function pole(q) {
 const modal = (customId, tytul, pola) =>
   new ModalBuilder()
     .setCustomId(customId)
-    .setTitle(tnij(tytul, 45))
+    .setTitle(tnij(duze(clean(tytul)), 45))
     .addLabelComponents(...pola.filter(Boolean).slice(0, 5).map(pole));
 // odczyt pola z okienka (tekst albo wybór z menu)
 function wartosc(interaction, id) {
@@ -378,7 +375,7 @@ function osoby(interaction, id) {
 }
 
 module.exports = {
-  V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
-  doslownie, reakcja, ikonaTytulu, text, divider, linia, quote, cta, row, li, numery, pozycja, sekcja, zaczepka, bannerOf,
+  V2, EPH, KOLORY, MARKA, e, S, fill, clean, code, pigulki, gruby, kwota, zl, rok, now, ts, tnij, forma, odm, stars, grosze, czas, dzien, dataTxt, naDate, plusDni, poczatekDnia, losowyKod, kodDuzy, trwanie,
+  doslownie, duze, reakcja, text, divider, linia, quote, cta, row, li, numery, pozycja, sekcja, zaczepka, bannerOf,
   select, button, wynik, linkButton, buttons, stack, panel, notice, info, forEdit, forReply, edytuj, modal, wartosc, pliki, osoby,
 };

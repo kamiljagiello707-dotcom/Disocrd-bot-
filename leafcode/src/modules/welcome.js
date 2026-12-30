@@ -12,7 +12,7 @@ const karta = (member) =>
   ui.panel({
     title: TX.title,
     blocks: [
-      { text: [ui.quote(ui.fill(TX.body, { user: `<@${member.id}>` }), ''), '', ui.linia(e('metka'), ui.fill(TX.body2, { channel: ids.channelMention(member.guild.id, 'products', '#cennik') })), ui.linia(e('ticket'), ui.fill(TX.body3, { tickets: ids.channelMention(member.guild.id, 'tickets', '#stwórz-ticket') }))].join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) },
+      { text: [ui.quote(ui.fill(TX.body, { user: `<@${member.id}>` }), e('osoba')), '', ui.linia(e('metka'), ui.fill(TX.body2, { channel: ids.channelMention(member.guild.id, 'products', '#cennik') })), ui.linia(e('ticket'), ui.fill(TX.body3, { tickets: ids.channelMention(member.guild.id, 'tickets', '#stwórz-ticket') }))].join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) },
       ui.cta(TX.remind),
       ...sekcja(member.guild.id),
     ],

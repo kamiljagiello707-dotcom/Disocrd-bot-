@@ -32,7 +32,7 @@ async function widokDanych(i) {
   const sa = paydata.zapisane(d).length > 0;
   return ui.panel({
     title: 'Dane do płatności',
-    blocks: [sa ? paydata.wiersze(d) : ui.zaczepka({ body: 'Brak **zapisanych danych** do płatności.', cta: 'Kliknij przycisk **poniżej**, aby je dodać.' }, 'info')],
+    blocks: [sa ? paydata.wiersze(d) : ui.zaczepka({ body: '**Nie masz** jeszcze żadnych __danych__ do płatności.', cta: '**Kliknij** przycisk **__poniżej__** i dodaj swoje __dane__!' }, 'info')],
     rows: [ui.buttons(ui.button('pd:data', sa ? 'Edytuj dane' : 'Dodaj dane', e('olowek')), sa ? ui.button('pd:del', 'Usuń dane', e('kosz')) : null)],
     ephemeral: true,
     footer: STOPKA,

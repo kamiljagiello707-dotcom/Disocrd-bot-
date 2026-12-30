@@ -28,7 +28,7 @@
 | Nagłówek | **mały, jedna linia, na środku ramki** – także na panelach z banerem. Kapitaliki: `🦊︲ꜰᴏxsʜᴏᴘ™ × ᴛɪᴄᴋᴇᴛʏ` |
 | Stopka | krótka: `<logo>︲FoxShop™ © 2026`, bez nazwy panelu |
 | Ticket | nad ramką ping `@klient @Sprzedawca`, w środku dwa działy z kreską, przyciski **w jednym rzędzie** |
-| Baner | zawsze na dole panelu, **każdy typ ticketa ma swój** |
+| Baner | pod tekstem, a **menu i przyciski pod banerem** (zmiana z 30.12.2026), **każdy typ ticketa ma swój** |
 | Pasek u góry | nie dajemy (ma go tylko Aqua) |
 
 ### Panele na kanałach
@@ -437,7 +437,7 @@ Komendy BearShop jako punkt odniesienia. Klient klika w panele, komendy są dla 
 
 ## 16. Lista przed oddaniem
 
-- [ ] Kolejność: (pasek) → nagłówek → zaczepka → szare wezwanie → menu/przycisk → baner → stopka
+- [ ] Kolejność: nagłówek → zaczepka → szare wezwanie → baner → menu/przycisk → stopka
 - [ ] Jeden styl nagłówka i stopki w całym bocie, separator `︲` bez spacji
 - [ ] Zaczepki własne, pod tematykę. Panel do ok. 25 słów
 - [ ] Szare wezwanie zaczyna się od „Wybierz / Kliknij / Skorzystaj”

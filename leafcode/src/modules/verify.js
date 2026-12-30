@@ -26,7 +26,7 @@ async function zweryfikuj(i) {
   if (!rola) return i.reply(ODP(config.texts.errors.notSetup, 'err'));
   await i.member.roles.add(rola, 'Weryfikacja');
   proby.delete(i.user.id);
-  await i.reply(ODP('Weryfikacja zakończona. Dostęp do serwera został **przyznany**.'));
+  await i.reply(ODP('**Gotowe!** Widzisz już __cały serwer__. Miłego dnia!'));
   return log(i.guild, 'wejscia', 'Nowa weryfikacja', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Konto od', ui.ts(i.user.createdTimestamp / 1000, 'D'), e('kalendarz'))], { user: i.user });
 }
 
@@ -37,9 +37,9 @@ async function handle(i) {
   if (straz.wKwarantannie(i.guildId, i.user.id)) return i.reply(ODP(config.texts.ochrona.jailVerify, 'err'));
   if (akcja === 'start') {
     const rola = ids.roleId(i.guildId, 'member');
-    if (rola && i.member.roles.cache.has(rola)) return i.reply(ODP('Weryfikacja została już **zakończona**.', 'info'));
+    if (rola && i.member.roles.cache.has(rola)) return i.reply(ODP('**Weryfikację** masz już __za sobą__!', 'info'));
     const od = i.user.createdTimestamp + (V.minAccountDays || 0) * DZIEN;
-    if (od > Date.now()) return i.reply(ODP(`Twoje konto Discord jest **zbyt nowe**. Weryfikacja będzie dostępna ${ui.ts(od / 1000)}.`, 'err'));
+    if (od > Date.now()) return i.reply(ODP(`**Twoje konto** Discord jest za __nowe__. Zapraszamy ${ui.ts(od / 1000)}.`, 'err'));
     if (config.blacklist.onJoin !== 'nic' && (await blacklist.naLiscie(i.guildId, i.user.id)).length) return i.reply(ODP(config.texts.errors.blacklisted, 'err'));
     const przerwa = proby.get(i.user.id)?.until || 0;
     if (przerwa > Date.now()) return i.reply(ODP(ui.fill(config.texts.errors.cooldown, { when: ui.ts(przerwa / 1000) }), 'err'));
@@ -49,12 +49,12 @@ async function handle(i) {
     return i.showModal(ui.modal(`vf:capM:${x}:${y}:${Date.now().toString(36)}`, 'Weryfikacja', [{ id: 'result', label: `Podaj wynik: ${x} + ${y}`, placeholder: 'np. 12', max: 3 }]));
   }
   if (akcja === 'capM') {
-    if (Date.now() - parseInt(t, 36) > 5 * 60 * 1000) return i.reply(ODP('Formularz **wygasł**. Rozpocznij weryfikację ponownie.', 'err'));
+    if (Date.now() - parseInt(t, 36) > 5 * 60 * 1000) return i.reply(ODP('**Minął czas** na odpowiedź. Kliknij __jeszcze raz__!', 'err'));
     if (Number(ui.wartosc(i, 'result')) === Number(a) + Number(b)) return zweryfikuj(i);
     const n = (proby.get(i.user.id)?.n || 0) + 1;
     const koniec = n >= V.maxTries;
     proby.set(i.user.id, koniec ? { n: 0, until: Date.now() + V.cooldownMin * 60 * 1000 } : { n });
-    return i.reply(ODP(`Nieprawidłowy wynik. Pozostałe próby: ${ui.code(koniec ? 0 : V.maxTries - n)}`, 'err'));
+    return i.reply(ODP(`**Zły wynik!** Zostały Ci __próby__: ${ui.code(koniec ? 0 : V.maxTries - n)}`, 'err'));
   }
   return null;
 }

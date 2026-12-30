@@ -38,7 +38,6 @@ async function lista(guildId, kind) {
   if (!projekty.length) return ui.notice(TX.none, 'info', k.name, [zamow]);
   return ui.panel({
     title: k.name,
-    icon: k.icon,
     blocks: [ui.numery(TX.list, projekty.map((p) => `[${ui.doslownie(ui.clean(p.title))}](https://discord.com/channels/${guildId}/${p.channelId}/${p.messageId}) . <@${p.userId}> . ${ui.ts(p.createdAt)}`))],
     rows: [zamow],
     ephemeral: true,
@@ -83,7 +82,6 @@ async function dodaj(i) {
   const { top, mentions } = pingi.naGore(i.guildId, 'pingPortfolio');
   const p = ui.panel({
     title,
-    icon: k.icon,
     blocks: [
       { text: [desc ? `${desc}\n` : null, ui.row(TX.kind, ui.code(k.name), e(k.icon)), ui.row(TX.by, `<@${i.user.id}>`, e('osoba'))].filter(Boolean).join('\n'), thumbnail: i.user.displayAvatarURL({ size: 256 }) },
       ...(files.length ? ['sep', { gallery: files.map((x) => `attachment://${x.name}`) }] : []),

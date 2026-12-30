@@ -61,7 +61,6 @@ async function moje(i) {
   }
   return i.editReply(ui.forReply(ui.panel({
     title: TX.mine,
-    icon: 'zegar',
     blocks: lista.map((t) => [ui.row('Projekt', ui.code(t.product), e('folder')), ui.row(TX.place, ui.code(t.nr), e('statystyki')), ui.row('Ticket', `<#${t.channelId}>`, e('ticket'))].join('\n')).flatMap((b, n) => (n ? ['sep', b] : [b])),
     ephemeral: true,
   })));

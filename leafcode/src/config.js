@@ -27,35 +27,36 @@ module.exports = {
   // ───────────── MARKA ─────────────
   name: 'LeafCode',
   dbName: 'leafcode', // nazwa bazy – link w MONGODB_URI może być ten sam co w innym bocie, dane i tak trafią tutaj
-  slogan: 'Boty, strony i grafika',
-  brandText: 'LeafCode', // marka w tekście i stopce („LeafCode™ © 2026”)
+  slogan: 'Boty, Strony I Grafika',
+  brandText: 'LeafCode', // marka w tekście i stopce („© 2026 LeafCode™”)
   brandMark: '™', // znak za nazwą ('' = bez)
-  brandEmoji: '🍂', // emotka marki: kategorie, nazwa serwera, status
-  serverName: '🍂ヽLeafCode™ヽBoty, strony i grafika', // nazwa serwera, dokładnie taka. Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
+  brandEmoji: '🍂', // emotka marki: nagłówki, kategorie, nazwa serwera, status
+  serverName: '🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika', // nazwa serwera, dokładnie taka. Bot ustawia ją raz po każdej zmianie w tej linii, a potem jej nie rusza; '' = nigdy
 
   // ───────────── WYGLĄD PANELI ─────────────
-  // 'ikona' = tytuł z ikonką działu, a pod nim szara linijka z marką  •  'ramka' = tytuł w ramce: „LeafCode™ × Stwórz ticket”
-  headerStyle: 'ikona',
-  headerLine: '{marka}︲{slogan}', // szara linijka pod tytułem na panelach z banerem ('' = bez)
-  headerWidth: { big: 54, small: 64 }, // tylko przy 'ramka': ile znaków mieści nagłówek na komputerze – z tego bot liczy, ile spacji dać, żeby stał na środku (0 = od lewej)
-  letters: false, // ozdobne litery ɑ ε ι w wiadomościach: false = zwykłe (tak jak teraz) • 'nazwy' = tytuły działów i nazwy danych • 'zawsze' = każde a, e, i
-  nameLetters: false, // to samo w nazwach kanałów i kategorii
-  menuEmoji: '', // emotka przed „Wybierz…” w menu ('' = bez)
+  // Kolejność w każdym panelu: nagłówek ─ zaczepka i szare „Wybierz…” ─ baner ─ menu albo przycisk ─ stopka
+  letters: 'nazwy', // ozdobne litery ɑ ε ι w wiadomościach: 'nazwy' = nagłówki, tytuły działów i nazwy danych, a zdania zwykłymi literami • 'zawsze' = każde a, e, i • false = nigdzie
+  headerWidth: { big: 54, small: 64 }, // ile znaków mieści nagłówek na komputerze – z tego bot liczy, ile spacji dać, żeby stał na środku (0 = od lewej)
+  headerIndentMax: { big: 11, small: 14 }, // najwięcej spacji przed nagłówkiem – więcej nie zmieści się na telefonie
+  menuEmoji: '🍂', // emotka przed „Wybierz…” w menu ('' = bez)
   color: 0xff7a00, // kolor paska przy wiadomościach
   year: null, // rok w stopce (null = bieżący)
   sep: '︲', // separator „emotka︲tekst” (bez spacji) – po KAŻDEJ emotce: w tekście, nagłówku, przyciskach, menu
 
   // ───────────── NAZWY NA SERWERZE ─────────────
-  channelSep: '│', // „🎫│stwórz-ticket”
-  channelJoin: '-', // zamiast spacji w nazwach kanałów
-  categoryStyle: '{emoji} LeafCode™ ︱ {name}', // nazwa kategorii
-  roleStyle: 'LeafCode ︱ {name}', // nazwa rangi; na końcu ikonka z ikony-rang/ (serwer od 2. poziomu boostów), a niżej zwykłe emoji
+  // Zmienisz tu styl albo nazwę kanału → bot po restarcie sam zmieni ją na serwerze (nazw poprawionych ręcznie na Discordzie nie cofa).
+  nameLetters: true, // ozdobne litery ɑ ε ι w nazwach kanałów i kategorii
+  channelSep: 'ヽ', // „🍁ヽstwórz·tιckεt”
+  channelJoin: '·', // zamiast spacji w nazwach kanałów
+  categoryStyle: '〜 {emoji}︲LεɑfCodε • {name} 〜', // nazwa kategorii
+  roleStyle: 'ヽLεɑfCodε™ • {name}', // nazwa rangi; na końcu ikonka z ikony-rang/ (serwer od 2. poziomu boostów), a niżej zwykłe emoji
+  oldRoleStyles: ['LeafCode ︱ {name}'], // poprzednie style – po nich bot poznaje swoje rangi
   roleIcons: true, // false = bot nie rusza ikonek rang i zawsze daje emoji
-  counterStyle: '→{n}', // licznik w nazwie kanału: „✅│legit-checki→165”
-  ticketSep: '│', // kanały ticketów „💻│zamowienie-nick”
+  counterStyle: '➔{n}', // licznik w nazwie kanału: „✅ヽlεgιt·chεckι➔165”
+  ticketSep: '︲', // kanały ticketów „💻︲zamowienie-nick”
   timezone: 'Europe/Warsaw',
   currency: 'PLN', // waluta, w której liczą się kwoty
-  botNick: '🍂ヽLeafCode™ヽStudio', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
+  botNick: '🍂ヽLεɑfCodε™ヽStudio', // nick bota na serwerze (/setup ustawia go sam) – pusty = bez zmiany
   autoAvatar: true, // bot sam ustawia sobie avatar z assets/avatar.gif (animowany) albo avatar.png (false = zostaje ten z Developer Portal)
 
   // ───────────── START (.env) ─────────────
@@ -75,18 +76,6 @@ module.exports = {
     prefix: 'lc_', // nazwy emotek aplikacji: lc_ticket_3f9a… (podmieniasz plik w emotki/ → bot sam wgra nową)
     files: Object.fromEntries(Object.keys(IKONY).map((k) => [k, k])),
   },
-  // ikonka przy tytule panelu: pierwsza pasująca linia (początek słowa z tytułu → klucz emotki), a gdy nic nie pasuje – logo
-  headerIcons: [
-    ['weryfikac', 'weryfikacja'], ['witamy|powitan', 'osoby'], ['regulamin', 'regulamin'], ['faq|pytan', 'pytajnik'], ['zaprosze', 'zaproszenie'], ['zmian', 'zmiana'],
-    ['wycen|kalkulator|koszt', 'kalkulator'], ['portfolio|realizacj|projekt klienta', 'portfolio'], ['kolejk|zleceni', 'kolejka'], ['terminy|termin', 'kalendarz'], ['promocj', 'ogien'], ['rabat|kod', 'procent'],
-    ['wyszuk|wynik|sprawdź', 'lupa'], ['cennik|usług|cen', 'metka'], ['płatno|wpłat|przelew', 'karta'], ['rozlicze|zarob|raport|obrót|zwrot', 'pieniadze'],
-    ['transkrypt|podsumow|zamknię|zamykan', 'folder'], ['legit|odbi|potwierdz', 'legit'], ['zaufan', 'tarcza'], ['ocen|opini', 'gwiazda'], ['reakcj', 'kciuk'], ['statyst|dzienn', 'statystyki'],
-    ['oszu', 'oszust'], ['blacklist|zawiesz|kwarantann', 'zakaz'], ['ochron|raid|atak|napraw|kopia|zapasow|link|bot|webhook|podszyw|konto', 'tarcza'],
-    ['ranking|top', 'topka'], ['ranga|awans|gratul', 'medal'], ['degradac', 'degradacja'], ['rekrutac|podani|zesp|współprac|partner', 'kadra'], ['konkurs|nagrod|wygran', 'prezent'],
-    ['ogłosz|informacje vip', 'megafon'], ['powiadom|przypomn|wezwan|ping|odpowied', 'dzwonek'], ['propozycj', 'zarowka'], ['panel klienta|profil', 'portfel'], ['panel developera', 'kod'], ['panel ownera', 'korona'],
-    ['zamówien', 'koszyk'], ['ticket|zgłosz|przejęci', 'ticket'], ['czat', 'czat'], ['gotowe', 'tak'], ['setup|ustawie', 'ustawienia'], ['uwaga', 'uwaga'], ['informacj', 'info'],
-  ],
-
   // ───────────── BANERY (1500×500) ─────────────
   // Podmień plik w assets/banery/ (ta sama nazwa) albo wpisz tu link https://… Brak pliku = panel po prostu bez banera.
   banners: {
@@ -103,7 +92,7 @@ module.exports = {
   },
 
   // ───────────── STATUS BOTA (rotuje co statusEvery s, żywe liczby) ─────────────
-  status: ['🍂 {name} | {slogan}', '💻 Zrealizowane projekty: {sold}', '✅ Legit checki: {lc}', '👥 Osoby na serwerze: {members}'],
+  status: ['🍂 {name} × {slogan}', '💻 Zrealizowane projekty: {sold}', '✅ Legit checki: {lc}', '🦊 Osoby na serwerze: {members}'],
   statusEvery: 60,
 
   // ───────────── ROLE (tworzy /setup, od najwyższej) ─────────────
@@ -116,7 +105,7 @@ module.exports = {
     { key: 'admin', emoji: '🛡️', name: 'Administrator', color: 0xf25c05, hoist: true, team: true, mod: true },
     { key: 'mod', emoji: '🔨', name: 'Moderator', color: 0xd9480f, hoist: true, team: true, mod: true },
     { key: 'support', emoji: '🛟', name: 'Support', color: 0xffb347, hoist: true, team: true },
-    { key: 'helper', emoji: '💬', name: 'Młodszy Support', color: 0xffc97a, hoist: true, team: true },
+    { key: 'helper', emoji: '🦔', name: 'Młodszy Support', color: 0xffc97a, hoist: true, team: true },
     { key: 'trial', emoji: '🌱', name: 'Okres Próbny', color: 0x9bd770, hoist: true, team: true },
     { key: 'designer', emoji: '🎨', name: 'Grafik', color: 0xe879a6, hoist: true, team: true }, // dodatek do rangi Developer (stanowisko „Grafik” w rekrutacji)
     { key: 'seller', emoji: '💻', name: 'Developer', color: 0x4cc38a, hoist: true, team: true }, // realizuje projekty: boty, strony, grafiki i serwery
@@ -124,16 +113,16 @@ module.exports = {
     { key: 'legend', emoji: '🏆', name: 'Klient Premium', color: 0xf5b700, hoist: true },
     { key: 'vip', emoji: '⭐', name: 'Klient VIP', color: 0xffd447, hoist: true },
     { key: 'booster', emoji: '💎', name: 'Booster', booster: true },
-    { key: 'regular', emoji: '🤝', name: 'Stały Klient', color: 0xe8a15c, hoist: true },
-    { key: 'client', emoji: '💼', name: 'Klient', color: 0xf2d0a9, hoist: true },
-    { key: 'member', emoji: '✅', name: 'Zweryfikowany', color: 0xa9b1bd },
+    { key: 'regular', emoji: '🍯', name: 'Stały Klient', color: 0xe8a15c, hoist: true },
+    { key: 'client', emoji: '🧡', name: 'Klient', color: 0xf2d0a9, hoist: true },
+    { key: 'member', emoji: '🍃', name: 'Zweryfikowany', color: 0xa9b1bd },
     // powiadomienia – każdy wybiera sam na #powiadomienia
     { key: 'pingNews', name: 'ping.ogłoszenia', color: 0, raw: true },
     { key: 'pingRestock', name: 'ping.terminy', color: 0, raw: true },
     { key: 'pingPortfolio', name: 'ping.realizacje', color: 0, raw: true },
     { key: 'pingGiveaway', name: 'ping.konkursy', color: 0, raw: true },
     { key: 'blacklisted', emoji: '⛔', name: 'Blacklista', color: 0x8b93a1 },
-    { key: 'scammer', emoji: '🚨', name: 'Oszust', color: 0xd63c3c },
+    { key: 'scammer', emoji: '🕸️', name: 'Oszust', color: 0xd63c3c },
   ],
 
   // ───────────── KATEGORIE I KANAŁY (tworzy /setup) ─────────────
@@ -142,89 +131,89 @@ module.exports = {
   //      seller / sellerWrite = developerzy czytają / piszą • team / teamWrite = cały zespół czyta / pisze
   //      vip / vipWrite / vipVoice = rangi z config.vipZone czytają / piszą / rozmawiają
   //      mod = administracja i moderatorzy czytają • admin = administracja czyta • owner = tylko właściciele • voice, teamVoice = głosowe dla wszystkich i dla zespołu
-  // counter = żywa liczba w nazwie: „✅│legit-checki→165”, a przy typie stat w miejscu {n}; emotka kategorii: emoji (brak = 🍂)
+  // counter = żywa liczba w nazwie: „✅ヽlεgιt·chεckι➔165”, a przy typie stat w miejscu {n}; emotka kategorii: emoji (brak = 🍂)
   categories: [
-    { key: 'catStats', emoji: '📊', name: 'Statystyki', type: 'stat', channels: [
-      { key: 'statMembers', emoji: '👥', name: 'Osoby: {n}', type: 'stat', voice: true, counter: 'members' },
-      { key: 'statClients', emoji: '💼', name: 'Klienci: {n}', type: 'stat', voice: true, counter: 'clients' },
-      { key: 'statProjects', emoji: '💻', name: 'Projekty: {n}', type: 'stat', voice: true, counter: 'sold' },
+    { key: 'catStats', name: 'Statystyki', type: 'stat', channels: [
+      { key: 'statMembers', emoji: '🦊', name: 'Osoby: {n}', type: 'stat', voice: true, counter: 'members' },
+      { key: 'statClients', emoji: '🧡', name: 'Klienci: {n}', type: 'stat', voice: true, counter: 'clients' },
+      { key: 'statProjects', emoji: '🚀', name: 'Projekty: {n}', type: 'stat', voice: true, counter: 'sold' },
     ] },
-    { key: 'catStart', name: 'Start', type: 'start', channels: [
+    { key: 'catStart', name: 'Wejście', type: 'start', channels: [
       { key: 'verify', emoji: '🔐', name: 'weryfikacja', type: 'gate' },
       { key: 'welcome', emoji: '👋', name: 'powitalnia', type: 'start' },
       { key: 'invites', emoji: '📬', name: 'zaproszenia', type: 'public' },
       { key: 'rules', emoji: '📜', name: 'regulamin', type: 'start' },
       { key: 'faq', emoji: '❓', name: 'faq', type: 'start' },
     ] },
-    { key: 'catInfo', name: 'Informacje', type: 'public', channels: [
-      { key: 'news', emoji: '📢', name: 'ogłoszenia', type: 'public' },
-      { key: 'giveaways', emoji: '🎁', name: 'konkursy', type: 'public' },
+    { key: 'catInfo', name: 'Ważne', type: 'public', channels: [
+      { key: 'news', emoji: '📣', name: 'ogłoszenia', type: 'public' },
+      { key: 'giveaways', emoji: '🎃', name: 'konkursy', type: 'public' },
       { key: 'pings', emoji: '🔔', name: 'powiadomienia', type: 'public' },
-      { key: 'kadra', emoji: '👔', name: 'nasz zespół', type: 'public' },
-      { key: 'recruit', emoji: '📑', name: 'rekrutacja', type: 'public' },
-      { key: 'partners', emoji: '🤝', name: 'partnerstwa', type: 'public' },
-      { key: 'backup', emoji: '🛟', name: 'serwer zapasowy', type: 'public' },
+      { key: 'blacklist', emoji: '⛔', name: 'blacklista', type: 'list' },
+      { key: 'scam', emoji: '🕸️', name: 'oszuści', type: 'list' },
+      { key: 'backup', emoji: '🪵', name: 'serwer zapasowy', type: 'public' },
     ] },
-    { key: 'catShop', name: 'Usługi', type: 'public', channels: [
-      { key: 'tickets', emoji: '🎫', name: 'stwórz ticket', type: 'public' },
+    { key: 'catShop', name: 'Strefa Zamówień', type: 'public', channels: [
+      { key: 'tickets', emoji: '🍁', name: 'stwórz ticket', type: 'public' },
       { key: 'products', emoji: '💻', name: 'cennik usług', type: 'public' },
       { key: 'search', emoji: '🔎', name: 'wyszukaj usługę', type: 'public' },
-      { key: 'portfolio', emoji: '🎨', name: 'portfolio', type: 'public', counter: 'portfolio' },
-      { key: 'queue', emoji: '📋', name: 'kolejka projektów', type: 'public' },
       { key: 'calculator', emoji: '🧮', name: 'kalkulator kosztów', type: 'public' },
       { key: 'payments', emoji: '💳', name: 'metody płatności', type: 'public' },
+      { key: 'queue', emoji: '⏳', name: 'kolejka projektów', type: 'public' },
       { key: 'restock', emoji: '📅', name: 'wolne terminy', type: 'public' },
       { key: 'deals', emoji: '🔥', name: 'promocje', type: 'public' },
     ] },
-    { key: 'catClient', name: 'Strefa klienta', type: 'public', channels: [
-      { key: 'clientPanel', emoji: '👤', name: 'panel klienta', type: 'public' },
-      { key: 'drop', emoji: '🎲', name: 'wylosuj rabat', type: 'public' },
-      { key: 'inviteTop', emoji: '🏆', name: 'ranking zaproszeń', type: 'public' },
-      { key: 'proposals', emoji: '💡', name: 'propozycje', type: 'public' },
-    ] },
-    { key: 'catTrust', name: 'Zaufanie', type: 'public', channels: [
+    { key: 'catTrust', name: 'Legitność', type: 'public', channels: [
       { key: 'lc', emoji: '✅', name: 'legit checki', type: 'public', counter: 'lc' },
       { key: 'reviews', emoji: '⭐', name: 'opinie klientów', type: 'public', counter: 'reviews' },
-      { key: 'trust', emoji: '🛡️', name: 'czy legit', type: 'public' },
+      { key: 'portfolio', emoji: '🎨', name: 'portfolio', type: 'public', counter: 'portfolio' },
+      { key: 'trust', emoji: '🦉', name: 'czy legit', type: 'public' },
       { key: 'legit', emoji: '📌', name: 'zaznacz reakcję', type: 'public', counter: 'legit' },
       { key: 'dailyStats', emoji: '📈', name: 'dzienne statystyki', type: 'public' },
       { key: 'stats', emoji: '📊', name: 'statystyki', type: 'public' },
     ] },
-    { key: 'catSafe', name: 'Bezpieczeństwo', type: 'public', channels: [
-      { key: 'blacklist', emoji: '⛔', name: 'blacklista', type: 'list' },
-      { key: 'scam', emoji: '🚨', name: 'oszuści', type: 'list' },
+    { key: 'catClient', name: 'Strefa Klienta', type: 'public', channels: [
+      { key: 'clientPanel', emoji: '🐿️', name: 'panel klienta', type: 'public' },
+      { key: 'drop', emoji: '🌰', name: 'wylosuj rabat', type: 'public' },
+      { key: 'inviteTop', emoji: '🏆', name: 'ranking zaproszeń', type: 'public' },
+      { key: 'proposals', emoji: '💡', name: 'propozycje', type: 'public' },
+    ] },
+    { key: 'catAbout', name: 'O Nas', type: 'public', channels: [
+      { key: 'kadra', emoji: '🍄', name: 'nasz zespół', type: 'public' },
+      { key: 'recruit', emoji: '💼', name: 'rekrutacja', type: 'public' },
+      { key: 'partners', emoji: '🤝', name: 'partnerstwa', type: 'public' },
     ] },
     { key: 'catVip', name: 'Strefa VIP', type: 'vip', channels: [
-      { key: 'vipNews', emoji: '🌟', name: 'informacje vip', type: 'vip' },
-      { key: 'vipChat', emoji: '💬', name: 'czat vip', type: 'vipWrite' },
-      { key: 'vipVoice', emoji: '🎧', name: 'rozmowy vip', type: 'vipVoice', voice: true },
+      { key: 'vipNews', emoji: '🍯', name: 'oferty vip', type: 'vip' },
+      { key: 'vipChat', emoji: '🦌', name: 'czat vip', type: 'vipWrite' },
+      { key: 'vipVoice', emoji: '🥧', name: 'salon vip', type: 'vipVoice', voice: true },
     ] },
     { key: 'catChat', name: 'Społeczność', type: 'write', channels: [
       { key: 'chat', emoji: '💬', name: 'czat', type: 'write' },
-      { key: 'showcase', emoji: '🧑‍💻', name: 'wasze projekty', type: 'write' },
+      { key: 'showcase', emoji: '🧩', name: 'wasze projekty', type: 'write' },
       { key: 'codeHelp', emoji: '⌨️', name: 'pytania o kod', type: 'write' },
-      { key: 'photos', emoji: '📷', name: 'zdjęcia', type: 'write' },
-      { key: 'voice1', emoji: '🔊', name: 'Rozmowa 1', type: 'voice', voice: true },
-      { key: 'voice2', emoji: '🔊', name: 'Rozmowa 2', type: 'voice', voice: true },
-      { key: 'voice3', emoji: '🎙️', name: 'Konsultacje', type: 'voice', voice: true },
+      { key: 'photos', emoji: '📸', name: 'wasze zdjęcia', type: 'write' },
+      { key: 'voice1', emoji: '🌳', name: 'Pod Dębem', type: 'voice', voice: true },
+      { key: 'voice2', emoji: '☕', name: 'Przy Kawie', type: 'voice', voice: true },
+      { key: 'voice3', emoji: '🎧', name: 'Konsultacje', type: 'voice', voice: true },
     ] },
-    { key: 'catSeller', name: 'Developerzy', type: 'seller', channels: [
-      { key: 'sellerPanel', emoji: '💻', name: 'panel developera', type: 'seller' },
+    { key: 'catSeller', name: 'Strefa Developerów', type: 'seller', channels: [
+      { key: 'sellerPanel', emoji: '⚙️', name: 'panel developera', type: 'seller' },
       { key: 'settlements', emoji: '🧾', name: 'rozliczenia', type: 'seller' },
-      { key: 'sellerChat', emoji: '💬', name: 'czat developerów', type: 'sellerWrite' },
+      { key: 'sellerChat', emoji: '🐝', name: 'czat developerów', type: 'sellerWrite' },
     ] },
     { key: 'catTeam', name: 'Zespół', type: 'team', channels: [
-      { key: 'teamNews', emoji: '📣', name: 'ogłoszenia zespołu', type: 'team' },
+      { key: 'teamNews', emoji: '📯', name: 'ogłoszenia zespołu', type: 'team' },
       { key: 'changes', emoji: '🔁', name: 'zmiany', type: 'team' },
-      { key: 'promotions', emoji: '📈', name: 'awanse', type: 'team' },
-      { key: 'teamChat', emoji: '💬', name: 'czat zespołu', type: 'teamWrite' },
-      { key: 'teamVoice', emoji: '🎙️', name: 'Spotkania zespołu', type: 'teamVoice', voice: true },
+      { key: 'promotions', emoji: '🎖️', name: 'awanse', type: 'team' },
+      { key: 'teamChat', emoji: '🐻', name: 'czat zespołu', type: 'teamWrite' },
+      { key: 'teamVoice', emoji: '🔊', name: 'Narada Zespołu', type: 'teamVoice', voice: true },
     ] },
-    { key: 'catOwner', emoji: '👑', name: 'Zarząd', type: 'admin', channels: [
+    { key: 'catOwner', name: 'Zarząd', type: 'admin', channels: [
       { key: 'ownerPanel', emoji: '👑', name: 'panel ownera', type: 'owner' },
-      { key: 'settlePanel', emoji: '🧮', name: 'panel rozliczeń', type: 'admin' },
+      { key: 'settlePanel', emoji: '🪙', name: 'panel rozliczeń', type: 'admin' },
     ] },
-    { key: 'catLogs', emoji: '🗂️', name: 'Logi', type: 'admin', channels: [
+    { key: 'catLogs', name: 'Logi', type: 'admin', channels: [
       { key: 'trOrder', emoji: '📦', name: 'transkrypty zamówień', type: 'admin' },
       { key: 'transcripts', emoji: '📄', name: 'transkrypty pomocy', type: 'admin' },
       { key: 'proofs', emoji: '📎', name: 'dowody', type: 'admin' },
@@ -245,8 +234,8 @@ module.exports = {
     { key: 'tkOrder', emoji: '💻', name: 'Zamówienia', roles: ['admin', 'mod', 'support', 'seller'] },
     { key: 'tkQuote', emoji: '📐', name: 'Wyceny', roles: ['admin', 'mod', 'support', 'seller'] },
     { key: 'tkHelp', emoji: '🛟', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'helper', 'trial'] },
-    { key: 'tkReport', emoji: '🚨', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
-    { key: 'tkRecruit', emoji: '📑', name: 'Rekrutacja', roles: ['admin'] }, // podania czyta tylko administracja
+    { key: 'tkReport', emoji: '🕸️', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
+    { key: 'tkRecruit', emoji: '💼', name: 'Rekrutacja', roles: ['admin'] }, // podania czyta tylko administracja
     { key: 'tkClaimed', emoji: '🔒', name: 'Przejęte', roles: ['admin'] }, // przejęte przez resztę zespołu (developerzy mają swoje kategorie – tickets.ownCategory)
   ],
   // „Usuń stare kanały” (przycisk po /setup): te kanały zostają, jeśli coś już w nich jest – to historia, której nie da się odzyskać
@@ -277,7 +266,7 @@ module.exports = {
       ['p_gra', 'Gry'], ['p_ai', 'AI'], ['p_jezyk', 'Języki'], ['p_ekspres', 'Ekspres'], ['p_inne', 'Inne'],
     ],
     // pytania w okienku zamówienia – zależą od IKONKI kategorii (inna ikonka = „inne”); max 3, bo zostają jeszcze metoda płatności i kod rabatowy
-    // short = etykieta w podsumowaniu ticketu
+    // short = etykieta w podsumowaniu ticketa
     pytania: {
       p_bot: [
         { id: 'nazwa', label: 'Nazwa serwera', placeholder: 'np. PixelShop', max: 80 },
@@ -380,13 +369,13 @@ module.exports = {
   // off: true = na start wyłączona • how = instrukcja dla klienta (wtedy bot nie potrzebuje danych developera)
   payments: [
     { id: 'blik', name: 'BLIK', emoji: 'blik', fee: 0 },
-    { id: 'kodblik', name: 'Kod BLIK', emoji: 'blik', fee: 0, off: true, how: 'Prześlij kod BLIK w tym tickecie.' },
+    { id: 'kodblik', name: 'Kod BLIK', emoji: 'blik', fee: 0, off: true, how: '**Wyślij** kod BLIK __na tym tickecie__!' },
     { id: 'bank', name: 'Przelew', emoji: 'bank', fee: 0 },
     { id: 'paypal', name: 'PayPal', emoji: 'paypal', fee: 0 },
     { id: 'revolut', name: 'Revolut', emoji: 'revolut', fee: 0 },
     { id: 'ltc', name: 'LTC', emoji: 'ltc', fee: 0 },
     { id: 'krypto', name: 'Inne krypto', emoji: 'krypto', fee: 0 },
-    { id: 'psc', name: 'PSC', emoji: 'psc', fee: 15, how: 'Prześlij w tym tickecie kod PSC i zdjęcie paragonu.' },
+    { id: 'psc', name: 'PSC', emoji: 'psc', fee: 15, how: '**Wyślij** na tym tickecie __kod PSC__ i **zdjęcie paragonu**!' },
     { id: 'mypsc', name: 'MyPSC', emoji: 'mypsc', fee: 20, min: 30, off: true },
     { id: 'skrill', name: 'Skrill', emoji: 'skrill', fee: 0, off: true },
     { id: 'zen', name: 'ZEN', emoji: 'zen', fee: 0, off: true },
@@ -397,8 +386,8 @@ module.exports = {
     maxOpen: 3, // ile ticketów naraz może mieć jedna osoba
     lockOnClaim: true, // 🔒 po przejęciu piszą tylko klient, osoba prowadząca, dodane osoby i administracja
     lockEmoji: '🔒', // emotka w nazwie kanału po przejęciu
-    ownCategory: true, // ticket przejęty przez developera idzie do jego kategorii („💻 LeafCode™ ︱ Nick”) – bot tworzy ją sam
-    claimedCategory: 'tkClaimed', // a przejęty przez resztę zespołu – tutaj ('' = zostaje, gdzie był); po oddaniu ticketu każdy wraca do swojej
+    ownCategory: true, // ticket przejęty przez developera idzie do jego kategorii („〜 💻︲LεɑfCodε • Nick 〜”) – bot tworzy ją sam
+    claimedCategory: 'tkClaimed', // a przejęty przez resztę zespołu – tutaj ('' = zostaje, gdzie był); po oddaniu ticketa każdy wraca do swojej
     notifyAfterMin: 5, // nikt nie odpisał na nowy ticket przez tyle min → wiadomość z przyciskiem „Powiadom zespół”
     notifyAgainMin: 60, // to samo później: klient napisał, a przez tyle min nikt nie odpisał
     notifyCooldownMin: 30, // jak często można klikać „Powiadom zespół”
@@ -411,10 +400,10 @@ module.exports = {
     closeBy: ['mod', 'support'],
     problemEveryMin: 10, // co ile minut klient może zgłosić uwagi na jednym tickecie
     askProfit: true, // developer musi przy zamykaniu wpisać, ile zarabia (Panel ownera → Zarobki developerów); false = ticket po legit checku zamyka się sam
-    profitRemindH: 6, // developer nie zamyka ticketu → co tyle h dostaje przypomnienie na PV (0 = bez)
+    profitRemindH: 6, // developer nie zamyka ticketa → co tyle h dostaje przypomnienie na PV (0 = bez)
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
-    // short = początek nazwy kanału („💻│zamowienie-nick”) • own: true = formularz jest w osobnym module • hidden: true = nie ma jej w menu na #stwórz-ticket (ma swój przycisk)
-    // sellers: false = developerzy nie widzą ticketu, dopóki ktoś nie kliknie „Dodaj developerów”
+    // short = początek nazwy kanału („💻︲zamowienie-nick”) • own: true = formularz jest w osobnym module • hidden: true = nie ma jej w menu na #stwórz-ticket (ma swój przycisk)
+    // sellers: false = developerzy nie widzą ticketa, dopóki ktoś nie kliknie „Dodaj developerów”
     // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select
     types: [
       { id: 'zamowienie', label: 'Zamówienie', menu: 'Zamówienie usługi', text: 'Bot, strona, grafika lub serwer z cennika', short: 'zamowienie', emoji: 'koszyk', chEmoji: '💻', category: 'tkOrder', notify: ['seller'], order: true, own: true },
@@ -425,7 +414,7 @@ module.exports = {
         questions: [
           { id: 'co', label: 'Projekt', placeholder: 'np. Bot Shop', max: 120 },
           { id: 'kiedy', label: 'Data realizacji', placeholder: 'np. 3 dni temu', max: 100 },
-          { id: 'opis', label: 'Opis uwag lub błędu', style: 'paragraph', placeholder: 'np. przycisk zamówienia nie otwiera ticketu', max: 900 },
+          { id: 'opis', label: 'Opis uwag lub błędu', style: 'paragraph', placeholder: 'np. przycisk zamówienia nie otwiera ticketa', max: 900 },
         ] },
       { id: 'wspolpraca', label: 'Współpraca', menu: 'Współpraca', text: 'Partnerstwa i wspólne projekty', short: 'wspolpraca', emoji: 'wspolpraca', chEmoji: '🤝', category: 'tkHelp', notify: ['admin'], sellers: false,
         questions: [
@@ -437,7 +426,7 @@ module.exports = {
           { id: 'co', label: 'Nagroda', placeholder: 'np. Zestaw Emotek', max: 120 },
           { id: 'skad', label: 'Źródło nagrody', placeholder: 'np. konkurs z 20 grudnia', max: 100 },
         ] },
-      { id: 'oszust', label: 'Zgłoszenie', menu: 'Zgłoszenie oszustwa', text: 'Osoba podszywająca się lub nieuczciwa', short: 'zgloszenie', emoji: 'oszust', chEmoji: '🚨', category: 'tkReport', notify: ['mod'], sellers: false,
+      { id: 'oszust', label: 'Zgłoszenie', menu: 'Zgłoszenie oszustwa', text: 'Osoba podszywająca się lub nieuczciwa', short: 'zgloszenie', emoji: 'oszust', chEmoji: '🕸️', category: 'tkReport', notify: ['mod'], sellers: false,
         questions: [
           { id: 'kto', label: 'Nick lub ID zgłaszanej osoby', short: 'Zgłaszana osoba', placeholder: 'np. 123456789012345678', max: 100 },
           { id: 'opis', label: 'Opis sytuacji', style: 'paragraph', placeholder: 'np. osoba podaje się za członka zespołu i prosi o wpłatę', max: 900 },
@@ -445,7 +434,7 @@ module.exports = {
       { id: 'odwolanie', label: 'Odwołanie', short: 'odwolanie', emoji: 'pinezka', chEmoji: '⚖️', category: 'tkReport', notify: ['mod'], sellers: false, hidden: true,
         questions: [{ id: 'text', label: 'Uzasadnienie odwołania', style: 'paragraph', placeholder: 'np. wpis dotyczy innej osoby, załączam potwierdzenie', max: 900 }] },
       // podanie z #rekrutacja (modules/recruit.js) – pytania i wymagania są niżej, w „recruit”
-      { id: 'rekrutacja', label: 'Rekrutacja', short: 'podanie', emoji: 'kadra', chEmoji: '📑', category: 'tkRecruit', notify: ['owner', 'coowner', 'admin'], notifyAfterMin: 12 * 60, own: true, hidden: true },
+      { id: 'rekrutacja', label: 'Rekrutacja', short: 'podanie', emoji: 'kadra', chEmoji: '💼', category: 'tkRecruit', notify: ['owner', 'coowner', 'admin'], notifyAfterMin: 12 * 60, own: true, hidden: true },
     ],
   },
 
@@ -692,10 +681,10 @@ module.exports = {
 
   // ───────────── POWIADOMIENIA (kolejność = kolejność na panelu i w menu; text = szare zdanie pod nazwą) ─────────────
   pings: [
-    { role: 'pingNews', label: 'Ogłoszenia', emoji: 'megafon', text: 'Nowości, promocje i zmiany w ofercie.' },
-    { role: 'pingRestock', label: 'Wolne terminy', emoji: 'kalendarz', text: 'Nowe miejsca w kolejce projektów.' },
-    { role: 'pingPortfolio', label: 'Nowe realizacje', emoji: 'portfolio', text: 'Projekty dodane do portfolio.' },
-    { role: 'pingGiveaway', label: 'Konkursy', emoji: 'prezent', text: 'Usługi i rabaty do wygrania.' },
+    { role: 'pingNews', label: 'Ogłoszenia', emoji: 'megafon', text: '**Nowości**, promocje i __zmiany__ w ofercie.' },
+    { role: 'pingRestock', label: 'Wolne terminy', emoji: 'kalendarz', text: '**Nowe miejsca** w __kolejce projektów__.' },
+    { role: 'pingPortfolio', label: 'Nowe realizacje', emoji: 'portfolio', text: '**Świeże projekty** w naszym __portfolio__.' },
+    { role: 'pingGiveaway', label: 'Konkursy', emoji: 'prezent', text: '**Usługi i rabaty** do __wygrania__.' },
   ],
 
   // ───────────── KONKURSY ─────────────
@@ -712,16 +701,16 @@ module.exports = {
   // {maxOpen} = ile ticketów naraz, {breakDays} = przerwa za reakcję bez dowodu, {confirmH} = czas na potwierdzenie odbioru
   rules: [
     { id: 'ogolny', title: 'Regulamin serwera', text: 'Zasady obowiązujące wszystkich', icon: 'regulamin', pages: [
-      { title: 'Zasady ogólne', lines: ['Obowiązuje **kultura wypowiedzi**.', 'Spam i reklamy są **zabronione**.', 'Reklama w wiadomościach prywatnych skutkuje **banem**.', 'Podszywanie się pod zespół skutkuje **banem**.'] },
-      { title: 'Kanały tekstowe', lines: ['Zamówienia przyjmujemy **tylko w ticketach**.', 'Linki spoza listy dozwolonych są **usuwane**.', 'Nie oznaczaj **wszystkich** osób.'] },
-      { title: 'Tickety', lines: ['Jednocześnie najwyżej `{maxOpen}` **otwarte**.', 'Każdy temat wymaga **osobnego ticketu**.', 'Ticket zamyka **zespół**.'] },
-      { title: 'Konkursy i reakcje', lines: ['Udział można wziąć tylko z **jednego konta**.', 'Fałszywe zaproszenia **nie są liczone**.', 'Reakcja „nie legit” bez dowodu: przerwa na `{breakDays}`.'] },
+      { title: 'Zasady ogólne', lines: ['**Szanuj** innych i pisz __kulturalnie__.', '**Nie spamuj** i nie wrzucaj __reklam__.', '**Reklama** na PV = __ban__.', '**Podszywanie się** pod nasz zespół = __ban__.'] },
+      { title: 'Kanały tekstowe', lines: ['**Zamawiasz** tylko na __tickecie__.', '**Obce linki** bot od razu __usuwa__.', '**Nie oznaczaj** __wszystkich__ osób.'] },
+      { title: 'Tickety', lines: ['**Otwarte** możesz mieć najwyżej `{maxOpen}`.', '**Każdy temat** to __osobny ticket__.', '**Ticket** zamyka tylko __nasz zespół__.'] },
+      { title: 'Konkursy i reakcje', lines: ['**Udział** bierzesz z __jednego konta__.', '**Fałszywe** zaproszenia się __nie liczą__.', '**Reakcja** „nie legit” bez __dowodu__ = przerwa na `{breakDays}`.'] },
     ] },
     { id: 'zamowienia', title: 'Regulamin zamówień', text: 'Płatność, realizacja i poprawki', icon: 'koszyk', pages: [
-      { title: 'Zamówienie', lines: ['Zamówienie składasz przez **ticket**.', 'Cenę i zakres ustalamy **przed startem**.', 'Zmiana zakresu może **zmienić cenę**.', 'Zakres prac pozostaje **zapisany w tickecie**.'] },
-      { title: 'Płatność', lines: ['Dane do wpłaty podajemy **tylko w tickecie**.', 'Prace zaczynamy **po wpłacie**.', 'Wpłata musi być zgodna z **ustaloną kwotą**.', 'Cofnięcie wpłaty skutkuje wpisem na **blacklistę**.'] },
-      { title: 'Realizacja', lines: ['Termin zależy od **zakresu projektu**.', 'Materiały prześlij **przed rozpoczęciem prac**.', 'Czas na potwierdzenie odbioru: `{confirmH}`.', 'Zabronione są projekty **niezgodne z prawem**.'] },
-      { title: 'Poprawki i prawa', lines: ['Uwagi zgłaszasz przez **ticket**.', 'Błędy po naszej stronie **poprawiamy**.', 'Nowe funkcje wyceniamy **osobno**.', 'Odsprzedaż kodu wymaga **naszej zgody**.'] },
+      { title: 'Zamówienie', lines: ['**Zamówienie** składasz przez __ticket__.', '**Cenę i zakres** ustalamy __przed startem__.', '**Zmiana** zakresu może zmienić __cenę__.', '**Ustalenia** zostają zapisane na __tickecie__.'] },
+      { title: 'Płatność', lines: ['**Dane do wpłaty** dostaniesz tylko na __tickecie__.', '**Pracę** zaczynamy __po wpłacie__.', '**Wpłacasz** dokładnie __ustaloną kwotę__.', '**Cofnięta** wpłata = __blacklista__.'] },
+      { title: 'Realizacja', lines: ['**Termin** zależy od __wielkości projektu__.', '**Materiały** wyślij __przed startem__.', '**Na odbiór** projektu masz `{confirmH}`.', '**Nie robimy** projektów __niezgodnych z prawem__.'] },
+      { title: 'Poprawki i prawa', lines: ['**Uwagi** zgłaszasz przez __ticket__.', '**Nasze błędy** poprawiamy __za darmo__.', '**Nowe funkcje** wyceniamy __osobno__.', '**Odsprzedaż** kodu tylko za naszą __zgodą__.'] },
     ] },
   ],
 
@@ -730,130 +719,130 @@ module.exports = {
   // a = odpowiedź, każda linia osobno • channel = przycisk do kanału pod odpowiedzią • icon = ikonka w menu
   // {confirmH} = czas na potwierdzenie odbioru, {dropH} i {dropMax} = losowanie rabatów, {regular} i {vip} = od ilu PLN przyznawana jest ranga
   faq: [
-    { id: 'zamowienie', q: 'Jak złożyć zamówienie?', icon: 'koszyk', channel: 'products', a: 'Wybierz usługę z **cennika** i kliknij **Zamów**.\nSzczegóły ustalamy w **tickecie**.' },
-    { id: 'wycena', q: 'Jak otrzymać indywidualną wycenę?', icon: 'kalkulator', channel: 'tickets', a: 'Otwórz ticket **Wycena projektu** i opisz swoje wymagania.' },
-    { id: 'koszt', q: 'Ile kosztuje projekt?', icon: 'pieniadze', channel: 'calculator', a: 'Ceny pakietów znajdziesz w cenniku, a sumę obliczy **kalkulator**.' },
-    { id: 'czas', q: 'Jak długo trwa realizacja?', icon: 'zegar', channel: 'queue', a: 'Czas podajemy przy **każdej usłudze**.\nObciążenie zespołu pokazuje **kolejka projektów**.' },
-    { id: 'platnosc', q: 'Jakie są metody płatności?', icon: 'karta', channel: 'payments', a: 'Metody i prowizje są na **osobnym kanale**.\nDane do wpłaty podajemy **tylko w tickecie**.' },
-    { id: 'odbior', q: 'Jak potwierdzić odbiór projektu?', icon: 'tak', a: 'Sprawdź projekt i kliknij **Potwierdzam odbiór projektu**.\nCzas na potwierdzenie: {confirmH}.' },
-    { id: 'poprawki', q: 'Jak zgłosić poprawki?', icon: 'gwarancja', channel: 'tickets', a: 'Otwórz ticket **Poprawki i reklamacje** i dołącz zrzut ekranu.' },
-    { id: 'hosting', q: 'Czy oferujecie hosting?', icon: 'p_hosting', channel: 'products', a: 'Tak. Hosting botów i stron znajduje się w **usługach dodatkowych**.' },
-    { id: 'legit', q: 'Jak sprawdzić Waszą wiarygodność?', icon: 'legit', channel: 'trust', a: 'Zobacz **legit checki** i **opinie** klientów.\nNigdy nie przyjmujemy wpłat w wiadomościach prywatnych.' },
-    { id: 'rabat', q: 'Jak otrzymać rabat?', icon: 'procent', channel: 'drop', a: 'Rabat możesz wylosować raz na {dropH}, nawet **{dropMax}**.' },
-    { id: 'ranga', q: 'Jak zdobyć wyższą rangę klienta?', icon: 'medal', channel: 'clientPanel', a: 'Rangi przyznajemy za **łączną wartość zamówień**.\n**Stały Klient** od {regular}, **Klient VIP** od {vip}.' },
-    { id: 'zespol', q: 'Jak dołączyć do zespołu?', icon: 'kadra', channel: 'recruit', a: 'Wybierz stanowisko na kanale **rekrutacja** i wyślij podanie.' },
-    { id: 'oszust', q: 'Jak zgłosić oszustwo?', icon: 'oszust', channel: 'tickets', a: 'Otwórz ticket **Zgłoszenie oszustwa** i opisz sytuację.' },
+    { id: 'zamowienie', q: 'Jak złożyć zamówienie?', icon: 'koszyk', channel: 'products', a: '**Wybierz** usługę z __cennika__ i kliknij **Zamów**.\n**Szczegóły** ustalimy na __tickecie__.' },
+    { id: 'wycena', q: 'Jak otrzymać indywidualną wycenę?', icon: 'kalkulator', channel: 'tickets', a: '**Otwórz** ticket __Wycena projektu__ i opisz swój **pomysł**.' },
+    { id: 'koszt', q: 'Ile kosztuje projekt?', icon: 'pieniadze', channel: 'calculator', a: '**Ceny** masz w __cenniku__, a całość policzy **kalkulator**.' },
+    { id: 'czas', q: 'Jak długo trwa realizacja?', icon: 'zegar', channel: 'queue', a: '**Czas** masz przy __każdej usłudze__.\n**Wolne miejsca** pokazuje __kolejka projektów__.' },
+    { id: 'platnosc', q: 'Jakie są metody płatności?', icon: 'karta', channel: 'payments', a: '**Metody i prowizje** mają swój __kanał__.\n**Dane do wpłaty** dostaniesz tylko na __tickecie__.' },
+    { id: 'odbior', q: 'Jak potwierdzić odbiór projektu?', icon: 'tak', a: '**Sprawdź** projekt i kliknij __Potwierdzam odbiór projektu__.\n**Masz** na to {confirmH}.' },
+    { id: 'poprawki', q: 'Jak zgłosić poprawki?', icon: 'gwarancja', channel: 'tickets', a: '**Otwórz** ticket __Poprawki i reklamacje__ i dodaj **zrzut ekranu**.' },
+    { id: 'hosting', q: 'Czy oferujecie hosting?', icon: 'p_hosting', channel: 'products', a: '**Tak!** Hosting botów i stron masz w __usługach dodatkowych__.' },
+    { id: 'legit', q: 'Jak sprawdzić Waszą wiarygodność?', icon: 'legit', channel: 'trust', a: '**Zobacz** nasze __legit checki__ i **opinie** klientów.\n**Nigdy** nie bierzemy wpłat na __PV__.' },
+    { id: 'rabat', q: 'Jak otrzymać rabat?', icon: 'procent', channel: 'drop', a: '**Rabat** wylosujesz raz na {dropH}, nawet __{dropMax}__.' },
+    { id: 'ranga', q: 'Jak zdobyć wyższą rangę klienta?', icon: 'medal', channel: 'clientPanel', a: '**Rangi** dostajesz za __łączną kwotę__ zamówień.\n**Stały Klient** od {regular}, **Klient VIP** od {vip}.' },
+    { id: 'zespol', q: 'Jak dołączyć do zespołu?', icon: 'kadra', channel: 'recruit', a: '**Wybierz** stanowisko na kanale __rekrutacja__ i wyślij **podanie**.' },
+    { id: 'oszust', q: 'Jak zgłosić oszustwo?', icon: 'oszust', channel: 'tickets', a: '**Otwórz** ticket __Zgłoszenie oszustwa__ i opisz **sytuację**.' },
   ],
 
   // ───────────── TEKSTY ─────────────
-  // Każdy panel: 1 zdanie o tym, do czego służy (body), i 1 szare zdanie na dole (cta). Pogrubienie = najważniejsze słowa, bez podkreśleń.
+  // Każdy panel: zaczepka z pytaniem (body) i 1 szare „Wybierz… / Kliknij…” (cta). **Pogrubienie** i __podkreślenie__ na zmianę, na najważniejszych słowach.
   texts: {
     errors: {
-      generic: 'Wystąpił **nieoczekiwany błąd**. Spróbuj ponownie za chwilę.',
-      noDb: '**Baza danych** nie odpowiada. Spróbuj ponownie za minutę.',
-      noAdmin: 'Ta opcja jest dostępna **tylko dla administracji**.',
-      noOwner: 'Ta opcja jest dostępna **tylko dla właściciela**.',
-      noStaff: 'Ta opcja jest dostępna **tylko dla obsługi**.',
-      noMod: 'Ta opcja jest dostępna **tylko dla moderacji**.',
-      noSeller: 'Ta opcja jest dostępna **tylko dla developerów**.',
-      noTeam: 'Ta opcja jest dostępna **tylko dla zespołu**.',
-      noClose: 'Ticket może zamknąć **tylko zespół**.',
-      blacklisted: 'Twoje konto znajduje się na **blackliście**.',
-      self: 'Tej czynności **nie można** wykonać na własnym koncie.',
-      cooldown: 'Kolejna próba będzie możliwa {when}.',
-      closed: 'Przyjmowanie zamówień jest **chwilowo wstrzymane**.',
-      notSetup: '**Brak kanału.** Administrator musi użyć komendy `/setup`.',
-      old: 'Ta wiadomość jest **nieaktualna**. Skorzystaj z nowego panelu.',
+      generic: '**Coś poszło** __nie tak__! Spróbuj **za chwilę**.',
+      noDb: '**Baza** nie odpowiada. Spróbuj __za minutę__.',
+      noAdmin: 'To jest **tylko dla __administracji__**.',
+      noOwner: 'To jest **tylko dla __właściciela__**.',
+      noStaff: 'To jest **tylko dla __obsługi__**.',
+      noMod: 'To jest **tylko dla __moderacji__**.',
+      noSeller: 'To jest **tylko dla __developerów__**.',
+      noTeam: 'To jest **tylko dla __naszego zespołu__**.',
+      noClose: 'Ticket zamyka **tylko __nasz zespół__**.',
+      blacklisted: 'Twoje konto jest na naszej **__blackliście__**.',
+      self: 'Na **swoim koncie** tego __nie zrobisz__.',
+      cooldown: '**Chwila!** Możesz spróbować ponownie {when}.',
+      closed: '**Nowe zamówienia** są na chwilę __wstrzymane__.',
+      notSetup: '**Brakuje** kanału - administrator musi wpisać __/setup__.',
+      old: 'To jest już **nieaktualne**. Skorzystaj z __nowego panelu__!',
     },
     oldChannels: {
       title: 'Stare kanały',
       button: 'Usuń stare kanały',
-      body: 'Usunąć stare kanały i utworzyć nowe? Wiadomości z nich zostaną **trwale usunięte**.',
+      body: '**Usunąć** stare kanały i __postawić nowe__? Wiadomości z nich **przepadną**!',
       all: 'Usuń i utwórz nowe',
       foreign: 'Usuń tylko spoza bota',
-      working: '**Trwa przebudowa.** Potrwa kilka minut, a potwierdzenie otrzymasz na **PV**.',
-      done: '**Gotowe.** Stare kanały zostały usunięte, a nowe utworzone.',
-      doneOnly: '**Gotowe.** Kanały spoza bota zostały usunięte.',
-      none: '**Brak** starych kanałów do usunięcia.',
-      busy: '**Trwa** układanie kanałów. Spróbuj ponownie za chwilę.',
+      working: '**Pracuję nad tym!** To potrwa __kilka minut__, a potem dostaniesz wiadomość na **PV**.',
+      done: '**Gotowe!** Stare kanały __zniknęły__, a **nowe** już stoją.',
+      doneOnly: '**Gotowe!** Kanały spoza bota __zniknęły__.',
+      none: '**Nie ma** tu żadnych __starych kanałów__.',
+      busy: '**Chwila!** Właśnie układam __kanały__.',
     },
     verify: {
       title: 'Weryfikacja',
-      body: 'Zweryfikuj konto, aby uzyskać **pełny dostęp** do serwera i oferty.',
-      cta: 'Kliknij przycisk **poniżej**, aby rozpocząć.',
-      button: 'Zweryfikuj konto',
+      body: '**Bot**, __strona__, a może **nowa grafika**? Cała oferta czeka już __w środku__, została Ci tylko **weryfikacja**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i dołącz do nas!',
+      button: 'Kliknij, aby się zweryfikować!',
     },
     rules: {
       title: 'Regulamin',
-      body: 'Zapoznaj się z zasadami **serwera** i **zamówień**.',
-      cta: 'Wybierz regulamin z listy **poniżej**.',
-      placeholder: 'Wybierz regulamin',
+      body: '**Planujesz** u nas __zamówienie__? Poznaj wcześniej nasze **zasady** - to tylko __minuta__ czytania!',
+      cta: '**Wybierz** regulamin z listy **__poniżej__**!',
+      placeholder: 'Wybierz Regulamin Z Listy!',
       prev: 'Poprzednia',
       next: 'Następna',
       // sekcja z przyciskiem na #powitalnia i #zaproszenia
-      check: 'Zapoznaj się z regulaminem',
+      check: 'Sprawdź __nasz__ regulamin',
       open: 'Otwórz',
-      note: 'Korzystanie z usług oznacza akceptację **regulaminu**.',
+      note: 'Zanim złożysz __zamówienie__ - przeczytaj __nasz__ **regulamin**.',
     },
     welcome: {
-      title: 'Witamy w LeafCode',
-      body: '{user}, dziękujemy za dołączenie do **naszego serwera**.',
-      body2: 'Pełna oferta: {channel}',
-      body3: 'Pytania i wyceny: {tickets}',
-      remind: 'Tworzymy boty, strony, grafiki i serwery Discord.',
-      count: 'Osoby na serwerze: {n}', // wyłączony przycisk pod powitaniem
+      title: 'Witamy',
+      body: '**Cześć {user}**! Miło Cię widzieć na __naszym serwerze__!',
+      body2: '**Szukasz** bota albo strony? Zajrzyj na {channel}!',
+      body3: '**Masz** już __pomysł__? Opisz go na {tickets}!',
+      remind: '**Tworzymy** boty, __strony__, **grafikę** i serwery Discord.',
+      count: 'Witamy w LeafCode! Osoba nr {n}', // wyłączony przycisk pod powitaniem
     },
     invites: {
-      title: 'Nowe zaproszenie',
-      known: '{user} dołącza z zaproszenia **{inviter}** (łącznie {n}).',
-      unknown: '{user} dołącza do serwera. Źródło zaproszenia: **nieznane**.',
-      fake: '{user} dołącza z zaproszenia **{inviter}**. Konto jest zbyt nowe, więc zaproszenie **nie zostało doliczone**.',
-      hope: 'Swój wynik sprawdzisz na kanale {channel}.',
+      title: 'Zaproszenie',
+      known: '{user} **dołącza do nas** z __zaproszenia__ od **{inviter}**, a na koncie jest tam już {n}!',
+      unknown: '{user} **dołącza do nas**, ale __nie wiadomo__, z czyjego **zaproszenia**.',
+      fake: '{user} **dołącza do nas** od **{inviter}**, ale to __nowe konto__, więc **zaproszenie** się **__nie liczy__**.',
+      hope: '**Zapraszasz** znajomych? Swój wynik sprawdzisz na {channel}!',
     },
     inviteTop: {
       title: 'Ranking zaproszeń',
-      body: 'Osoby, które zaprosiły na serwer **najwięcej osób**.',
-      cta: 'Kliknij przycisk **poniżej**, aby sprawdzić swój wynik.',
-      button: 'Sprawdź swój wynik',
-      empty: 'Ranking jest jeszcze **pusty**.',
+      body: '**Kto** zaprasza do nas __najwięcej osób__? Może to właśnie **Ty** jesteś teraz na __szczycie__?',
+      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź swoje __miejsce__!',
+      button: 'Kliknij, aby sprawdzić zaproszenia!',
+      empty: '**Nie ma** tu jeszcze __żadnych zaproszeń__.',
     },
     products: {
       title: 'Cennik usług',
-      offer: '{name}', // nagłówek po wybraniu kategorii
-      body: '**Boty Discord**, **strony WWW**, **grafika** i konfiguracja serwerów. Zakres i czas realizacji podajemy przy każdej usłudze.',
-      cta: 'Wybierz kategorię z listy **poniżej**.',
-      placeholder: 'Wybierz kategorię',
-      placeholderOffer: 'Wybierz pakiet', // menu po wybraniu kategorii
-      placeholderOther: 'Pozostałe pakiety', // menu pod usługami
-      ctaOffer: 'Wybierz pakiet z listy **poniżej**.',
-      ctaBuy: 'Kliknij **Zamów** przy wybranej usłudze.',
+      offer: 'Oferta {name}', // nagłówek po wybraniu kategorii
+      body: '**Potrzebujesz** __bota__ na swój serwer? A może **strony** albo nowej __grafiki__? U nas **__zamówisz wszystko__**!',
+      cta: '**Wybierz** kategorię, która Cię **__interesuje__**!',
+      placeholder: 'Wybierz Kategorię Usług!',
+      placeholderOffer: 'Wybierz Ofertę Dla Siebie!', // menu po wybraniu kategorii
+      placeholderOther: 'Zobacz Inną Ofertę!', // menu pod usługami
+      ctaOffer: '**Wybierz** ofertę z listy **__poniżej__**!',
+      ctaBuy: '**Wybierz** usługę i **kliknij** __Zamów__!',
       under: { // dopisek pod panelem
-        search: 'Wyszukiwarka usług: {channel}',
-        restock: 'Wolne terminy: {channel}',
+        search: '**Nie widzisz** czegoś w ofercie? Wpisz to na {channel}!',
+        restock: '**Nowe terminy** pojawiają się na {channel}!',
       },
       // widoki po kliknięciu (prywatne)
       buy: 'Zamów',
       quote: 'Poproś o wycenę',
       custom: 'Wycena indywidualna', // zamiast ceny, gdy usługa ma cenę 0
       sold: 'Brak terminów',
-      notify: 'Powiadom o terminie', // przycisk przy zajętej usłudze
+      notify: 'Powiadom Mnie', // przycisk przy zajętej usłudze
       best: 'Najczęściej wybierane',
-      bestBody: 'Usługi, na które decyduje się **najwięcej klientów**.',
+      bestBody: '**Te usługi** nasi klienci wybierają __najczęściej__!',
       deals: 'Promocje',
       photos: 'Zobacz zdjęcia',
-      back: 'Kategorie',
-      backOffer: 'Wróć do pakietów',
-      gone: 'Ta usługa jest **niedostępna**.',
-      none: 'Oferta w tej kategorii jest **w przygotowaniu**.',
-      soldLong: 'Wszystkie terminy są obecnie **zajęte**. Nowe pojawią się na {channel}.',
-      pickInfo: 'Wybierz usługę z cennika, a następnie kliknij **Zamów**.', // ticket → Zamówienie
+      back: 'Powrót Do Kategorii',
+      backOffer: 'Powrót Do Oferty',
+      gone: '**Tej usługi** już __nie ma__ w ofercie.',
+      none: '**Ta oferta** jest jeszcze __w przygotowaniu__. Zajrzyj **niebawem**!',
+      soldLong: '**Wszystkie terminy** są teraz __zajęte__. Gdy zwolni się miejsce, napiszemy na {channel}.',
+      pickInfo: '**Wybierz** usługę z cennika i **kliknij** __Zamów__!', // ticket → Zamówienie
     },
     search: {
       title: 'Wyszukaj usługę',
-      body: 'Wpisz nazwę lub słowo kluczowe, a pokażemy **pasujące usługi** wraz z ceną.',
-      cta: 'Kliknij przycisk **poniżej**, aby rozpocząć.',
-      button: 'Wyszukaj usługę',
-      none: 'Brak usługi pasującej do {q}. Możesz poprosić o **indywidualną wycenę**.',
+      body: '**Nie chcesz** przeglądać __całej oferty__? **Wpisz** nazwę, a my od razu **__znajdziemy__** Twoją usługę!',
+      cta: '**Kliknij** przycisk **__poniżej__** i podaj, czego __szukasz__!',
+      button: 'Kliknij, aby wyszukać usługę!',
+      none: '**Nie mamy** w cenniku nic takiego jak {q}. **Zapytaj** o __wycenę__ - możliwe, że to dla Ciebie **zrobimy**!',
     },
     // zamówienie z cennika i wycena (modules/zamowienie.js)
     order: {
@@ -862,9 +851,9 @@ module.exports = {
       fix: 'Popraw dane', // przycisk pod komunikatem o błędzie – wpisane odpowiedzi zostają
       method: 'Metoda płatności',
       code: 'Kod rabatowy (opcjonalnie)',
-      minMethod: 'Metoda **{method}** jest dostępna od {min}.',
-      noMethod: 'Wybrana metoda płatności jest **niedostępna**.',
-      taken: 'Ostatni termin na tę usługę został właśnie **zajęty**.',
+      minMethod: '**Metoda** {method} działa od {min}.',
+      noMethod: '**Ta metoda** płatności jest teraz __niedostępna__.',
+      taken: '**Ostatni termin** na tę usługę został właśnie __zajęty__.',
       kind: 'Rodzaj projektu',
       desc: 'Zakres i wymagania',
       descPh: 'np. bot do obsługi zamówień z panelem webowym',
@@ -875,370 +864,371 @@ module.exports = {
       links: 'Przykłady i inspiracje (opcjonalnie)',
       linksPh: 'np. linki do podobnych projektów',
       ready: 'Wycena gotowa',
-      accept: 'Wybierz metodę płatności, aby **zaakceptować** wycenę.',
+      accept: '**Pasuje** Ci ta cena? Wybierz __metodę płatności__, a my **zaczynamy**!',
       accepted: 'Wycena zaakceptowana',
     },
     portfolio: {
       title: 'Portfolio',
-      body: 'Zrealizowane **boty**, **strony**, **grafiki** i **serwery** naszych klientów.',
-      cta: 'Wybierz rodzaj projektu z listy **poniżej**.',
-      placeholder: 'Wybierz rodzaj projektu',
+      body: '**Chcesz zobaczyć**, co już dla innych __zrobiliśmy__? Sprawdź nasze **boty**, __strony__ i **grafiki**!',
+      cta: '**Wybierz** rodzaj projektu z listy **__poniżej__**!',
+      placeholder: 'Wybierz Rodzaj Projektu!',
       card: 'Nowa realizacja',
       by: 'Wykonanie',
       kind: 'Rodzaj',
       open: 'Zobacz projekt', // przycisk z linkiem
       similar: 'Zamów podobny projekt',
-      none: 'W tej kategorii nie ma jeszcze **opublikowanych realizacji**.',
+      none: '**Nie ma** tu jeszcze żadnych __realizacji__. Zajrzyj **niebawem**!',
       list: 'Najnowsze realizacje',
-      sent: 'Realizacja została opublikowana na {channel}.',
+      sent: '**Realizacja** jest już na {channel}!',
       badLink: '**Link** musi zaczynać się od `https://`.',
-      badImage: '**Zdjęcia** dodaj w formacie PNG, JPG, WEBP lub GIF, do {mb} MB każde.',
-      noTitle: 'Podaj **nazwę projektu**.',
+      badImage: '**Zdjęcia** dodaj jako PNG, JPG, WEBP albo GIF, do {mb} MB każde.',
+      noTitle: '**Wpisz** __nazwę__ projektu.',
     },
     queue: {
       title: 'Kolejka projektów',
-      body: 'Aktualne **obciążenie zespołu** i dostępność terminów.',
-      cta: 'Kliknij przycisk **poniżej**, aby sprawdzić swój projekt.',
-      button: 'Sprawdź swój projekt',
+      body: '**Ciekawi Cię**, ile __projektów__ mamy teraz na warsztacie? A może **sprawdzisz**, kiedy przyjdzie czas na __Twój__?',
+      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź swój __projekt__!',
+      button: 'Kliknij, aby sprawdzić swój projekt!',
       active: 'Projekty w realizacji',
       free: 'Wolne miejsca',
       avg: 'Średni czas realizacji',
       state: 'Dostępność',
       states: { ok: 'Wolne terminy', low: 'Ograniczona', full: 'Brak terminów', closed: 'Zamówienia wstrzymane' },
       mine: 'Twoje projekty',
-      none: 'Nie masz obecnie **projektów w realizacji**.',
+      none: '**Nie masz** teraz żadnych __projektów w realizacji__.',
       place: 'Miejsce w kolejce',
       // Panel ownera → Kolejka projektów
       max: 'Liczba projektów jednocześnie',
       maxHelp: '0 = bez limitu',
-      bad: '**Liczbę projektów** podaj w zakresie od `0` do `500`.',
-      saved: 'Limit projektów: {n}.',
-      full: 'Wszystkie miejsca w kolejce są **zajęte**. Zamówienie zostanie rozpoczęte w pierwszym wolnym terminie.',
+      bad: '**Liczbę projektów** wpisz od `0` do `500`.',
+      saved: '**Gotowe!** Limit projektów: {n}.',
+      full: '**Wszystkie miejsca** w kolejce są zajęte. Zaczniemy w __pierwszym wolnym terminie__!',
     },
     payments: {
       title: 'Metody płatności',
-      body: 'Wybierz **najwygodniejszą metodę**. Prowizję doliczamy automatycznie do kwoty zamówienia.',
-      cta: 'Dane do wpłaty podajemy **wyłącznie w tickecie**.',
-      fees: 'Dostępne metody', // nagłówek listy metod
-      min: '(od {min})',
-      calc: 'Oblicz kwotę z prowizją', // przycisk kalkulatora
+      body: '**BLIK**, __PayPal__, a może **krypto**? Płacisz tak, jak Ci **__wygodnie__**, a prowizja dolicza się __sama__!',
+      cta: '**Dane** do wpłaty dostaniesz **tylko** na __tickecie__!',
+      fees: 'Prowizje', // nagłówek listy metod
+      min: '(min. {min})',
+      calc: 'Policz Kwotę', // przycisk kalkulatora
       // karta z danymi developera w tickecie
       data: 'Dane do płatności',
-      seller: 'Odbiorca płatności: {seller}',
+      seller: 'Dane **developera**: {seller}',
       copy: 'Kopiuj',
       ping: 'Zgłoś wpłatę',
     },
     tickets: {
       title: 'Stwórz ticket',
-      body: 'Zamów **usługę**, poproś o **wycenę** lub skontaktuj się z **zespołem**.',
-      cta: 'Wybierz kategorię z listy **poniżej**.',
-      placeholder: 'Wybierz kategorię',
+      body: '**Masz pomysł** na __bota__ albo **stronę**? A może **potrzebujesz** __pomocy__ z gotowym projektem?',
+      cta: '**Wybierz** kategorię **__poniżej__**, a my **zajmiemy się __resztą__**!',
+      placeholder: 'Wybierz Kategorię Ticketa!',
     },
     lc: {
       title: 'Legit check',
-      yes: 'Odbiór projektu potwierdzony przez klienta.',
-      no: 'Odbiór projektu niepotwierdzony.',
+      yes: 'Odbiór projektu został potwierdzony.',
+      no: 'Odbiór projektu nie został potwierdzony.',
       // „Potwierdź odbiór” w tickecie po „Zrealizowano”
       confirmTitle: 'Potwierdź odbiór',
-      done: '{user}, Twój projekt jest **gotowy**.',
-      time: 'Sprawdź go i **potwierdź odbiór** do {time}.',
-      after: 'Po tym czasie legit check zostanie opublikowany jako **niepotwierdzony**.',
-      wrong: 'Masz uwagi? Opisz je w tym tickecie **przed potwierdzeniem**.',
+      done: '{user}, Twój projekt jest już **__gotowy__**!',
+      time: '**Sprawdź** go i kliknij przycisk **__poniżej__** do {time}.',
+      after: 'Bez tego **legit check** pojawi się jako __niepotwierdzony__.',
+      wrong: 'Coś **nie działa**? __Napisz tutaj__, zanim potwierdzisz!',
       button: 'Potwierdzam odbiór projektu',
       clicked: 'Odbiór potwierdzony',
-      onlyClient: 'Odbiór może potwierdzić **tylko klient**.',
+      onlyClient: 'Odbiór potwierdza **tylko __klient__**.',
       // po kliknięciu
       thanksTitle: 'Odbiór potwierdzony',
-      thanks: '{user}, dziękujemy za **potwierdzenie odbioru**.',
-      link: 'Legit check: {channel}',
-      review: 'Zachęcamy do wystawienia **opinii**: {channel}',
-      closing: 'Ticket zostanie zamknięty {when}.',
+      thanks: 'Dziękujemy {user}! Odbiór **__potwierdzony__**.',
+      link: 'Twój **legit check** czeka tutaj: {channel}',
+      review: '**Zadowala** Cię efekt? Zostaw __opinię__ na {channel}!',
+      closing: 'Ticket **zamknie się** {when}.',
       // przypomnienie i PV
-      remind: '{user}, przypominamy o **potwierdzeniu odbioru**. Termin mija {when}.',
-      dm: 'Twój projekt czeka na **odbiór**. Sprawdź go i potwierdź w tickecie do {time}.',
-      expired: 'Legit check został opublikowany jako **niepotwierdzony**.',
+      remind: '{user}, wszystko **działa**? Na __potwierdzenie__ masz jeszcze czas - do końca {when}!',
+      dm: '**Projekt** czeka na __odbiór__! Sprawdź go i **potwierdź** na tickecie do {time}!',
+      expired: '**Legit check** pojawił się jako __niepotwierdzony__.',
     },
     // „Projekt zakończony” (leci na ticket zaraz po „Zrealizowano”) i zamykanie przez developera
     settled: {
       title: 'Projekt zakończony',
-      body: '{user}, dziękujemy za **współpracę** i zapraszamy ponownie.',
-      info: 'Podsumowanie',
-      know: 'Ważne informacje',
+      body: '{user}, projekt **__zakończony__**. Dziękujemy za **współpracę** i do zobaczenia przy __następnym pomyśle__!',
+      info: 'Twoje Zamówienie',
+      know: 'Warto Wiedzieć',
       points: [
-        { icon: 'zwrot', text: 'Cofnięcie wpłaty skutkuje wpisem na **blacklistę**.' },
-        { icon: 'klodka', text: 'Tokenów i haseł z projektu **nie udostępniaj** innym osobom.' },
-        { icon: 'support', text: 'Uwagi po zakończeniu projektu: {channel}' },
+        { icon: 'zwrot', text: '**Cofnięta** wpłata = __blacklista__.' },
+        { icon: 'klodka', text: '**Token i hasła** z projektu są __tylko Twoje__. Nie wysyłaj ich **nikomu**.' },
+        { icon: 'support', text: '**Coś przestanie** działać? Zgłoś to na {channel}.' },
       ],
-      reward: 'Za opinię otrzymasz **rabat** {pct} na kolejne zamówienie.', // tylko przy włączonym rabacie za opinię
-      cta: 'Wystaw opinię lub zgłoś uwagi **poniżej**.',
+      reward: '**Za opinię** dostaniesz __rabat__ {pct} na następne zamówienie!', // tylko przy włączonym rabacie za opinię
+      cta: '**Oceń** projekt albo zgłoś __uwagi__ - przyciski masz **__poniżej__**!',
       // przyciski klienta
       review: 'Wystaw opinię',
       again: 'Zamów ponownie',
       problem: 'Zgłoś uwagi',
       // „Zgłoś uwagi” → okienko → karta z pingiem do developera
       problemTitle: 'Uwagi do projektu',
-      problemCard: '{seller}, klient {user} zgłasza **uwagi do projektu**.',
-      problemSent: 'Zgłoszenie otrzymał {seller}. Ticket pozostanie **otwarty** do czasu rozwiązania sprawy.',
-      problemTime: 'Czas na potwierdzenie odbioru przedłużony do {time}.',
-      problemWait: 'Zgłoszenie zostało już wysłane. Kolejne możesz wysłać {when}.',
-      problemOnly: 'Uwagi może zgłosić **tylko klient**.',
-      problemClosing: 'Ten ticket jest już **zamykany**. Otwórz nowy: {channel}',
-      problemDm: 'Klient zgłasza **uwagi do projektu**. Sprawdź ticket.',
-      close: '{user}, możesz już **zamknąć** ten ticket.', // do developera, gdy legit check jest już opublikowany
-      dmCta: 'Zamknij ticket i podaj **swój zarobek**.', // dopisek pod „Nowy legit check” na PV
-      dm: 'Legit check został opublikowany. Zamknij ticket i podaj **swój zarobek**.', // przypomnienie na PV developera
-      first: 'Najpierw oznacz zamówienie jako **zrealizowane**.',
-      bad: '**Zarobek** podaj jako liczbę, np. `12.50`.',
-      tooMuch: '**Zarobek** nie może przekraczać kwoty zamówienia: {amount}.',
-      saved: 'Zapisany zarobek: {amount}. Ticket zamknie się automatycznie po **potwierdzeniu odbioru** lub upływie terminu.',
-      waiting: 'Zapisany zarobek: {amount}. Klient czeka na **odpowiedź** - odpisz i zamknij ticket ponownie.',
+      problemCard: '{seller}, {user} zgłasza **__uwagi__** do projektu. Sprawdź, co trzeba **poprawić**!',
+      problemSent: '**Zgłoszenie** ma już {seller}. Ticket __zostaje otwarty__, dopóki tego **nie naprawimy**!',
+      problemTime: 'Na **potwierdzenie odbioru** masz teraz czas do {time}.',
+      problemWait: '**Zgłoszenie** już wysłane. Następne możesz wysłać {when}, a na razie __napisz tutaj__!',
+      problemOnly: 'Uwagi zgłasza **tylko __klient__**.',
+      problemClosing: 'Ten ticket już się __zamyka__. Zgłoś to **na nowym**: {channel}',
+      problemDm: '**Klient** zgłasza __uwagi__ do projektu. Zajrzyj na **ticket**!',
+      close: '{user}, możesz już **zamknąć** ten __ticket__!', // do developera, gdy legit check jest już opublikowany
+      dmCta: '**Zamknij** ticket i wpisz __swój zarobek__!', // dopisek pod „Nowy legit check” na PV
+      dm: '**Legit check** już jest. Zamknij ticket i wpisz __swój zarobek__!', // przypomnienie na PV developera
+      first: '**Najpierw** oznacz zamówienie jako __zrealizowane__!',
+      bad: '**Zarobek** wpisz jako liczbę, np. __12.50__.',
+      tooMuch: '**Zarobek** nie może być większy niż kwota od klienta, czyli {amount}.',
+      saved: '**Zarobek zapisany:** {amount}. Ticket zamknie się __sam__ po **potwierdzeniu odbioru** albo gdy minie czas.',
+      waiting: '**Zarobek zapisany:** {amount}. Klient czeka na __odpowiedź__ - odpisz i zamknij ticket **jeszcze raz**.',
     },
     reviews: {
       title: 'Opinie klientów',
-      body: 'Oceń współpracę z zespołem **LeafCode**. Twoja opinia pomaga nam **podnosić jakość** usług.',
-      cta: 'Kliknij przycisk **poniżej**, aby wystawić opinię.',
-      button: 'Wystaw opinię',
-      none: 'Opinię możesz wystawić **po zrealizowaniu** pierwszego zamówienia.',
-      pick: 'Wybierz osobę, która **realizowała** Twój projekt.',
-      placeholder: 'Wybierz developera',
-      thanks: 'Dziękujemy za **wystawienie opinii**.',
-      rewardInfo: 'Za opinię po zamówieniu otrzymasz **rabat** {pct}.', // na panelu, gdy nagroda jest włączona
-      reward: 'Dziękujemy za opinię. Twój **rabat na kolejne zamówienie**: -{pct}%',
+      body: '**Projekt** działa tak, jak miał __działać__? **Napisz** innym, czy **__warto__** z nami pracować!',
+      cta: '**Kliknij** przycisk **__poniżej__** i oceń naszą __pracę__!',
+      button: 'Kliknij, aby wystawić opinię!',
+      none: '**Opinię** wystawisz po swoim __pierwszym zamówieniu__!',
+      pick: '**Wybierz** osobę, która robiła Twój __projekt__!',
+      placeholder: 'Wybierz Developera Z Listy!',
+      thanks: '**Dziękujemy** za __opinię__!',
+      rewardInfo: '**Za opinię** po zamówieniu dostaniesz __rabat__ {pct}!', // na panelu, gdy nagroda jest włączona
+      reward: '**Dziękujemy** za __opinię__! Twój **rabat** na następne zamówienie: __-{pct}%__',
       rewardTitle: 'Rabat za opinię',
-      rewardOff: 'Rabat za opinię został **wyłączony**.',
-      rewardOn: 'Rabat za opinię: {pct}, ważny {days}.',
-      rewardBad: '**Rabat** podaj jako liczbę od {min} do {max}, a liczbę dni od {dmin} do {dmax}.',
+      rewardOff: '**Wyłączone.** Za opinię __nie ma__ już rabatu.',
+      rewardOn: '**Gotowe!** Za opinię po zamówieniu jest teraz __rabat__ {pct}, ważny {days}.',
+      rewardBad: '**Rabat** wpisz jako liczbę od {min} do {max}, a __dni__ od {dmin} do {dmax}.',
     },
     kadra: {
       title: 'Nasz zespół',
-      body: 'Poznaj osoby odpowiedzialne za realizację projektów: ich **specjalizacje**, **legit checki** i **opinie**.',
-      cta: 'Kliknij przycisk **poniżej**, aby otworzyć listę.',
-      button: 'Zobacz zespół',
-      pick: 'Wybierz osobę z listy **poniżej**.',
-      placeholder: 'Wybierz osobę',
-      gone: 'Ta osoba **nie należy** już do zespołu.',
-      fresh: 'Nowa osoba w zespole.',
+      body: '**Chcesz wiedzieć**, kto __zrobi__ Twój projekt? Sprawdź **specjalizacje**, __legit checki__ i **opinie** każdej osoby!',
+      cta: '**Kliknij** przycisk **__poniżej__** i wybierz osobę z __listy__!',
+      button: 'Kliknij, aby poznać nasz zespół!',
+      pick: '**Wybierz** osobę z listy **__poniżej__**!',
+      placeholder: 'Wybierz Osobę Z Listy!',
+      gone: 'Ta osoba **już** z nami __nie pracuje__.',
+      fresh: '**Nowa** osoba w zespole, __pierwszy projekt__ jeszcze **przed nami**!',
       reviews: 'Opinie klientów',
       card: 'Profil developera',
       back: 'Cały zespół',
     },
     recruit: {
       title: 'Rekrutacja',
-      body: 'Dołącz do zespołu **LeafCode** i realizuj projekty razem z nami.',
-      cta: 'Wybierz stanowisko z listy **poniżej**.',
-      placeholder: 'Wybierz stanowisko',
-      open: 'nabór otwarty',
-      closed: 'nabór zamknięty',
-      noneLabel: 'Obecnie nie prowadzimy rekrutacji', // zamiast menu, gdy wszystkie stanowiska są zamknięte
+      body: '**Programujesz**, robisz __grafiki__ albo **lubisz** __pomagać__ innym? Szukamy właśnie **__Ciebie__**!',
+      cta: '**Wybierz** stanowisko z listy **__poniżej__**!',
+      placeholder: 'Wybierz Stanowisko Dla Siebie!',
+      open: 'Szukamy',
+      closed: 'Mamy Komplet',
+      noneLabel: 'Na razie nikogo nie szukamy.', // zamiast menu, gdy wszystkie stanowiska są zamknięte
       // odpowiedzi dla osoby, która składa podanie
-      off: 'Rekrutacja na to stanowisko jest **zakończona**.',
-      has: 'Twoje podanie jest już **w trakcie rozpatrywania**: {channel}',
-      rank: 'Masz już w zespole rangę {rank}.',
-      wait: 'Kolejne podanie możesz wysłać {when}.',
-      young: 'Wymagany wiek konta Discord: {days}.',
-      minAge: 'Wymagany wiek na tym stanowisku: {age}.',
-      minLc: 'Wymagana liczba legit checków: {lc}.',
-      badAge: '**Wiek** podaj jako liczbę, np. `17`.',
-      badLc: '**Liczbę legit checków** podaj jako liczbę, np. `80`.',
-      badFile: 'Załączniki dodaj jako **zdjęcia**.',
+      off: '**Na to stanowisko** już nikogo __nie szukamy__.',
+      has: '**Masz już** podanie {channel} - __tam__ czekamy na Ciebie!',
+      rank: '**Masz już** u nas rangę {rank}.',
+      wait: '**Następne** podanie możesz wysłać {when}.',
+      young: '**Twoje konto** Discord jest za nowe - potrzebujesz {days}.',
+      minAge: '**Na to stanowisko** przyjmujemy od {age}.',
+      minLc: '**Na to stanowisko** potrzebujesz min. {lc}.',
+      badAge: '**Wiek** wpisz jako liczbę, np. __17__.',
+      badLc: '**Liczbę legit checków** wpisz jako liczbę, np. __80__.',
+      badFile: '**Prace** dodaj jako __zdjęcia__.',
       // decyzja
-      accepted: 'Podanie zostało **przyjęte**. Witamy w zespole na stanowisku **{name}**.',
-      sellerCta: 'Uzupełnij dane do płatności i specjalizacje na kanale {channel}.',
-      rejected: 'Dziękujemy za podanie. Tym razem zdecydowaliśmy się na **inną osobę**.',
+      accepted: '**Gratulacje!** Witamy w __naszym zespole__ jako **{name}**!',
+      sellerCta: '**Dodaj** dane do płatności i __specjalizacje__ na {channel}!',
+      rejected: '**Dziękujemy** za podanie, ale tym razem __się nie udało__.',
     },
     restock: {
       title: 'Wolne terminy',
-      body: 'Zwolniło się miejsce w realizacji **poniższej usługi**.',
-      button: 'Złóż zamówienie',
-      pings: 'Włącz powiadomienia',
+      body: '**Zwolniło się** miejsce na __ten projekt__! Zamów, zanim ktoś Cię **__wyprzedzi__**!',
+      button: 'Złóż Zamówienie',
+      pings: 'Otrzymuj Powiadomienia',
     },
     // Panel ownera → Auto ping
     autoPing: {
       title: 'Auto ping',
-      body: 'Po „Zrealizowano” klient otrzymuje **powiadomienie** na wybranych kanałach. Znika ono po {time}.',
-      cta: 'Zaznacz kanały na liście **poniżej**.',
-      placeholder: 'Wybierz kanały',
-      sent: 'Powiadomienie wysłane na {n}.',
-      none: '**Nie udało się** wysłać powiadomienia. Sprawdź uprawnienia bota na tych kanałach.',
+      body: '**Po** „Zrealizowano” klient dostaje __ping__ na tych kanałach, a po {time} **znika**.',
+      cta: '**Zaznacz** kanały na liście **__poniżej__**!',
+      placeholder: 'Wybierz Kanały Do Pingu!',
+      sent: '**Gotowe!** Ping był na {n}.',
+      none: '**Nie udało się** wysłać pingu. Sprawdź, czy bot __widzi__ te kanały.',
     },
     promo: {
       title: 'Promocja',
-      body: 'Przez ograniczony czas obowiązują **niższe ceny**.',
-      cta: 'Kliknij przycisk **poniżej**, aby zobaczyć ofertę.',
-      prices: 'Ceny promocyjne',
+      body: '**Planujesz** nowy projekt? Właśnie teraz zrobisz go **__taniej__**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź __nowe ceny__!',
+      prices: 'Nowe Ceny',
       show: 'Zobacz ofertę',
       all: 'Cała oferta',
       ended: 'Promocja zakończona',
-      endedBody: 'Ta promocja dobiegła **końca**. Kolejne ogłosimy na tym kanale.',
+      endedBody: '**Ta promocja** już się __skończyła__. Następna pojawi się na **tym kanale**!',
       // Panel ownera → Promocje
-      empty: 'Obecnie nie ma **aktywnych promocji**.',
-      double: 'Dla tego zakresu trwa już promocja. Najpierw ją **zakończ**.',
-      code: 'Podczas promocji kody rabatowe **nie obowiązują**. Usuń kod i spróbuj ponownie.', // tylko gdy promo.withCodes = false
+      empty: '**Nie ma** teraz żadnej __promocji__.',
+      double: '**Na to** trwa już __promocja__. Najpierw ją **zakończ**.',
+      code: '**Przy promocji** kod rabatowy __nie działa__. Usuń go i **spróbuj jeszcze raz**.', // tylko gdy promo.withCodes = false
     },
     // „Powiadom o terminie” przy zajętej usłudze
     notify: {
-      title: 'Powiadomienie o terminie',
-      on: 'Powiadomimy Cię na PV, gdy zwolni się termin na **{name}**.',
-      off: 'Powiadomienie o usłudze **{name}** zostało wyłączone.',
-      already: 'Usługa **{name}** ma już wolny termin.',
-      max: 'Masz już {n} powiadomień. Wyłącz jedno z nich, aby dodać kolejne.',
+      title: 'Powiadom Mnie',
+      on: '**Gotowe!** Gdy zwolni się termin na {name}, napiszemy do Ciebie na **PV**.',
+      off: '**Gotowe!** O {name} już __nie napiszemy__.',
+      already: '**Dobra wiadomość!** {name} ma już __wolny termin__.',
+      max: '**Czekasz** już na {n} usług. Wypisz się z którejś, żeby __dodać__ następną.',
       dmTitle: 'Wolny termin',
-      dm: 'Usługa **{name}** ma ponownie wolny termin.',
-      dmCta: 'Kliknij przycisk **poniżej**, aby złożyć zamówienie.',
+      dm: '{name} ma znowu __wolny termin__. Zamów, zanim ktoś Cię **wyprzedzi**!',
+      dmCta: '**Kliknij** przycisk **__poniżej__** i złóż __zamówienie__!',
       dmButton: 'Zobacz usługę',
     },
     calculator: {
       title: 'Kalkulator kosztów',
-      body: 'Zaznacz usługi, a kalkulator obliczy **orientacyjny koszt** całego projektu.',
-      cta: 'Kliknij przycisk **poniżej**, aby rozpocząć.',
-      button: 'Oblicz koszt projektu',
-      pick: 'Zaznacz usługi na listach **poniżej**.',
+      body: '**Bot**, __hosting__ i jeszcze **grafika**? Zaznacz, czego potrzebujesz, a my **policzymy** __całość__!',
+      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź __koszt__ projektu!',
+      button: 'Kliknij, aby policzyć koszt!',
+      pick: '**Zaznacz** usługi na listach **__poniżej__**!',
       placeholder: '{name}',
       sum: 'Koszt projektu',
       custom: 'Do wyceny',
-      order: 'Zamów wybrane usługi',
+      order: 'Zamów Te Usługi',
       // „Oblicz kwotę z prowizją” na #metody-płatności
       feeTitle: 'Kwota z prowizją',
-      bad: '**Kwotę** podaj jako liczbę do {max}, np. `50`.',
-      again: 'Oblicz ponownie',
+      bad: '**Kwotę** wpisz jako liczbę do {max}, np. __50__.',
+      again: 'Policz Jeszcze Raz',
     },
     raport: { title: 'Raport dnia' },
     client: {
       title: 'Panel klienta',
-      body: 'Sprawdź swoje **wydatki**, historię **zamówień** i ranking klientów.',
-      cta: 'Wybierz opcję z listy **poniżej**.',
-      placeholder: 'Wybierz opcję',
-      pickOrder: 'Wybierz zamówienie',
+      body: '**Ciekawi Cię**, ile już u nas __wydajesz__? A może **chcesz zobaczyć** topkę naszych __najlepszych__ **klientów**?',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __sprawdzić__!',
+      placeholder: 'Wybierz, Co Chcesz Sprawdzić!',
+      pickOrder: 'Wybierz Zamówienie, Żeby Zobaczyć Więcej!',
       back: 'Wszystkie zamówienia',
       again: 'Zamów ponownie',
       lc: 'Zobacz legit check',
     },
     drop: {
       title: 'Wylosuj rabat',
-      body: 'Raz na **{h} h** możesz wylosować **kod rabatowy** na dowolną usługę.',
-      cta: 'Kliknij przycisk **poniżej**, aby wziąć udział.',
-      button: 'Wylosuj rabat',
-      count: 'Liczba losowań: {n}',
+      body: '**Sprzyja** Ci dziś __szczęście__? Raz na **`{h}h`** losujesz **rabat** na __dowolną__ **usługę**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź, co __wylosujesz__!',
+      button: 'Kliknij, aby wylosować rabat!',
+      count: 'Losuje z nami już {n}!',
     },
     partners: {
       title: 'Partnerstwa',
-      body: 'Nawiązujemy współpracę z **serwerami** i **twórcami** o podobnym profilu.',
-      cta: 'Kliknij przycisk **poniżej**, aby przesłać propozycję.',
-      button: 'Zgłoś partnerstwo',
+      body: '**Masz** swój serwer i chcesz, żeby __urósł__? **Zróbmy** to **__razem__**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i opowiedz o __swoim serwerze__!',
+      button: 'Kliknij, aby zgłosić partnerstwo!',
     },
     backup: {
       title: 'Serwer zapasowy',
-      body: 'Dołącz do serwera zapasowego, aby zachować **kontakt z zespołem** w razie awarii.',
-      cta: 'Kliknij przycisk **poniżej**, aby dołączyć.',
-      button: 'Dołącz do serwera',
-      soon: 'Link zostanie udostępniony wkrótce', // wyłączony przycisk, dopóki nie ma linku
-      members: 'Osoby na serwerze: {n}', // wyłączony licznik obok przycisku
+      body: '**A co**, jeśli ten serwer kiedyś __zniknie__? **Spokojnie**, mamy już gotowy **__drugi__**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i dołącz __już teraz__!',
+      button: 'Dołącz Na Serwer Zapasowy',
+      soon: 'Link pojawi się niebawem!', // wyłączony przycisk, dopóki nie ma linku
+      members: 'Jest tam już {n}!', // wyłączony licznik obok przycisku
       // Panel ownera → Serwer zapasowy
       label: 'Zaproszenie na serwer zapasowy',
-      badLink: 'Wklej **aktywne zaproszenie**, np. `https://discord.gg/abc123`.',
-      same: 'To zaproszenie prowadzi na **ten serwer**. Wklej link do drugiego.',
-      saved: 'Link został opublikowany na {channel}.',
-      expires: '**Uwaga:** to zaproszenie wygaśnie {when}. Zalecamy zaproszenie bezterminowe.',
-      removed: 'Link został **usunięty** z panelu.',
-      dead: 'Link do serwera zapasowego **wygasł**. Wklej nowy w Panelu ownera.', // log, gdy zaproszenie wygaśnie
+      badLink: '**Wklej** zaproszenie, które działa, np. __https://discord.gg/abc123__.',
+      same: '**To zaproszenie** prowadzi na __ten serwer__. Wklej link do **drugiego**.',
+      saved: '**Gotowe!** Link jest już na {channel}.',
+      expires: '**Uwaga**, to zaproszenie __wygaśnie__ {when}. Lepiej wklej takie **bez terminu**.',
+      removed: '**Gotowe!** Linku już __nie ma__ na panelu.',
+      dead: '**Link** na serwer zapasowy __nie działa__. Wklej nowy w **Panelu Ownera**.', // log, gdy zaproszenie wygaśnie
     },
     faq: {
       title: 'FAQ',
-      body: 'Odpowiedzi na **najczęściej zadawane pytania** o zamówienia, płatności i realizację.',
-      cta: 'Wybierz pytanie z listy **poniżej**.',
-      placeholder: 'Wybierz pytanie',
-      other: 'Zadaj inne pytanie', // otwiera ticket „Pomoc”
-      open: 'Przejdź do kanału',
-      gone: 'To pytanie zostało **usunięte**.',
-      empty: 'Lista pytań jest **pusta**.',
-      full: 'Lista może zawierać najwyżej `25` pytań.',
+      body: '**Masz** pytanie o __zamówienie__ albo **płatność**? Na te najczęstsze mamy już __gotowe odpowiedzi__!',
+      cta: '**Wybierz** pytanie z listy **__poniżej__**!',
+      placeholder: 'Wybierz Pytanie Z Listy!',
+      other: 'Mam Inne Pytanie', // otwiera ticket „Pomoc”
+      open: 'Zobacz Kanał',
+      gone: '**Tego pytania** już __nie ma__.',
+      empty: '**Nie ma** jeszcze żadnych __pytań__.',
+      full: '**Więcej** niż `25` pytań __się nie zmieści__.',
     },
     proposals: {
       title: 'Propozycje',
-      body: 'Zaproponuj **nową usługę** lub usprawnienie serwera. Społeczność oceni pomysł w głosowaniu.',
-      cta: 'Kliknij przycisk **poniżej**, aby dodać propozycję.',
-      button: 'Dodaj propozycję',
+      body: '**Brakuje** Ci u nas jakiejś __usługi__? **Napisz**, co dodać, a reszta serwera na to **__zagłosuje__**!',
+      cta: '**Kliknij** przycisk **__poniżej__** i opisz swój __pomysł__!',
+      button: 'Kliknij, aby dodać propozycję!',
     },
     pings: {
       title: 'Powiadomienia',
-      body: 'Wybierz tematy, o których chcesz otrzymywać **powiadomienia**.',
-      placeholder: 'Wybierz powiadomienia',
+      body: '**Nie chcesz** przegapić __promocji__ ani **wolnego terminu**? Wybierz swoje __powiadomienia__ **poniżej**!',
+      placeholder: 'Wybierz Swoje Powiadomienia!',
     },
     trust: {
       title: 'Czy legit',
-      body: 'Każde zamówienie potwierdzamy **legit checkiem**, a opinie wystawiają wyłącznie **klienci**.',
-      cta: 'Kliknij przycisk **poniżej**, aby sprawdzić dowody.',
+      body: '**Pierwszy raz** u nas i __nie wiesz__, czy można nam **zaufać**? Sprawdź, co mówią __inni klienci__!',
+      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź __dowody__!',
       lc: 'Legit checki',
       reviews: 'Opinie klientów',
       votes: 'Reakcje',
     },
     legit: {
       title: 'Zaznacz reakcję',
-      yes: 'Zaznacz {yes}, jeśli uważasz nasz zespół za **wiarygodny**.',
-      no: 'Zaznacz {no}, jeśli masz **zastrzeżenia**.',
-      rule: 'Reakcja {no} wymaga **dowodu** w ciągu `{min} min`. Brak dowodu oznacza przerwę na {days}.',
-      ruleSoft: 'Reakcja {no} bez **dowodu** zostanie usunięta po `{min} min`.', // gdy breakDays = 0
+      yes: '**Uważasz**, że **jesteśmy __LEGIT__**? Zostaw reakcję {yes} __pod__ **tą wiadomością**!',
+      no: '**Twierdzisz**, że __nie__ **jesteśmy __LEGIT__**? Zareaguj {no} __pod__ **tą wiadomością**!',
+      rule: '**Reakcja** {no} __bez dowodu__ przez `{min} min` = **przerwa na {days}**!',
+      ruleSoft: '**Reakcja** {no} __bez dowodu__ po `{min} min` **sama zniknie**!', // gdy breakDays = 0
       // wiadomość dla osoby, która zaznaczyła ✖
-      ask: 'Prosimy o **dowód** potwierdzający zastrzeżenia. Administracja go zweryfikuje.',
-      askCta: 'Termin mija {when}. Brak dowodu oznacza **przerwę**.',
-      askCtaSoft: 'Termin mija {when}. Po tym czasie reakcja zostanie **usunięta**.',
+      ask: '**Co** poszło __nie tak__? **Dodaj** dowód, a administracja to **sprawdzi**!',
+      askCta: '**Czas** mija {when} - bez dowodu dostaniesz __przerwę__!',
+      askCtaSoft: '**Czas** mija {when} - potem reakcja __zniknie__!',
       button: 'Dodaj dowód',
     },
-    stats: { title: 'Statystyki', thanks: 'Dziękujemy za **zaufanie**.' },
-    dailyStats: { title: 'Dzienne statystyki', thanks: 'Dane odświeżają się **automatycznie**.' },
+    stats: { title: 'Statystyki', thanks: '**Dziękujemy** za __zaufanie__!' },
+    dailyStats: { title: 'Dzienne statystyki', thanks: '**Dziękujemy**, że __jesteście__ **z nami**!' },
     // title = nagłówek karty osoby, panel = wiadomość na dole kanału
     blacklist: {
       title: 'Blacklista',
       panel: {
         title: 'Blacklista',
-        body: 'Osoby, z którymi **nie prowadzimy współpracy**.',
-        cta: 'Kliknij przycisk **poniżej**, aby sprawdzić osobę.',
+        body: '**Ktoś** składa Ci __podejrzaną ofertę__? Sprawdź, czy nie ma tej osoby na **naszej liście**!',
+        cta: '**Kliknij** przycisk **__poniżej__** i sprawdź tę __osobę__!',
       },
     },
     scam: {
       title: 'Oszust',
       panel: {
         title: 'Oszuści',
-        body: 'Rejestr **zgłoszonych i potwierdzonych** oszustów.',
-        cta: 'Sprawdź osobę lub wyślij zgłoszenie **poniżej**.',
+        body: '**Ktoś** wziął __pieniądze__ i **zniknął**? Zgłoś to, zanim oszuka __następną__ **osobę**!',
+        cta: '**Kliknij** przycisk **__poniżej__** i sprawdź albo __zgłoś__ osobę!',
       },
     },
     check: {
       title: 'Sprawdź osobę',
       button: 'Sprawdź osobę',
-      report: 'Zgłoś oszustwo',
-      clean: '{user} **nie figuruje** na żadnej liście.',
-      empty: 'Wybierz osobę lub podaj jej **ID**.',
-      badId: '**ID** składa się wyłącznie z cyfr, np. `123456789012345678`.',
+      report: 'Zgłoś Oszusta',
+      clean: '{user} **nie ma** na żadnej __liście__.',
+      empty: '**Wybierz** osobę albo wpisz jej __ID__.',
+      badId: '**ID** to same cyfry, np. `123456789012345678`.',
     },
     rynek: {
-      title: 'Zasady czatu',
-      body: '**Zamówienia i oferty przyjmujemy wyłącznie w ticketach.**',
+      title: 'Czat To Nie Rynek',
+      body: '**Zamówienia i oferty __tylko na tickecie__ - nie na czacie**',
       points: [
-        'Oferty kupna i sprzedaży na czacie są **usuwane**.',
-        'Pomoc i wyceny: {channel}',
+        '**Oferty kupna i sprzedaży** na czacie od razu __znikają__.',
+        '**Reklama** i podbieranie klientów kończy się __przerwą__ albo **banem**.',
+        '__Chcesz__ **coś zamówić**? Zapraszamy na {channel}!',
       ],
     },
     automod: {
-      link: '{user}, publikowanie **linków** jest tutaj zabronione.',
-      reklama: '{user}, **reklamy** innych serwerów są zabronione.',
-      everyone: '{user}, oznaczanie **wszystkich osób** jest zabronione.',
-      handel: '{user}, oferty składamy wyłącznie w **ticketach**.',
-      spam: '{user}, prosimy o **niewysyłanie spamu**.',
-      plik: '{user}, ten **typ pliku** jest zablokowany.',
+      link: '{user}, **linków** tu __nie wysyłamy__!',
+      reklama: '{user}, **reklamy** innych serwerów są tu __zabronione__!',
+      everyone: '{user}, **nie oznaczamy** tu __wszystkich__!',
+      handel: '{user}, **czat** to __nie rynek__! Zamówienia składasz na **tickecie**.',
+      spam: '{user}, **wolniej**! Spam jest tu __zabroniony__.',
+      plik: '{user}, **takich plików** tu __nie wysyłamy__!',
       names: { link: 'Anty link', reklama: 'Anty reklama', everyone: 'Oznaczenie wszystkich', handel: 'Handel na czacie', spam: 'Spam', plik: 'Niebezpieczny plik' }, // tytuły na #logi-kar
     },
     raid: {
       on: 'Tryb RAID włączony',
       off: 'Tryb RAID wyłączony',
       offButton: 'Wyłącz tryb RAID',
-      offDone: '**Tryb RAID** został wyłączony.',
-      offAlready: '**Tryb RAID** jest już wyłączony.',
-      verify: 'Weryfikacja jest **chwilowo wstrzymana**. Wznowienie: {when}.',
+      offDone: '**Tryb RAID** jest __wyłączony__, serwer działa **normalnie**.',
+      offAlready: '**Tryb RAID** jest już __wyłączony__.',
+      verify: '**Weryfikacja** jest na chwilę __wstrzymana__. Wróć {when}.',
     },
     ochrona: {
       title: 'Ochrona serwera',
-      placeholder: 'Wybierz ustawienia',
+      placeholder: 'Wybierz, Co Zmienić!',
       items: {
         links: { name: 'Anty link', text: 'usuwa niedozwolone strony' },
         ads: { name: 'Anty reklama', text: 'usuwa zaproszenia i @everyone' },
@@ -1256,49 +1246,49 @@ module.exports = {
       sites: 'Dozwolone strony',
       raidOn: 'Włącz tryb RAID',
       raidOff: 'Wyłącz tryb RAID',
-      onlyTrusted: 'Ta opcja jest dostępna tylko dla **założyciela** i **zaufanych**.',
+      onlyTrusted: 'To zrobi tylko **założyciel** serwera i __Zaufani__.',
       // Zaufani
       trusted: 'Zaufani',
-      trustedBody: 'Zabezpieczenia **nie obejmują** zaufanych. Dodaj tylko sprawdzone osoby.',
+      trustedBody: '**Zaufanych** bot __nigdy nie zatrzyma__. Dodaj tylko **sprawdzone** osoby.',
       trustedEdit: 'Zmień listę',
-      onlyFounder: 'Listę zaufanych ustawia tylko **założyciel** serwera.',
+      onlyFounder: '**Zaufanych** ustawia tylko __założyciel__ serwera.',
       // Kopia serwera
       copy: 'Kopia serwera',
-      copyBody: 'Kopia **kanałów, rang i uprawnień** tworzona jest automatycznie.',
-      copyPick: 'Wybierz kopię',
-      copyNow: 'Utwórz kopię',
-      copyNone: 'Serwer jest **zgodny** z tą kopią.',
-      copyAsk: 'Przywrócić brakujące elementy? Wiadomości z usuniętych kanałów **nie zostaną odzyskane**.',
+      copyBody: '**Kopia** kanałów, rang i uprawnień robi się __sama__.',
+      copyPick: 'Wybierz Kopię Do Przywrócenia!',
+      copyNow: 'Zrób Kopię',
+      copyNone: '**Nic nie brakuje** - serwer jest taki, jak w tej __kopii__.',
+      copyAsk: '**Przywrócić** to, czego brakuje? Wiadomości z tych kanałów __nie wrócą__.',
       copyGo: 'Przywróć',
-      copyWork: 'Trwa przywracanie. Wynik pojawi się na {channel}.',
+      copyWork: '**Przywracam!** Wynik pojawi się na {channel}.',
       copyDone: 'Przywrócone',
-      copyGone: 'Ta kopia **nie istnieje**.',
+      copyGone: '**Tej kopii** już __nie ma__.',
       // Sprawdź serwer
       check: 'Sprawdź serwer',
-      checkOk: 'Serwer jest **prawidłowo zabezpieczony**.',
+      checkOk: '**Wszystko gra!** Serwer jest dobrze __zabezpieczony__.',
       checkFix: 'Napraw',
       // Kwarantanna
       jail: 'Kwarantanna',
-      jailBody: 'Osoby pozbawione rang przez zabezpieczenia serwera.',
-      jailPick: 'Wybierz osobę',
-      jailBack: 'Przywróć rangi',
+      jailBody: '**Te osoby** nie mają żadnych rang. Komu je __oddać__?',
+      jailPick: 'Wybierz Osobę!',
+      jailBack: 'Oddaj Rangi',
       jailBan: 'Zbanuj',
-      jailDone: '<@{user}> ma ponownie **swoje rangi**.',
-      jailBanned: '<@{user}> otrzymuje **bana**.',
-      jailNone: 'Ta osoba nie jest już w **kwarantannie**.',
-      jailGiven: '<@{user}> trafia do **kwarantanny**.',
-      jailMissing: 'Tej osoby **nie ma** na serwerze.',
-      jailHigher: 'Ta osoba ma rangę **równą lub wyższą** od Twojej.',
-      jailFail: '**Brak uprawnień.** Przenieś rolę bota na samą górę listy ról.',
-      jailVerify: 'Twoje konto jest **zablokowane**. Skontaktuj się z administracją.',
+      jailDone: '**Gotowe!** <@{user}> ma z powrotem __swoje rangi__.',
+      jailBanned: '**Gotowe!** <@{user}> ma __bana__.',
+      jailNone: '**Tej osoby** nie ma już w __kwarantannie__.',
+      jailGiven: '**Gotowe!** <@{user}> nie ma już __żadnych rang__.',
+      jailMissing: '**Tej osoby** nie ma na __serwerze__.',
+      jailHigher: 'Ta osoba ma rangę **równą lub __wyższą__** od Twojej.',
+      jailFail: '**Nie wyszło** - przeciągnij rolę bota na __samą górę__ listy ról.',
+      jailVerify: '**Twoje konto** jest __zablokowane__. Napisz do naszej administracji.',
       // Zamknij serwer
       lock: 'Zamknij serwer',
       unlock: 'Otwórz serwer',
-      lockChat: 'Czat jest **chwilowo zamknięty**.',
-      lockVerify: 'Weryfikacja jest **chwilowo wstrzymana**.',
+      lockChat: '**Czat** jest na chwilę __zamknięty__. Zaraz wracamy!',
+      lockVerify: '**Weryfikacja** jest na chwilę __wstrzymana__. Zajrzyj później!',
       // Anty bot
       botAllow: 'Zezwól na bota',
-      botAllowed: 'Bot został **dopuszczony**. Możesz dodać go ponownie.',
+      botAllowed: '**Gotowe!** Ten bot jest __dopuszczony__. Możesz dodać go **ponownie**.',
     },
     // alarmy na #logi-ochrony i PV do założyciela
     guard: {
@@ -1312,7 +1302,7 @@ module.exports = {
       hacked: 'Przejęte konto',
       impersonate: 'Podszywanie się',
       similar: 'Podobny nick',
-      hackedDm: 'Twoje konto wysyła **podejrzane wiadomości**. Zmień hasło, włącz **2FA** i skontaktuj się z nami.',
+      hackedDm: '**Twoje konto** wysyła __podejrzane wiadomości__! Zmień hasło, włącz **2FA** i napisz do nas.',
       actions: {
         kanalUsun: 'Usunięte kanały', kanalNowy: 'Nowe kanały', kanalNazwa: 'Zmienione kanały', rolaUsun: 'Usunięte rangi', rolaNowa: 'Nowe rangi', rolaNazwa: 'Zmienione rangi',
         ban: 'Bany', kick: 'Wyrzucone osoby', przerwa: 'Przerwy', webhook: 'Webhooki', emotka: 'Usunięte emotki', prawa: 'Zmiany uprawnień',
@@ -1321,27 +1311,27 @@ module.exports = {
     seller: {
       title: 'Panel developera',
       top: 'Ranking developerów',
-      body: 'Zarządzaj swoimi **projektami**, **portfolio** i danymi do płatności.',
-      cta: 'Wybierz opcję z listy **poniżej**.',
-      placeholder: 'Wybierz opcję',
-      start: 'Uzupełnij dane do płatności i specjalizacje na kanale {channel}.', // PV dla nowej osoby
+      body: '**Ciekawi Cię**, ile już __zarabiasz__? A może **czas dodać** nowy projekt do __portfolio__?',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
+      placeholder: 'Wybierz, Co Chcesz Zrobić!',
+      start: '**Dodaj** dane do płatności i __specjalizacje__ na {channel}!', // PV dla nowej osoby
     },
     settlements: {
       title: 'Rozliczenia',
       pay: 'Zapłać LTC',
       txid: 'Podaj TXID',
-      empty: 'W zespole nie ma jeszcze **developerów**.',
+      empty: '**Nie ma** jeszcze żadnych __developerów__.',
     },
     settlePanel: {
       title: 'Panel rozliczeń',
-      cta: 'Wybierz opcję z listy **poniżej**.',
-      placeholder: 'Wybierz opcję',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
+      placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
     owner: {
       title: 'Panel ownera',
-      body: 'Zarządzanie **ofertą**, **zespołem** i ustawieniami serwera.',
-      cta: 'Wybierz opcję z listy **poniżej**.',
-      placeholder: 'Wybierz opcję',
+      body: '**Zmieniasz** __cennik__, dodajesz **developera** albo ustawiasz __ochronę__? Wszystko masz **__tutaj__**!',
+      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
+      placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
   },
 };

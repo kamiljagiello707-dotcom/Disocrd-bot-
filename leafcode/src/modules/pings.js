@@ -14,7 +14,7 @@ registry.register('pings', async () =>
   ui.panel({
     title: TX.title,
     // nazwa pingu, a pod nią szare zdanie
-    blocks: [[ui.quote(TX.body, ''), ...PINGI.map((p) => `${ui.linia(e(p.emoji), `**${p.label}**`)}\n${ui.cta(p.text, '')}`)].join('\n\n')],
+    blocks: [[ui.quote(TX.body, e('dzwonek')), ...PINGI.map((p) => `${ui.linia(e(p.emoji), `**${p.label}**`)}\n${ui.cta(p.text, '')}`)].join('\n\n')],
     rows: [ui.select('pg:sel', TX.placeholder, PINGI.map((p) => ({ label: p.label, value: p.role, emoji: e(p.emoji) })), { min: 1, max: PINGI.length })],
     banner: 'pings',
     footer: TX.title,
@@ -47,10 +47,10 @@ async function handle(i) {
   const member = await przelacz(i, wybrane);
   if (akcja === 'one') {
     const ma = ids.maRole(member, [klucz]);
-    return i.editReply(ui.forReply(ODP(ma ? `Powiadomienia **${wybrane[0].label}** zostały włączone.` : `Powiadomienia **${wybrane[0].label}** zostały wyłączone.`, ma ? 'ok' : 'info')));
+    return i.editReply(ui.forReply(ODP(ma ? `**Gotowe!** Powiadomienia __${wybrane[0].label}__ są **włączone**.` : `**Gotowe!** Powiadomienia __${wybrane[0].label}__ są **wyłączone**.`, ma ? 'ok' : 'info')));
   }
   const teraz = PINGI.filter((p) => ids.maRole(member, [p.role])).map((p) => ui.code(p.label));
-  await i.editReply(ui.forReply(ODP(teraz.length ? `Aktywne powiadomienia: ${teraz.join(' ')}` : 'Wszystkie powiadomienia są **wyłączone**.', teraz.length ? 'ok' : 'info')));
+  await i.editReply(ui.forReply(ODP(teraz.length ? `**Twoje powiadomienia:** ${teraz.join(' ')}` : '**Wszystkie** powiadomienia są __wyłączone__.', teraz.length ? 'ok' : 'info')));
   return registry.reset(i, 'pings');
 }
 

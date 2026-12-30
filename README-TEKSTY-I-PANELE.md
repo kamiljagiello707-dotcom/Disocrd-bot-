@@ -3,8 +3,8 @@
 > Tutaj jest zapisane, **jakie teksty** ma pisać bot, **który panel jest do czego** i **jak to wygląda**.
 > Wszystkie przykłady są wzięte żywcem z OrangeStore, bo to najnowsza wersja, poprawiona po Twoich uwagach.
 
-> 🎬 **Najnowszy wygląd** (mały nagłówek, krótka stopka, przyciski ticketa w rzędzie, regulamin na strony) jest w `WZORZEC-PANELI.md` → punkt 0.
-> Gdy coś się różni, wygrywa punkt 0.
+> 🏖️ **Najnowszy wygląd (30.12.2026): jak BeachShop™, ale menu i przyciski stoją POD banerem.** Wzór w kodzie: `beachshop/` (wygląd i teksty) i `leafcode/` (układ z menu pod banerem).
+> `WZORZEC-PANELI.md` → punkt 0 dalej pomaga przy ilości tekstu, ale przy wyglądzie wygrywa ten plik.
 
 **Jak z tego korzystać**
 - **Nowy bot:** układ i długość zostają takie same, a słowa zmieniasz pod tematykę. Gotowe pomysły są w [punkcie 12](#12-ta-sama-funkcja-inna-tematyka).
@@ -40,17 +40,24 @@ Zawsze ta sama kolejność, a między częściami stoi cienka kreska:
 ┃ (pusta linia)
 ┃ WEZWANIE      szare, „Wybierz…” albo „Kliknij…”
 ┃ ───────────
-┃ MENU          albo przyciski
+┃ BANER         szeroki obrazek
 ┃ ───────────
-┃ BANER         szeroki obrazek na dole
+┃ MENU          albo przyciski, zawsze POD banerem
 ┃ ───────────
 ┃ STOPKA        🍊 • © 2026 OrɑngεStorε™ × Panel Ticketów
 ```
 
+![Menu pod banerem](podglad-teksty-i-panele/0-menu-pod-banerem.jpg)
+
+<details><summary>Starszy układ z OrangeStore (menu nad banerem) – już tak nie robimy</summary>
+
 ![Panele na kanałach](podglad-teksty-i-panele/1-panele.jpg)
 
+</details>
+
 - **Dane w środku** (prowizje, wymagania, pingi) dostają własny cytat między zaczepką a wezwaniem. Tylko tam, gdzie są naprawdę potrzebne.
-- **Baner jest zawsze na dole.** Paska u góry nie dajemy.
+- **Menu i przyciski są zawsze pod banerem**, tuż nad stopką. Dotyczy to też podsumowania ticketa i ogłoszeń z przyciskiem. Paska u góry nie dajemy.
+- **Nagłówek w ramce** (`# ```…````), przesunięty spacjami na środek. Najwyżej **11 spacji** z przodu (mały nagłówek: 14), bo przy większej liczbie na telefonie robi się pusta linijka.
 - **Awatar po prawej** jest wtedy, gdy wiadomość dotyczy konkretnej osoby.
 - **Kolor paska z lewej:** zawsze kolor sklepu. W odpowiedzi prywatnej zielony = udało się, czerwony = nie da się.
 
@@ -533,6 +540,8 @@ Wszystko z Twoich uwag:
 
 - ❌ **Rysowane karty zamiast tekstu.** Kadra i statystyki to zwykłe wiersze z awatarem po prawej.
 - ❌ **Baner albo pasek na górze** panelu.
+- ❌ **Menu nad banerem.** Zawsze pod.
+- ❌ **Nagłówek bez ramki i suche zdania oznajmujące.** Pierwszy LeafCode tak wyglądał i poszedł do poprawy.
 - ❌ **Etapy, paski postępu i statusy** typu „W trakcie”, „Czeka na…”.
 - ❌ **„Opłacone”, „Zajmuje Się” i potwierdzenia wpłat** w tickecie.
 - ❌ **Tłumaczenie, jak działa bot** („bot sam policzy…”).
@@ -547,7 +556,7 @@ Wszystko z Twoich uwag:
 
 ## 14. Lista przed oddaniem
 
-- [ ] Kolejność: nagłówek → zaczepka → szare wezwanie → menu/przycisk → baner → stopka
+- [ ] Kolejność: nagłówek → zaczepka → szare wezwanie → baner → **menu/przycisk pod banerem** → stopka
 - [ ] Zaczepka pyta o potrzebę klienta i ma słowo z klimatu sklepu
 - [ ] Wezwanie zaczyna się od „Wybierz” albo „Kliknij” i kończy `!`
 - [ ] Panel ma do ok. 25 słów, odpowiedź prywatna 1 zdanie
@@ -567,24 +576,35 @@ Wszystko z Twoich uwag:
 
 ## 15. Ton firmowy (wzór: LeafCode)
 
-Właściciel chciał bota dla studia kodu, który pisze **firmowo**: „a nie *chcesz chapnąć* czy *halo*”. Bierz ten ton, gdy sklep to firma, studio albo usługi. Długość i układ bez zmian, zmieniają się tylko słowa i wygląd nagłówka.
+Dla firmy, studia albo usług bot pisze **grzeczniej**, bez „chapnąć” i „halo”. Wygląd i budowa zdań zostają **dokładnie jak w BeachShop**, zmieniają się tylko słowa.
 
-**Zasady:**
-- **Góra panelu to jedno zdanie oznajmujące**, nie pytanie-zaczepka: `Zamów **usługę**, poproś o **wycenę** lub skontaktuj się z **zespołem**.`
-- **Dół bez wykrzyknika:** `Wybierz kategorię z listy **poniżej**.`
-- **Zero slangu i wykrzykników:** bez „kaska”, „śmiga”, „wbijaj”, „ziomek”, „halo”, „ups”, „lecimy”.
-- **Forma „Ty” zostaje**, ale grzecznie: „Twój projekt jest gotowy”, nie „Panie/Pani”.
-- **Bez podkreśleń `__`**, 1–3 pogrubienia na zdanie. Duże litery tylko na początku zdania: `Metoda płatności`, nie `Metoda Płatności`.
-- **Formy bez płci:** „Zmienia: @osoba”, „dołącza z zaproszenia”, nie „zmienił”, „dołączył”.
+**Tak samo jak w sklepie:**
+- Góra panelu to **pytanie do klienta**: „**Masz pomysł** na __bota__ albo **stronę**?”
+- Dół to szare „**Kliknij** przycisk **__poniżej__**…!”
+- Pogrubienia i podkreślenia na zmianę, wykrzyknik na końcu.
+- Przyciski `Kliknij, aby wystawić opinię!`, menu `Wybierz Kategorię Ticketa!`, wiersze `Metoda Płatności:`.
+
+**Inaczej niż w sklepie:**
+- **Zero slangu:** bez „kaska”, „śmiga”, „wbijaj”, „ziomek”, „halo”, „ups”, „chapnąć”.
 - **Zero żartów przy błędach:** co jest nie tak i co zrobić, jednym zdaniem.
+- **Formy bez płci:** „Zmienia: @osoba”, „dołącza do nas”, nie „zmienił”, „dołączył”.
 
-| Sytuacja | Luźno (sklep) | Firmowo (studio) |
+| Sytuacja | Sklep | Studio |
 |---|---|---|
-| Brak uprawnień | Hola hola, to tylko dla ekipy! | Ta opcja jest dostępna **tylko dla zespołu**. |
-| Cisza klienta | Halo, jesteś tam? | Czekamy na **Twoją odpowiedź**. |
-| Powitanie | Siema, wpadaj na zakupy! | Dziękujemy za dołączenie do naszego **serwera**. |
-| Projekt gotowy | Twoja kaska już leci! | Twój projekt jest **gotowy**. Sprawdź go i **potwierdź odbiór**. |
-| Koniec ticketa | Dzięki, że wpadłeś! | Dziękujemy za **zaufanie** i zapraszamy ponownie. |
-| Handel na czacie | Czat to nie rynek! | Oferty składamy wyłącznie w **ticketach**. |
+| Brak uprawnień | Hola hola, to tylko dla ekipy! | To jest **tylko dla __naszego zespołu__**. |
+| Zwykły błąd | Ups, coś się wysypało! | **Coś poszło** __nie tak__! Spróbuj **za chwilę**. |
+| Powitanie | Siema, wpadaj na zakupy! | **Cześć @osoba**! Miło Cię widzieć na __naszym serwerze__! |
+| Projekt gotowy | Twoja kaska już leci! | @osoba, Twój projekt jest już **__gotowy__**! |
+| Koniec ticketa | Dzięki, że wpadasz! | Dziękujemy za __zaufanie__ i do zobaczenia! |
+| Handel na czacie | Czat to nie rynek! | **czat** to __nie rynek__! Zamówienia składasz na **tickecie**. |
 
-**Wygląd w tej wersji:** nagłówek bez ramki: `# <ikona>︲Stwórz ticket`, pod nim szara linijka `LeafCode™︲Boty, strony i grafika`. Małe wiadomości mają `### <ikona>︲Tytuł`. Tekst paneli bez cytatu, cytat zostaje tylko przy wierszach danych.
+**Serwer (LeafCode):**
+
+| Co | Wzór |
+|---|---|
+| Serwer | `🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika` |
+| Kategoria | `〜 🍂︲LεɑfCodε • Strεfɑ Zɑmówιεń 〜` |
+| Kanał | `🍁ヽstwórz·tιckεt`, licznik `✅ヽlεgιt·chεckι➔0` |
+| Ranga | `ヽLεɑfCodε™ • Developer` + ikonka |
+
+Emotki kanałów pasują do **funkcji i klimatu**: 🍁 ticket, 💻 cennik, 🐿️ panel klienta, 🌰 losowanie rabatu, 🍯 oferty VIP.

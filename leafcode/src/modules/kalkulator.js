@@ -89,7 +89,6 @@ async function prowizja(i) {
   return i.reply(
     ui.panel({
       title: TX.feeTitle,
-      icon: 'procent',
       blocks: [
         [
           ui.row('Kwota', ui.code(ui.zl(gr)), e('koszyk')),

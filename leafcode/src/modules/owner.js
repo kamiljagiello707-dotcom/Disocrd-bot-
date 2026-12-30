@@ -16,7 +16,7 @@ const { log } = require('../logs.js');
 const { e } = ui;
 const TX = config.texts.owner;
 const MAX_PROWIZJA = 50; // %
-const BRAK_METODY = 'Ta metoda płatności jest **niedostępna**.';
+const BRAK_METODY = '**Tej metody** płatności już __nie ma__.';
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
 const kto = (i, slowo) => ui.row(slowo, `<@${i.user.id}>`, e('korona'));
 const wstrzymane = async (guildId) => Boolean(await Guild.exists({ guildId, ordersClosed: true }));
@@ -75,7 +75,7 @@ async function zapiszMetode(i, id) {
   if (!(fee >= 0 && fee <= MAX_PROWIZJA)) return i.reply(ODP(`**Prowizję** podaj jako liczbę od ${ui.code(0)} do ${ui.code(MAX_PROWIZJA)}.`, 'err'));
   const minGr = ui.wartosc(i, 'min') ? ui.grosze(ui.wartosc(i, 'min')) : 0;
   if (minGr === null || minGr > config.katalog.maxOrder * 100) return i.reply(ODP(`**Minimalną kwotę** podaj jako liczbę do ${ui.code(ui.kwota(config.katalog.maxOrder))}.`, 'err'));
-  if (!on && !ustawienia.wlaczone(i.guildId).some((x) => x.id !== m.id)) return i.reply(ODP('Co najmniej **jedna metoda** musi pozostać włączona.', 'err'));
+  if (!on && !ustawienia.wlaczone(i.guildId).some((x) => x.id !== m.id)) return i.reply(ODP('**Zostaw** włączoną co najmniej __jedną metodę__.', 'err'));
   await i.deferUpdate();
   await ustawienia.ustaw(i.guildId, 'pay', { ...ustawienia.wez(i.guildId, 'pay'), [m.id]: { on, fee, minGr } });
   await i.editReply(ui.forEdit(widokMetod(i.guildId)));
@@ -100,7 +100,7 @@ async function przyjmij(i) {
   await i.deferReply({ flags: ui.EPH });
   const [id] = ui.osoby(i, 'osoba');
   const member = id && (await i.guild.members.fetch(id).catch(() => null));
-  if (!member) return i.editReply(ui.forReply(ODP('Tej osoby **nie ma** na serwerze.', 'err')));
+  if (!member) return i.editReply(ui.forReply(ODP('**Tej osoby** nie ma na __serwerze__.', 'err')));
   const r = await team.dodaj(i.guild, member, i.user.id, limitGr);
   return i.editReply(ui.forReply(ODP(r.blad || r.tekst, r.blad ? 'err' : 'ok')));
 }
@@ -116,22 +116,22 @@ async function zwolnij(i, id) {
 }
 
 const SPRZEDAWCA = {
-  zwolnij: { tytul: 'Usuń developera', body: 'Zakończenie **współpracy** z developerem.', ikona: 'usun_osobe', dopisek: () => '' },
-  limit: { tytul: 'Limit developera', body: 'Zmiana **maksymalnej kwoty** jednego zamówienia.', ikona: 'statystyki', dopisek: (s) => (s.limitGr ? ui.zl(s.limitGr) : 'Bez limitu') },
-  zawies: { tytul: 'Zawieś developera', body: 'Osoba zawieszona **nie przejmuje** nowych ticketów.', ikona: 'zakaz', dopisek: (s) => (s.suspendedAt ? 'Zawieszenie' : '') },
+  zwolnij: { tytul: 'Usuń developera', body: '**Z kim** kończysz __współpracę__?', ikona: 'usun_osobe', dopisek: () => '' },
+  limit: { tytul: 'Limit developera', body: '**Jaką** największą kwotę może mieć jedno __zamówienie__?', ikona: 'statystyki', dopisek: (s) => (s.limitGr ? ui.zl(s.limitGr) : 'Bez limitu') },
+  zawies: { tytul: 'Zawieś developera', body: '**Zawieszona** osoba nie przejmie __nowych ticketów__.', ikona: 'zakaz', dopisek: (s) => (s.suspendedAt ? 'Zawieszenie' : '') },
 };
 async function widokSprzedawcow(i, co) {
   const W = SPRZEDAWCA[co];
   const lista = (await sellers.aktywni(i.guildId)).filter((s) => !ids.swojeKonto(i.member, s.userId)).slice(0, 25);
   if (!lista.length) return ODP(config.texts.settlements.empty, 'info');
   const opcje = await Promise.all(lista.map(async (s) => ({ label: `${await nick(i.guild, s.userId)}${W.dopisek(s) ? ` (${W.dopisek(s)})` : ''}`, value: s.userId })));
-  return karteczka(W.tytul, [ui.zaczepka({ body: W.body, cta: 'Wybierz osobę z listy **poniżej**.' }, W.ikona)], [ui.select(`ow:${co}`, 'Wybierz osobę', opcje)]);
+  return karteczka(W.tytul, [ui.zaczepka({ body: W.body, cta: '**Wybierz** osobę z listy **__poniżej__**!' }, W.ikona)], [ui.select(`ow:${co}`, 'Wybierz osobę', opcje)]);
 }
 // wybrana osoba: limit i usuwanie → okienko • zawieszenie → okienko z powodem albo (gdy już je ma) zdejmujemy
 async function wybranySprzedawca(i, co) {
   const [id] = i.values;
   const s = await sellers.aktywny(i.guildId, id);
-  if (!s || ids.swojeKonto(i.member, id)) return i.update(ui.forEdit(ODP(s ? config.texts.errors.self : 'Ta osoba **nie jest** już w zespole developerów.', 'err')));
+  if (!s || ids.swojeKonto(i.member, id)) return i.update(ui.forEdit(ODP(s ? config.texts.errors.self : '**Ta osoba** nie jest już __developerem__.', 'err')));
   if (co === 'zwolnij') return i.showModal(ui.modal(`ow:zwolnijM:${id}`, 'Usuń developera', [{ id: 'powod', label: 'Powód (opcjonalnie)', placeholder: 'np. rezygnacja', required: false, max: 200 }]));
   if (co === 'limit') return i.showModal(ui.modal(`ow:limitM:${id}`, 'Limit developera', [LIMIT(s.limitGr)]));
   if (!s.suspendedAt) return i.showModal(ui.modal(`ow:zawiesM:${id}`, 'Zawieś developera', [{ id: 'powod', label: 'Powód', placeholder: 'np. brak odpowiedzi w ticketach', max: 200 }]));
@@ -144,7 +144,7 @@ async function zapiszSprzedawce(i, co, id) {
   if (limitGr === null) return i.reply(ODP(team.ZLY_LIMIT, 'err'));
   await i.deferUpdate();
   const member = await i.guild.members.fetch(id).catch(() => null);
-  const w = co === 'zawiesM' ? await zawieszenia.ustaw(i.guild, id, { byId: i.user.id, powod: ui.clean(ui.wartosc(i, 'powod')) }) : member ? await team.zmienLimit(i.guild, member, limitGr, i.user.id) : { blad: 'Tej osoby **nie ma** na serwerze.' };
+  const w = co === 'zawiesM' ? await zawieszenia.ustaw(i.guild, id, { byId: i.user.id, powod: ui.clean(ui.wartosc(i, 'powod')) }) : member ? await team.zmienLimit(i.guild, member, limitGr, i.user.id) : { blad: '**Tej osoby** nie ma na __serwerze__.' };
   return i.editReply(ui.forEdit(ODP(w.blad || w.tekst, w.blad ? 'err' : 'ok')));
 }
 
@@ -161,7 +161,7 @@ async function przelacz(i) {
   }
   registry.refreshSoon(i.guild, 'queue', 1000);
   await registry.refresh(i.guild, 'owner');
-  return ODP(stop ? 'Przyjmowanie zamówień zostało **wstrzymane**.' : 'Przyjmowanie zamówień zostało **wznowione**.');
+  return ODP(stop ? '**Gotowe!** Nowe zamówienia są __wstrzymane__.' : '**Gotowe!** Znowu __przyjmujemy__ zamówienia.');
 }
 
 // ───────────── OBSŁUGA ─────────────

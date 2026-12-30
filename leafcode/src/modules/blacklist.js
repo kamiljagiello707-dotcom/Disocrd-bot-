@@ -145,7 +145,7 @@ async function dodaj(guild, { kind, user, reason, pliki = [], by }) {
 }
 async function usun(guild, userId, kind, byId) {
   const b = await Blacklist.findOneAndDelete({ guildId: guild.id, userId, kind }).lean();
-  if (!b) return ODP('Ta osoba **nie figuruje** na liście.', 'info');
+  if (!b) return ODP('**Tej osoby** nie ma na __liście__.', 'info');
   await (await wiadomosc(guild, b))?.delete().catch(() => {});
   await oddajDostep(guild, userId, kind);
   await log(guild, 'kary', `${LISTY[kind].nazwa} - usunięcie wpisu`, [ui.row('Osoba', `<@${userId}> ${ui.code(b.tag || userId)}`, e('osoba')), ui.row('Usuwa', `<@${byId}>`, e('korona'))], { color: ui.KOLORY.ok });
@@ -168,10 +168,10 @@ async function handle(i) {
     await i.deferReply({ flags: ui.EPH });
     const b = await Blacklist.findOne({ guildId: i.guildId, userId, kind }).lean();
     const p = b?.proofs?.length && (await proofy.widok(i.guild, b.proofs, 'Dowody'));
-    return i.editReply(ui.forReply(p || ODP('Do tego wpisu **nie dołączono** dowodów.', 'info')));
+    return i.editReply(ui.forReply(p || ODP('**Do tego wpisu** nie ma __dowodów__.', 'info')));
   }
   if (akcja !== 'odwolaj') return null;
-  if (i.user.id !== userId) return i.reply(ODP(`Odwołanie może złożyć tylko <@${userId}>.`, 'err'));
+  if (i.user.id !== userId) return i.reply(ODP(`**Odwołać się** może tylko <@${userId}>.`, 'err'));
   return tickets.pokazFormularz(i, 'odwolanie', { refId: kind });
 }
 // w tickecie z odwołaniem od razu widać, czego ono dotyczy
@@ -196,14 +196,14 @@ async function zKomendy(i, kind) {
     return i.editReply(ui.forReply(await usun(i.guild, user.id, kind, i.user.id)));
   }
   const member = await i.guild.members.fetch(user.id).catch(() => null);
-  if (user.id === i.user.id || user.bot) return i.reply(ODP('Tej osoby **nie można** dodać na listę.', 'err'));
-  if (member && ids.isTeam(member)) return i.reply(ODP('Ta osoba należy do **zespołu**. Najpierw odbierz jej rangę.', 'err'));
+  if (user.id === i.user.id || user.bot) return i.reply(ODP('**Tej osoby** __nie dodasz__ na listę.', 'err'));
+  if (member && ids.isTeam(member)) return i.reply(ODP('**Ta osoba** jest w naszym __zespole__. Najpierw odbierz jej **rangę**.', 'err'));
   const reason = ui.clean(i.options.getString('powod'));
   if (!reason) return i.reply(ODP('Podaj **powód**.', 'err'));
   await i.deferReply({ flags: ui.EPH });
   const pliki = ['dowod1', 'dowod2', 'dowod3'].map((n) => i.options.getAttachment(n)).filter(Boolean).map((a) => ({ url: a.url, name: a.name, size: a.size }));
   await dodaj(i.guild, { kind, user, reason, pliki, by: i.user });
-  return i.editReply(ui.forReply(ODP(`<@${user.id}>: wpis na listę został **dodany**.`)));
+  return i.editReply(ui.forReply(ODP(`**Gotowe!** <@${user.id}> jest już na __liście__.`)));
 }
 
 // ktoś z listy wchodzi na serwer → kara jeszcze raz

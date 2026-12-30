@@ -2,17 +2,17 @@
 
 Tickety, powitalnia, zaproszenia, cennik usług, wyceny, kalkulator kosztów, kolejka projektów, portfolio, legit checki, opinie,
 panel klienta, developera i ownera, rozliczenia LTC, rekrutacja, konkursy, promocje, ochrona serwera i logi.
-Teksty są **firmowe**: krótko, grzecznie i bez slangu. Dane siedzą w **MongoDB**.
+Wygląd i teksty są jak w BeachShop, tylko grzeczniej i pod studio kodu. **Menu i przyciski stoją pod banerem.** Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: kategorie, **68 kanałów**, rangi, uprawnienia i **30 paneli**. Ustawia też nazwę `🍂ヽLeafCode™ヽBoty, strony i grafika`.
+`/setup` stawia cały serwer sam: kategorie, **68 kanałów**, rangi, uprawnienia i **30 paneli**. Ustawia też nazwę `🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika`.
 
 ---
 
 ## 💻 Jak leci zamówienie
 1. Klient na `#cennik-usług` wybiera usługę i klika `Zamów`. Na ticket trafia wszystko z formularza: nazwa serwera, wymagania, termin i metoda płatności.
-2. Developer klika `Przejmij`. Ticket wskakuje do jego kategorii.
-3. `Ustawienia` → `Wyślij dane do płatności`. Klient dostaje numer i kwotę, a po przelewie klika `Zgłoś wpłatę`.
-4. Projekt gotowy? `Ustawienia` → `Zrealizowano`.
+2. Developer klika `Przejmij Ticketa`. Ticket wskakuje do jego kategorii.
+3. `Ustawienia Ticketa` → `Wyślij dane do płatności`. Klient dostaje numer i kwotę, a po przelewie klika `Zgłoś wpłatę`.
+4. Projekt gotowy? `Ustawienia Ticketa` → `Zrealizowano`.
 5. Klient klika `Potwierdzam odbiór projektu`. Legit check wpada sam na `#legit-checki`, a ticket się zamyka.
 6. Coś nie gra? Klient klika `Zgłoś uwagi` i ticket zostaje otwarty.
 
@@ -22,7 +22,7 @@ Klient ma na potwierdzenie **24 godziny**. Po tym czasie legit check wpada jako 
 
 ## 📐 Wycena projektu
 1. Klient bierze `Wycena projektu` i podaje rodzaj, wymagania, budżet, termin i linki do inspiracji.
-2. Developer ustala kwotę: `Ustawienia` → `Zmień cenę`.
+2. Developer ustala kwotę: `Ustawienia Ticketa` → `Zmień cenę`.
 3. Klient wybiera metodę płatności i tym samym akceptuje wycenę. Dalej leci jak zwykłe zamówienie.
 
 Usługa z ceną **0** pokazuje się w cenniku jako `Wycena indywidualna`.
@@ -156,7 +156,12 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 **Stary serwer do przebudowy?** `/setup` → `Usuń stare kanały`. Bot najpierw pokaże, co zniknie, i dopiero po kliknięciu coś usuwa. Wiadomości z tych kanałów przepadają na zawsze.
 
 ### 7. Nowsza wersja
-Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Panele odświeżą się same, a ceny zostają, bo siedzą w bazie.
+Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Reszta dzieje się sama:
+- nazwy kanałów, kategorii i rang zmieniają się na nowe, a panele przemalowują,
+- ceny, tickety, rangi osób i wiadomości zostają,
+- **Twoich własnych kanałów i kanałów, którym zmieniasz nazwę ręcznie, bot nie rusza.**
+
+Zmiana nazw zajmuje chwilę, bo Discord pilnuje tempa. Rola bota musi być **na samej górze** listy ról, inaczej nie zmieni nazw rang.
 
 ---
 

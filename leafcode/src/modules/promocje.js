@@ -42,7 +42,7 @@ async function karta(guild, x) {
     ui.row('Rabat', ui.code(`-${x.pct}%`), e('procent')),
     ui.row('Koniec', `${ui.ts(x.endAt, 'f')} (${ui.ts(x.endAt)})`, e('zegar')),
   ];
-  if (koniec) return ui.panel({ title: TX.ended, blocks: [ui.quote(TX.endedBody, ''), 'sep', dane.join('\n')], banner: 'promo', footer: TX.title });
+  if (koniec) return ui.panel({ title: TX.ended, blocks: [ui.quote(TX.endedBody, e('zegar')), 'sep', dane.join('\n')], banner: 'promo', footer: TX.title });
   const ceny = await przyklady(guild.id, x);
   return ui.panel({
     title: x.name,
@@ -68,9 +68,9 @@ async function start(guild, key, { name, pct, czas }, user) {
   const co = await zKluczem(guild.id, key);
   if (!co) return { stop: config.texts.products.gone };
   const ile = Number(String(pct).replace('%', '').trim());
-  if (!Number.isInteger(ile) || ile < 1 || ile > P.maxPct) return { stop: `**Rabat** podaj jako liczbę od ${ui.code(1)} do ${ui.code(P.maxPct)}.` };
+  if (!Number.isInteger(ile) || ile < 1 || ile > P.maxPct) return { stop: `**Rabat** wpisz jako liczbę od ${ui.code(1)} do ${ui.code(P.maxPct)}.` };
   const ms = ui.czas(czas);
-  if (!ms) return { stop: `**Czas trwania** podaj w formacie ${ui.code('24h')} lub ${ui.code('3d')}.` };
+  if (!ms) return { stop: `**Czas trwania** wpisz jako ${ui.code('24h')} lub ${ui.code('3d')}.` };
   if (ms < P.minMinutes * MIN || ms > P.maxDays * DZIEN) return { stop: `Promocja może trwać od ${ui.code(`${P.minMinutes} min`)} do ${ui.code(ui.odm(P.maxDays, 'dnia', 'dni', 'dni'))}.` };
   const ch = await kanal(guild);
   if (!ch) return { stop: config.texts.errors.notSetup };
@@ -122,7 +122,7 @@ const karteczka = (blocks, rows) => ui.panel({ title: TX.title, blocks, rows, ep
 async function widok(guildId) {
   const lista = await promocje.aktywne(guildId);
   return karteczka(
-    [lista.length ? lista.map((x) => ui.linia(e('procent'), `**${naCo(x)}** - ${ui.code(`-${x.pct}%`)}, koniec ${ui.ts(x.endAt)}`)).join('\n') : ui.quote(TX.empty, '')],
+    [lista.length ? lista.map((x) => ui.linia(e('procent'), `**${naCo(x)}** - ${ui.code(`-${x.pct}%`)}, koniec ${ui.ts(x.endAt)}`)).join('\n') : ui.quote(TX.empty, e('info'))],
     [lista.length ? ui.select('pm:end', 'Zakończ promocję', lista.map((x) => ({ label: `${naCo(x)} (-${x.pct}%)`, value: x.code }))) : null, ui.buttons(ui.button('pm:new', 'Nowa promocja', e('plus')))],
   );
 }
@@ -130,9 +130,9 @@ const powrot = () => ui.button('pm:start', 'Wstecz', e('powrot'));
 const opcja = (x) => ({ label: x.name, value: x.key, emoji: e(x.icon) });
 // zakres promocji: wszystko albo kategoria → w niej cała kategoria albo jeden pakiet
 const widokCo = async (guildId) =>
-  karteczka([ui.cta('Wybierz zakres promocji z listy **poniżej**.')], [ui.select('pm:kat', 'Wybierz zakres promocji', [{ label: TX.all, value: WSZYSTKO, emoji: e('koszyk') }, ...(await katalog.kategorie(guildId)).slice(0, 24).map(opcja)]), ui.buttons(powrot())]);
+  karteczka([ui.cta('**Wybierz** z listy **__poniżej__**, co ma być __taniej__!')], [ui.select('pm:kat', 'Wybierz zakres promocji', [{ label: TX.all, value: WSZYSTKO, emoji: e('koszyk') }, ...(await katalog.kategorie(guildId)).slice(0, 24).map(opcja)]), ui.buttons(powrot())]);
 const widokOfert = async (guildId, k) =>
-  karteczka([ui.zaczepka({ body: `Kategoria: **${k.name}**`, cta: 'Wybierz całą kategorię lub pojedynczy pakiet.' }, 'metka')], [ui.select('pm:of', 'Wybierz zakres promocji', [{ label: `Cała kategoria: ${k.name}`, value: k.key, emoji: e(k.icon) }, ...(await katalog.dzieci(guildId, k.key)).slice(0, 24).map(opcja)]), ui.buttons(powrot())]);
+  karteczka([ui.zaczepka({ body: `Kategoria: **${k.name}**`, cta: '**Wybierz** całą kategorię albo __jeden pakiet__!' }, 'metka')], [ui.select('pm:of', 'Wybierz zakres promocji', [{ label: `Cała kategoria: ${k.name}`, value: k.key, emoji: e(k.icon) }, ...(await katalog.dzieci(guildId, k.key)).slice(0, 24).map(opcja)]), ui.buttons(powrot())]);
 const okienko = (key, co) =>
   ui.modal(`pm:form:${key}`, `Promocja: ${co.name}`, [
     { id: 'name', label: 'Nazwa promocji', placeholder: 'np. Rabat na boty', value: TX.title, max: 60 },
@@ -156,13 +156,13 @@ async function handle(i) {
     const w = await start(i.guild, key, { name: ui.wartosc(i, 'name'), pct: ui.wartosc(i, 'pct'), czas: ui.wartosc(i, 'czas') }, i.user);
     if (w.stop) return i.followUp(ODP(w.stop, 'err'));
     await i.editReply(ui.forEdit(await widok(i.guildId)));
-    return i.followUp(ODP(`Promocja została opublikowana na <#${w.x.channelId}>.`));
+    return i.followUp(ODP(`**Promocja** jest już na <#${w.x.channelId}>.`));
   }
   if (akcja === 'end') {
     await i.deferUpdate();
     const x = await zakoncz(i.guild, i.values[0], i.user.id);
     await i.editReply(ui.forEdit(await widok(i.guildId)));
-    return i.followUp(x ? ODP('Promocja została **zakończona**.') : ODP('Ta promocja jest już **zakończona**.', 'info'));
+    return i.followUp(x ? ODP('**Gotowe!** Promocja jest __zakończona__.') : ODP('**Ta promocja** już się __skończyła__.', 'info'));
   }
   return null;
 }

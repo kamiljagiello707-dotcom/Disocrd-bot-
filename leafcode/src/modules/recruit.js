@@ -31,7 +31,7 @@ const dni = (n) => ui.code(ui.odm(n, 'dzień', 'dni', 'dni'));
 // „🛟︲Support”, a pod spodem szare pigułki z wymaganiami (lista na panelu = otwarte stanowiska)
 const wymagania = (p) =>
   [p.minAge && `${p.minAge}+ lat`, p.minLc && `${p.minLc}+ LC`, p.accountDays && `konto ${p.accountDays}+ dni`, p.slots && ui.odm(p.slots, 'miejsce', 'miejsca', 'miejsc')].filter(Boolean).map((x) => ui.code(x.replace(/ /g, '\u00a0'))).join(' . '); // twarda spacja: pigułka nie łamie się w połowie
-const wpis = (p, zStatusem) => [ui.linia(e(p.icon), `**${p.name}**${zStatusem ? ` - ${p.open ? TX.open : TX.closed}` : ''}`), wymagania(p) ? `-# ${wymagania(p)}` : null].filter(Boolean).join('\n');
+const wpis = (p, zStatusem) => [ui.linia(e(p.icon), `**${p.name}**${zStatusem ? ` - ${p.open ? TX.open : TX.closed}` : ''}`), wymagania(p) ? `> -# ${wymagania(p)}` : null].filter(Boolean).join('\n');
 
 registry.register('recruit', async (guild) => {
   const lista = ustawienia.stanowiska(guild.id);
@@ -85,7 +85,7 @@ const liczba = (txt) => {
   return m ? Number(m[1].replace(/\s/g, '')) : null;
 };
 const doPoprawy = (tresc, p) =>
-  ui.panel({ title: 'Uwaga', icon: 'uwaga', blocks: [ui.quote(tresc, '')], rows: [ui.buttons(ui.button(`rk:fix:${p.id}`, 'Popraw podanie', e('olowek')))], ephemeral: true, color: ui.KOLORY.err, footer: TX.title });
+  ui.panel({ title: 'Uwaga', blocks: [ui.quote(tresc, e('nie'))], rows: [ui.buttons(ui.button(`rk:fix:${p.id}`, 'Popraw podanie', e('olowek')))], ephemeral: true, color: ui.KOLORY.err, footer: TX.title });
 
 // okienko → dane podania albo { stop: dlaczego nie }
 async function sprawdz(i, p, pliki) {
@@ -123,14 +123,14 @@ async function wyslij(i, p) {
   if (pliki.length) await pokazScreeny(i, w, podanie, pliki);
   return w;
 }
-// przesłane prace: galeria w tickecie + kopia na #dowody (zostaje po zamknięciu ticketu)
+// przesłane prace: galeria w tickecie + kopia na #dowody (zostaje po zamknięciu ticketa)
 async function pokazScreeny(i, { ticket, channel }, podanie, pliki) {
   const mieszcza = pliki.filter((f) => !proofy.zaDuzy(i.guild, f)).map((f, n) => ({ attachment: f.url, name: `realizacja-${n + 1}.${(/\.([a-z0-9]{2,5})$/i.exec(f.name || '')?.[1] || 'png').toLowerCase()}` }));
   if (mieszcza.length) {
     const karta = ui.panel({ title: 'Realizacje kandydata', blocks: [{ gallery: mieszcza.map((f) => `attachment://${f.name}`) }], footer: TX.title });
     await channel.send({ ...karta, files: [...karta.files, ...mieszcza] }).catch((err) => console.error('⚠️ Realizacje kandydata:', err.message));
   }
-  const proofs = await proofy.zapisz(i.guild, 'Realizacje kandydata', [ui.row('Osoba', kto(i.user), e('osoba')), podanie.lc ? ui.row('Legit checki', ui.code(podanie.lc), e('legit')) : null, ui.row('ID ticketu', ui.code(ticket.code), e('ticket'))], pliki, { user: i.user });
+  const proofs = await proofy.zapisz(i.guild, 'Realizacje kandydata', [ui.row('Osoba', kto(i.user), e('osoba')), podanie.lc ? ui.row('Legit checki', ui.code(podanie.lc), e('legit')) : null, ui.row('ID ticketa', ui.code(ticket.code), e('ticket'))], pliki, { user: i.user });
   await Application.updateOne({ _id: podanie._id }, { proofs });
 }
 
@@ -204,7 +204,7 @@ async function zakoncz(i, t, a, { tytul, wiersze, tresc, logi = [] }) {
   await tickets.odswiezPodsumowanie(i.guild, t);
   await i.channel.send(ui.info([tresc, ...(wiersze.length ? ['', ...wiersze] : [])], { title: tytul, footer: TX.title, top: `<@${t.userId}>`, mentions: { users: [t.userId] } }));
   const user = await i.client.users.fetch(t.userId).catch(() => null);
-  await log(i.guild, 'team', tytul, [ui.row('Osoba', kto(user || { id: t.userId, tag: t.userTag }), e('osoba')), ui.row('Stanowisko', ui.code(nazwaStanowiska(a.position)), e('kadra')), ...logi, a.lc ? ui.row('Legit checki', ui.code(a.lc), e('legit')) : null, ui.row('Decyduje', `<@${i.user.id}>`, e('korona')), ui.row('ID ticketu', ui.code(t.code), e('ticket'))], { user });
+  await log(i.guild, 'team', tytul, [ui.row('Osoba', kto(user || { id: t.userId, tag: t.userTag }), e('osoba')), ui.row('Stanowisko', ui.code(nazwaStanowiska(a.position)), e('kadra')), ...logi, a.lc ? ui.row('Legit checki', ui.code(a.lc), e('legit')) : null, ui.row('Decyduje', `<@${i.user.id}>`, e('korona')), ui.row('ID ticketa', ui.code(t.code), e('ticket'))], { user });
   await tickets.zaplanujZamkniecie(i.guild, t, { by: i.user.id, reason: tytul, delaySec: R.closeAfterMin * 60 });
   return user;
 }
@@ -216,14 +216,14 @@ async function przyjmij(i, t, a) {
   const STOP = (tresc) => i.editReply(ui.forReply(ODP(tresc, 'err')));
   const p = stanowisko(i.guildId, a.position);
   const member = await i.guild.members.fetch(t.userId).catch(() => null);
-  if (!member) return STOP('Tej osoby **nie ma** na serwerze.');
+  if (!member) return STOP('**Tej osoby** nie ma na __serwerze__.');
   if (!(await rezerwuj(a, i, 'accepted'))) return STOP(config.texts.errors.old);
   let w;
   try {
     w = await nadaj(i, member, p);
   } catch (err) {
     console.error('⚠️ Ranga z rekrutacji:', err.message);
-    w = { blad: 'Bot **nie ma uprawnień** do nadania tej rangi. Przesuń rolę bota wyżej na liście ról.' };
+    w = { blad: '**Bot** nie może dać tej rangi. Przeciągnij jego rolę __wyżej__ na liście ról.' };
   }
   // nic z tego nie wyszło → podanie dalej czeka na decyzję
   if (w.blad) {
@@ -232,7 +232,7 @@ async function przyjmij(i, t, a) {
   }
   await zajmijMiejsce(i.guild, p.id);
   const cta = p.role === 'seller' ? ['', ui.cta(ui.fill(TX.sellerCta, { channel: ids.channelMention(i.guildId, 'sellerPanel', '#panel-developera') }))] : []; // co ta osoba ma teraz zrobić
-  await zakoncz(i, t, a, { tytul: 'Podanie przyjęte', tresc: ui.quote(ui.fill(TX.accepted, { name: w.ranga }), ''), wiersze: [...w.wiersze, ...cta].filter((x, n) => n || x), logi: [ui.row('Ranga', ui.code(w.ranga), e('medal')), ...w.wiersze] });
+  await zakoncz(i, t, a, { tytul: 'Podanie przyjęte', tresc: ui.quote(ui.fill(TX.accepted, { name: w.ranga }), e('konfetti')), wiersze: [...w.wiersze, ...cta].filter((x, n) => n || x), logi: [ui.row('Ranga', ui.code(w.ranga), e('medal')), ...w.wiersze] });
   return i.editReply(ui.forReply(ODP(w.tekst)));
 }
 
@@ -243,10 +243,10 @@ async function odrzuc(i, t, a) {
   if (!r) return i.editReply(ui.forReply(ODP(config.texts.errors.old, 'err')));
   const powodW = ui.row('Powód', ui.code(powod), e('info'));
   const wiersze = [powodW, R.cooldownDays ? ui.row('Następne podanie', ui.ts((r.decidedAt.getTime() + R.cooldownDays * DZIEN) / 1000), e('kalendarz')) : null].filter(Boolean);
-  const tresc = ui.quote(TX.rejected, '');
+  const tresc = ui.quote(TX.rejected, e('nie'));
   const user = await zakoncz(i, t, a, { tytul: 'Podanie odrzucone', tresc, wiersze, logi: [powodW] });
   await user?.send(ui.panel({ title: 'Podanie odrzucone', blocks: [[tresc, '', ...wiersze].join('\n')], footer: TX.title })).catch(() => {});
-  return i.editReply(ui.forReply(ODP('Podanie zostało **odrzucone**.')));
+  return i.editReply(ui.forReply(ODP('**Gotowe!** Podanie jest __odrzucone__.')));
 }
 
 // ───────────── PANEL OWNERA → REKRUTACJA ─────────────
@@ -254,7 +254,7 @@ function widokOwnera(guildId) {
   const lista = ustawienia.stanowiska(guildId);
   return ui.panel({
     title: TX.title,
-    blocks: [[...lista.map((p) => wpis(p, true)), ui.cta('Wybierz stanowisko, aby zmienić **wymagania** lub **status**.')].join('\n\n')],
+    blocks: [[...lista.map((p) => wpis(p, true)), ui.cta('**Wybierz** stanowisko i zmień __wymagania__ albo **status**!')].join('\n\n')],
     rows: [ui.select('rk:edit', 'Wybierz stanowisko', lista.map((p) => ({ label: p.name, value: p.id, emoji: e(p.icon) })))],
     ephemeral: true,
     footer: config.texts.owner.title,
@@ -273,7 +273,7 @@ async function zapiszStanowisko(i, p) {
   const nowe = { open: ui.wartosc(i, 'status') !== 'off' };
   for (const k of pola) {
     const txt = String(ui.wartosc(i, k) || '0');
-    if (!/^\d+$/.test(txt)) return i.reply(ODP('**Wymagania** podaj jako liczby.', 'err'));
+    if (!/^\d+$/.test(txt)) return i.reply(ODP('**Wymagania** wpisz jako __liczby__.', 'err'));
     nowe[k] = Number(txt);
   }
   await i.deferUpdate();

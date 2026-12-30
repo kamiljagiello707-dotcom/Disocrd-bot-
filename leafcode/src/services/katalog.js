@@ -69,7 +69,7 @@ async function zajete(guildId) {
 }
 // ile miejsc jeszcze zostało (bez limitu = Infinity)
 const wolne = (p, z) => (p.stock === null ? Infinity : Math.max(0, p.stock - (z.get(p.key) || 0)));
-// miejsce dla ticketu, który się właśnie zakłada → funkcja, która je puszcza, albo null (wszystko zajęte)
+// miejsce dla ticketa, który się właśnie zakłada → funkcja, która je puszcza, albo null (wszystko zajęte)
 async function zajmij(guildId, key) {
   const klucz = `${guildId}:${key}`;
   const przedeMna = trzymane.get(klucz) || 0; // od razu, przed pierwszym await – przy dwóch kliknięciach naraz wygrywa pierwsze

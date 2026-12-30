@@ -159,7 +159,7 @@ async function handle(i) {
   if (akcja === 'dowod' || akcja === 'dowodM') {
     if (i.user.id !== userId) return i.reply(ODP('Ten przycisk jest przeznaczony dla <@' + userId + '>.', 'err'));
     const glos = await LegitVote.findOne({ guildId: i.guildId, userId, vote: 'nie', dueAt: { $ne: null } }).lean();
-    if (!glos) return i.reply(ODP('Ta sprawa jest już **zamknięta**.', 'info'));
+    if (!glos) return i.reply(ODP('**Ta sprawa** jest już __zamknięta__.', 'info'));
     if (akcja === 'dowod')
       return i.showModal(
         ui.modal(`lg:dowodM:${userId}`, TX.button, [
@@ -177,13 +177,13 @@ async function handle(i) {
     await LegitVote.updateOne({ _id: glos._id }, { proofs });
     await usunPytanie(i.guild, glos);
     await log(i.guild, 'lc', 'Reakcja „nie legit”', [...wiersze, ui.row('Dowód', proofy.linki(proofs), e('obraz'))], { user: i.user, color: ui.KOLORY.err, rows: [ui.buttons(ui.button(`lg:del:${userId}`, 'Usuń reakcję', e('kosz')))] });
-    return i.editReply(ui.forReply(ODP('Dziękujemy. Administracja **zweryfikuje** Twój dowód.')));
+    return i.editReply(ui.forReply(ODP('**Dziękujemy!** Administracja zaraz to __sprawdzi__.')));
   }
   // administracja: reakcja bez pokrycia znika
   if (akcja === 'del') {
     if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));
     const glos = await LegitVote.findOneAndDelete({ guildId: i.guildId, userId, vote: 'nie' }).lean();
-    if (!glos) return i.reply(ODP('Ta reakcja została już **usunięta**.', 'info'));
+    if (!glos) return i.reply(ODP('**Tej reakcji** już __nie ma__.', 'info'));
     await i.reply(ODP(`Reakcja <@${userId}> została **usunięta**.`));
     await zdejmij(await wiadomoscPanelu(i.guild), 'nie', userId);
     await log(i.guild, 'lc', 'Usunięta reakcja', [ui.row('Osoba', `<@${userId}>`, e('osoba')), ui.row('Usuwa', `<@${i.user.id}>`, e('korona'))], { user: i.user });

@@ -50,7 +50,7 @@ async function poLc(guild, ch) {
   const dzis = ui.dzien();
   const [{ n }, stary] = await Promise.all([statyDnia(guild.id, dzis), rekord(guild.id, dzis)]);
   if (!stary || stary.n < 3 || n !== stary.n + 1) return;
-  await ch?.send(ui.info([ui.quote(`Dzisiejszy wynik to **najlepszy dzień** w historii: ${ui.code(lcTxt(n))}`, '')], { title: 'Nowy rekord', icon: 'medal', footer: TX.title })).catch(() => {});
+  await ch?.send(ui.info([ui.quote(`**Najlepszy dzień** w naszej __historii__: ${ui.code(lcTxt(n))}`, e('ogien'))], { title: 'Nowy rekord', footer: TX.title })).catch(() => {});
 }
 
 // ───────────── KARTA NA #legit-checki ─────────────
@@ -67,7 +67,7 @@ const kartaLc = (lc) =>
     banner: 'lc',
     footer: ui.MARKA,
   });
-// wystawia legit check z ticketu (tylko raz) → { lc, nowa }; karta, której nie udało się wysłać przed restartem, leci teraz
+// wystawia legit check z ticketa (tylko raz) → { lc, nowa }; karta, której nie udało się wysłać przed restartem, leci teraz
 async function wystaw(guild, t, confirmed) {
   const gid = guild.id;
   let lc = await LegitCheck.findOne({ guildId: gid, ticketCode: t.code });
@@ -99,7 +99,7 @@ async function wystaw(guild, t, confirmed) {
   }
   await log(guild, 'lc', nowa ? `Legit check #${lc.number}` : `Potwierdzony legit check #${lc.number}`, [
     ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Developer', `<@${lc.sellerId}>`, e('kadra')), ui.row('Usługa', ui.code(lc.text), e('koszyk')),
-    ui.row('Potwierdzony', ui.code(lc.confirmed ? 'Tak' : 'Nie'), e(lc.confirmed ? 'tak' : 'nie')), ui.row('ID ticketu', ui.code(t.code), e('ticket')),
+    ui.row('Potwierdzony', ui.code(lc.confirmed ? 'Tak' : 'Nie'), e(lc.confirmed ? 'tak' : 'nie')), ui.row('ID ticketa', ui.code(t.code), e('ticket')),
   ]);
   return { lc, nowa };
 }
@@ -169,7 +169,7 @@ async function potwierdz(i) {
   });
 }
 
-// co minutę, dla każdego zrealizowanego ticketu (woła to tick ticketów)
+// co minutę, dla każdego zrealizowanego ticketa (woła to tick ticketów)
 const pilnuj = (guild, ch, stary) =>
   poKolei(stary.code, async () => {
     const t = await Ticket.findOne({ _id: stary._id, status: 'open', closeAt: null, refundedAt: null, realizedAt: { $ne: null } });
@@ -210,7 +210,7 @@ async function messageDelete(msg) {
   await liczniki.odswiez(msg.guild, 'lc');
   await log(msg.guild, 'lc', `Usunięty legit check #${lc.number}`, [ui.row('Klient', `<@${lc.userId}>`, e('osoba')), ui.row('Usługa', ui.code(lc.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(lc.amountGr)), e('pieniadze'))]);
 }
-// zwrot zamówienia → legit check znika razem z kartą, a „Potwierdź odbiór” z ticketu
+// zwrot zamówienia → legit check znika razem z kartą, a „Potwierdź odbiór” z ticketa
 const usunPoZwrocie = (guild, t) =>
   poKolei(t.code, async () => {
     const naTickecie = t.status === 'open' && t.confirmMsgId && (await guild.channels.fetch(t.channelId).catch(() => null));

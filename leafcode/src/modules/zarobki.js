@@ -20,8 +20,8 @@ const rozliczany = (t) => Boolean(T.askProfit !== false && t.realizedAt && !t.re
 const czeka = (t) => rozliczany(t) && !Number.isInteger(t.profitGr);
 // developer zamyka tylko swój ticket i dopiero po „Zrealizowano”
 const moj = (t, userId) => Boolean(t.realizedAt) && userId !== t.userId && [t.realizedBy, t.claimedBy].includes(userId);
-const doTicketa = (t) => [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketu', e('ticket')))];
-const przyciskZamknij = () => [ui.buttons(ui.button('tk:close', 'Zamknij ticket', e('klodka')))];
+const doTicketa = (t) => [ui.buttons(ui.linkButton(`https://discord.com/channels/${t.guildId}/${t.channelId}`, 'Przejdź do ticketa', e('ticket')))];
+const przyciskZamknij = () => [ui.buttons(ui.button('tk:close', 'Zamknij Ticketa', e('klodka')))];
 
 const doKanalu = (t) => ids.channelMention(t.guildId, 'tickets', '#stwórz-ticket');
 
@@ -87,14 +87,14 @@ async function problem(i, wyslane) {
   await i.channel.send(ui.panel({ title: TX.problemTitle, blocks: [ui.linia(e('uwaga'), ui.fill(TX.problemCard, { seller: sprzedawca, user: `<@${t.userId}>` })), 'sep', opis], footer: ui.MARKA, mentions: { users: [t.realizedBy] } }));
   const user = await i.client.users.fetch(t.realizedBy).catch(() => null);
   await user?.send(ui.panel({ title: TX.problemTitle, blocks: [ui.quote(TX.problemDm, e('uwaga')), 'sep', opis], rows: doTicketa(t), footer: TX.title })).catch(() => {});
-  await log(i.guild, 'tickety', TX.problemTitle, [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('Developer', sprzedawca, e('kadra')), ui.row('Usługa', ui.code(t.product), e('koszyk')), opis, ui.row('ID ticketu', ui.code(t.code), e('ticket'))], { user: i.user });
+  await log(i.guild, 'tickety', TX.problemTitle, [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ui.row('Developer', sprzedawca, e('kadra')), ui.row('Usługa', ui.code(t.product), e('koszyk')), opis, ui.row('ID ticketa', ui.code(t.code), e('ticket'))], { user: i.user });
   return i.editReply(ui.forReply(ui.notice([ui.fill(TX.problemSent, { seller: sprzedawca }), doKiedy ? ui.fill(TX.problemTime, { time: ui.ts(doKiedy, 'f') }) : ''].filter(Boolean).join(' '))));
 }
 
 // ───────────── ZAROBEK PRZY ZAMYKANIU ─────────────
 // okienko przy zamykaniu; musi = pole obowiązkowe (administracja, która zamyka za kogoś, może je zostawić puste)
 const okienko = (t, musi) =>
-  ui.modal('tk:closeM', 'Zamknij ticket', [
+  ui.modal('tk:closeM', 'Zamknij Ticketa', [
     {
       id: 'profit',
       label: `${musi ? 'Twój zarobek' : 'Zarobek developera'} (${config.currency})`,
@@ -128,7 +128,7 @@ async function zapisz(guild, t, gr, by) {
       ui.row('Usługa', ui.code(t.product), e('koszyk')),
       ui.row('Klient', `<@${t.userId}>`, e('osoba')),
       by.id === t.realizedBy ? null : ui.row('Zamyka', `<@${by.id}>`, e('tarcza')),
-      ui.row('ID ticketu', ui.code(t.code), e('ticket')),
+      ui.row('ID ticketa', ui.code(t.code), e('ticket')),
     ],
     { user: by },
   );
@@ -142,7 +142,7 @@ async function przypomnij(guild, ch, t) {
   const r = await Ticket.updateOne({ _id: t._id, settleRemindedAt: t.settleRemindedAt }, { settleRemindedAt: new Date() });
   if (!r.modifiedCount) return;
   const user = await guild.client.users.fetch(t.realizedBy).catch(() => null);
-  const poszlo = user && (await user.send(ui.panel({ title: 'Zamknij ticket', icon: 'klodka', blocks: [ui.quote(TX.dm, '')], rows: doTicketa(t), footer: TX.title })).then(() => true, () => false));
+  const poszlo = user && (await user.send(ui.panel({ title: 'Zamknij Ticketa', blocks: [ui.quote(TX.dm, e('klodka'))], rows: doTicketa(t), footer: TX.title })).then(() => true, () => false));
   if (!poszlo) await ch.send(ui.info([ui.linia(e('klodka'), ui.fill(TX.close, { user: `<@${t.realizedBy}>` }))], { title: 'Przypomnienie', footer: ui.MARKA, rows: przyciskZamknij(), mentions: { users: [t.realizedBy] } }));
 }
 
@@ -173,7 +173,7 @@ async function widok(guildId, okres = 'miesiac') {
     title: 'Zarobki developerów',
     blocks: lista.length
       ? [razem.filter(Boolean).join('\n'), 'sep', ui.numery(o.label, lista.slice(0, 20).map((x) => `<@${x._id}> . ${ui.code(ui.zl(x.profit))} . ${ui.code(zam(x.n))}`))]
-      : [ui.quote(`Brak **zrealizowanych zamówień** w tym okresie (${o.label.toLowerCase()}).`, e('info'))],
+      : [ui.quote(`**Nie ma** tu jeszcze żadnych __zamówień__ (${o.label.toLowerCase()}).`, e('info'))],
     rows: [ui.buttons(...OKRESY.map((x) => ui.button(`zr:${x.id}`, x.label, e('kalendarz'), x === o ? 'green' : 'gray', x === o)))],
     ephemeral: true,
     footer: config.texts.owner.title,

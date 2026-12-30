@@ -108,8 +108,8 @@ async function przygotujWycene(i) {
   const v = Object.fromEntries(['kind', 'desc', 'deadline', 'budget', 'links'].map((id) => [id, tekst(i, id)]));
   zapamietaj(i, 'wycena', v);
   const rodzaj = RODZAJE.find((r) => r.id === v.kind);
-  if (!rodzaj) return { stop: doPoprawy('Wybierz **rodzaj projektu**.', 'wycena') };
-  if (!/[\p{L}\d]/u.test(v.desc)) return { stop: doPoprawy('Opisz krótko **zakres projektu**.', 'wycena') };
+  if (!rodzaj) return { stop: doPoprawy('**Wybierz** __rodzaj__ projektu.', 'wycena') };
+  if (!/[\p{L}\d]/u.test(v.desc)) return { stop: doPoprawy('**Napisz** krótko, co mamy __zrobić__.', 'wycena') };
   return {
     order: { name: rodzaj.name, kind: rodzaj.id },
     answers: [[OR.desc, v.desc], [OR.deadline, v.deadline], [OR.budget, v.budget], [OR.links, v.links]].map(([label, value]) => ({ label, value })).filter((x) => x.value),
@@ -179,7 +179,7 @@ async function wybranaMetoda(i) {
   const t = await tickets.zKanalu(i.channelId);
   const ODMOWA = (tresc) => i.reply(ui.notice(tresc, 'err'));
   if (!t || t.realizedAt || !t.baseGr) return ODMOWA(config.texts.errors.old);
-  if (i.user.id !== t.userId) return ODMOWA('Metodę płatności wybiera **klient**.');
+  if (i.user.id !== t.userId) return ODMOWA('**Metodę płatności** wybiera tylko __klient__.');
   const m = metodyDla(i.guildId, t.baseGr).find((x) => x.id === i.values[0]);
   if (!m) return ODMOWA(OR.noMethod);
   await i.deferUpdate();
@@ -188,10 +188,10 @@ async function wybranaMetoda(i) {
   await tickets.odswiezPodsumowanie(i.guild, t);
   kolejka.odswiez(i.guild);
   const wiersze = [ui.row('Do zapłaty', ui.code(ui.zl(t.priceGr)), e('pieniadze')), ui.row(OR.method, ui.code(m.name), e(m.emoji))];
-  // karta znika, a na jej miejsce wchodzą dane do płatności; nikt jeszcze nie prowadzi ticketu → dane przyjdą po przejęciu
+  // karta znika, a na jej miejsce wchodzą dane do płatności; nikt jeszcze nie prowadzi ticketa → dane przyjdą po przejęciu
   await i.editReply(ui.forEdit(ui.info(wiersze, { title: OR.accepted })));
   if (t.claimedBy) await tickets.wyslijDane(i.channel, t, t.claimedBy);
-  return log(i.guild, 'tickety', OR.accepted, [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ...wiersze, ui.row('ID ticketu', ui.code(t.code), e('ticket'))], { user: i.user });
+  return log(i.guild, 'tickety', OR.accepted, [ui.row('Klient', `<@${t.userId}>`, e('osoba')), ...wiersze, ui.row('ID ticketa', ui.code(t.code), e('ticket'))], { user: i.user });
 }
 
 async function handle(i) {

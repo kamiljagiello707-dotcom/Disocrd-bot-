@@ -12,7 +12,7 @@ const { log, kto } = require('../logs.js');
 const { e } = ui;
 const RANGI = config.team.ladder; // od najwyższej
 const nazwa = (klucz) => config.roles.find((r) => r.key === klucz)?.name || klucz;
-const NA_LISCIE = 'Ta osoba znajduje się na **blackliście**.';
+const NA_LISCIE = '**Ta osoba** jest na __blackliście__.';
 
 // ───────────── KTO KOGO MOŻE RUSZYĆ ─────────────
 // najwyższa ranga osoby (klucz roli z configu) albo null
@@ -24,10 +24,10 @@ const poziom = (m) => {
 };
 // → powód odmowy albo null
 function mozna(ktoRobi, kogo) {
-  if (!kogo) return 'Tej osoby **nie ma** na serwerze.';
-  if (kogo.user.bot) return 'Wybrane konto to **bot**.';
+  if (!kogo) return '**Tej osoby** nie ma na __serwerze__.';
+  if (kogo.user.bot) return '**To konto** to __bot__.';
   if (kogo.id === ktoRobi.id) return config.texts.errors.self;
-  return ktoRobi.guild.ownerId === ktoRobi.id || poziom(kogo) > poziom(ktoRobi) ? null : 'Ta osoba ma rangę **równą lub wyższą** od Twojej.';
+  return ktoRobi.guild.ownerId === ktoRobi.id || poziom(kogo) > poziom(ktoRobi) ? null : '**Ta osoba** ma rangę __równą lub wyższą__ od Twojej.';
 }
 // dawać można tylko rangi niższe niż własna
 const mozeDac = (ktoRobi, klucz) => ktoRobi.guild.ownerId === ktoRobi.id || RANGI.indexOf(klucz) > poziom(ktoRobi);
@@ -67,22 +67,22 @@ async function zmienRange(guild, member, klucz, { byId, powod = '', awans }) {
   if (klucz && bylo === klucz) return { blad: `<@${member.id}> ma już rangę **${nazwa(klucz)}**.` };
   if (!klucz && !bylo) return { blad: `<@${member.id}> **nie ma** rangi w zespole.` };
   const wyzej = Boolean(klucz) && (!bylo || RANGI.indexOf(klucz) < RANGI.indexOf(bylo));
-  if (awans && !wyzej) return { blad: 'Wybrana ranga jest **niższa** od obecnej. Użyj komendy `/degradacja`.' };
-  if (!awans && wyzej) return { blad: 'Wybrana ranga jest **wyższa** od obecnej. Użyj komendy `/awans`.' };
+  if (awans && !wyzej) return { blad: '**Ta ranga** jest __niższa__ od obecnej. Użyj komendy `/degradacja`.' };
+  if (!awans && wyzej) return { blad: '**Ta ranga** jest __wyższa__ od obecnej. Użyj komendy `/awans`.' };
   if (rola) await member.roles.add(rola, `${config.name} – zmiana rangi`);
   for (const k of stare) if (k !== klucz) await member.roles.remove(ids.roleId(guild.id, k), `${config.name} – zmiana rangi`).catch((err) => console.error(`⚠️ Ranga ${k}:`, err.message));
   const tytul = !klucz ? 'Koniec współpracy' : awans ? (bylo ? 'Awans' : 'Nowa osoba w zespole') : 'Degradacja';
   const zmiana = [bylo, klucz].filter(Boolean).map((k) => ui.code(nazwa(k))).join(' ➜ ');
   const wiersze = [ui.row('Ranga', zmiana, e({ Awans: 'awans', Degradacja: 'degradacja' }[tytul] || 'medal')), powod ? ui.row('Powód', ui.code(powod), e('info')) : null];
-  const slowa = { Awans: 'Gratulujemy **awansu** i dziękujemy za Twoją pracę.', 'Nowa osoba w zespole': `Witamy w zespole **${config.name}**.` }[tytul];
-  await sklad(guild, 'promotions', { tytul, osoba: member.user, wiersze, byId, pv: [slowa ? ui.quote(slowa, '') : null, ...wiersze] });
-  return { tekst: klucz ? `Ranga <@${member.id}>: **${nazwa(klucz)}**` : `<@${member.id}> **nie należy** już do zespołu.` };
+  const slowa = { Awans: '**Gratulacje!** Dziękujemy za Twoją __pracę__.', 'Nowa osoba w zespole': `**Witamy** w zespole __${config.name}__!` }[tytul];
+  await sklad(guild, 'promotions', { tytul, osoba: member.user, wiersze, byId, pv: [slowa ? ui.quote(slowa, e('serce')) : null, ...wiersze] });
+  return { tekst: klucz ? `Ranga <@${member.id}>: **${nazwa(klucz)}**` : `<@${member.id}> **nie jest** już w __zespole__.` };
 }
 
 // ───────────── DEVELOPERZY ─────────────
 // powitanie na PV – co ta osoba ma teraz zrobić
 const powitanie = (guild, stanowisko = nazwa('seller')) => [
-  ui.quote(`Witamy w zespole ${config.name} na stanowisku **${stanowisko}**.`, ''),
+  ui.quote(`**Witamy** w zespole __${config.name}__ jako **${stanowisko}**!`, e('serce')),
   '',
   ui.cta(ui.fill(config.texts.seller.start, { channel: ids.channelMention(guild.id, 'sellerPanel', '#panel-developera') })),
 ];
@@ -90,24 +90,24 @@ const RANGA = (stanowisko = nazwa('seller')) => ui.row('Ranga', ui.code(stanowis
 // stanowisko = wpis z config.recruit.positions (np. Grafik dostaje też rangę „Grafik”)
 async function dodaj(guild, member, byId, limitGr = 0, stanowisko = null) {
   if (!ids.roleId(guild.id, 'seller')) return { blad: config.texts.errors.notSetup };
-  if (member.user.bot) return { blad: 'Wybrane konto to **bot**.' };
+  if (member.user.bot) return { blad: '**To konto** to __bot__.' };
   if (ids.maRole(member, ['blacklisted', 'scammer'])) return { blad: NA_LISCIE };
   const mial = ids.maRole(member, ['seller']);
   const nowy = await sellers.dodaj(guild, member, byId, limitGr);
   const dodatkowe = await sellers.dodatkoweRangi(guild, member, stanowisko?.extra);
   const jako = stanowisko?.name || nazwa('seller');
-  if (!nowy && mial && !dodatkowe) return { blad: `<@${member.id}> **należy już** do zespołu developerów.` };
+  if (!nowy && mial && !dodatkowe) return { blad: `<@${member.id}> **jest już** __developerem__.` };
   await sklad(guild, 'changes', { tytul: 'Nowa osoba w zespole', osoba: member.user, wiersze: [RANGA(jako), limitGr ? ui.row('Limit', ui.code(ui.zl(limitGr)), e('statystyki')) : null], byId, pv: powitanie(guild, jako) });
-  return { tekst: `<@${member.id}> dołącza do zespołu na stanowisku **${jako}**.` };
+  return { tekst: `**Gotowe!** <@${member.id}> dołącza do zespołu jako __${jako}__.` };
 }
 // limit developera: największe zamówienie, jakie może wziąć (0 = bez limitu); bot od razu poprawia dopisek w nicku
 const limitOpis = (gr) => ui.code(gr ? ui.zl(gr) : 'Bez limitu');
 // tekst z okienka albo komendy → grosze (puste, „NL”, „0” = bez limitu; null = to nie jest liczba)
 const czytajLimit = (txt) => (/^\s*(?:nl|brak|bez limitu)?\s*$/i.test(txt || '') ? 0 : ui.grosze(txt));
-const ZLY_LIMIT = '**Limit** podaj jako liczbę, np. `500`.';
+const ZLY_LIMIT = '**Limit** wpisz jako liczbę, np. __500__.';
 async function zmienLimit(guild, member, limitGr, byId) {
   const stary = await sellers.zmienLimit(guild, member, limitGr);
-  if (!stary) return { blad: `<@${member.id}> **nie należy** do zespołu developerów.` };
+  if (!stary) return { blad: `<@${member.id}> **nie jest** __developerem__.` };
   if (stary.limitGr !== limitGr) await sklad(guild, 'changes', { tytul: 'Zmiana limitu', osoba: member.user, wiersze: [ui.row('Limit', `${limitOpis(stary.limitGr)} ➜ ${limitOpis(limitGr)}`, e('statystyki'))], byId });
   return { tekst: `Limit zamówienia <@${member.id}>: ${limitOpis(limitGr)}` };
 }
@@ -115,10 +115,10 @@ async function zmienLimit(guild, member, limitGr, byId) {
 async function usun(guild, userId, byId, powod = '') {
   const member = await guild.members.fetch(userId).catch(() => null);
   const mial = ids.maRole(member, ['seller']);
-  if (!(await sellers.usun(guild, userId)) && !mial) return { blad: `<@${userId}> **nie należy** do zespołu developerów.` };
+  if (!(await sellers.usun(guild, userId)) && !mial) return { blad: `<@${userId}> **nie jest** __developerem__.` };
   const osoba = member?.user || (await guild.client.users.fetch(userId).catch(() => null));
   if (osoba) await sklad(guild, 'changes', { tytul: 'Koniec współpracy', osoba, wiersze: [RANGA(), powod ? ui.row('Powód', ui.code(powod), e('info')) : null], byId });
-  return { tekst: `Współpraca z <@${userId}> została **zakończona**.` };
+  return { tekst: `**Gotowe!** <@${userId}> nie jest już __developerem__.` };
 }
 
 // ───────────── KOMENDY ─────────────
@@ -128,7 +128,7 @@ const DO_WYBORU = config.team.manage.map((k) => ({ name: nazwa(k), value: k }));
 async function zKomendy(i, awans) {
   const member = i.options.getMember('osoba');
   const klucz = i.options.getString('ranga');
-  const blad = mozna(i.member, member) || (!klucz || mozeDac(i.member, klucz) ? null : 'Ta ranga jest **równa lub wyższa** od Twojej.') || (awans && ids.maRole(member, ['blacklisted', 'scammer']) ? NA_LISCIE : null);
+  const blad = mozna(i.member, member) || (!klucz || mozeDac(i.member, klucz) ? null : '**Ta ranga** jest __równa lub wyższa__ od Twojej.') || (awans && ids.maRole(member, ['blacklisted', 'scammer']) ? NA_LISCIE : null);
   if (blad) return i.reply(ODP({ blad }));
   await i.deferReply({ flags: ui.EPH });
   return i.editReply(ui.forReply(ODP(await zmienRange(i.guild, member, klucz, { byId: i.user.id, powod: ui.clean(i.options.getString('powod')), awans }))));
@@ -149,7 +149,7 @@ const komendaDevelopera = {
     const member = i.options.getMember('osoba');
     const co = i.options.getSubcommand();
     const limitGr = co === 'usun' ? 0 : czytajLimit(i.options.getString('limit'));
-    const blad = co !== 'usun' && !member ? 'Tej osoby **nie ma** na serwerze.'
+    const blad = co !== 'usun' && !member ? '**Tej osoby** nie ma na __serwerze__.'
       : limitGr === null ? ZLY_LIMIT
       : co === 'limit' && ids.swojeKonto(i.member, user.id) ? config.texts.errors.self
       : co === 'usun' && member && user.id !== i.user.id ? mozna(i.member, member) : null;
@@ -174,13 +174,13 @@ async function handle(i) {
   const id = ids.channelId(i.guildId, 'changes');
   const ch = id && (await i.guild.channels.fetch(id).catch(() => null));
   if (!ch) return i.reply(ui.notice(config.texts.errors.notSetup, 'err'));
-  if (!tresc) return i.reply(ui.notice('Uzupełnij **treść zmiany**.', 'err'));
+  if (!tresc) return i.reply(ui.notice('**Wpisz**, co się __zmienia__.', 'err'));
   await i.deferReply({ flags: ui.EPH });
   const role = ui.wartosc(i, 'ping') === 'nie' ? [] : [...new Set(config.roles.filter((r) => r.team).map((r) => ids.roleId(i.guildId, r.key)).filter(Boolean))];
-  const msg = await ch.send(ui.panel({ title: 'Zmiana', blocks: [[ui.quote(tresc, ''), '', ui.row('Dodaje', `<@${i.user.id}>`, e('korona'))].join('\n')], banner: 'changes', footer: STOPKI.changes }));
+  const msg = await ch.send(ui.panel({ title: 'Zmiana', blocks: [[ui.quote(tresc, e('zmiana')), '', ui.row('Dodaje', `<@${i.user.id}>`, e('korona'))].join('\n')], banner: 'changes', footer: STOPKI.changes }));
   await pingnij(ch, { roles: role });
   await log(i.guild, 'team', 'Zmiana', [ui.quote(tresc), ui.row('Dodaje', `<@${i.user.id}>`, e('korona')), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
-  return i.editReply(ui.forReply(ui.notice(`Zmiana została opublikowana na <#${ch.id}>.`)));
+  return i.editReply(ui.forReply(ui.notice(`**Zmiana** jest już na <#${ch.id}>.`)));
 }
 
 module.exports = { name: 'ekipa', prefix: 'tm', handle, NA_LISCIE, RANGI, ranga, zmienRange, limitOpis, DO_WYBORU, nazwa, dodaj, usun, czytajLimit, ZLY_LIMIT, zmienLimit, karta, sklad, okienkoZmiany, powitanie, RANGA, zKomendy, komendaDevelopera };

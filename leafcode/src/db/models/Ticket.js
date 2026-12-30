@@ -56,7 +56,7 @@ const schema = new Schema(
     lcRemindedAt: { type: Date, default: null }, // przypomnienie wysłane
     problemAt: { type: Date, default: null }, // ostatnie „Zgłoś uwagi” od klienta
     lcDone: { type: Boolean, default: false }, // legit check jest już na kanale
-    // rozliczenie ticketu: ile developer na nim zarabia (wpisuje to przy zamykaniu, widzi zarząd)
+    // rozliczenie ticketa: ile developer na nim zarabia (wpisuje to przy zamykaniu, widzi zarząd)
     profitGr: groszeAlboNic(),
     settleAskedAt: { type: Date, default: null }, // legit check już jest, bot prosi developera o zamknięcie
     settleRemindedAt: { type: Date, default: null },

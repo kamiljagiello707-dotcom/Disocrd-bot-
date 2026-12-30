@@ -84,7 +84,7 @@ async function ukarz(msg, co, wiadomosci = [msg]) {
     kara = !KARY.timeout.moze(member) ? 'Bot nie ma uprawnień' : await KARY.timeout.zrob(member, TX.names[co], minut * MIN).then(() => `Przerwa ${czas}`, () => 'Bot nie ma uprawnień');
   }
   const przerwa = kara.startsWith('Przerwa');
-  const linie = [ui.quote(ui.fill(TX[co], { user: `<@${author.id}>` }), ''), przerwa ? ui.row('Przerwa', ui.code(ui.trwanie(minut * MIN)), e('zegar')) : null];
+  const linie = [ui.quote(ui.fill(TX[co], { user: `<@${author.id}>` }), e('uwaga')), przerwa ? ui.row('Przerwa', ui.code(ui.trwanie(minut * MIN)), e('zegar')) : null];
   const upomnienie = await msg.channel.send(ui.info(linie.filter(Boolean), { title: 'Uwaga', color: ui.KOLORY.err, footer: 'Czat', mentions: { users: [author.id] } })).catch(() => null);
   if (upomnienie) setTimeout(() => upomnienie.delete().catch(() => {}), A.noticeSec * 1000).unref?.();
   await log(

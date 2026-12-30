@@ -65,13 +65,13 @@ async function zarobki(i) {
 }
 async function ostatnie(i) {
   const lista = await Sale.find({ guildId: i.guildId, sellerId: i.user.id }).sort({ createdAt: -1 }).limit(10).lean();
-  if (!lista.length) return ui.notice('Nie masz jeszcze **zrealizowanych zamówień**.', 'info');
-  return ui.panel({ title: 'Ostatnie zamówienia', icon: 'zegar', blocks: [ui.numery('Zrealizowane zamówienia', lista.map((s) => `${ui.tnij(ui.clean(s.product) || 'Usługa', 80)} . ${ui.zl(s.amountGr)} . ${ui.ts(s.createdAt)}`))], ephemeral: true, footer: TX.title });
+  if (!lista.length) return ui.notice('**Nie masz** jeszcze żadnych __zrealizowanych zamówień__.', 'info');
+  return ui.panel({ title: 'Ostatnie zamówienia', blocks: [ui.numery('Zrealizowane zamówienia', lista.map((s) => `${ui.tnij(ui.clean(s.product) || 'Usługa', 80)} . ${ui.zl(s.amountGr)} . ${ui.ts(s.createdAt)}`))], ephemeral: true, footer: TX.title });
 }
 // ranking z tego miesiąca; kto jest poza dziesiątką (albo nie ma jeszcze zamówień), ma swój wynik na dole
 async function topka(i) {
   const wszyscy = await liczby.ranking(i.guildId, liczby.poczatekMiesiaca(), null, 1000);
-  if (!wszyscy.length) return ui.notice('W tym miesiącu nie ma jeszcze **zrealizowanych zamówień**.', 'info');
+  if (!wszyscy.length) return ui.notice('**W tym miesiącu** nie ma jeszcze żadnych __zamówień__.', 'info');
   const wynik = (r) => `${ui.code(ui.zl(r.gr))} . ${ui.odm(r.n, 'zamówienie', 'zamówienia', 'zamówień')}`;
   const nr = wszyscy.findIndex((r) => r._id === i.user.id);
   return ui.panel({
@@ -95,7 +95,7 @@ async function zapiszSprzedaje(i) {
   const wybrane = SKILLE.filter((s) => [].concat(ui.wartosc(i, 'skills')).includes(s.id));
   const s = await sellers.zmienSkille(i.guildId, i.user.id, wybrane.map((x) => x.id));
   if (!s) return i.reply(ui.notice(config.texts.errors.noSeller, 'err'));
-  return i.reply(ui.notice(wybrane.length ? `Specjalizacje w Twoim profilu: ${wybrane.map((x) => ui.code(x.label)).join(' ')}` : 'Twój profil **nie ma** teraz specjalizacji.', 'ok'));
+  return i.reply(ui.notice(wybrane.length ? `**Twoje specjalizacje:** ${wybrane.map((x) => ui.code(x.label)).join(' ')}` : '**Twój profil** nie ma teraz __specjalizacji__.', 'ok'));
 }
 async function handle(i) {
   if (!ids.isSeller(i.member)) return i.reply(ui.notice(config.texts.errors.noSeller, 'err'));

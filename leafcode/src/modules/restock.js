@@ -70,12 +70,12 @@ async function zKomendy(i) {
   if (czeka > Date.now()) return odp(ui.fill(config.texts.errors.cooldown, { when: ui.ts(czeka / 1000) }), 'err');
   const miejsca = i.options.getInteger('miejsca');
   const nowy = { ...p, stock: miejsca ?? p.stock };
-  if (!katalog.wolne(nowy, await katalog.zajete(i.guildId))) return odp('Wszystkie terminy tej usługi są **zajęte**. Podaj w komendzie większą liczbę miejsc.', 'err');
+  if (!katalog.wolne(nowy, await katalog.zajete(i.guildId))) return odp('**Wszystkie terminy** tej usługi są __zajęte__. Wpisz w komendzie **większą** liczbę miejsc.', 'err');
   // „ostatnie ogłoszenie” zapisane od razu, więc automat nie wrzuci drugiego ogłoszenia
   await katalog.zmien(i.guildId, p.key, { stock: nowy.stock, fullAt: null, restockAt: new Date() });
   if (p.stock !== nowy.stock) registry.refreshSoon(i.guild, 'products', 1000);
   await ogloszenie(i.guild, ch, nowy, { byId: i.user.id, dopisek: i.options.getString('info') || '' });
-  return odp(`Ogłoszenie zostało opublikowane na <#${ch.id}>.`);
+  return odp(`**Ogłoszenie** jest już na <#${ch.id}>.`);
 }
 // podpowiedzi przy pisaniu nazwy usługi (najpierw te bez wolnych terminów)
 async function podpowiedz(i) {

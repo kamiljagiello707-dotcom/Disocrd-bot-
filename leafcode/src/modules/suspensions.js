@@ -1,4 +1,4 @@
-// 🍂 LeafCode︲ZAWIESZENIA SPRZEDAWCÓW: zawieszona osoba nie weźmie nowego ticketu (te, które już prowadzi, dokończy).
+// 🍂 LeafCode︲ZAWIESZENIA SPRZEDAWCÓW: zawieszona osoba nie weźmie nowego ticketa (te, które już prowadzi, dokończy).
 // Zawiesza i odwiesza administracja: /zawieszenie, Panel ownera albo Panel Rozliczeń (za brak wpłaty). Każda zmiana = karta na #zmiany + PV + log.
 // Zawieszenie za rozliczenia zdejmuje się samo, gdy developer zapłaci wszystko (woła to modules/settlements.js).
 const { SlashCommandBuilder } = require('../lib.js');
@@ -22,7 +22,7 @@ async function ogloszenie(guild, userId, { nowe, byId, powod }) {
   await osoba?.send(
     ui.panel({
       title: TYTUL[nowe],
-      blocks: [[ui.quote(nowe ? 'Twoja współpraca jest **zawieszona**. Przejmowanie nowych ticketów zostało zablokowane.' : 'Zawieszenie zostało **zakończone**.', ''), nowe && powod ? ui.row('Powód', ui.code(powod), e('olowek')) : null].filter(Boolean).join('\n')],
+      blocks: [[ui.quote(nowe ? '**Twoje konto** developera jest __zawieszone__. Na razie nie przejmiesz **nowych ticketów**.' : '**Gotowe!** Znowu możesz __przejmować tickety__.', e('info')), nowe && powod ? ui.row('Powód', ui.code(powod), e('olowek')) : null].filter(Boolean).join('\n')],
       rows: url ? [ui.buttons(ui.linkButton(url, 'Opłać rozliczenie', e('ltc')))] : [],
       footer: 'Zespół',
     }),
@@ -32,15 +32,15 @@ async function ogloszenie(guild, userId, { nowe, byId, powod }) {
 // → { tekst } albo { blad }; atomowo – dwa kliknięcia naraz dadzą jedną kartę
 async function ustaw(guild, userId, { byId, powod = '' }) {
   const r = await Seller.updateOne({ guildId: guild.id, userId, active: true, suspendedAt: null }, { suspendedAt: new Date(), suspendedBy: byId, suspendReason: powod });
-  if (!r.modifiedCount) return { blad: (await sellers.aktywny(guild.id, userId)) ? `<@${userId}> ma już aktywne **zawieszenie**.` : `<@${userId}> **nie należy** do zespołu developerów.` };
+  if (!r.modifiedCount) return { blad: (await sellers.aktywny(guild.id, userId)) ? `<@${userId}> **ma już** __zawieszenie__.` : `<@${userId}> **nie jest** __developerem__.` };
   await ogloszenie(guild, userId, { nowe: true, byId, powod });
-  return { tekst: `Współpraca z <@${userId}> została **zawieszona**.` };
+  return { tekst: `**Gotowe!** <@${userId}> ma __zawieszenie__.` };
 }
 async function zdejmij(guild, userId, { byId, filtr = {} }) {
   const stary = await Seller.findOneAndUpdate({ guildId: guild.id, userId, active: true, suspendedAt: { $ne: null }, ...filtr }, { suspendedAt: null, suspendedBy: null, suspendReason: '' }).lean();
-  if (!stary) return { blad: `<@${userId}> **nie ma** aktywnego zawieszenia.` };
+  if (!stary) return { blad: `<@${userId}> **nie ma** __zawieszenia__.` };
   await ogloszenie(guild, userId, { nowe: false, byId, powod: stary.suspendReason });
-  return { tekst: `Zawieszenie <@${userId}> zostało **zakończone**.` };
+  return { tekst: `**Gotowe!** <@${userId}> nie ma już __zawieszenia__.` };
 }
 // wszystko zapłacone → zawieszenie za rozliczenia znika samo
 const poWplacie = (guild, userId) => zdejmij(guild, userId, { byId: guild.client.user.id, filtr: { suspendReason: ROZLICZENIA } });

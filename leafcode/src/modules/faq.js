@@ -55,7 +55,7 @@ function widokOwnera(guildId) {
   const n = lista(guildId).length;
   return ui.panel({
     title: TX.title,
-    blocks: [n ? ui.zaczepka({ body: `Liczba pytań: ${ui.code(n)}`, cta: 'Wybierz pytanie z listy, aby je **edytować** lub **usunąć**.' }, 'pytajnik') : ui.quote(TX.empty, '')],
+    blocks: [n ? ui.zaczepka({ body: `**Pytania** na liście: ${ui.code(n)}`, cta: '**Wybierz** pytanie, które chcesz __zmienić__ albo **usunąć**!' }, 'pytajnik') : ui.quote(TX.empty, e('info'))],
     rows: [n ? menu(guildId, 'fq:pick', TX.placeholder) : null, ui.buttons(ui.button('fq:add', 'Dodaj pytanie', e('plus'), 'gray', n >= MAX))],
     ephemeral: true,
     footer: config.texts.owner.title,
@@ -94,7 +94,7 @@ async function handle(i) {
   }
   if (akcja === 'other') {
     // #faq widać też przed weryfikacją, a tickety są dopiero po niej (osoba z blacklisty dostaje swój komunikat od ticketów)
-    if (!ids.maRole(i.member, ['member', 'blacklisted', 'scammer']) && !ids.isTeam(i.member)) return i.reply(ODP(`Wymagana jest **weryfikacja** na kanale ${ids.channelMention(i.guildId, 'verify')}.`, 'info'));
+    if (!ids.maRole(i.member, ['member', 'blacklisted', 'scammer']) && !ids.isTeam(i.member)) return i.reply(ODP(`**Najpierw** przejdź __weryfikację__ na ${ids.channelMention(i.guildId, 'verify')}.`, 'info'));
     return tickets.pokazFormularz(i, 'pomoc');
   }
 

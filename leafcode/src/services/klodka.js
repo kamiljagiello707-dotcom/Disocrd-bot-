@@ -1,7 +1,7 @@
-// 🍂 LeafCode︲🔗 PRZEJĘTY TICKET: po „Przejmij ticketu” kanał zmienia nazwę na „🔗︲zakup-nick” i przechodzi do kategorii tego developera
+// 🍂 LeafCode︲🔗 PRZEJĘTY TICKET: po „Przejmij ticketa” kanał zmienia nazwę na „🔗︲zakup-nick” i przechodzi do kategorii tego developera
 // (config.tickets.ownCategory; bot tworzy ją przy jego pierwszym tickecie), a u reszty zespołu do „Przejęte”. Po „Odprzejmij” wraca do swojego działu.
 // Pisać mogą tylko klient, osoba, która przejęła ticket, dodane osoby i administracja – reszta obsługi dalej widzi ticket, ale nie pisze.
-// Uprawnienia zawsze liczymy od zera z kategorii + stanu ticketu w bazie, więc po restarcie, przekazaniu czy zmianie działu nic się nie rozjeżdża.
+// Uprawnienia zawsze liczymy od zera z kategorii + stanu ticketa w bazie, więc po restarcie, przekazaniu czy zmianie działu nic się nie rozjeżdża.
 const { ChannelType, PermissionFlagsBits: P } = require('../lib.js');
 const config = require('../config.js');
 const ids = require('../ids.js');
@@ -15,7 +15,7 @@ const BEZ_PINGU = [P.MentionEveryone]; // klient nie woła @everyone w tickecie
 const PISANIE = P.SendMessages | P.SendMessagesInThreads | P.CreatePublicThreads | P.CreatePrivateThreads;
 const bity = (lista) => lista.reduce((a, b) => a | b, 0n);
 
-// nazwa kanału ticketu: „🪽︲pomoc-nick”, po przejęciu „🔗︲pomoc-nick”
+// nazwa kanału ticketa: „🪽︲pomoc-nick”, po przejęciu „🔗︲pomoc-nick”
 const nazwa = (typ, tag, locked = false) => ticketChannelName(locked ? T.lockEmoji : typ.chEmoji || '🎫', typ.short, cleanNick(tag));
 
 // pełna lista uprawnień kanału: kategoria działu + klient + dodane osoby (+ developera, + blokada pisania, gdy ticket jest przejęty)
@@ -80,8 +80,16 @@ async function przenies(guild, ch, t) {
   const cel = await miejsce(guild, t);
   const stara = ch.parentId;
   if (!cel || stara === cel) return;
-  await ch.setParent(cel, { lockPermissions: false, reason: t.claimedBy ? 'Ticket przejęty' : 'Ticket otwarty' }).catch((err) => console.error(`⚠️ Kategoria ticketu ${t.code}:`, err.message));
+  await ch.setParent(cel, { lockPermissions: false, reason: t.claimedBy ? 'Ticket przejęty' : 'Ticket otwarty' }).catch((err) => console.error(`⚠️ Kategoria ticketa ${t.code}:`, err.message));
   await pusta(guild, stara);
+}
+// /setup i nowa wersja bota: kategorie developerów dostają nazwy w aktualnym stylu
+async function nazwijKategorie(guild) {
+  for (const s of await Seller.find({ guildId: guild.id, active: true, categoryId: { $ne: null } }).lean()) {
+    const ch = await guild.channels.fetch(s.categoryId).catch(() => null);
+    const member = ch && (await guild.members.fetch(s.userId).catch(() => null));
+    if (member) await liczniki.zmienTeraz(ch, ownCategoryName(require('./sellers.js').czysty(member.displayName)), 'Nowy wygląd');
+  }
 }
 // /setup i nowa wersja bota: otwarte tickety trafiają do swoich kategorii
 async function ulozTickety(guild) {
@@ -91,7 +99,7 @@ async function ulozTickety(guild) {
   }
 }
 
-// ustaw kategorię, uprawnienia i nazwę kanału wg stanu ticketu
+// ustaw kategorię, uprawnienia i nazwę kanału wg stanu ticketa
 async function zastosuj(guild, ch, t) {
   const typ = typTicketu(t);
   const parentId = ids.categoryId(guild.id, typ.category) || ch.parentId;
@@ -102,11 +110,11 @@ async function zastosuj(guild, ch, t) {
   await przenies(guild, ch, t);
   await ch.permissionOverwrites
     .set(uprawnienia(guild, parent, { userId: t.userId, members: t.members, claimedBy: t.claimedBy, locked, sellersIn: t.sellersIn }), powod)
-    .catch((err) => console.error('⚠️ Uprawnienia ticketu:', err.message));
+    .catch((err) => console.error('⚠️ Uprawnienia ticketa:', err.message));
   if (t.locked !== locked) await t.updateOne({ locked });
   t.locked = locked;
   // zmiana nazwy leci przez kolejkę (Discord pozwala na 2 zmiany w 10 min) – nic nie blokuje bota
   liczniki.zmien(ch, nazwa(typ, t.userTag, locked), powod);
 }
 
-module.exports = { nazwa, uprawnienia, zastosuj, ulozTickety, pusta };
+module.exports = { nazwa, uprawnienia, zastosuj, ulozTickety, nazwijKategorie, pusta };

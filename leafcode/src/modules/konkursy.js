@@ -34,7 +34,7 @@ function karta(guild, k) {
         ui.linia(e('zegar'), `**Koniec:** ${ui.ts(k.endAt, 'f')} (${ui.ts(k.endAt)})`),
       ].join('\n'),
     ],
-    rows: ui.stack(ui.button(`ks:join:${k.code}`, 'Weź udział w konkursie', e('prezent'), 'gray', koniec), ui.button(`ks:ile:${k.code}`, `W konkursie ${udzial} ${osob(n)}`, e('osoba'), 'gray', true)),
+    rows: ui.stack(ui.button(`ks:join:${k.code}`, 'Kliknij, aby wziąć udział!', e('prezent'), 'gray', koniec), ui.button(`ks:ile:${k.code}`, `W konkursie ${udzial} ${osob(n)}!`, e('osoba'), 'gray', true)),
     banner: 'giveaway',
     footer: 'Konkurs',
     ...naGore(guild.id, 'pingGiveaway'),
@@ -44,8 +44,8 @@ function karta(guild, k) {
 function wyniki(guild, komu) {
   const tk = ids.channelId(guild.id, 'tickets');
   const tresc = komu.length
-    ? `Gratulujemy ${wzmianki(komu)}. Nagrodę można **odebrać w tickecie**${tk ? `: <#${tk}>` : '.'}`
-    : 'Konkurs zakończył się **bez uczestników**.';
+    ? `**Gratulacje** ${wzmianki(komu)}! Nagroda czeka na __tickecie__${tk ? `: <#${tk}>` : '.'}`
+    : '**Nikt** nie wziął udziału w tym __konkursie__. Może **następnym** razem!';
   return ui.panel({
     title: null,
     blocks: [{ text: `${ui.sekcja(e('prezent'), 'Konkurs zakończony')}\n${ui.linia(e('osoba'), tresc)}`, thumbnail: guild.client.user.displayAvatarURL({ size: 256 }) }],
@@ -113,7 +113,7 @@ async function rozdaj(guild, k, komu) {
   const ch = await kanal(guild, k);
   await ch?.send({ ...wyniki(guild, komu), reply: { messageReference: k.messageId, failIfNotExists: false } }).catch((err) => console.error('⚠️ Wyniki konkursu:', err.message));
   const url = ids.channelUrl(guild.id, 'tickets');
-  const pv = ui.panel({ title: 'Wygrana w konkursie', icon: 'prezent', blocks: [ui.quote(`Gratulujemy wygranej: **${k.prize}**`, '')], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
+  const pv = ui.panel({ title: 'Wygrana w konkursie', blocks: [ui.quote(`**Gratulacje!** Twoja __nagroda__ to **${k.prize}**`, e('prezent'))], rows: url ? [ui.buttons(ui.linkButton(url, 'Odbierz nagrodę', e('prezent')))] : [], footer: 'Konkurs' });
   for (const id of komu) await (await guild.client.users.fetch(id).catch(() => null))?.send(pv).catch(() => {});
 }
 const koncze = new Set(); // tick i ręczne zakończenie naraz = jedno losowanie
@@ -138,18 +138,18 @@ async function zakoncz(guild, code) {
 // ktoś nie odebrał nagrody → w to miejsce losujemy nową osobę (jedną na raz) → komunikat dla administracji
 async function losujNowa(guild, code) {
   const k = await Giveaway.findOne({ guildId: guild.id, code, status: 'ended' }).lean();
-  if (!k) return ODP('Nie znaleziono **zakończonego konkursu**.', 'err');
+  if (!k) return ODP('**Nie ma** jeszcze żadnego __zakończonego konkursu__.', 'err');
   const odebrane = await Ticket.distinct('userId', { guildId: guild.id, type: 'nagroda', userId: { $in: k.winnerIds }, createdAt: { $gte: k.endAt } });
   const zamiast = k.winnerIds.find((id) => !odebrane.includes(id));
-  if (k.winnerIds.length && !zamiast) return ODP('Nagroda z tego konkursu została już **odebrana**.', 'info');
+  if (k.winnerIds.length && !zamiast) return ODP('**Ta nagroda** jest już __odebrana__.', 'info');
   const [nowa] = await losuj(guild, k.entrants.filter((id) => !k.winnerIds.includes(id) && !k.droppedIds.includes(id)), 1);
-  if (!zamiast || !nowa) return ODP('Brak **kolejnych uczestników** do wylosowania.', 'info');
+  if (!zamiast || !nowa) return ODP('**Nie ma** już kogo __wylosować__.', 'info');
   const po = await Giveaway.findOneAndUpdate({ _id: k._id, winnerIds: zamiast }, { $set: { 'winnerIds.$': nowa }, $push: { droppedIds: zamiast } }, { returnDocument: 'after' }).lean();
-  if (!po) return ODP('Brak **kolejnych uczestników** do wylosowania.', 'info');
+  if (!po) return ODP('**Nie ma** już kogo __wylosować__.', 'info');
   await odswiez(guild, po);
   await rozdaj(guild, po, [nowa]);
   await log(guild, 'serwer', 'Konkurs', [nagroda(k), ui.row('Wygrywa', `<@${nowa}>`, e('topka')), ui.row('Zamiast', `<@${zamiast}>`, e('zmiana'))]);
-  return ODP(`Nagrodę otrzymuje teraz <@${nowa}>.`);
+  return ODP(`**Nagroda** trafia teraz do <@${nowa}>!`);
 }
 
 // ───────────── ODBIÓR (ticket) ─────────────
@@ -167,7 +167,7 @@ async function widok(guild) {
   const opcje = (lista) => lista.map((k) => ({ label: `${ui.tnij(k.prize, 60)} (${osob(k.entrants.length)})`, value: k.code }));
   return ui.panel({
     title: 'Konkurs',
-    blocks: [trwaja.length ? trwaja.map((k) => ui.quote(`**${ui.tnij(k.prize, 60)}** - ${ui.code(osob(k.entrants.length))}, koniec ${ui.ts(k.endAt)}`)).join('\n') : ui.quote('Obecnie nie trwa **żaden konkurs**.', '')],
+    blocks: [trwaja.length ? trwaja.map((k) => ui.quote(`**${ui.tnij(k.prize, 60)}** - ${ui.code(osob(k.entrants.length))}, koniec ${ui.ts(k.endAt)}`)).join('\n') : ui.quote('**Nie trwa** teraz żaden __konkurs__.', e('info'))],
     rows: [
       trwaja.length ? ui.select('ks:end', 'Zakończ konkurs', opcje(trwaja)) : null,
       stare.length ? ui.select('ks:los', 'Wylosuj inną osobę', opcje(stare)) : null,
@@ -191,9 +191,9 @@ async function handle(i) {
     const trwa = { guildId: i.guildId, code, status: 'active', endAt: { $gt: new Date() } };
     const zapis = await Giveaway.updateOne({ ...trwa, entrants: { $ne: i.user.id } }, { $push: { entrants: i.user.id } });
     const wypis = zapis.modifiedCount ? null : await Giveaway.updateOne({ ...trwa, entrants: i.user.id }, { $pull: { entrants: i.user.id } });
-    if (wypis && !wypis.modifiedCount) return i.reply(ODP('Ten konkurs jest już **zakończony**.', 'info'));
+    if (wypis && !wypis.modifiedCount) return i.reply(ODP('**Ten konkurs** już się __skończył__.', 'info'));
     odswiezZaChwile(i.guild, code);
-    return i.reply(wypis ? ODP('Udział w konkursie został **anulowany**.', 'info') : ODP('Udział w konkursie został **zapisany**. Powodzenia.'));
+    return i.reply(wypis ? ODP('**Gotowe!** Nie bierzesz już __udziału__ w tym konkursie.', 'info') : ODP('**Bierzesz** udział w konkursie. __Powodzenia__!'));
   }
   // reszta tylko dla administracji
   if (!ids.isAdmin(i.member)) return i.reply(ODP(config.texts.errors.noAdmin, 'err'));
@@ -201,11 +201,11 @@ async function handle(i) {
   if (akcja === 'newM') {
     await i.deferReply({ flags: ui.EPH });
     const w = await start(i.guild, { prize: ui.wartosc(i, 'prize'), czas: ui.wartosc(i, 'czas'), winners: ui.wartosc(i, 'winners') }, i.user.id);
-    return i.editReply(ui.forReply(w.stop ? ODP(w.stop, 'err') : ODP(`Konkurs został opublikowany na <#${w.k.channelId}>.`)));
+    return i.editReply(ui.forReply(w.stop ? ODP(w.stop, 'err') : ODP(`**Konkurs** jest już na <#${w.k.channelId}>.`)));
   }
   if (akcja === 'end' || akcja === 'los') {
     await i.deferUpdate();
-    const odp = akcja === 'los' ? await losujNowa(i.guild, i.values[0]) : (await zakoncz(i.guild, i.values[0])) ? ODP('Konkurs został **zakończony**.') : ODP('Ten konkurs jest już **zakończony**.', 'info');
+    const odp = akcja === 'los' ? await losujNowa(i.guild, i.values[0]) : (await zakoncz(i.guild, i.values[0])) ? ODP('**Gotowe!** Konkurs jest __zakończony__.') : ODP('**Ten konkurs** już się __skończył__.', 'info');
     await i.editReply(ui.forEdit(await widok(i.guild)));
     return i.followUp(odp);
   }

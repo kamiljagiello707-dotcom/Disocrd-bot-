@@ -73,7 +73,7 @@ async function wybor(guild, lista) {
     const nazwa = m ? sellers.czysty(m.displayName) : (await guild.client.users.fetch(id).catch(() => null))?.username || id;
     return { label: ui.tnij(nazwa, 80), value: id, emoji: e('osoba') };
   }));
-  return ui.panel({ title: TX.title, blocks: [ui.quote(TX.pick, '')], rows: [ui.select('rv:kto', TX.placeholder, opcje)], ephemeral: true, footer: STOPKA });
+  return ui.panel({ title: TX.title, blocks: [ui.quote(TX.pick, e('osoba'))], rows: [ui.select('rv:kto', TX.placeholder, opcje)], ephemeral: true, footer: STOPKA });
 }
 
 // ───────────── RABAT ZA OPINIĘ (Panel ownera) ─────────────
@@ -109,7 +109,7 @@ function kartaNagrody(guildId, k) {
   const url = ids.channelUrl(guildId, 'products');
   return ui.panel({
     title: TX.rewardTitle,
-    blocks: [ui.zaczepka({ body: ui.fill(TX.reward, { pct: k.pct }), cta: 'Podaj kod w **formularzu zamówienia**.' }, 'konfetti', ui.row('Kod', ui.code(k.code), e('procent')), ui.row('Ważny do', ui.ts(k.expiresAt, 'f'), e('zegar')))],
+    blocks: [ui.zaczepka({ body: ui.fill(TX.reward, { pct: k.pct }), cta: '**Wpisz** ten kod przy __zamówieniu__!' }, 'konfetti', ui.row('Kod', ui.code(k.code), e('procent')), ui.row('Ważny do', ui.ts(k.expiresAt, 'f'), e('zegar')))],
     rows: url ? [ui.buttons(ui.linkButton(url, config.texts.products.title, e('koszyk')))] : [],
     ephemeral: true,
     footer: STOPKA,
@@ -131,7 +131,7 @@ async function handle(i) {
   const ch = id && (await i.guild.channels.fetch(id).catch(() => null));
   if (!ch) return i.reply(ODP(config.texts.errors.notSetup, 'err'));
   const ratings = Object.fromEntries(OCENY.map((o) => [o.id, Number(ui.wartosc(i, o.id))]));
-  if (Object.values(ratings).some((n) => !(n >= 1 && n <= 5))) return i.reply(ODP('Uzupełnij **wszystkie oceny**.', 'err'));
+  if (Object.values(ratings).some((n) => !(n >= 1 && n <= 5))) return i.reply(ODP('**Wybierz** ocenę w __każdym__ punkcie.', 'err'));
   await i.deferReply({ flags: ui.EPH });
   const number = await Counter.nastepny(`${i.guildId}:review`);
   const r = await Review.create({ guildId: i.guildId, number, userId: i.user.id, sellerId, text: ui.wartosc(i, 'text'), improve: ui.wartosc(i, 'improve'), ratings, channelId: ch.id });

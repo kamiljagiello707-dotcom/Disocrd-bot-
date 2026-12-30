@@ -37,8 +37,7 @@ function karta(guildId, zdanie, k) {
   const url = ids.channelUrl(guildId, 'products');
   return ui.panel({
     title: 'Wylosowany rabat',
-    icon: 'procent',
-    blocks: [ui.zaczepka({ body: zdanie, cta: 'Podaj kod w **formularzu zamówienia**.' }, 'konfetti', ui.row('Kod', ui.code(k.code), e('procent')), ui.row('Ważny do', ui.ts(k.expiresAt, 'f'), e('zegar')))],
+    blocks: [ui.zaczepka({ body: zdanie, cta: '**Wpisz** ten kod przy __zamówieniu__!' }, 'konfetti', ui.row('Kod', ui.code(k.code), e('procent')), ui.row('Ważny do', ui.ts(k.expiresAt, 'f'), e('zegar')))],
     rows: url ? [ui.buttons(ui.linkButton(url, config.texts.products.title, e('koszyk')))] : [],
     ephemeral: true,
     footer: TX.title,
@@ -50,8 +49,8 @@ async function losuj(i) {
   const klucz = `${i.guildId}:${i.user.id}`;
   if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return i.reply(ODP(config.texts.errors.blacklisted, 'err'));
   const odKiedy = i.user.createdTimestamp + D.minAccountDays * 24 * H;
-  if (odKiedy > Date.now()) return i.reply(ODP(`Twoje konto Discord jest **zbyt nowe**. Losowanie będzie dostępne ${ui.ts(odKiedy / 1000)}.`, 'err'));
-  if (losuja.has(klucz)) return i.reply(ODP('Losowanie jest **w toku**.', 'info'));
+  if (odKiedy > Date.now()) return i.reply(ODP(`**Twoje konto** Discord jest za __nowe__. Zapraszamy ${ui.ts(odKiedy / 1000)}.`, 'err'));
+  if (losuja.has(klucz)) return i.reply(ODP('**Chwila!** Właśnie __losujemy__.', 'info'));
   losuja.add(klucz);
   try {
     await i.deferReply({ flags: ui.EPH });
@@ -60,7 +59,7 @@ async function losuj(i) {
     const znowu = ost ? ost.createdAt.getTime() + D.cooldownH * H : 0;
     if (znowu > Date.now()) {
       // losowanie już było: przypominamy kod, który jeszcze czeka
-      const zdanie = `Dzisiejsze losowanie zostało **wykorzystane**. Następne ${ui.ts(znowu / 1000)}.`;
+      const zdanie = `**Losowanie** masz już za sobą. __Następne__ ${ui.ts(znowu / 1000)}.`;
       const [kod] = await kody.moje(i.guildId, i.user.id);
       return await odp(kod ? karta(i.guildId, zdanie, kod) : ODP(zdanie, 'info'));
     }
@@ -68,8 +67,8 @@ async function losuj(i) {
     const kod = w.pct ? await kody.osobisty(i.guildId, i.user.id, w.pct, D.codeValidH) : null;
     await DropRoll.create({ guildId: i.guildId, userId: i.user.id, rewardId: w.id, pct: w.pct, code: kod?.code });
     registry.refreshSoon(i.guild, 'drop', 2000); // licznik pod przyciskiem
-    if (!kod) return await odp(ODP(`Tym razem **bez rabatu**. Następne losowanie ${ui.ts((Date.now() + D.cooldownH * H) / 1000)}.`, 'info'));
-    await odp(karta(i.guildId, `Twój rabat na kolejne zamówienie: **-${w.pct}%**`, kod));
+    if (!kod) return await odp(ODP(`**Tym razem** __bez rabatu__. Następne losowanie ${ui.ts((Date.now() + D.cooldownH * H) / 1000)}.`, 'info'));
+    await odp(karta(i.guildId, `**Gratulacje!** Twój __rabat__ na następne zamówienie: **-${w.pct}%**`, kod));
     return await log(i.guild, 'serwer', 'Wylosowany rabat', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Rabat', ui.code(`-${w.pct}%`), e('procent')), ui.row('Kod', ui.code(kod.code), e('hashtag'))], { user: i.user });
   } finally {
     losuja.delete(klucz);

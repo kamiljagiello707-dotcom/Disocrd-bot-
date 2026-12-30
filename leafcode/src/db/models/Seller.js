@@ -15,7 +15,7 @@ const seller = new Schema(
     limitGr: { type: Number, default: 0, min: 0 }, // największe zamówienie (0 = bez limitu)
     skills: [String], // co sprzedaje (id z config.kadra.skills) – widać to na #nasza·kadra
     categoryId: { type: String, default: null }, // jego kategoria na przejęte tickety (bot tworzy ją przy pierwszym)
-    // zawieszenie: nie weźmie nowego ticketu, dopóki ktoś go nie zdejmie
+    // zawieszenie: nie weźmie nowego ticketa, dopóki ktoś go nie zdejmie
     suspendedAt: { type: Date, default: null },
     suspendedBy: { type: String, default: null },
     suspendReason: { type: String, default: '', maxlength: 200 },

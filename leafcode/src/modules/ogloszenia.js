@@ -25,7 +25,7 @@ const okienko = () =>
     { id: 'images', label: 'Zdjęcia (opcjonalnie)', type: 'file', required: false, maxValues: 4 },
   ]);
 // akapity zostają akapitami; bez ikonki przy każdej linii (jest już w nagłówku)
-const akapity = (txt) => txt.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => p.split('\n').filter((l) => l.trim()).map((l) => ui.quote(l, '')).join('\n')).join('\n\n');
+const akapity = (txt) => txt.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => p.split('\n').filter((l) => l.trim()).map((l) => ui.quote(l, e('megafon'))).join('\n')).join('\n\n');
 
 async function wyslij(i) {
   const cel = CELE.find((c) => c.key === ui.wartosc(i, 'where')) || CELE[0];
@@ -52,7 +52,7 @@ async function wyslij(i) {
   const msg = await ch.send({ ...p, files: [...p.files, ...zdjecia] });
   if (cel.znika) await pingnij(ch, { roles: role });
   await log(i.guild, 'serwer', 'Nowe ogłoszenie', [ui.row('Tytuł', ui.code(tytul), e('megafon')), ui.row('Kanał', `<#${ch.id}>`, e('hashtag')), ui.row('Dodaje', `<@${i.user.id}>`, e('korona')), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
-  return i.editReply(ui.forReply(ODP(`Ogłoszenie zostało opublikowane na <#${ch.id}>.`)));
+  return i.editReply(ui.forReply(ODP(`**Ogłoszenie** jest już na <#${ch.id}>.`)));
 }
 async function handle(i) {
   if (i.customId !== 'og:newM') return null;

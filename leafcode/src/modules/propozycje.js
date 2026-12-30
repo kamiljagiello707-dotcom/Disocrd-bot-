@@ -34,7 +34,7 @@ async function nowa(i) {
   const ch = id && (await i.guild.channels.fetch(id).catch(() => null));
   if (!ch) return i.reply(ODP(config.texts.errors.notSetup, 'err'));
   const text = ui.clean(ui.wartosc(i, 'text'));
-  if (text.length < 5) return i.reply(ODP('Propozycja musi mieć **co najmniej 5 znaków**.', 'err'));
+  if (text.length < 5) return i.reply(ODP('**Napisz** trochę więcej - co najmniej __5 znaków__.', 'err'));
   await i.deferReply({ flags: ui.EPH });
   const number = await Counter.nastepny(`${i.guildId}:proposal`);
   const p = await Proposal.create({ guildId: i.guildId, number, userId: i.user.id, text, channelId: ch.id });
@@ -42,7 +42,7 @@ async function nowa(i) {
   await Proposal.updateOne({ _id: p._id }, { messageId: msg.id });
   sticky.poWiadomosci(ch, 'proposals', 1500);
   await log(i.guild, 'serwer', `Propozycja #${number}`, [ui.row('Autor', kto(i.user), e('osoba')), ui.row('Propozycja', ui.code(text), e('zarowka')), ui.row('Wiadomość', msg.url, e('link'))], { user: i.user });
-  return i.editReply(ui.forReply(ODP('Dziękujemy. Propozycja została **opublikowana**.')));
+  return i.editReply(ui.forReply(ODP('**Dziękujemy** za __pomysł__! Teraz głosuje **cały serwer**.')));
 }
 async function odmowa(i) {
   if (ids.maRole(i.member, ['blacklisted', 'scammer'])) return config.texts.errors.blacklisted;
@@ -55,13 +55,13 @@ async function glosuj(i, p, strona) {
   const druga = strona === 'up' ? 'down' : 'up';
   const byl = p[strona].includes(i.user.id);
   const nowy = await Proposal.findOneAndUpdate({ _id: p._id, status: 'open' }, byl ? { $pull: { [strona]: i.user.id } } : { $addToSet: { [strona]: i.user.id }, $pull: { [druga]: i.user.id } }, { returnDocument: 'after' }).lean();
-  if (!nowy) return i.reply(ODP('Głosowanie jest już **zakończone**.', 'info'));
+  if (!nowy) return i.reply(ODP('**Głosowanie** jest już __zakończone__.', 'info'));
   return i.update(ui.forEdit(karta(nowy, await i.client.users.fetch(p.userId).catch(() => null))));
 }
 async function decyzja(i, p) {
   const status = DECYZJE[ui.wartosc(i, 'status')] ? ui.wartosc(i, 'status') : 'accepted';
   const nowy = await Proposal.findOneAndUpdate({ _id: p._id, status: 'open' }, { status, answer: ui.clean(ui.wartosc(i, 'answer')), decidedBy: i.user.id }, { returnDocument: 'after' }).lean();
-  if (!nowy) return i.reply(ODP('Decyzja została już **podjęta**.', 'info'));
+  if (!nowy) return i.reply(ODP('**Decyzja** jest już __podjęta__.', 'info'));
   const autor = await i.client.users.fetch(p.userId).catch(() => null);
   await i.update(ui.forEdit(karta(nowy, autor)));
   const [nazwa, ikona] = DECYZJE[status];

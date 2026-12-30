@@ -34,7 +34,7 @@ const nazwaMetody = (id) => config.payments.find((p) => p.id === id)?.name || id
 // kwota z prowizją (w górę do grosza)
 const zProwizja = (gr, m) => Math.ceil(gr * (1 + (m?.fee || 0) / 100));
 // za mała kwota na tę metodę → zdanie dla osoby, która to wpisała (null = w porządku)
-const zaMalo = (gr, m) => (m?.minGr && gr < m.minGr ? `Minimalna kwota dla metody **${m.name}** to ${ui.code(ui.zl(m.minGr))}.` : null);
+const zaMalo = (gr, m) => (m?.minGr && gr < m.minGr ? `**${m.name}** działa od ${ui.code(ui.zl(m.minGr))}.` : null);
 
 // ───────────── rekrutacja ─────────────
 // stanowiska z configu + zmiany właściciela → [{ id, name, role, icon, text, questions, open, slots, minAge, minLc, accountDays }]

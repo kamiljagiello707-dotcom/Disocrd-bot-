@@ -1,4 +1,4 @@
-// 🍂 LeafCode︲transkrypt HTML ticketu – wygląda jak Discord (awatary, kolory ról, wzmianki, linki, zdjęcia), ciemny motyw w kolorze marki.
+// 🍂 LeafCode︲transkrypt HTML ticketa – wygląda jak Discord (awatary, kolory ról, wzmianki, linki, zdjęcia), ciemny motyw w kolorze marki.
 // Zdjęcia z rozmowy są zapisane W PLIKU (linki Discorda wygasają po dobie), a nasze banery pomijamy – transkrypt jest lekki i czytelny.
 const path = require('path');
 const config = require('./config.js');
@@ -142,7 +142,7 @@ function renderItems(items, md, zdjecia = new Map()) {
     .join('');
 }
 
-// guild - serwer (role, kanały), channel - kanał ticketu, messages - od najstarszej, t - dane ticketu
+// guild - serwer (role, kanały), channel - kanał ticketa, messages - od najstarszej, t - dane ticketa
 async function renderTranscript({ guild, channel, messages, t, categoryLabel }) {
   const nazwy = new Map([[t.userId, t.userTag]]);
   for (const m of guild?.members?.cache?.values?.() || []) nazwy.set(m.id, m.displayName || m.user?.username);

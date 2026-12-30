@@ -23,9 +23,9 @@ module.exports = {
   autocomplete: (i) => i.respond(szukaj(i.options.getFocused()).slice(0, 25)), // Discord pokazuje max 25 naraz
   async execute(i) {
     const typ = znajdz(i.options.getString('typ'));
-    if (!typ) return i.reply(ui.notice('**Nie znaleziono** panelu. Wybierz go z podpowiedzi.', 'err'));
+    if (!typ) return i.reply(ui.notice('**Nie ma** takiego panelu. Wybierz go z __podpowiedzi__.', 'err'));
     await i.deferReply({ flags: ui.EPH });
     await registry.sendPanel(i.channel, typ);
-    return i.editReply(ui.forReply(ui.notice(`Panel **${TYTUL(typ)}** został opublikowany.`)));
+    return i.editReply(ui.forReply(ui.notice(`**Gotowe!** Panel __${TYTUL(typ)}__ już tu jest.`)));
   },
 };

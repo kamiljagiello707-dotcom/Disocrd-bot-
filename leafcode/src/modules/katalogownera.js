@@ -19,7 +19,7 @@ const KOGO = { kategoria: 'kategorię', oferta: 'pakiet', produkt: 'usługę' };
 const RODZAJ = { kategoria: 'a', oferta: 'y', produkt: 'a' }; // „Nowa kategoria”, „Nowy pakiet”
 const ILE = { kategoria: ['kategoria', 'kategorie', 'kategorii'], oferta: ['pakiet', 'pakiety', 'pakietów'], produkt: ['usługa', 'usługi', 'usług'] };
 const ODP = (tresc, rodzaj = 'ok') => ui.notice(tresc, rodzaj);
-const BRAK = () => ODP('Ta pozycja **nie istnieje** już w cenniku.', 'err');
+const BRAK = () => ODP('**Tej pozycji** nie ma już w __cenniku__.', 'err');
 const cenaTxt = (gr) => (gr / 100).toFixed(2);
 const limitTxt = (n) => (n === null ? 'Bez limitu' : String(n));
 const kto = (i, slowo) => ui.row(slowo, `<@${i.user.id}>`, e('korona'));
@@ -27,12 +27,12 @@ const opcje = (lista) => lista.map((x) => ({ label: x.name, value: x.key, emoji:
 
 // ───────────── WIDOKI ─────────────
 const karta = (title, blocks, rows, icon = 'metka') => ui.panel({ title, icon, blocks, rows, ephemeral: true });
-const pusto = (kind) => ui.quote(`Brak ${ILE[kind][2]}. Dodaj **${{ kategoria: 'pierwszą kategorię', oferta: 'pierwszy pakiet', produkt: 'pierwszą usługę' }[kind]}**.`, '');
+const pusto = (kind) => ui.quote(`**Nie ma** tu jeszcze ${ILE[kind][2]}. Dodaj **${{ kategoria: 'pierwszą kategorię', oferta: 'pierwszy pakiet', produkt: 'pierwszą usługę' }[kind]}**.`, e('info'));
 async function start(guildId) {
   const lista = await katalog.kategorie(guildId);
   return karta(
     TYTUL,
-    [lista.length ? ui.cta('Wybierz kategorię z listy **poniżej** lub dodaj nową.') : pusto('kategoria')],
+    [lista.length ? ui.cta('**Wybierz** kategorię z listy **__poniżej__** albo dodaj __nową__!') : pusto('kategoria')],
     [lista.length ? ui.select('kt:kat', 'Wybierz kategorię', opcje(lista)) : null, ui.buttons(ui.button('kt:nowa:kategoria', 'Dodaj kategorię', e('plus')))],
   );
 }
@@ -105,16 +105,16 @@ const linieCen = (lista) => lista.map((p, n) => `${n + 1}. ${p.name.replace(/=/g
 
 // nazwa bez znaków formatowania
 const nazwaZ = (s) => ui.clean(s).replace(/[*~|]/g, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-const zlaCena = (gr) => (gr === null ? '**Cenę** podaj jako liczbę, np. `100.00`.' : gr > K.maxOrder * 100 ? `Maksymalna **cena** to ${ui.code(ui.kwota(K.maxOrder))}.` : null);
+const zlaCena = (gr) => (gr === null ? '**Cenę** wpisz jako liczbę, np. __100.00__.' : gr > K.maxOrder * 100 ? `Maksymalna **cena** to ${ui.code(ui.kwota(K.maxOrder))}.` : null);
 // to, co wpisał właściciel → { dane } albo { blad }
 function czytaj(i, kind) {
   const name = nazwaZ(ui.wartosc(i, 'name'));
-  if (name.length < 2) return { blad: '**Nazwa** musi mieć co najmniej 2 znaki.' };
+  if (name.length < 2) return { blad: '**Nazwa** musi mieć co najmniej __2 znaki__.' };
   if (kind !== 'produkt') return { dane: { name, icon: config.emojis[ui.wartosc(i, 'icon')] ? ui.wartosc(i, 'icon') : K.icons[0][0] } };
   const priceGr = ui.wartosc(i, 'price') ? ui.grosze(ui.wartosc(i, 'price')) : 0; // 0 = wycena indywidualna
   if (zlaCena(priceGr)) return { blad: zlaCena(priceGr) };
   const ile = ui.wartosc(i, 'stock');
-  if (ile && !/^\d{1,5}$/.test(ile)) return { blad: '**Liczbę projektów** podaj jako liczbę, np. `3`.' };
+  if (ile && !/^\d{1,5}$/.test(ile)) return { blad: '**Liczbę projektów** wpisz jako liczbę, np. __3__.' };
   return { dane: { name, priceGr, info: nazwaZ(ui.wartosc(i, 'info')), stock: ile ? Number(ile) : null } };
 }
 // zdjęcia z okienka → { zdjecia } (null = nikt nic nie dodał) albo { blad }
@@ -122,7 +122,7 @@ const OBRAZ = /\.(png|jpe?g|gif|webp)$/i;
 async function czytajZdjecia(i) {
   const pliki = ui.pliki(i, 'photos').slice(0, K.photos);
   if (!pliki.length) return { zdjecia: null };
-  if (pliki.some((x) => !OBRAZ.test(x.name || ''))) return { blad: '**Zdjęcia** dodaj w formacie PNG, JPG, GIF lub WEBP.' };
+  if (pliki.some((x) => !OBRAZ.test(x.name || ''))) return { blad: '**Zdjęcia** dodaj jako __PNG, JPG, GIF__ albo **WEBP**.' };
   if (pliki.some((x) => x.size > K.photoMb * 1024 * 1024)) return { blad: `Maksymalny rozmiar **jednego zdjęcia** to ${ui.code(`${K.photoMb} MB`)}.` };
   const zdjecia = await Promise.all(pliki.map(async (x, n) => {
     const res = await fetch(x.url, { signal: AbortSignal.timeout(20_000) });
@@ -135,7 +135,7 @@ async function czytajZdjecia(i) {
 async function zapiszZdjecia(i, key) {
   const { zdjecia, blad } = await czytajZdjecia(i).catch((err) => {
     console.error('⚠️ Zdjęcia usługi:', err.message);
-    return { blad: 'Nie udało się pobrać **zdjęć**. Spróbuj ponownie.' };
+    return { blad: '**Zdjęcia** się __nie wczytały__. Spróbuj jeszcze raz.' };
   });
   if (blad) await i.followUp(ODP(blad, 'err')).catch(() => {});
   if (zdjecia) await katalog.ustawZdjecia(i.guildId, key, zdjecia);
@@ -201,7 +201,7 @@ async function zapiszCeny(i, key) {
     const m = /^\s*(\d{1,2})[.)].*=\s*([^=]+)$/.exec(linia);
     const p = m && lista[Number(m[1]) - 1];
     const gr = m && ui.grosze(m[2]);
-    if (!p || zlaCena(gr)) return i.reply(ODP(`Nieprawidłowa **linia**: ${ui.code(ui.tnij(linia, 90))}`, 'err'));
+    if (!p || zlaCena(gr)) return i.reply(ODP(`**Popraw** tę __linię__: ${ui.code(ui.tnij(linia, 90))}`, 'err'));
     if (p.priceGr !== gr) zmiany.push({ p, gr });
   }
   await i.deferUpdate();
@@ -252,8 +252,7 @@ async function handle(i) {
   if (akcja === 'us') {
     return i.update(ui.forEdit(ui.panel({
       title: 'Potwierdź usunięcie',
-      icon: 'uwaga',
-      blocks: [ui.quote(x.kind === 'produkt' ? `Usunąć usługę **${ui.doslownie(ui.clean(x.name))}** z cennika?` : `Usunąć **${ui.doslownie(ui.clean(x.name))}** wraz z całą zawartością?`, '')],
+      blocks: [ui.quote(x.kind === 'produkt' ? `Usunąć usługę **${ui.doslownie(ui.clean(x.name))}** z cennika?` : `Usunąć **${ui.doslownie(ui.clean(x.name))}** wraz z całą zawartością?`, e('uwaga'))],
       rows: [ui.buttons(ui.button(`kt:usOk:${x.key}`, `Usuń ${KOGO[x.kind]}`, e('kosz'), 'red'), ui.button(`kt:wroc:${x.key}`, 'Wróć', e('powrot')))],
       ephemeral: true,
       color: ui.KOLORY.err,

@@ -22,7 +22,7 @@ module.exports = {
     // bot nadaje rangi i układa ich kolejność, więc jego rola musi być nad nimi
     const moja = i.guild.members.me?.roles?.highest?.position ?? 0;
     const nizej = !w.kolejnosc || Object.values(state.get(i.guildId).roles).some((id) => (i.guild.roles.cache.get(id)?.position ?? -1) >= moja);
-    await i.editReply(ui.forReply(ui.notice([`Konfiguracja zakończona: ${dane}`, nizej ? 'Przesuń **rolę bota** na samą górę listy ról i użyj komendy `/setup` ponownie.' : ''].filter(Boolean).join('\n'), 'ok', 'Setup', [ui.buttons(ui.button('su:list', config.texts.oldChannels.button, ui.e('kosz')))])));
+    await i.editReply(ui.forReply(ui.notice([`**Gotowe!** Serwer jest __ustawiony__${dane ? `: ${dane}` : '.'}`, nizej ? '**Przeciągnij** rolę bota na __samą górę__ listy ról i wpisz `/setup` jeszcze raz.' : ''].filter(Boolean).join('\n'), 'ok', 'Setup', [ui.buttons(ui.button('su:list', config.texts.oldChannels.button, ui.e('kosz')))])));
     return log(i.guild, 'serwer', 'Setup', [ui.row('Nowe', dane, ui.e('plus')), ui.row('Wpisuje', `<@${i.user.id}>`, ui.e('osoba'))], { user: i.user });
   },
 };

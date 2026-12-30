@@ -53,7 +53,7 @@ async function ranking(guildId, limit = I.top) {
 registry.register('inviteTop', async (guild) => {
   const tx = config.texts.inviteTop;
   const linie = (await ranking(guild.id)).map((r, n) => ui.linia(n < 3 ? e(`nr${n + 1}`) : ui.code(`${n + 1}.`), `<@${r._id}> - ${ui.code(zapro(r.n))}`));
-  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'topka', ...(linie.length ? linie : [ui.quote(tx.empty, '')]))], rows: [ui.buttons(ui.button('iv:moje', tx.button, e('zaproszenie')))], banner: 'inviteTop', footer: tx.title });
+  return ui.panel({ title: tx.title, blocks: [ui.zaczepka(tx, 'topka', ...(linie.length ? linie : [ui.quote(tx.empty, e('info'))]))], rows: [ui.buttons(ui.button('iv:moje', tx.button, e('zaproszenie')))], banner: 'inviteTop', footer: tx.title });
 });
 
 // prywatnie: ile zaproszeń i które miejsce (cudze: /zaproszenia sprawdz osoba)
@@ -82,7 +82,7 @@ function karta(guild, member, { inviterId, razem, fake }) {
   return ui.panel({
     title: TX.title,
     blocks: [
-      { text: [ui.quote(ui.fill(tekst, { user: `<@${member.id}>`, inviter: `<@${inviterId}>`, n: ui.code(zapro(razem)) }), ''), '\u200b'].join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) },
+      { text: [ui.quote(ui.fill(tekst, { user: `<@${member.id}>`, inviter: `<@${inviterId}>`, n: ui.code(zapro(razem)) }), e('osoba')), '\u200b'].join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) },
       ui.cta(ui.fill(TX.hope, { channel: ids.channelMention(guild.id, 'inviteTop', '#ranking-zaproszeń') })),
       ...sekcja(guild.id),
     ],

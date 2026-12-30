@@ -19,7 +19,7 @@ registry.register('backup', async (guild) => {
   const z = zapis(guild.id);
   return ui.panel({
     title: TX.title,
-    blocks: [z ? ui.zaczepka(TX, 'tarcza') : ui.quote(TX.body, '')], // bez linku nie ma w co kliknąć
+    blocks: [z ? ui.zaczepka(TX, 'tarcza') : ui.quote(TX.body, e('tarcza'))], // bez linku nie ma w co kliknąć
     rows: [
       ui.buttons(z ? ui.linkButton(`https://discord.gg/${z.code}`, TX.button, e('link')) : ui.button('bk:soon', TX.soon, e('zegar'), 'gray', true)),
       z?.members ? ui.buttons(ui.button('bk:n', ui.fill(TX.members, { n: ui.odm(z.members, 'osoba', 'osoby', 'osób') }), e('osoby'), 'gray', true)) : null,

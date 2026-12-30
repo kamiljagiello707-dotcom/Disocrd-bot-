@@ -126,7 +126,7 @@ async function widokBestsellerow(guildId) {
   const best = (await liczby.bestsellery(guildId)).map((x) => x.p);
   const swieze = (await Promise.all(best.map((p) => katalog.produkt(guildId, p.key)))).filter(Boolean); // cena i terminy z tej chwili
   if (!swieze.length) return ODP(TX.none, 'info');
-  return karta(TX.best, [ui.quote(TX.bestBody, ''), 'sep', ...(await lista(guildId, swieze.slice(0, zmiesci(swieze, K.wyniki, 5, 4))))], [ui.buttons(doKategorii())], 'topka');
+  return karta(TX.best, [ui.quote(TX.bestBody, e('ogien')), 'sep', ...(await lista(guildId, swieze.slice(0, zmiesci(swieze, K.wyniki, 5, 4))))], [ui.buttons(doKategorii())], 'topka');
 }
 const okienkoSzukania = () => ui.modal('np:szukajM', SZ.title, [{ id: 'q', label: 'Nazwa lub słowo kluczowe', placeholder: 'np. bot do sklepu', min: 2, max: 60 }]);
 // zdjęcia usługi z bazy (jako świeże pliki)

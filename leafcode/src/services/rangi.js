@@ -1,4 +1,4 @@
-// 🍂 LeafCode︲RANGI: nazwa „ヽLeafCode™ • Właściciel” z ikonką na końcu.
+// 🍂 LeafCode︲RANGI: nazwa „ヽLεɑfCodε™ • Właściciel” z ikonką na końcu.
 // Serwer z 2. poziomem boostów → ikonki z folderu ikony-rang/ (plik = klucz roli z configu). Niżej Discord nie pozwala na ikonki rang,
 // więc na końcu nazwy stoi zwykłe emoji. Poziom wbity albo stracony → bot sam zamienia jedno na drugie (modules/rangi.js).
 // Ikonki, którą ktoś ustawił ręcznie, bot nie rusza – podmienia tylko swoją, gdy zmieni się plik.
@@ -24,7 +24,7 @@ const maIkony = (guild) => config.roleIcons !== false && Boolean(guild.features?
 const tryb = (guild) => (maIkony(guild) ? 'ikony' : 'emoji');
 const nazwa = (guild, def) => roleName(def.name, maIkony(guild) && plik(def.key) ? '' : def.emoji, def.raw);
 // wszystkie nazwy, po których bot pozna swoją rangę (z emoji i bez, poprzedni wygląd, goła nazwa)
-const znane = (def) => [def.name, ...(def.old || [])].flatMap((n) => [roleName(n, def.emoji, def.raw), roleName(n, '', def.raw), oldRoleName(n, def.emoji), n]);
+const znane = (def) => [def.name, ...(def.old || [])].flatMap((n) => [roleName(n, def.emoji, def.raw), roleName(n, '', def.raw), oldRoleName(n, def.emoji), ...(config.oldRoleStyles || []).flatMap((styl) => [styl, `${styl} ${def.emoji}`].map((x) => x.replace('{name}', () => n))), n]);
 
 // rangę boosterów robi sam Discord („Server Booster”): bot jej nie nada, ale może dać jej nazwę i ikonkę
 const boosterow = (guild) => guild.roles.premiumSubscriberRole || null;

@@ -64,7 +64,7 @@ async function dokoncz(guild, powiedz) {
     zle.length ? ui.row('Nie udało się usunąć', zle.slice(0, 10).map((id) => `<#${id}>`).join(' '), e('uwaga')) : null,
   ].filter(Boolean);
   const url = ids.channelUrl(guild.id, 'ownerPanel');
-  const wynik = (ephemeral) => ui.panel({ title: 'Nowe kanały', blocks: [[ui.quote(w ? TX.done : TX.doneOnly, ''), '', ...wiersze].join('\n')], rows: url ? [ui.buttons(ui.linkButton(url, config.texts.owner.title, e('korona')))] : [], footer: 'Setup', ephemeral });
+  const wynik = (ephemeral) => ui.panel({ title: 'Nowe kanały', blocks: [[ui.quote(w ? TX.done : TX.doneOnly, e('tak')), '', ...wiersze].join('\n')], rows: url ? [ui.buttons(ui.linkButton(url, config.texts.owner.title, e('korona')))] : [], footer: 'Setup', ephemeral });
   await powiedz?.(wynik(true)).catch(() => {}); // kanał, na którym ktoś kliknął, mógł właśnie zniknąć – dlatego to samo leci na PV
   const osoba = await guild.client.users.fetch(z.byId).catch(() => null);
   await osoba?.send(wynik(false)).catch(() => {});
@@ -91,7 +91,7 @@ async function handle(i) {
     return i.editReply(ui.forReply(ui.panel({
       title: TX.title,
       blocks: [[
-        ui.quote(TX.body, ''),
+        ui.quote(TX.body, e('uwaga')),
         '',
         ui.row('Do usunięcia', kanalow(p.nasze.length + p.obce.length), e('kosz')),
         nazwy.length ? ui.row('Spoza bota', `${nazwy.slice(0, 15).join(' ')}${nazwy.length > 15 ? ` + ${nazwy.length - 15}` : ''}`, e('hashtag')) : null,

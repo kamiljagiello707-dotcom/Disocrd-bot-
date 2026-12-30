@@ -13,8 +13,8 @@ async function uzyj(guildId, userId, wpis) {
   const d = await DiscountCode.findOneAndUpdate({ guildId, code, ownerId: userId, usedAt: null, expiresAt: { $gt: new Date() } }, { usedAt: new Date() }, { returnDocument: 'after' }).lean();
   if (d) return { code: d.code, pct: d.pct };
   const jest = await DiscountCode.findOne({ guildId, code, ownerId: userId }).lean();
-  if (!jest) return { stop: 'Ten kod rabatowy **nie jest przypisany** do Twojego konta.' };
-  return { stop: jest.usedAt ? 'Ten kod rabatowy został już **wykorzystany**.' : 'Ten kod rabatowy **wygasł**.' };
+  if (!jest) return { stop: '**Ten kod** nie jest z __Twojego konta__.' };
+  return { stop: jest.usedAt ? '**Ten kod** jest już __wykorzystany__.' : '**Ten kod** już __nie działa__.' };
 }
 const zwolnij = (guildId, userId, code) => DiscountCode.updateOne({ guildId, code, ownerId: userId }, { usedAt: null });
 

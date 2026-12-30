@@ -138,7 +138,7 @@ async function wyslijListe(guild) {
 // ───────────── PV ─────────────
 const pv = async (guild, userId, tytul, linie, rows = []) => (await guild.client.users.fetch(userId).catch(() => null))?.send(ui.panel({ title: tytul, blocks: [[].concat(linie).filter((x) => x !== null).join('\n')], rows, footer: TX.title })).catch(() => {});
 const doListy = (guild) => (ids.channelUrl(guild.id, 'settlements') ? [ui.buttons(ui.linkButton(ids.channelUrl(guild.id, 'settlements'), 'Opłać rozliczenie', e('ltc')))] : []);
-const przypomnienie = async (guild, id) => pv(guild, id, 'Przypomnienie', ui.quote(`Przypominamy o **nieopłaconym rozliczeniu**: ${ui.code(ui.zl(await dlug(guild.id, id)))}`, ''), doListy(guild));
+const przypomnienie = async (guild, id) => pv(guild, id, 'Przypomnienie', ui.quote(`**Czeka** na Ciebie __rozliczenie__ do opłacenia: ${ui.code(ui.zl(await dlug(guild.id, id)))}`, e('zegar')), doListy(guild));
 // po X dniach w południe; bot był wyłączony dłużej → leci tylko jedno
 async function przypomnij(guild) {
   const okres = await ostatnie(guild.id);
@@ -178,7 +178,7 @@ async function oplac(guild, sellerId, { dueIds, method = 'LTC', txid = '', byId 
   ], { color: ui.KOLORY.ok });
   if (!gr) return { gr, numery: [] };
   await odswiez(guild, moje.map((d) => d.number));
-  await pv(guild, sellerId, 'Rozliczenie opłacone', ui.quote(darowane ? `**Zwolnienie z opłaty**: ${ui.code(ui.zl(gr))}` : `Rozliczenie ${ui.code(ui.zl(gr))} zostało **opłacone**. Dziękujemy.`, ''));
+  await pv(guild, sellerId, 'Rozliczenie opłacone', ui.quote(darowane ? `**Zwolnienie z opłaty**: ${ui.code(ui.zl(gr))}` : `Rozliczenie ${ui.code(ui.zl(gr))} zostało **opłacone**. Dziękujemy.`, e('tak')));
   if (!(await dlug(guild.id, sellerId))) await zawieszenia.poWplacie(guild, sellerId);
   return { gr, numery: moje.map((d) => d.number) };
 }
@@ -201,17 +201,17 @@ const widokPlatnosci = (p) =>
       [ui.row('Wyślij', `${ui.code(ltc.ltcTxt(p.litoshi))} (${ui.zl(p.amountGr)})`, e('ltc')), ui.row('Kwota ważna', ui.ts(p.expiresAt), e('zegar'))].join('\n'),
       'sep',
       `${ui.sekcja(e('kopiuj'), 'Adres LTC:')}\n\`\`\`${p.address}\`\`\``,
-      ui.cta(`Po wysłaniu przelewu kliknij **${TX.txid}**.`),
+      ui.cta(`**Po wysłaniu** przelewu kliknij __${TX.txid}__!`),
     ],
     rows: [ui.buttons(ui.button('st:txid', TX.txid, e('lupa')))],
     ephemeral: true,
     footer: TX.title,
   });
 const swieze = (i, status) => ({ guildId: i.guildId, sellerId: i.user.id, status, createdAt: { $gte: new Date(Date.now() - C.maxWaitH * H) } });
-const NIC = 'Brak **należności** do uregulowania.';
-const W_TOKU = 'Przelew jest **weryfikowany**. Wynik prześlemy w wiadomości prywatnej.';
-const BEZ_LTC = 'Płatność LTC jest **niedostępna**. Skontaktuj się z administracją.';
-const BEZ_KURSU = 'Kurs LTC jest chwilowo **niedostępny**. Spróbuj ponownie za minutę.';
+const NIC = '**Nie masz** nic do __zapłaty__!';
+const W_TOKU = '**Sprawdzamy** Twój przelew. Wynik wyślemy na __PV__!';
+const BEZ_LTC = '**Wpłata LTC** jest teraz __niedostępna__. Napisz do administracji.';
+const BEZ_KURSU = '**Kurs LTC** się nie wczytał. Spróbuj __za minutę__.';
 // kwota za wszystkie zaległe opłaty; jej końcówka jest inna u każdej osoby, więc po przelewie widać, czyj jest
 async function wystaw(i, lista, adr) {
   const { cena } = await ltc.kurs();
@@ -236,13 +236,13 @@ async function zaplacLtc(i) {
 
 // ───────────── TXID ─────────────
 const POWOD = {
-  adres: 'Przelew został wysłany na **inny adres** LTC.',
-  malo: 'Otrzymana kwota jest **zbyt niska**. Skontaktuj się z administracją.',
-  stary: 'Przelew jest **starszy** niż rozliczenie.',
-  cudzy: 'Przelew należy do **innej osoby**.',
-  uzyty: 'Ten TXID został już **wykorzystany**.',
-  brak: '**Nie znaleziono** przelewu. Sprawdź TXID i spróbuj ponownie.',
-  czas: 'Przelew **nie został potwierdzony** w wymaganym czasie. Skontaktuj się z administracją.',
+  adres: '**Ten przelew** poszedł na __inny adres__ LTC.',
+  malo: '**Kwota** z przelewu jest __za niska__. Napisz do administracji.',
+  stary: '**Ten przelew** jest __starszy__ niż rozliczenie.',
+  cudzy: '**Ten przelew** należy do __innej osoby__.',
+  uzyty: '**Ten TXID** był już __użyty__.',
+  brak: '**Nie widać** takiego przelewu. Sprawdź __TXID__ i spróbuj jeszcze raz.',
+  czas: '**Przelew** nie potwierdził się __na czas__. Napisz do administracji.',
 };
 // do której kwoty pasuje przelew (osoba mogła kliknąć „Zapłać LTC” kilka razy) → { wynik: 'ok' | 'czeka' | powód, p, wplynelo }
 async function ocen(platnosci, tx) {
@@ -271,7 +271,7 @@ const opisLogu = (sellerId, txid, wplynelo) => [ui.row('Developer', `<@${sellerI
 
 async function podanyTxid(i) {
   const txid = /(?<![a-f0-9])[a-f0-9]{64}(?![a-f0-9])/i.exec(ui.wartosc(i, 'txid'))?.[0].toLowerCase(); // można wkleić też cały link z przeglądarki bloków
-  if (!txid) return ODP('Nieprawidłowy **TXID**. Wymagane są 64 znaki.', 'err');
+  if (!txid) return ODP('**Zły TXID** - powinien mieć __64 znaki__.', 'err');
   const lista = await niezaplacone(i.guildId, i.user.id);
   if (!lista.length) return ODP(NIC, 'info');
   if (await LtcPayment.exists({ txid, $or: [{ sellerId: { $ne: i.user.id } }, { status: 'paid' }] })) return ODP(POWOD.uzyty, 'err');
@@ -324,7 +324,7 @@ async function handle(i) {
 async function sprawdz(guild, p) {
   const odrzuc = async (wynik, wplynelo) => {
     await LtcPayment.updateOne({ _id: p._id, status: 'checking' }, { $set: { status: wynik === 'czas' ? 'expired' : 'waiting', note: goly(POWOD[wynik]) }, $unset: { txid: 1 } });
-    await pv(guild, p.sellerId, 'Wpłata LTC', ui.quote(POWOD[wynik], ''), doListy(guild));
+    await pv(guild, p.sellerId, 'Wpłata LTC', ui.quote(POWOD[wynik], e('info')), doListy(guild));
     await log(guild, 'finanse', 'Wpłata LTC odrzucona', [...opisLogu(p.sellerId, p.txid, wplynelo), ui.row('Powód', ui.code(goly(POWOD[wynik])), e('nie'))], { color: ui.KOLORY.err });
   };
   const minelo = Date.now() - p.txidAt.getTime();

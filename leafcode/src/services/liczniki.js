@@ -1,4 +1,4 @@
-// 🍂 LeafCode︲liczniki w nazwach kanałów („✅│legit-checki→142”) i na kanałach głosowych u góry serwera („💼│Klienci: 12”).
+// 🍂 LeafCode︲liczniki w nazwach kanałów („✅ヽlεgιt·chεckι➔142”) i na kanałach głosowych u góry serwera („🧡ヽKlιεncι: 12”).
 // Discord pozwala zmienić nazwę kanału max 2 razy na 10 min – dlatego zmiany idą przez kolejkę:
 // zapamiętujemy tylko NAJNOWSZĄ nazwę, a zmiana leci, gdy limit na to pozwala (nic się nie gubi i nic nie blokuje bota).
 const config = require('../config.js');
@@ -11,6 +11,11 @@ const LIMIT = 2;
 const OKNO = 10 * 60 * 1000;
 const historia = new Map(); // channelId → [czasy zmian]
 const czeka = new Map(); // channelId → { nazwa, timer }
+const swieze = (id) => (historia.get(id) || []).filter((t) => Date.now() - t < OKNO);
+const zapiszZmiane = (id) => historia.set(id, [...swieze(id), Date.now()]);
+// Discord gubi czasem znak FE0F przy emotce – to dalej ta sama nazwa
+const goly = (nazwa) => String(nazwa).replace(/\uFE0F/g, '');
+const taSama = (a, b) => goly(a) === goly(b);
 
 const definicje = () => config.categories.flatMap((k) => k.channels).filter((c) => c.counter);
 
@@ -39,27 +44,39 @@ async function nazwa(guild, def) {
 
 // (używa tego też kłódka w tickecie – services/klodka.js)
 function zmien(ch, nowa, powod = 'Licznik') {
-  const teraz = Date.now();
-  const h = (historia.get(ch.id) || []).filter((t) => teraz - t < OKNO);
-  historia.set(ch.id, h);
+  const h = swieze(ch.id);
   const stary = czeka.get(ch.id);
-  if (ch.name === nowa) {
+  if (taSama(ch.name, nowa)) {
     clearTimeout(stary?.timer); // kanał ma już dobrą nazwę – zaplanowana zmiana nie może jej popsuć
     return czeka.delete(ch.id);
   }
   if (stary) return (stary.nazwa = nowa); // już czeka w kolejce – podmieniamy tylko nazwę
-  const za = h.length < LIMIT ? 0 : h[0] + OKNO - teraz + 1000;
+  const za = h.length < LIMIT ? 0 : h[0] + OKNO - Date.now() + 1000;
   const wpis = { nazwa: nowa };
   wpis.timer = setTimeout(async () => {
     czeka.delete(ch.id);
     const aktualny = await ch.guild.channels.fetch(ch.id).catch(() => null);
-    if (!aktualny || aktualny.name === wpis.nazwa) return;
-    historia.set(ch.id, [...(historia.get(ch.id) || []), Date.now()]);
+    if (!aktualny || taSama(aktualny.name, wpis.nazwa)) return;
+    zapiszZmiane(ch.id);
     await aktualny.setName(wpis.nazwa, powod).catch((e) => console.error('⚠️ Nazwa kanału:', e.message));
   }, za);
   wpis.timer.unref?.();
   czeka.set(ch.id, wpis);
   return null;
+}
+
+// zmiana od razu (nowy wygląd serwera – setup.js). Gdy Discord każe poczekać, bot nie stoi w miejscu: zmiana dokończy się sama w tle
+const CIERPLIWOSC = 5000;
+async function zmienTeraz(ch, nowa, powod) {
+  if (taSama(ch.name, nowa)) return;
+  if (swieze(ch.id).length >= LIMIT) return void zmien(ch, nowa, powod);
+  clearTimeout(czeka.get(ch.id)?.timer);
+  czeka.delete(ch.id);
+  zapiszZmiane(ch.id);
+  let zegar;
+  const czas = new Promise((ok) => { zegar = setTimeout(ok, CIERPLIWOSC); });
+  await Promise.race([ch.setName(nowa, powod).catch((e) => console.error(`⚠️ Nazwa kanału ${ch.name}:`, e.message)), czas]);
+  clearTimeout(zegar);
 }
 
 // po sprzedaży i zwrocie
@@ -78,4 +95,4 @@ async function odswiez(guild, tylko) {
   }
 }
 
-module.exports = { zmien, odswiez, poSprzedazy, nazwa, wartosc };
+module.exports = { zmien, zmienTeraz, odswiez, poSprzedazy, nazwa, wartosc };

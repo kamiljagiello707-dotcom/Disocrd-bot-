@@ -36,8 +36,10 @@ const litery = (s) => {
 };
 // przycisk, opcja menu, „Wybierz…”: zwykłe litery, a marka jak wszędzie
 const etykieta = (s) => pozaStalymi(s, samaMarka).replace(/[\uE000\uE001]/g, '');
+// Każde Słowo Z Wielkiej Litery (nagłówki, nazwy danych, przyciski, opcje menu); linki, kody, nicki i to, co przejdzie przez doslownie(), zostają bez zmian
+const duze = (s) => pozaStalymi(s, (t) => t.replace(/(?<![\p{L}\p{N}'’.#@_/-])\p{Ll}/gu, (c) => c.toUpperCase()));
 // nagłówek: „Panel klienta” → „Pɑnεl Klιεntɑ” (jedna linia, bez znaków, które rozbiłyby ramkę)
-const naglowek = (s) => pozaStalymi(String(s ?? '').replace(/`/g, 'ˋ').replace(/\s+/g, ' ').trim(), ozdob).replace(/[\uE000\uE001]/g, '');
+const naglowek = (s) => pozaStalymi(duze(String(s ?? '')).replace(/`/g, 'ˋ').replace(/\s+/g, ' ').trim(), ozdob).replace(/[\uE000\uE001]/g, '');
 
 // słowa do nazwy kanału: „topka zaproszeń” → „topkɑ·zɑproszεń”
 const slowa = (nazwa) => wNazwach(String(nazwa ?? '').trim().toLowerCase().split(/[\s_-]+/).filter(Boolean).join(SYM.dot));
@@ -81,4 +83,4 @@ const bezOgonkow = (s) => String(s ?? '').normalize('NFKD').replace(/[\u0300-\u0
 // nick do nazwy kanału: małe litery, bez znaków specjalnych
 const cleanNick = (nick) => bezOgonkow(nick).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) || 'klient';
 
-module.exports = { SYM, litery, etykieta, doslownie, naglowek, channelName, counterName, bezLicznika, voiceName, ticketChannelName, categoryName, ownCategoryName, isOwnCategory, roleName, oldRoleName, brandText, bezOgonkow, cleanNick };
+module.exports = { SYM, litery, duze, etykieta, doslownie, naglowek, channelName, counterName, bezLicznika, voiceName, ticketChannelName, categoryName, ownCategoryName, isOwnCategory, roleName, oldRoleName, brandText, bezOgonkow, cleanNick };

@@ -268,34 +268,12 @@ module.exports = {
       ['p_hosting', 'Hosting'], ['p_sklep', 'Sklep'], ['p_wymiana', 'Wymiana'], ['p_rakieta', 'Rakieta'], ['p_domena', 'Domena'], ['p_wsparcie', 'Wsparcie'], ['p_baza', 'Baza danych'], ['p_api', 'Integracja'], ['p_animacja', 'Animacja'], ['p_wizytowka', 'Wizytówka'],
       ['p_gra', 'Gry'], ['p_ai', 'AI'], ['p_jezyk', 'Języki'], ['p_ekspres', 'Ekspres'], ['p_inne', 'Inne'],
     ],
-    // pytania w okienku zamówienia – zależą od IKONKI kategorii (inna ikonka = „inne”); max 3, bo zostają jeszcze metoda płatności i kod rabatowy
+    // pytania w okienku zamówienia, zaraz pod menu z usługą; najwyżej 2, bo zostają jeszcze metoda płatności i kod rabatowy
     // short = etykieta w podsumowaniu ticketa
-    pytania: {
-      p_bot: [
-        { id: 'nazwa', label: 'Nazwa serwera', placeholder: 'np. PixelShop', max: 80 },
-        { id: 'opis', label: 'Funkcje i wymagania', style: 'paragraph', placeholder: 'np. tickety, cennik, legit checki, kolor fioletowy', max: 900 },
-        { id: 'termin', label: 'Oczekiwany termin (opcjonalnie)', placeholder: 'np. do piątku', max: 80, required: false },
-      ],
-      p_strona: [
-        { id: 'nazwa', label: 'Nazwa strony lub marki', short: 'Nazwa strony', placeholder: 'np. PixelShop', max: 80 },
-        { id: 'opis', label: 'Zawartość i wygląd strony', style: 'paragraph', placeholder: 'np. cennik, zespół, regulamin, ciemny motyw', max: 900 },
-        { id: 'termin', label: 'Oczekiwany termin (opcjonalnie)', placeholder: 'np. do końca miesiąca', max: 80, required: false },
-      ],
-      p_grafika: [
-        { id: 'nazwa', label: 'Nazwa marki', placeholder: 'np. PixelShop', max: 80 },
-        { id: 'opis', label: 'Zakres i styl grafiki', style: 'paragraph', placeholder: 'np. 20 emotek i banery, kolor niebieski', max: 900 },
-        { id: 'termin', label: 'Oczekiwany termin (opcjonalnie)', placeholder: 'np. w ciągu tygodnia', max: 80, required: false },
-      ],
-      p_serwer: [
-        { id: 'nazwa', label: 'Nazwa serwera', placeholder: 'np. PixelShop', max: 80 },
-        { id: 'opis', label: 'Układ i przeznaczenie serwera', style: 'paragraph', placeholder: 'np. sklep, około 40 kanałów, role w kolorach marki', max: 900 },
-        { id: 'termin', label: 'Oczekiwany termin (opcjonalnie)', placeholder: 'np. do weekendu', max: 80, required: false },
-      ],
-      inne: [
-        { id: 'nazwa', label: 'Projekt, którego dotyczy usługa', short: 'Projekt', placeholder: 'np. bot PixelShop', max: 80 },
-        { id: 'opis', label: 'Dodatkowe informacje (opcjonalnie)', style: 'paragraph', placeholder: 'np. domena jest już wykupiona', max: 900, required: false },
-      ],
-    },
+    pytania: [
+      { id: 'opis', label: 'Opis projektu', style: 'paragraph', placeholder: 'np. PixelShop, tickety, cennik i legit checki, kolor fioletowy', max: 900 },
+      { id: 'termin', label: 'Oczekiwany termin (opcjonalnie)', placeholder: 'np. do piątku', max: 80, required: false },
+    ],
     // [kategoria, ikonka, [[oferta, ikonka, [[usługa, czas realizacji albo okres i zakres (po przecinku), cena (0 = wycena indywidualna), ile projektów naraz (brak = bez limitu)]…]]…]]
     start: [
       ['Boty Discord', 'p_bot', [
@@ -846,7 +824,6 @@ module.exports = {
       gone: '**Tej usługi** już __nie ma__ w ofercie.',
       none: '**Ta oferta** jest jeszcze __w przygotowaniu__. Zajrzyj **niebawem**!',
       soldLong: '**Wszystkie terminy** są teraz __zajęte__. Gdy zwolni się miejsce, napiszemy na {channel}.',
-      pickInfo: '**Wybierz** usługę z cennika i **kliknij** __Zamów__!', // ticket → Zamówienie
     },
     search: {
       title: 'Wyszukaj usługę',
@@ -860,6 +837,8 @@ module.exports = {
     // zamówienie z cennika i wycena (modules/zamowienie.js)
     order: {
       title: 'Zamówienie',
+      service: 'Co chcesz zamówić?', // menu z usługami w okienku
+      servicePh: 'Wybierz usługę',
       quoteTitle: 'Wycena projektu',
       fix: 'Popraw dane', // przycisk pod komunikatem o błędzie – wpisane odpowiedzi zostają
       method: 'Metoda płatności',

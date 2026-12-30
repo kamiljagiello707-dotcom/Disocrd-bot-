@@ -49,8 +49,6 @@ async function produkty(guildId) {
 // ───────────── CENY ─────────────
 // cena 0 = wycena indywidualna, kwotę podaje developer w tickecie
 const cena = (gr) => (gr ? ui.zl(gr) : config.texts.products.custom);
-// najniższa cena z listy (0 = wszystko jest do wyceny)
-const najtaniej = (lista) => lista.map((p) => p.priceGr).filter(Boolean).sort((a, b) => a - b)[0] || 0;
 
 // ───────────── WOLNE TERMINY ─────────────
 // ile miejsc trzymają otwarte tickety → Map(klucz → ile)
@@ -206,4 +204,4 @@ async function szukaj(guildId, tekst) {
   return wynik.sort((a, b) => b.punkty - a.punkty).map((x) => x.p);
 }
 
-module.exports = { LIMIT, opis, kategorie, dzieci, jeden, produkt, produkty, cena, najtaniej, zajete, wolne, zajmij, sprawdzMiejsca, dodaj, zmien, usun, ustawZdjecia, zdjecia, zasiej, szukaj };
+module.exports = { LIMIT, opis, kategorie, dzieci, jeden, produkt, produkty, cena, zajete, wolne, zajmij, sprawdzMiejsca, dodaj, zmien, usun, ustawZdjecia, zdjecia, zasiej, szukaj };

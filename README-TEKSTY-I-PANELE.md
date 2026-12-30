@@ -613,14 +613,15 @@ Emotki kanałów pasują do **funkcji i klimatu**: 🍁 ticket, 💻 cennik, �
 Tak robimy cennik od teraz: **mało przycisków, emotki w `[ ]`, po nazwie dwukropek**.
 
 **Znaczki w cenniku** (tylko tu i w kalkulatorze, reszta bota zostaje przy `︲`):
-- Emotka w nawiasach kwadratowych zamiast `emotka︲`: `` > [🤖] **Boty Discord:** od `20.00 PLN` ``.
-- Po nazwie zawsze `:`, a po nim cena w pigułce.
+- Emotka w nawiasach kwadratowych zamiast `emotka︲`: `` > [🤖] **Bot Shop:** `30.00 PLN` ``.
+- Po nazwie zawsze `:`, a po nim jedna krótka pigułka (dwie łamią się na telefonie).
+- **Na panelu nie ma cen ani „od … PLN”.** Ceny klient widzi dopiero po wybraniu kategorii.
 
 **Ile czego w każdym widoku:**
 
 | Widok | Co jest w środku | Co można kliknąć |
 |---|---|---|
-| Panel na kanale | zaczepka, ogólny przegląd („Boty Discord: od 20.00 PLN”), szare „Wybierz…” | **1 menu**, zero przycisków |
+| Panel na kanale | zaczepka, ogólny przegląd bez cen („Boty Discord: 4 usługi”), szare „Wybierz…” | **1 menu**, zero przycisków |
 | Kategoria | wszystkie usługi z cenami pod nazwami pakietów | **1 menu** z usługami, ostatnia opcja: „Inna kategoria” |
 | Usługa | Cena, Czas realizacji, Zakres, Wolne terminy, zdjęcia | **2 przyciski**: „Zamów” i „Wróć” |
 | Wyniki wyszukiwania | znalezione usługi z cenami | 1 menu i „Wyszukaj ponownie” |
@@ -628,6 +629,16 @@ Tak robimy cennik od teraz: **mało przycisków, emotki w `[ ]`, po nazwie dwukr
 - „Najczęściej wybierane” to opcja w menu, a nie osobny przycisk.
 - Nigdy: rząd „Zamów”, „Zamów”, „Zamów” przy każdej usłudze ani strzałki stron.
 - `[✔]` = są wolne terminy, `[✖]` = zajęte. Promocja: `` `16.00 PLN` zamiast ~~`20.00 PLN`~~ ``.
+
+### Formularz zamówienia (poprawka właściciela, 30.12.2026)
+`Zamówienie usługi` na ticketach **od razu** otwiera formularz, bez odsyłania do cennika:
+1. **Menu `Co chcesz zamówić?`** z usługami z cennika. Pod nazwą cena i czas: `30.00 PLN, do 3 dni`. Są tam też `Bot Custom`, `Strona Custom` i `Grafika Custom` z dopiskiem `Wycena indywidualna`.
+2. Opis projektu.
+3. Oczekiwany termin (opcjonalnie).
+4. Metoda płatności (menu).
+5. Kod rabatowy (opcjonalnie).
+
+`Zamów` w cenniku otwiera ten sam formularz z usługą już zaznaczoną. Usług bez wolnych terminów nie ma w menu.
 
 ### Utwórz middlemana
 - **Kanał:** `🛡️ヽutwórz·mιddlεmɑnɑ`, zaraz pod ticketami.

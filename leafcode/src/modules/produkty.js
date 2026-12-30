@@ -21,6 +21,8 @@ function wSrodku(nazwy) {
   while (ile > 1 && nazwy.slice(0, ile).join(', ').length > (ile < nazwy.length ? 38 : 46)) ile -= 1;
   return nazwy.slice(0, ile).join(', ') + (ile < nazwy.length ? ' i inne' : '');
 }
+// pakiet → co w nim jest • kategoria → jakie są w niej usługi
+const opcjeKategorii = (guildId, lista) => Promise.all(lista.map(async (k) => ({ label: k.name, description: wSrodku((await zUslugami(guildId, k)).flatMap((x) => x.lista).map((p) => p.name)), value: k.key, emoji: e(k.icon) })));
 const opcje = (guildId, lista) => Promise.all(lista.map(async (x) => ({ label: x.name, description: wSrodku((await katalog.dzieci(guildId, x.key)).map((y) => y.name)), value: x.key, emoji: e(x.icon) })));
 const zWielkiej = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // usługi do wyboru; ikonka = pakiet, w którym są, a opis = czas i zakres
@@ -30,22 +32,18 @@ const START = 'start'; // wartość opcji „Inna kategoria”
 const BEST = 'top'; // wartość opcji „Najczęściej wybierane”
 const MENU = 25; // tyle opcji mieści menu Discorda
 
+// pakiety z kategorii, w których coś jest → [{ o: pakiet, lista: [usługi] }]
+const zUslugami = async (guildId, k) => (await Promise.all((await katalog.dzieci(guildId, k.key)).map(async (o) => ({ o, lista: await katalog.dzieci(guildId, o.key) })))).filter((x) => x.lista.length);
+
 // ───────────── LISTA CEN ─────────────
 const nazwa = (s) => `**${ui.doslownie(ui.duze(ui.clean(s)))}:**`;
-// najniższa cena z listy usług (już z promocją); wszystko do wyceny = „Wycena indywidualna”
-function odIlu(lista, trwa, kategoria) {
-  const gr = katalog.najtaniej(lista.filter((p) => p.priceGr).map((p) => ({ priceGr: promocje.cena(p, promocje.dla(trwa, p, kategoria)) })));
-  return gr ? `od ${ui.code(ui.zl(gr))}` : ui.code(TX.custom);
-}
-// cały cennik w skrócie: „[ikonka] Boty Discord: od 20.00 PLN”
-async function przeglad(guildId, kategorie, trwa) {
-  const wiersze = await Promise.all(kategorie.map(async (k) => {
-    const oferty = await katalog.dzieci(guildId, k.key);
-    const uslugi = (await Promise.all(oferty.map((o) => katalog.dzieci(guildId, o.key)))).flat();
-    return uslugi.length ? ui.linia(e(k.icon), `${nazwa(k.name)} ${odIlu(uslugi, trwa, k.key)}`) : null;
-  }));
-  return wiersze.filter(Boolean).join('\n');
-}
+const ileUslug = (n) => ui.code(ui.odm(n, 'usługa', 'usługi', 'usług'));
+// cennik w skrócie, jeszcze bez cen: „[ikonka] Boty Discord: 4 usługi”
+const przeglad = async (guildId, kategorie) =>
+  (await Promise.all(kategorie.map(async (k) => {
+    const n = (await zUslugami(guildId, k)).flatMap((x) => x.lista).length;
+    return n ? ui.linia(e(k.icon), `${nazwa(k.name)} ${ileUslug(n)}`) : null;
+  }))).filter(Boolean).join('\n');
 // „[✔] Bot Shop: 30.00 PLN” – ✔ są wolne terminy, ✖ zajęte
 function wierszCeny(p, z, trwa, kategoria) {
   const promo = p.priceGr && promocje.dla(trwa, p, kategoria);
@@ -61,12 +59,12 @@ const dopisek = (guildId) =>
     .map(([ikona, tekst, kanal, zapas]) => ui.linia(e(ikona), ui.fill(tekst, { channel: ids.channelMention(guildId, kanal, zapas) })))
     .join('\n');
 registry.register('products', async (guild) => {
-  const [kategorie, trwa, best] = await Promise.all([katalog.kategorie(guild.id), promocje.aktywne(guild.id), liczby.bestsellery(guild.id)]);
-  const menu = await opcje(guild.id, kategorie);
+  const [kategorie, best] = await Promise.all([katalog.kategorie(guild.id), liczby.bestsellery(guild.id)]);
+  const menu = await opcjeKategorii(guild.id, kategorie);
   if (best.length && menu.length < MENU) menu.push({ label: TX.best, description: wSrodku(best.map((x) => x.p.name)), value: BEST, emoji: e('ogien') });
   return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(TX, 'koszyk', await przeglad(guild.id, kategorie, trwa))],
+    blocks: [ui.zaczepka(TX, 'koszyk', await przeglad(guild.id, kategorie))],
     rows: [ui.select('np:kat', TX.placeholder, menu)],
     banner: 'products',
     footer: TX.title,
@@ -78,26 +76,23 @@ registry.register('search', async () => ui.panel({ title: SZ.title, blocks: [ui.
 
 // ───────────── WIDOKI ─────────────
 const karta = (title, blocks, rows) => ui.panel({ title, blocks, rows, ephemeral: true, cennik: true });
-async function widokKategorii(guildId, cta = TX.cta) {
+async function widokKategorii(guildId) {
   const lista = await katalog.kategorie(guildId);
   if (!lista.length) return ODP(TX.none, 'info');
-  const ceny = await przeglad(guildId, lista, await promocje.aktywne(guildId));
-  return karta(TX.title, [[ceny, ui.cta(cta)].filter(Boolean).join('\n\n')], [ui.select('np:kat', TX.placeholder, await opcje(guildId, lista))]);
+  return karta(TX.title, [[await przeglad(guildId, lista), ui.cta(TX.cta)].filter(Boolean).join('\n\n')], [ui.select('np:kat', TX.placeholder, await opcjeKategorii(guildId, lista))]);
 }
 // cała kategoria na jednej liście i jedno menu z usługami
 async function widokKategoria(guildId, k) {
-  const oferty = await katalog.dzieci(guildId, k.key);
   const tytul = ui.fill(TX.offer, { name: k.name });
-  const [trwa, z, uslugi] = await Promise.all([promocje.aktywne(guildId), katalog.zajete(guildId), Promise.all(oferty.map((o) => katalog.dzieci(guildId, o.key)))]);
-  const pelne = oferty.map((o, n) => ({ o, lista: uslugi[n] })).filter((x) => x.lista.length);
-  if (!pelne.length) return karta(tytul, [ui.quote(TX.none, e('info'))], [ui.select('np:kat', TX.placeholder, await opcje(guildId, await katalog.kategorie(guildId)))]);
+  const [trwa, z, pelne] = await Promise.all([promocje.aktywne(guildId), katalog.zajete(guildId), zUslugami(guildId, k)]);
+  if (!pelne.length) return karta(tytul, [ui.quote(TX.none, e('info'))], [ui.select('np:kat', TX.placeholder, await opcjeKategorii(guildId, await katalog.kategorie(guildId)))]);
   const inna = powrot(TX.otherCategory, START);
   const bloki = pelne.map(({ o, lista }) => [naglowek(o), ...lista.map((p) => wierszCeny(p, z, trwa, k.key))].join('\n'));
   const wszystkie = pelne.flatMap(({ o, lista }) => lista.map((p) => ({ p, icon: o.icon })));
   if (wszystkie.length < MENU && bloki.length <= 8 && bloki.join('').length <= 3000)
     return karta(tytul, [...bloki.flatMap((x) => [x, 'sep']), ui.cta(TX.ctaService)], [ui.select('np:us', TX.placeholderService, [...opcjeUslug(wszystkie), inna])]);
-  // za duża kategoria (menu ma 25 opcji, a wiadomość limit znaków): najpierw pakiet z najniższą ceną, potem usługa
-  const krotka = pelne.map(({ o, lista }) => ui.linia(e(o.icon), `${nazwa(o.name)} ${odIlu(lista, trwa, k.key)}`)).join('\n');
+  // za duża kategoria (menu ma 25 opcji, a wiadomość limit znaków): najpierw pakiet, potem usługa
+  const krotka = pelne.map(({ o, lista }) => ui.linia(e(o.icon), `${nazwa(o.name)} ${ileUslug(lista.length)}`)).join('\n');
   return karta(tytul, [krotka, 'sep', ui.cta(TX.ctaOffer)], [ui.select('np:of', TX.placeholderOffer, [...(await opcje(guildId, pelne.map((x) => x.o))).slice(0, MENU - 1), inna])]);
 }
 async function widokOferta(guildId, o) {
@@ -193,4 +188,4 @@ async function handle(i) {
   return null;
 }
 
-module.exports = { name: 'cennik usług', prefix: 'np', handle, widokZdjec, widokKategorii };
+module.exports = { name: 'cennik usług', prefix: 'np', handle, widokZdjec, widok };

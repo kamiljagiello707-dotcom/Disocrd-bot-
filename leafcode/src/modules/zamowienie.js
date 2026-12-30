@@ -1,6 +1,6 @@
 // 🍂 LeafCode︲ZAMÓWIENIA I WYCENY
-// ZAMÓWIENIE: „Zamów” przy usłudze → okienko z pytaniami dla tego rodzaju projektu (config.katalog.pytania), metodą płatności i kodem rabatowym → ticket
-// z odpowiedziami i ceną z cennika (z promocją, rabatem i prowizją metody). Ticket od razu zajmuje termin (services/katalog.js → zajmij).
+// ZAMÓWIENIE: „Zamówienie usługi” na ticketach albo „Zamów” w cenniku → jedno okienko: menu z usługą (z cennika jest już wybrana), pytania z configu
+// (config.katalog.pytania), metoda płatności i kod rabatowy → ticket z odpowiedziami i ceną z cennika (z promocją, rabatem i prowizją metody). Ticket od razu zajmuje termin (services/katalog.js → zajmij).
 // WYCENA: projekt spoza cennika → developer podaje kwotę w tickecie, a klient wybiera pod nią metodę płatności i od razu dostaje dane do wpłaty.
 // Coś się nie zgadza? „Popraw dane” otwiera okienko z tym, co klient już wpisał (odpowiedzi czekają 15 minut).
 const config = require('../config.js');
@@ -21,11 +21,11 @@ const TX = config.texts.products;
 const OR = config.texts.order;
 const RODZAJE = config.portfolio.kinds;
 const zajete = (guildId) => ui.fill(TX.soldLong, { channel: ids.channelMention(guildId, 'restock', '#wolne-terminy') });
-const pytaniaDla = (p) => K.pytania[p.kategoria.icon] || K.pytania.inne;
 const tekst = (i, id) => String(ui.wartosc(i, id) || '').trim();
 
 // ───────────── wpisane dane czekają na poprawkę ─────────────
 const CZEKA = 15 * 60 * 1000;
+const OKNO = 'zamowienie'; // okienko zamówienia (drugie to „wycena”)
 const wpisane = new Map(); // „serwer:osoba:co” → { dane, do }
 const zapamietaj = (i, co, dane) => {
   for (const [k, x] of wpisane) if (x.do < Date.now()) wpisane.delete(k);
@@ -45,15 +45,42 @@ const poleMetody = (guildId, wybrana) => ({
   id: 'method', label: OR.method, type: 'select', placeholder: 'Wybierz metodę',
   options: ustawienia.wlaczone(guildId).map((m) => ({ label: m.fee ? `${m.name} (+${String(m.fee).replace('.', ',')}%)` : m.name, value: m.id, emoji: e(m.emoji), default: m.id === wybrana })),
 });
-async function pokazZamowienie(i, { key } = {}) {
-  if (!key) return i.reply(await produkty.widokKategorii(i.guildId, TX.pickInfo)); // „Zamówienie usługi” z menu ticketów → najpierw wybór z cennika
-  const p = await katalog.produkt(i.guildId, key);
-  if (!p) return i.reply(ui.notice(TX.gone, 'err'));
-  if (!katalog.wolne(p, await katalog.zajete(i.guildId))) return i.reply(ui.notice(zajete(i.guildId), 'err'));
-  const bylo = poprzednie(i, key);
+const MENU = 25; // tyle opcji mieści menu Discorda
+// wolne usługi w kolejności z cennika
+async function wolneUslugi(guildId) {
+  const [kategorie, z] = await Promise.all([katalog.kategorie(guildId), katalog.zajete(guildId)]);
+  const pakiety = (await Promise.all(kategorie.map((k) => katalog.dzieci(guildId, k.key)))).flat();
+  const klucze = (await Promise.all(pakiety.map((o) => katalog.dzieci(guildId, o.key)))).flat().filter((p) => katalog.wolne(p, z)).map((p) => p.key);
+  return (await Promise.all(klucze.map((k) => katalog.produkt(guildId, k)))).filter(Boolean);
+}
+// cały cennik nie mieści się w jednym menu → najpierw kategoria, potem okienko
+async function wyborKategorii(guildId, uslugi) {
+  const kategorie = [...new Map(uslugi.map((p) => [p.kategoria.key, p.kategoria])).values()].slice(0, MENU);
+  return ui.panel({ title: OR.title, blocks: [ui.cta(TX.cta)], rows: [ui.select('zm:kat', TX.placeholder, kategorie.map((k) => ({ label: k.name, value: k.key, emoji: e(k.icon) })))], ephemeral: true });
+}
+// key = usługa wybrana już w cenniku, kat = kategoria z wyborKategorii
+async function pokazZamowienie(i, { key, kat } = {}) {
+  let uslugi = await wolneUslugi(i.guildId);
+  const p = uslugi.find((x) => x.key === key);
+  if (!uslugi.length || (key && !p)) return i.reply(ui.notice(key && !(await katalog.produkt(i.guildId, key)) ? TX.gone : zajete(i.guildId), 'err'));
+  const bylo = poprzednie(i, OKNO);
+  if (uslugi.length > MENU) {
+    const wKategorii = p?.kategoria.key || kat || uslugi.find((x) => x.key === bylo.usluga)?.kategoria.key;
+    if (!wKategorii) return i.reply(await wyborKategorii(i.guildId, uslugi));
+    uslugi = uslugi.filter((x) => x.kategoria.key === wKategorii);
+    // nawet kategoria jest za duża: z cennika bierzemy pakiet tej usługi, a z ticketów odsyłamy do jej listy
+    if (uslugi.length > MENU && !p) return i.reply(await produkty.widok(i.guildId, wKategorii));
+    if (uslugi.length > MENU) uslugi = uslugi.filter((x) => x.oferta.key === p.oferta.key);
+  }
+  const trwa = await promocje.aktywne(i.guildId);
+  const wybrana = key || bylo.usluga;
   return i.showModal(
-    ui.modal(`zm:form:${key}`, p.name, [
-      ...pytaniaDla(p).map((q) => ({ ...q, value: bylo[q.id] })),
+    ui.modal('zm:form', OR.title, [
+      {
+        id: 'usluga', label: OR.service, type: 'select', placeholder: OR.servicePh,
+        options: uslugi.map((x) => ({ label: x.name, description: [katalog.cena(promocje.cena(x, x.priceGr && promocje.dla(trwa, x))), katalog.opis(x.info, x.name).czas].filter(Boolean).join(', '), value: x.key, emoji: e(x.oferta.icon), default: x.key === wybrana })),
+      },
+      ...K.pytania.map((q) => ({ ...q, value: bylo[q.id] })),
       poleMetody(i.guildId, bylo.method),
       { id: 'code', label: OR.code, placeholder: `np. ${config.drop.codePrefix}7KQ2XM`, value: bylo.code, required: false, max: 20 },
     ]),
@@ -76,13 +103,13 @@ async function pokazWycene(i, pre = {}) {
 // ───────────── sprawdzenie okienka ─────────────
 const odpowiedzi = (i, pytania) => pytania.map((q) => ({ label: q.short || q.label, value: tekst(i, q.id).slice(0, 1000) })).filter((x) => x.value);
 // okienko → gotowe zamówienie albo { stop: dlaczego nie }; termin zajmujemy na końcu, gdy cała reszta się zgadza
-async function przygotuj(i, key) {
+async function przygotuj(i) {
+  const key = tekst(i, 'usluga');
   const p = await katalog.produkt(i.guildId, key);
   if (!p) return { stop: TX.gone };
-  const pytania = pytaniaDla(p);
-  const wpis = { method: tekst(i, 'method'), code: kody.zapis(tekst(i, 'code')) };
-  zapamietaj(i, key, { ...wpis, ...Object.fromEntries(pytania.map((q) => [q.id, tekst(i, q.id)])) });
-  const popraw = (tresc) => ({ stop: doPoprawy(tresc, key) });
+  const wpis = { usluga: key, method: tekst(i, 'method'), code: kody.zapis(tekst(i, 'code')) };
+  zapamietaj(i, OKNO, { ...wpis, ...Object.fromEntries(K.pytania.map((q) => [q.id, tekst(i, q.id)])) });
+  const popraw = (tresc) => ({ stop: doPoprawy(tresc, OKNO) });
   const m = ustawienia.wlaczone(i.guildId).find((x) => x.id === wpis.method); // brak = właściciel właśnie ją wyłączył
   if (!m) return popraw(OR.noMethod);
   const { promo, gr: unitGr } = await promocje.wycen(i.guildId, p); // cena z trwającej promocji
@@ -99,7 +126,7 @@ async function przygotuj(i, key) {
   const baseGr = unitGr ? kody.poKodzie(unitGr, k.pct) : 0;
   return {
     order: { itemKey: p.key, name: p.name, contents: p.info, unitGr, code: k.code || '', codePct: k.pct, promo: promo?.name || '', promoPct: promo?.pct || 0 },
-    answers: odpowiedzi(i, pytania), product: p.name, method: m.id, baseGr, priceGr: ustawienia.zProwizja(baseGr, m),
+    answers: odpowiedzi(i, K.pytania), product: p.name, method: m.id, baseGr, priceGr: ustawienia.zProwizja(baseGr, m),
     zwolnij,
     cofnij: k.code ? () => kody.zwolnij(i.guildId, i.user.id, k.code) : null,
   };
@@ -195,9 +222,10 @@ async function wybranaMetoda(i) {
 }
 
 async function handle(i) {
-  const [, akcja, key] = i.customId.split(':');
-  if (akcja === 'fix') return key === 'wycena' ? tickets.pokazFormularz(i, 'wycena') : tickets.pokazFormularz(i, 'zamowienie', { key });
-  if (akcja === 'form') return zaloz(i, 'zamowienie', key, () => przygotuj(i, key));
+  const [, akcja, co] = i.customId.split(':');
+  if (akcja === 'fix') return tickets.pokazFormularz(i, co === 'wycena' ? 'wycena' : OKNO);
+  if (akcja === 'kat') return tickets.pokazFormularz(i, OKNO, { kat: i.values[0] });
+  if (akcja === 'form') return zaloz(i, OKNO, OKNO, () => przygotuj(i));
   if (akcja === 'wycena') return zaloz(i, 'wycena', 'wycena', () => przygotujWycene(i));
   if (akcja === 'met') return wybranaMetoda(i);
   return null;

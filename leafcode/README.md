@@ -9,7 +9,7 @@ Wygląd i teksty są jak w BeachShop, tylko grzeczniej i pod studio kodu. **Menu
 ---
 
 ## 💻 Jak leci zamówienie
-1. Klient na `#cennik-usług` wybiera kategorię, potem usługę i klika `Zamów`. Na ticket trafia wszystko z formularza: nazwa serwera, wymagania, termin i metoda płatności.
+1. Klient na `#stwórz-ticket` wybiera `Zamówienie usługi`. W formularzu jest menu `Co chcesz zamówić?` z całym cennikiem (też `Bot Custom`, `Strona Custom`, `Grafika Custom`), a pod nim opis, termin, metoda płatności i kod rabatowy. Z `#cennik-usług` działa tak samo, tylko usługa jest już zaznaczona.
 2. Developer klika `Przejmij Ticketa`. Ticket wskakuje do jego kategorii.
 3. `Ustawienia Ticketa` → `Wyślij dane do płatności`. Klient dostaje numer i kwotę, a po przelewie klika `Zgłoś wpłatę`.
 4. Projekt gotowy? `Ustawienia Ticketa` → `Zrealizowano`.
@@ -44,7 +44,9 @@ Ktoś na Twoim serwerze kupuje od kogoś i nie chce ryzykować? Transakcji pilnu
 - **`#portfolio`:** developer wrzuca realizację ze zdjęciami przez `#panel-developera` → `Dodaj realizację`. Pod każdą jest `Zamów podobny projekt`.
 
 ## 💰 Jak zmienić ceny i usługi
-`#panel-ownera` → `Cennik`. Dodasz tam kategorię, pakiet albo usługę, zmienisz cenę, opis i liczbę wolnych miejsc. Cennik, wyszukiwarka i kalkulator odświeżą się same.
+`#panel-ownera` → `Cennik`. Dodasz tam kategorię, pakiet albo usługę, zmienisz cenę, opis i liczbę wolnych miejsc. Cennik, menu w formularzu, wyszukiwarka i kalkulator odświeżą się same.
+
+Discord mieści w jednym menu **25 opcji**. Masz więcej usług? Bot najpierw zapyta o kategorię, a dopiero potem pokaże formularz.
 
 **Ceny na start są przykładowe. Przejrzyj je, zanim otworzysz serwer.**
 

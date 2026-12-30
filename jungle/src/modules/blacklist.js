@@ -227,7 +227,8 @@ async function zeZgloszenia(i) {
   if (stop) return i.editReply(ui.forReply(ODP(stop, 'err')));
   const t = await tickets.zKanalu(i.channelId);
   await dodaj(i.guild, { kind: 'oszust', user, reason: ui.clean(ui.wartosc(i, 'powod')) || 'Oszustwo', proofs: (t?.proofs || []).map(({ url, name }) => ({ url, name })), by: i.user });
-  return i.editReply(ui.forReply(ODP(`<@${user.id}> jest już na __liście__.`)));
+  if (t) await i.channel.send(ui.info([ui.quote(TX.thanks, e('oszust'))], { title: 'Oszust Złapany', footer: 'Ticket', top: `<@${t.userId}>`, mentions: { users: [t.userId] } })).catch(() => {});
+  return i.editReply(ui.forReply(ODP(`<@${user.id}> **trafia** na __listę__!`)));
 }
 // siebie, botów i naszej ekipy nie da się wpisać
 async function nieMozna(i, user) {
@@ -256,7 +257,7 @@ async function zKomendy(i, kind) {
   await i.deferReply({ flags: ui.EPH });
   const pliki = ['dowod1', 'dowod2', 'dowod3'].map((n) => i.options.getAttachment(n)).filter(Boolean).map((a) => ({ url: a.url, name: a.name, size: a.size }));
   await dodaj(i.guild, { kind, user, reason, pliki, by: i.user });
-  return i.editReply(ui.forReply(ODP(`<@${user.id}> jest już na __liście__.`)));
+  return i.editReply(ui.forReply(ODP(`<@${user.id}> **trafia** na __listę__!`)));
 }
 
 // ktoś z listy wchodzi na serwer → kara jeszcze raz

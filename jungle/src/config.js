@@ -13,7 +13,7 @@ const IKONY = {
   blik: '📱', kodblik: '🔢', wplatomat: '🏧', psc: '🎟️', pscbez: '🎟️', mypsc: '🎟️', ltc: '🪙', krypto: '🪙', paypal: '🅿️', revolut: '💳', skrill: '👛', zen: '💳', vinted: '👕', bank: '🏦',
   ticket: '🎫', folder: '📁', hashtag: '#️⃣', czat: '💬', opinie: '📝', olowek: '✏️', kopiuj: '📋', link: '🔗',
   klodka: '🔒', otwarta: '🔓', weryfikacja: '✅', legit: '✅', ustawienia: '⚙️', odswiez: '🔄', kosz: '🗑️', dzwonek: '🔔',
-  zegar: '🕐', kalendarz: '📅', statystyki: '📊', zaproszenie: '📬', wyjscie: '🚪', topka: '🏆', regulamin: '📜', pinezka: '📌',
+  zegar: '🕐', kalendarz: '📅', statystyki: '📊', zaproszenie: '📬', wyjscie: '🚪', topka: '🏆', nr1: '🥇', nr2: '🥈', nr3: '🥉', regulamin: '📜', pinezka: '📌',
   megafon: '📢', lupa: '🔍', klucz: '🔑', obraz: '🖼️', zarowka: '💡', prezent: '🎁', konfetti: '🎉', ogien: '🔥', zakaz: '🚫', mlotek: '🔨',
   awans: '⏫', degradacja: '⏬', zmiana: '🔁', dowod: '📎', oszust: '🥷',
 };
@@ -291,7 +291,7 @@ module.exports = {
     fallback: 'pomoc', // typ, gdy ktoś kliknie coś, czego już nie ma w configu
     // short = początek nazwy kanału („💱ヽwymiana-nick”) • own: true = formularz jest w osobnym module • hidden: true = nie ma jej w menu na #stwórz·ticketa (ma swój przycisk)
     // sellers: false = exchangerzy nie widzą ticketa, dopóki ktoś nie kliknie „Dodaj Exchangerów”
-    // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select | file (screeny – trafiają na ticket i na #dowody)
+    // questions: max 5 na okienko; short = etykieta w podsumowaniu; type: text (domyślnie) | select | file (screeny – trafiają na ticket i na #dowody) • money: true = kwota („50” → „50.00 PLN”)
     types: [
       { id: 'wymiana', label: 'Wymiana', menu: 'Chcę Coś Wymienić', text: 'BLIK, crypto, PayPal, PSC i inne', short: 'wymiana', emoji: 'wymiana', chEmoji: '💱', category: 'tkExchange', notify: ['seller'], order: true, own: true },
       { id: 'pomoc', label: 'Pomoc', menu: 'Potrzebuję Pomocy', text: 'Odpowiemy na każde pytanie', short: 'pomoc', emoji: 'support', chEmoji: '❓', category: 'tkHelp', notify: ['support', 'helper'], sellers: false,
@@ -309,7 +309,7 @@ module.exports = {
       { id: 'oszust', label: 'Zgłoś Oszusta', menu: 'Zgłaszam Oszusta', text: 'Opisz, co się stało, i dodaj dowody', short: 'oszust', emoji: 'oszust', chEmoji: '🐍', category: 'tkReport', notify: ['mod'], sellers: false,
         questions: [
           { id: 'kto', label: 'Kto Oszukał? (Nick Albo ID)', short: 'Oszust', placeholder: 'np. 123456789012345678', max: 100 },
-          { id: 'kwota', label: 'Na Jaką Kwotę? (Opcjonalnie)', short: 'Strata', placeholder: 'np. 50 PLN', required: false, max: 60 },
+          { id: 'kwota', label: 'Na Jaką Kwotę? (Opcjonalnie)', short: 'Strata', money: true, placeholder: 'np. 50 PLN', required: false, max: 60 },
           { id: 'opis', label: 'Co Się Stało?', short: 'Opis', style: 'paragraph', placeholder: 'np. wziął wpłatę i zniknął', max: 900 },
           { id: 'dowody', label: 'Screeny Albo Nagranie', type: 'file', required: false, maxValues: 5 },
         ] },
@@ -892,6 +892,7 @@ module.exports = {
       empty: '**Wybierz** osobę albo wpisz jej __ID__.',
       badId: '**ID** to same cyfry, np. `123456789012345678`.',
       add: 'Dodaj Na Listę Oszustów', // przycisk ekipy na tickecie ze zgłoszeniem
+      thanks: '**Mamy go!** Dzięki Tobie ta osoba jest już na __liście oszustów__.', // na ticket, gdy wpis już stoi
     },
     boosts: {
       title: 'Nowy Boost',

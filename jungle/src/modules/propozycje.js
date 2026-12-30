@@ -75,7 +75,7 @@ async function handle(i) {
   if (akcja === 'new' || akcja === 'newM') {
     const stop = await odmowa(i);
     if (stop) return i.reply(ODP(stop, 'err'));
-    return akcja === 'newM' ? nowa(i) : i.showModal(ui.modal('pp:newM', 'Twoja Propozycja', [{ id: 'text', label: 'Co Dodać Albo Zmienić?', style: 'paragraph', placeholder: 'np. dodajcie klucze do Minecrafta', min: 5, max: 600 }]));
+    return akcja === 'newM' ? nowa(i) : i.showModal(ui.modal('pp:newM', 'Twoja Propozycja', [{ id: 'text', label: 'Co Dodać Albo Zmienić?', style: 'paragraph', placeholder: 'np. dodajcie Apple Pay', min: 5, max: 600 }]));
   }
   const p = await Proposal.findOne({ guildId: i.guildId, messageId: i.message?.id }).lean();
   if (!p) return i.reply(ODP(config.texts.errors.old, 'info'));

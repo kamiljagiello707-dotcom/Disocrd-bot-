@@ -90,7 +90,7 @@ async function blokada(i, typId) {
 // formularz pod typ (refId = z czym ticket jest powiązany, np. wpis na blackliście przy odwołaniu)
 function formularz(typId, refId = '') {
   const t = typ(typId);
-  return ui.modal(`tk:form:${typId}${refId ? `:${refId}` : ''}`, t.label, t.questions.map(({ short, ...pole }) => pole));
+  return ui.modal(`tk:form:${typId}${refId ? `:${refId}` : ''}`, t.label, t.questions.map(({ short, money, ...pole }) => pole));
 }
 
 // otwarcie formularza (z menu ticketów i z innych paneli) – typy „own” mają swój formularz w osobnym module
@@ -867,10 +867,16 @@ async function zwrotZKomendy(i) {
 }
 
 // ───────────── WYSŁANY FORMULARZ → KANAŁ TICKETU ─────────────
+// money: true = kwota („50” → „50.00 PLN”, a „około stówy” zostaje, jak jest)
+const odpowiedz = (i, q) => {
+  const v = [].concat(ui.wartosc(i, q.id) || '').join(', ').trim().slice(0, 1000);
+  const gr = q.money && ui.grosze(v);
+  return gr ? ui.zl(gr) : v;
+};
 async function wyslanyFormularz(i, typId, refId = '') {
   const pytania = typ(typId).questions || [];
   const pliki = pytania.filter((q) => q.type === 'file').flatMap((q) => ui.pliki(i, q.id)); // od razu: linki z okienka szybko wygasają
-  const w = await zalozZFormularza(i, typId, async () => ({ refId, answers: pytania.filter((q) => q.type !== 'file').map((q) => ({ label: q.short || q.label, value: [].concat(ui.wartosc(i, q.id) || '').join(', ').trim().slice(0, 1000) })) }));
+  const w = await zalozZFormularza(i, typId, async () => ({ refId, answers: pytania.filter((q) => q.type !== 'file').map((q) => ({ label: q.short || q.label, value: odpowiedz(i, q) })) }));
   if (!w || !pliki.length) return;
   const proofs = await proofy.naTicket(i.guild, w, 'Dowody', [ui.row('Osoba', kto(i.user), e('osoba')), ui.row('Kategoria', ui.code(typ(typId).label), e('folder'))], pliki, { user: i.user, footer: 'Ticket' });
   await Ticket.updateOne({ _id: w.ticket._id }, { proofs });

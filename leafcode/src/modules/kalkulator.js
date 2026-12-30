@@ -42,7 +42,7 @@ async function widok(guildId, wybrane = new Map()) {
   const doWyceny = moje.filter((p) => !p.priceGr).length;
   const blok = moje.length
     ? [
-        ...moje.map((p) => ui.li(`**${ui.doslownie(ui.clean(p.name))}** ${ui.code(katalog.cena(cena(p)))}`, e(p.oferta.icon))),
+        ...moje.map((p) => ui.li(`**${ui.doslownie(ui.clean(p.name))}:** ${ui.code(katalog.cena(cena(p)))}`, e(p.oferta.icon))),
         '',
         suma ? ui.row(TX.sum, ui.code(ui.zl(suma)), e('pieniadze')) : null,
         doWyceny ? ui.row(TX.custom, ui.code(ui.odm(doWyceny, 'usługa', 'usługi', 'usług')), e('kalkulator')) : null,
@@ -58,6 +58,7 @@ async function widok(guildId, wybrane = new Map()) {
       ui.buttons(ui.button('kl:zamow', TX.order, e('koszyk'), 'gray', !moje.length), moje.length ? ui.button('kl:czysc', TX.again, e('odswiez')) : null),
     ],
     ephemeral: true,
+    cennik: true,
   });
 }
 // jedna usługa → jej formularz; kilka → wycena z gotową listą (zespół potwierdza kwotę całości)

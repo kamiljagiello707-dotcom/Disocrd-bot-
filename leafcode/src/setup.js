@@ -22,7 +22,7 @@ const { Seller } = require('./db/models');
 const P = PermissionFlagsBits;
 const POWOD = `${config.name} – /setup`;
 const IKONA = path.join(__dirname, '..', 'assets', 'avatar.png');
-const WERSJA = 2; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
+const WERSJA = 3; // podnieś, gdy zmienia się wygląd paneli albo dochodzą kanały i role – bot przy starcie sam zaktualizuje serwer
 const WIDZI = [P.ViewChannel, P.ReadMessageHistory];
 const PISZE = [P.SendMessages, P.AttachFiles, P.EmbedLinks, P.AddReactions, P.UseExternalEmojis];
 const WATKI = [P.CreatePublicThreads, P.CreatePrivateThreads, P.SendMessagesInThreads];
@@ -31,7 +31,7 @@ const MOWI = [P.ViewChannel, P.Connect, P.Speak, P.Stream, P.UseVAD];
 // @everyone / @here na nowych serwerach może wołać każdy – tu pinguje tylko administracja i bot
 const BEZ_PINGU = [P.MentionEveryone];
 // kto jest w której grupie (klucze z config.roles)
-const ZESPOL = ['mod', 'support', 'helper', 'trial', 'seller'];
+const ZESPOL = ['mod', 'support', 'helper', 'trial', 'middleman', 'seller'];
 
 // ───────────── ROLE ─────────────
 // zespół dostaje nieszkodliwy znacznik („Priorytetowy rozmówca”) – dzięki niemu komendy zespołu widzi tylko zespół; mod = komendy moderacji.

@@ -61,7 +61,7 @@ async function sprawdz(guild) {
   const reguly = await guild.autoModerationRules.fetch().catch(() => null);
   const bezReguly = reguly ? REGULY.filter((r) => !reguly.some((x) => x.enabled && x.triggerType === r.triggerType)) : [];
   dodaj('AutoMod Discorda', !bezReguly.length, '**AutoMod Discorda** nie blokuje spamu i masowych wzmianek.', async () => {
-    const wolno = zKim(['owner', 'coowner', 'admin', 'mod', 'support', 'helper', 'trial', 'seller']);
+    const wolno = zKim(['owner', 'coowner', 'admin', 'mod', 'support', 'helper', 'trial', 'middleman', 'seller']);
     for (const { nazwa, ...r } of bezReguly) {
       const jest = reguly.find((x) => x.triggerType === r.triggerType);
       if (jest) await jest.edit({ enabled: true, reason: POWOD });

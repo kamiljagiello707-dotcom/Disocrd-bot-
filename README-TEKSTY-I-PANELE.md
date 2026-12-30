@@ -608,3 +608,30 @@ Dla firmy, studia albo usług bot pisze **grzeczniej**, bez „chapnąć” i �
 | Ranga | `ヽLεɑfCodε™ • Developer` + ikonka |
 
 Emotki kanałów pasują do **funkcji i klimatu**: 🍁 ticket, 💻 cennik, 🐿️ panel klienta, 🌰 losowanie rabatu, 🍯 oferty VIP.
+
+### Cennik clean (poprawka właściciela, 30.12.2026)
+Tak robimy cennik od teraz: **mało przycisków, emotki w `[ ]`, po nazwie dwukropek**.
+
+**Znaczki w cenniku** (tylko tu i w kalkulatorze, reszta bota zostaje przy `︲`):
+- Emotka w nawiasach kwadratowych zamiast `emotka︲`: `` > [🤖] **Boty Discord:** od `20.00 PLN` ``.
+- Po nazwie zawsze `:`, a po nim cena w pigułce.
+
+**Ile czego w każdym widoku:**
+
+| Widok | Co jest w środku | Co można kliknąć |
+|---|---|---|
+| Panel na kanale | zaczepka, ogólny przegląd („Boty Discord: od 20.00 PLN”), szare „Wybierz…” | **1 menu**, zero przycisków |
+| Kategoria | wszystkie usługi z cenami pod nazwami pakietów | **1 menu** z usługami, ostatnia opcja: „Inna kategoria” |
+| Usługa | Cena, Czas realizacji, Zakres, Wolne terminy, zdjęcia | **2 przyciski**: „Zamów” i „Wróć” |
+| Wyniki wyszukiwania | znalezione usługi z cenami | 1 menu i „Wyszukaj ponownie” |
+
+- „Najczęściej wybierane” to opcja w menu, a nie osobny przycisk.
+- Nigdy: rząd „Zamów”, „Zamów”, „Zamów” przy każdej usłudze ani strzałki stron.
+- `[✔]` = są wolne terminy, `[✖]` = zajęte. Promocja: `` `16.00 PLN` zamiast ~~`20.00 PLN`~~ ``.
+
+### Utwórz middlemana
+- **Kanał:** `🛡️ヽutwórz·mιddlεmɑnɑ`, zaraz pod ticketami.
+- **Zaczepka:** `**Kupujesz** coś od osoby, której __nie znasz__? A może **sprzedajesz** swój __projekt__? Nasz **middleman** **__dopilnuje__** całej transakcji!`
+- **Dół:** `**Kliknij** przycisk **__poniżej__** i wskaż __drugą osobę__!`, przycisk `Kliknij, aby utworzyć middlemana!`.
+- **Ticket:** Kupuje, Sprzedaje, Przedmiot, Kwota, Prowizja, Do Wpłaty. Pod nim mała karta `Warunki transakcji` z jednym przyciskiem dla drugiej strony.
+- **Kończy tylko middleman albo administracja**, nigdy żadna ze stron.

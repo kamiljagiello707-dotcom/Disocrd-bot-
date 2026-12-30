@@ -121,6 +121,27 @@ async function usun(guild, userId, byId, powod = '') {
   return { tekst: `**Gotowe!** <@${userId}> nie jest już __developerem__.` };
 }
 
+// ───────────── MIDDLEMANI ─────────────
+const MM = 'middleman';
+async function dodajMiddlemana(guild, member, byId) {
+  const id = ids.roleId(guild.id, MM);
+  if (!id) return { blad: config.texts.errors.notSetup };
+  if (member.user.bot) return { blad: '**To konto** to __bot__.' };
+  if (ids.maRole(member, ['blacklisted', 'scammer'])) return { blad: NA_LISCIE };
+  if (ids.maRole(member, [MM])) return { blad: `<@${member.id}> **jest już** __middlemanem__.` };
+  await member.roles.add(id, `${config.name} – middleman`);
+  await sklad(guild, 'changes', { tytul: 'Nowa osoba w zespole', osoba: member.user, wiersze: [RANGA(nazwa(MM))], byId, pv: [ui.quote(`**Witamy** w zespole __${config.name}__ jako **${nazwa(MM)}**!`, e('serce')), '', ui.cta(config.texts.middleman.start)] });
+  return { tekst: `**Gotowe!** <@${member.id}> dołącza do zespołu jako __${nazwa(MM)}__.` };
+}
+async function usunMiddlemana(guild, userId, byId, powod = '') {
+  const member = await guild.members.fetch(userId).catch(() => null);
+  if (!ids.maRole(member, [MM])) return { blad: `<@${userId}> **nie jest** __middlemanem__.` };
+  await member.roles.remove(ids.roleId(guild.id, MM), `${config.name} – koniec współpracy`);
+  await sklad(guild, 'changes', { tytul: 'Koniec współpracy', osoba: member.user, wiersze: [RANGA(nazwa(MM)), powod ? ui.row('Powód', ui.code(powod), e('info')) : null], byId });
+  return { tekst: `**Gotowe!** <@${userId}> nie jest już __middlemanem__.` };
+}
+const middlemani = (guild) => [...guild.members.cache.filter((m) => ids.maRole(m, [MM])).values()];
+
 // ───────────── KOMENDY ─────────────
 const ODP = (w) => ui.notice(w.blad || w.tekst, w.blad ? 'err' : 'ok');
 const DO_WYBORU = config.team.manage.map((k) => ({ name: nazwa(k), value: k }));
@@ -160,6 +181,25 @@ const komendaDevelopera = {
   },
 };
 
+// /middleman dodaj | usun
+const komendaMiddlemana = {
+  dostep: 'admin',
+  data: new SlashCommandBuilder()
+    .setName('middleman')
+    .setDescription('Zarządza middlemanami')
+    .addSubcommand((s) => s.setName('dodaj').setDescription('Dodaje middlemana').addUserOption(poleOsoby))
+    .addSubcommand((s) => s.setName('usun').setDescription('Usuwa middlemana').addUserOption(poleOsoby).addStringOption((o) => o.setName('powod').setDescription('Powód (opcjonalnie)').setMaxLength(200))),
+  async execute(i) {
+    const user = i.options.getUser('osoba');
+    const member = i.options.getMember('osoba');
+    const dodaje = i.options.getSubcommand() === 'dodaj';
+    const blad = !member ? '**Tej osoby** nie ma na __serwerze__.' : !dodaje && user.id !== i.user.id ? mozna(i.member, member) : null;
+    if (blad) return i.reply(ODP({ blad }));
+    await i.deferReply({ flags: ui.EPH });
+    return i.editReply(ui.forReply(ODP(dodaje ? await dodajMiddlemana(i.guild, member, i.user.id) : await usunMiddlemana(i.guild, user.id, i.user.id, ui.clean(i.options.getString('powod'))))));
+  },
+};
+
 // ───────────── /zmiana ─────────────
 // własny wpis na #zmiany (każda linia = osobny punkt), z pingiem całego zespołu albo bez
 const okienkoZmiany = () =>
@@ -183,4 +223,4 @@ async function handle(i) {
   return i.editReply(ui.forReply(ui.notice(`**Zmiana** jest już na <#${ch.id}>.`)));
 }
 
-module.exports = { name: 'ekipa', prefix: 'tm', handle, NA_LISCIE, RANGI, ranga, zmienRange, limitOpis, DO_WYBORU, nazwa, dodaj, usun, czytajLimit, ZLY_LIMIT, zmienLimit, karta, sklad, okienkoZmiany, powitanie, RANGA, zKomendy, komendaDevelopera };
+module.exports = { name: 'ekipa', prefix: 'tm', handle, NA_LISCIE, RANGI, ranga, zmienRange, limitOpis, DO_WYBORU, nazwa, dodaj, usun, czytajLimit, ZLY_LIMIT, zmienLimit, karta, sklad, okienkoZmiany, powitanie, RANGA, zKomendy, komendaDevelopera, MM, dodajMiddlemana, usunMiddlemana, middlemani, komendaMiddlemana };

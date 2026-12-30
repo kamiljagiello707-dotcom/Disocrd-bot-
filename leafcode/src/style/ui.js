@@ -108,6 +108,9 @@ const reakcja = (klucz, zapas) => (/^<a?:\w+:\d+>$/.test(config.emojis[klucz] ||
 
 // ───────────── klocki tekstu ─────────────
 const tekst = (tresc) => ciasno(wRamce(tresc)); // treść w ostatecznej postaci (emoji w ramkach, separatory bez spacji)
+// wygląd cennika: „🛒︲Tekst” → „[🛒] Tekst” (config.katalog.iconStyle); włącza go panel({ cennik: true })
+const Z_IKONA = new RegExp(`^((?:> |-# |#{1,3} )*)(\\S+?)${SYM.sep} *`, 'gm');
+const jakWCenniku = (s) => String(s ?? '').replace(Z_IKONA, (_, przed, ikona) => przed + config.katalog.iconStyle.replace('{icon}', () => ikona));
 const wyswietl = (gotowy) => new TextDisplayBuilder().setContent(gotowy);
 const text = (tresc) => wyswietl(tnij(tekst(tresc), MAX_TEKSTU));
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
@@ -227,14 +230,15 @@ const bezRamki = (out) => {
 // top: tekst NAD ramką (np. ping „@Developer | @klient”) • pod: tekst POD ramką (dopisek) • banner: obrazek między treścią a menu
 // small: mniejszy nagłówek (domyślnie wtedy, gdy panel nie ma banera ani zdjęć)
 // footer: MARKA = sama marka z rokiem • title: null / footer: false = bez nagłówka i stopki (samo „Wybierz z listy…” z menu)
-function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, pod, frame = true }) {
+function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStopki, color = config.color, ephemeral = false, small, mentions, top, pod, frame = true, cennik = false }) {
+  const ubierz = cennik ? jakWCenniku : (s) => s;
   const obraz = ephemeral ? null : bannerOf(banner);
   const glowa = title === null ? '' : headerText(title, small ?? !obraz);
   const stopka = nazwaStopki === false ? '' : tekst(footerText(nazwaStopki || title));
   const klocki = [].concat(blocks).filter(Boolean).map((b) => (typeof b === 'string' && b !== 'sep' ? { text: b } : b));
   // limit 4000 znaków na wiadomość: gdy ktoś wklei ścianę tekstu, skracamy najdłuższy klocek (panel zawsze się wyśle)
   const teksty = klocki.filter((b) => b.text !== undefined);
-  for (const b of teksty) b.text = tekst(b.text);
+  for (const b of teksty) b.text = tekst(ubierz(b.text));
   let nadmiar = glowa.length + stopka.length + (top?.length || 0) + (pod?.length || 0) + teksty.reduce((n, b) => n + b.text.length, 0) - (MAX_TEKSTU - 20);
   while (nadmiar > 0 && teksty.length) {
     const b = teksty.reduce((a, x) => (x.text.length > a.text.length ? x : a));
@@ -283,7 +287,7 @@ function panel({ title, blocks = [], rows = [], banner = null, footer: nazwaStop
     c.addTextDisplayComponents(wyswietl(stopka));
   }
   if (frame) out.push(c);
-  if (pod) out.push(wyswietl(tekst(pod)));
+  if (pod) out.push(wyswietl(tekst(ubierz(pod))));
   return { components: out, files, flags: ephemeral ? EPH : V2, allowedMentions: mentions || { parse: [] } };
 }
 

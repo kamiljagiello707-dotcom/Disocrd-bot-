@@ -82,10 +82,10 @@ module.exports = {
     verify: baner('weryfikacja'), lobby: baner('powitania'), rules: baner('regulamin'), faq: baner('faq'), invites: baner('zaproszenia'), inviteTop: baner('topka-zaproszen'),
     news: baner('ogloszenia'), giveaway: baner('konkursy'), pings: baner('powiadomienia'), kadra: baner('zespol'), recruit: baner('rekrutacja'), partners: baner('partnerstwa'), backup: baner('serwer-zapasowy'),
     products: baner('cennik-uslug'), search: baner('wyszukaj-usluge'), portfolio: baner('portfolio'), queue: baner('kolejka-projektow'), calculator: baner('kalkulator'), payments: baner('metody-platnosci'), restock: baner('wolne-terminy'), promo: baner('promocje'),
-    tickets: baner('stworz-ticket'), transcript: baner('transkrypt'),
+    tickets: baner('stworz-ticket'), middleman: baner('middleman'), transcript: baner('transkrypt'),
     // podsumowanie w tickecie: tk_<id typu> (config.tickets.types)
     tk_zamowienie: baner('ticket-zamowienie'), tk_wycena: baner('ticket-wycena'), tk_pomoc: baner('ticket-pomoc'), tk_reklamacja: baner('ticket-reklamacja'), tk_wspolpraca: baner('ticket-wspolpraca'), tk_nagroda: baner('ticket-nagroda'),
-    tk_oszust: baner('ticket-zgloszenie'), tk_odwolanie: baner('ticket-odwolanie'), tk_rekrutacja: baner('ticket-podanie'),
+    tk_oszust: baner('ticket-zgloszenie'), tk_middleman: baner('ticket-middleman'), tk_odwolanie: baner('ticket-odwolanie'), tk_rekrutacja: baner('ticket-podanie'),
     lc: baner('legit-check'), reviews: baner('opinie'), legit: baner('zaznacz-reakcje'), trust: baner('zaufanie'), dzienne: baner('dzienne-statystyki'), stats: baner('statystyki'),
     client: baner('panel-klienta'), drop: baner('wylosuj-rabat'), proposals: baner('propozycje'), blacklist: baner('blacklista'), scam: baner('oszusci'),
     seller: baner('panel-developera'), settlements: baner('rozliczenia'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'), changes: baner('zmiany'), promotions: baner('awanse'),
@@ -108,6 +108,7 @@ module.exports = {
     { key: 'helper', emoji: '🦔', name: 'Młodszy Support', color: 0xffc97a, hoist: true, team: true },
     { key: 'trial', emoji: '🌱', name: 'Okres Próbny', color: 0x9bd770, hoist: true, team: true },
     { key: 'designer', emoji: '🎨', name: 'Grafik', color: 0xe879a6, hoist: true, team: true }, // dodatek do rangi Developer (stanowisko „Grafik” w rekrutacji)
+    { key: 'middleman', emoji: '🤝', name: 'Middleman', color: 0x2fbfa8, hoist: true, team: true }, // pilnuje transakcji z #utwórz-middlemana
     { key: 'seller', emoji: '💻', name: 'Developer', color: 0x4cc38a, hoist: true, team: true }, // realizuje projekty: boty, strony, grafiki i serwery
     // rangi klientów za wydaną kwotę (config.clientRanks) – bot daje je sam po zamówieniu
     { key: 'legend', emoji: '🏆', name: 'Klient Premium', color: 0xf5b700, hoist: true },
@@ -155,6 +156,7 @@ module.exports = {
     ] },
     { key: 'catShop', name: 'Strefa Zamówień', type: 'public', channels: [
       { key: 'tickets', emoji: '🍁', name: 'stwórz ticket', type: 'public' },
+      { key: 'middleman', emoji: '🛡️', name: 'utwórz middlemana', type: 'public' },
       { key: 'products', emoji: '💻', name: 'cennik usług', type: 'public' },
       { key: 'search', emoji: '🔎', name: 'wyszukaj usługę', type: 'public' },
       { key: 'calculator', emoji: '🧮', name: 'kalkulator kosztów', type: 'public' },
@@ -234,6 +236,7 @@ module.exports = {
     { key: 'tkOrder', emoji: '💻', name: 'Zamówienia', roles: ['admin', 'mod', 'support', 'seller'] },
     { key: 'tkQuote', emoji: '📐', name: 'Wyceny', roles: ['admin', 'mod', 'support', 'seller'] },
     { key: 'tkHelp', emoji: '🛟', name: 'Pomoc', roles: ['admin', 'mod', 'support', 'helper', 'trial'] },
+    { key: 'tkMiddleman', emoji: '🛡️', name: 'Middleman', roles: ['admin', 'middleman'] },
     { key: 'tkReport', emoji: '🕸️', name: 'Zgłoszenia', roles: ['admin', 'mod'] },
     { key: 'tkRecruit', emoji: '💼', name: 'Rekrutacja', roles: ['admin'] }, // podania czyta tylko administracja
     { key: 'tkClaimed', emoji: '🔒', name: 'Przejęte', roles: ['admin'] }, // przejęte przez resztę zespołu (developerzy mają swoje kategorie – tickets.ownCategory)
@@ -244,7 +247,7 @@ module.exports = {
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
     verify: 'verify', rules: 'rules', faq: 'faq', pings: 'pings', kadra: 'kadra', recruit: 'recruit', partners: 'partners', backup: 'backup', blacklist: 'blacklist', scam: 'scam',
-    tickets: 'tickets', products: 'products', search: 'search', portfolio: 'portfolio', queue: 'queue', calculator: 'calculator', payments: 'payments',
+    tickets: 'tickets', middleman: 'middleman', products: 'products', search: 'search', portfolio: 'portfolio', queue: 'queue', calculator: 'calculator', payments: 'payments',
     reviews: 'reviews', trust: 'trust', legit: 'legit', dailyStats: 'dailyStats', stats: 'stats', client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', proposals: 'proposals',
     seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
   },
@@ -253,8 +256,8 @@ module.exports = {
   // Ceny i usługi zmieniasz na Discordzie: Panel ownera → Cennik i usługi. To, co jest w „start”, bot wrzuca tylko raz – przy pierwszym /setup (ceny są przykładowe).
   katalog: {
     maxOrder: 10000, // największe zamówienie w PLN
-    naStrone: 4, // ile usług na jednej stronie oferty (najwyżej 4, a ze zdjęciami 3 – więcej Discord nie zmieści)
-    wyniki: 5, // ile usług pokazuje „Wyszukaj usługę” (najwyżej 6, a ze zdjęciami 4)
+    iconStyle: '[{icon}] ', // emotki w cenniku i kalkulatorze: „[🛒] Bot Shop: 30.00 PLN”; wolisz dwukropek? wpisz '{icon}: '
+    wyniki: 5, // ile usług pokazuje „Wyszukaj usługę” (najwyżej 25)
     photos: 5, // ile zdjęć może mieć usługa (np. podgląd bota)
     photoMb: 5, // największe zdjęcie w MB
     // skróty, które rozumie wyszukiwarka
@@ -431,12 +434,18 @@ module.exports = {
           { id: 'kto', label: 'Nick lub ID zgłaszanej osoby', short: 'Zgłaszana osoba', placeholder: 'np. 123456789012345678', max: 100 },
           { id: 'opis', label: 'Opis sytuacji', style: 'paragraph', placeholder: 'np. osoba podaje się za członka zespołu i prosi o wpłatę', max: 900 },
         ] },
+      // transakcja dwóch osób z #utwórz-middlemana (modules/middleman.js)
+      { id: 'middleman', label: 'Middleman', short: 'middleman', emoji: 'tarcza', chEmoji: '🛡️', category: 'tkMiddleman', notify: ['middleman', 'admin'], own: true, hidden: true },
       { id: 'odwolanie', label: 'Odwołanie', short: 'odwolanie', emoji: 'pinezka', chEmoji: '⚖️', category: 'tkReport', notify: ['mod'], sellers: false, hidden: true,
         questions: [{ id: 'text', label: 'Uzasadnienie odwołania', style: 'paragraph', placeholder: 'np. wpis dotyczy innej osoby, załączam potwierdzenie', max: 900 }] },
       // podanie z #rekrutacja (modules/recruit.js) – pytania i wymagania są niżej, w „recruit”
       { id: 'rekrutacja', label: 'Rekrutacja', short: 'podanie', emoji: 'kadra', chEmoji: '💼', category: 'tkRecruit', notify: ['owner', 'coowner', 'admin'], notifyAfterMin: 12 * 60, own: true, hidden: true },
     ],
   },
+
+  // ───────────── MIDDLEMAN (#utwórz-middlemana) ─────────────
+  // prowizja middlemana = pct % od kwoty, ale nie mniej niż min PLN; kupujący dopłaca ją do swojej wpłaty (0 i 0 = bez prowizji)
+  middleman: { pct: 5, min: 5, max: 10000, closeAfterMin: 10 }, // max = największa transakcja w PLN • closeAfterMin = po tylu min od „Transakcja zakończona” ticket znika
 
   // ───────────── LEGIT CHECK ─────────────
   // Po „Zrealizowano” w tickecie ląduje „Potwierdź odbiór”. Klient klika → na #legit-checki leci karta „Odbiór potwierdzony przez klienta”.
@@ -813,9 +822,12 @@ module.exports = {
       cta: '**Wybierz** kategorię, która Cię **__interesuje__**!',
       placeholder: 'Wybierz Kategorię Usług!',
       placeholderOffer: 'Wybierz Ofertę Dla Siebie!', // menu po wybraniu kategorii
-      placeholderOther: 'Zobacz Inną Ofertę!', // menu pod usługami
+      placeholderService: 'Wybierz Usługę Dla Siebie!', // menu z usługami
       ctaOffer: '**Wybierz** ofertę z listy **__poniżej__**!',
-      ctaBuy: '**Wybierz** usługę i **kliknij** __Zamów__!',
+      ctaService: '**Wybierz** usługę z listy **__poniżej__**!',
+      ctaBuy: '**Kliknij** przycisk **__poniżej__** i złóż __zamówienie__!',
+      ctaQuote: '**Kliknij** przycisk **__poniżej__** i opisz __swój projekt__!',
+      ctaNotify: '**Kliknij** przycisk **__poniżej__**, a damy znać o __wolnym terminie__!',
       under: { // dopisek pod panelem
         search: '**Nie widzisz** czegoś w ofercie? Wpisz to na {channel}!',
         restock: '**Nowe terminy** pojawiają się na {channel}!',
@@ -828,10 +840,9 @@ module.exports = {
       notify: 'Powiadom Mnie', // przycisk przy zajętej usłudze
       best: 'Najczęściej wybierane',
       bestBody: '**Te usługi** nasi klienci wybierają __najczęściej__!',
-      deals: 'Promocje',
-      photos: 'Zobacz zdjęcia',
-      back: 'Powrót Do Kategorii',
-      backOffer: 'Powrót Do Oferty',
+      back: 'Wróć',
+      otherCategory: 'Inna kategoria', // ostatnia opcja w menu
+      otherOffer: 'Inne oferty',
       gone: '**Tej usługi** już __nie ma__ w ofercie.',
       none: '**Ta oferta** jest jeszcze __w przygotowaniu__. Zajrzyj **niebawem**!',
       soldLong: '**Wszystkie terminy** są teraz __zajęte__. Gdy zwolni się miejsce, napiszemy na {channel}.',
@@ -842,6 +853,8 @@ module.exports = {
       body: '**Nie chcesz** przeglądać __całej oferty__? **Wpisz** nazwę, a my od razu **__znajdziemy__** Twoją usługę!',
       cta: '**Kliknij** przycisk **__poniżej__** i podaj, czego __szukasz__!',
       button: 'Kliknij, aby wyszukać usługę!',
+      results: 'Wyniki wyszukiwania',
+      again: 'Wyszukaj ponownie',
       none: '**Nie mamy** w cenniku nic takiego jak {q}. **Zapytaj** o __wycenę__ - możliwe, że to dla Ciebie **zrobimy**!',
     },
     // zamówienie z cennika i wycena (modules/zamowienie.js)
@@ -1108,6 +1121,23 @@ module.exports = {
       cta: '**Kliknij** przycisk **__poniżej__** i sprawdź, co __wylosujesz__!',
       button: 'Kliknij, aby wylosować rabat!',
       count: 'Losuje z nami już {n}!',
+    },
+    middleman: {
+      title: 'Utwórz middlemana',
+      body: '**Kupujesz** coś od osoby, której __nie znasz__? A może **sprzedajesz** swój __projekt__? Nasz **middleman** **__dopilnuje__** całej transakcji!',
+      cta: '**Kliknij** przycisk **__poniżej__** i wskaż __drugą osobę__!',
+      button: 'Kliknij, aby utworzyć middlemana!',
+      terms: 'Warunki transakcji',
+      ask: '**Czy wszystkie** dane transakcji __się zgadzają__?',
+      askCta: '**Druga strona** potwierdza warunki przyciskiem **__poniżej__**!',
+      confirm: 'Potwierdzam warunki',
+      confirmed: 'Warunki potwierdzone',
+      agreed: '{user} **potwierdza** warunki __transakcji__!',
+      agreedCta: '**Środki** wpłacaj wyłącznie __middlemanowi__ na tym tickecie!',
+      onlyOther: '**Warunki** potwierdza tylko __druga strona__.',
+      notYet: '**Druga strona** nie potwierdziła jeszcze __warunków__.',
+      done: 'Transakcja zakończona',
+      start: '**Tickety** z kategorii __Middleman__ są teraz **dla Ciebie**!', // na PV nowego middlemana
     },
     partners: {
       title: 'Partnerstwa',

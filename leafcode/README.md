@@ -4,12 +4,12 @@ Tickety, powitalnia, zaproszenia, cennik usług, wyceny, kalkulator kosztów, ko
 panel klienta, developera i ownera, rozliczenia LTC, rekrutacja, konkursy, promocje, ochrona serwera i logi.
 Wygląd i teksty są jak w BeachShop, tylko grzeczniej i pod studio kodu. **Menu i przyciski stoją pod banerem.** Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: kategorie, **68 kanałów**, rangi, uprawnienia i **30 paneli**. Ustawia też nazwę `🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika`.
+`/setup` stawia cały serwer sam: kategorie, **69 kanałów**, rangi, uprawnienia i **31 paneli**. Ustawia też nazwę `🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika`.
 
 ---
 
 ## 💻 Jak leci zamówienie
-1. Klient na `#cennik-usług` wybiera usługę i klika `Zamów`. Na ticket trafia wszystko z formularza: nazwa serwera, wymagania, termin i metoda płatności.
+1. Klient na `#cennik-usług` wybiera kategorię, potem usługę i klika `Zamów`. Na ticket trafia wszystko z formularza: nazwa serwera, wymagania, termin i metoda płatności.
 2. Developer klika `Przejmij Ticketa`. Ticket wskakuje do jego kategorii.
 3. `Ustawienia Ticketa` → `Wyślij dane do płatności`. Klient dostaje numer i kwotę, a po przelewie klika `Zgłoś wpłatę`.
 4. Projekt gotowy? `Ustawienia Ticketa` → `Zrealizowano`.
@@ -26,6 +26,17 @@ Klient ma na potwierdzenie **24 godziny**. Po tym czasie legit check wpada jako 
 3. Klient wybiera metodę płatności i tym samym akceptuje wycenę. Dalej leci jak zwykłe zamówienie.
 
 Usługa z ceną **0** pokazuje się w cenniku jako `Wycena indywidualna`.
+
+## 🛡️ Middleman
+Ktoś na Twoim serwerze kupuje od kogoś i nie chce ryzykować? Transakcji pilnuje middleman.
+1. Jedna ze stron klika przycisk na `#utwórz-middlemana`: wybiera drugą osobę, wpisuje przedmiot i kwotę.
+2. Powstaje wspólny ticket. Widzą go obie strony, middlemani i administracja.
+3. Druga strona klika `Potwierdzam warunki`. Kupujący wpłaca kwotę z prowizją middlemanowi.
+4. Po wszystkim middleman klika `Transakcja zakończona`. Ticket znika po **10 minutach**.
+
+**Kto jest middlemanem?** `#panel-ownera` → `Dodaj osobę do zespołu` → stanowisko `Middleman`, albo `/middleman dodaj`. Dawaj tę rangę tylko zaufanym, bo przez ich ręce idą pieniądze.
+
+**Prowizja:** 5% kwoty, ale nie mniej niż 5 PLN. Największa transakcja to 10 000 PLN. Zmienisz to w `src/config.js` → `middleman`.
 
 ## 🧮 Kalkulator, kolejka i portfolio
 - **`#kalkulator-kosztów`:** klient zaznacza kilka usług, widzi sumę i od razu może złożyć zamówienie.
@@ -55,6 +66,7 @@ Kwotę, termin, adres LTC i osoby zmienisz na `#panel-rozliczeń`.
 | `#zaproszenia`, `#ranking-zaproszeń` | kto kogo zaprosił i topka. Konta młodsze niż 7 dni się nie liczą |
 | `#regulamin`, `#faq` | zasady serwera i zamówień, 13 gotowych odpowiedzi |
 | `#stwórz-ticket` | zamówienie, wycena, pomoc, poprawki, współpraca, odbiór nagrody, zgłoszenie oszustwa |
+| `#utwórz-middlemana` | bezpieczna transakcja dwóch osób pod okiem middlemana |
 | `#wolne-terminy` | ogłoszenie z `/termin` i ping dla chętnych |
 | `#panel-klienta` | wydatki i ranga, historia zamówień, ranking, ukrywanie rang, przeniesienie danych na nowe konto |
 | `#wylosuj-rabat` | raz na dobę losowanie rabatu od 3 do 15% |
@@ -101,7 +113,7 @@ Każdy widzi tylko to, czego może użyć. Listę dla swojej rangi pokazuje `/po
 | **Każdy** | `/klient` `/zaproszenia sprawdz` `/pomoc` |
 | **Zespół** | `/ticket` `/dane` `/termin` |
 | **Moderacja** | `/ticket zamknij` `/blacklista` `/oszust` `/zwrot` |
-| **Administracja** | `/awans` `/degradacja` `/developer` `/zawieszenie` `/zmiana` `/ogloszenie` `/konkurs` `/zaproszenia bonus` `/kwarantanna` |
+| **Administracja** | `/awans` `/degradacja` `/developer` `/middleman` `/zawieszenie` `/zmiana` `/ogloszenie` `/konkurs` `/zaproszenia bonus` `/kwarantanna` |
 | **Administrator serwera** | `/setup` `/panel` |
 
 ---
@@ -149,7 +161,7 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 2. Wpisz **`/setup`**. Kanałów i ról, które już masz, nie rusza, a odpalony drugi raz niczego nie dubluje.
 3. Z konta założyciela serwera daj sobie rangę **Właściciel**, a zespół ustaw przez `/awans`.
 4. `#panel-ownera` → `Cennik` i wpisz swoje ceny.
-5. `#panel-ownera` → `Dodaj developera`. Każdy wpisuje swój BLIK, PayPal, LTC itd. na `#panel-developera` → `Moje dane do płatności`.
+5. `#panel-ownera` → `Dodaj osobę do zespołu` (developer albo middleman). Każdy developer wpisuje swój BLIK, PayPal, LTC itd. na `#panel-developera` → `Moje dane do płatności`.
 6. `#panel-ownera` → `Ochrona serwera` → `Zaufani`, a potem `Sprawdź serwer`.
 7. Włącz **2FA** w Ustawieniach Serwera i na swoim koncie.
 
@@ -157,7 +169,7 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 
 ### 7. Nowsza wersja
 Wgraj nowe pliki na stare (swój `.env` zostaw) i zrestartuj bota. Reszta dzieje się sama:
-- nazwy kanałów, kategorii i rang zmieniają się na nowe, a panele przemalowują,
+- wchodzą nowe kanały i rangi, nazwy zmieniają się na nowe, a panele przemalowują,
 - ceny, tickety, rangi osób i wiadomości zostają,
 - **Twoich własnych kanałów i kanałów, którym zmieniasz nazwę ręcznie, bot nie rusza.**
 
@@ -172,6 +184,7 @@ Zmiana nazw zajmuje chwilę, bo Discord pilnuje tempa. Rola bota musi być **na 
 | Metody płatności | PSC 15%, reszta 0%. Kod BLIK, MyPSC, Skrill i ZEN są wyłączone | `#panel-ownera` → `Metody płatności` |
 | Kolejka | 12 projektów naraz | `#panel-ownera` → `Kolejka projektów` |
 | Limit developera | największe zamówienie, jakie może wziąć, widać go w nicku: `[LIMIT 100]` | `#panel-ownera` → `Zmień limit developera` |
+| Prowizja middlemana | 5%, nie mniej niż 5 PLN | `src/config.js` → `middleman` |
 | Rozliczenia | 5 PLN co 7 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
 | Rekrutacja | Developer i Grafik: 16 lat, konto 30 dni. Support: 15 lat, konto 14 dni | `#panel-ownera` → `Rekrutacja` |
 | Rabat za opinię | wyłączony | `#panel-ownera` → `Rabat za opinię` |

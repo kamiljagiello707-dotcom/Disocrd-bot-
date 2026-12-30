@@ -33,8 +33,8 @@ registry.register('owner', async (guild) => {
         { label: 'Rabat za opinię', description: 'Kod dla klienta po wystawieniu opinii', value: 'nagroda', emoji: e('procent') },
         { label: 'Metody płatności', description: 'Dostępność, prowizje i kwoty minimalne', value: 'metody', emoji: e('portfel') },
         { label: 'Kolejka projektów', description: 'Liczba projektów prowadzonych jednocześnie', value: 'kolejka', emoji: e('zegar') },
-        { label: 'Dodaj developera', description: 'Nowa osoba i jej limit', value: 'przyjmij', emoji: e('plus') },
-        { label: 'Usuń developera', description: 'Zakończenie współpracy', value: 'zwolnij', emoji: e('usun_osobe') },
+        { label: 'Dodaj osobę do zespołu', description: 'Developer lub middleman', value: 'przyjmij', emoji: e('plus') },
+        { label: 'Usuń osobę z zespołu', description: 'Zakończenie współpracy', value: 'zwolnij', emoji: e('usun_osobe') },
         { label: 'Zmień limit developera', description: 'Maksymalna kwota jednego zamówienia', value: 'limit', emoji: e('statystyki') },
         { label: 'Zawieś developera', description: 'Nadanie lub zdjęcie zawieszenia', value: 'zawies', emoji: e('zakaz') },
         { label: 'Zarobki developerów', description: 'Podsumowanie zarobków i zamówień', value: 'zarobki', emoji: e('pieniadze') },
@@ -90,10 +90,14 @@ async function zapiszMetode(i, id) {
   ], { user: i.user });
 }
 
-// ───────────── DEVELOPERZY ─────────────
+// ───────────── DEVELOPERZY I MIDDLEMANI ─────────────
 const LIMIT = (gr) => ({ id: 'limit', label: `Limit zamówienia (${config.currency})`, description: 'Maksymalna kwota jednego zamówienia', placeholder: 'np. 500 (puste = bez limitu)', value: plnTxt(gr), required: false, max: 12 });
 const okienkoOsoby = () =>
-  ui.modal('ow:przyjmijM', 'Dodaj developera', [{ id: 'osoba', label: 'Osoba', type: 'user', placeholder: 'Wybierz osobę...' }, LIMIT()]);
+  ui.modal('ow:przyjmijM', 'Dodaj osobę do zespołu', [
+    { id: 'osoba', label: 'Osoba', type: 'user', placeholder: 'Wybierz osobę...' },
+    { id: 'rola', label: 'Stanowisko', type: 'select', options: [{ label: team.nazwa('seller'), value: 'seller', emoji: e('kod'), default: true }, { label: team.nazwa(team.MM), value: team.MM, emoji: e('tarcza') }] },
+    { ...LIMIT(), label: `Limit developera (${config.currency})` },
+  ]);
 async function przyjmij(i) {
   const limitGr = team.czytajLimit(ui.wartosc(i, 'limit'));
   if (limitGr === null) return i.reply(ODP(team.ZLY_LIMIT, 'err'));
@@ -101,7 +105,7 @@ async function przyjmij(i) {
   const [id] = ui.osoby(i, 'osoba');
   const member = id && (await i.guild.members.fetch(id).catch(() => null));
   if (!member) return i.editReply(ui.forReply(ODP('**Tej osoby** nie ma na __serwerze__.', 'err')));
-  const r = await team.dodaj(i.guild, member, i.user.id, limitGr);
+  const r = ui.wartosc(i, 'rola') === team.MM ? await team.dodajMiddlemana(i.guild, member, i.user.id) : await team.dodaj(i.guild, member, i.user.id, limitGr);
   return i.editReply(ui.forReply(ODP(r.blad || r.tekst, r.blad ? 'err' : 'ok')));
 }
 // nick do menu; kto wyszedł z serwera – sam nick konta
@@ -109,30 +113,36 @@ const nick = async (guild, id) => {
   const m = await guild.members.fetch(id).catch(() => null);
   return ui.tnij(m ? sellers.czysty(m.displayName) : (await guild.client.users.fetch(id).catch(() => null))?.username || id, 60);
 };
-async function zwolnij(i, id) {
+async function zwolnij(i, id, rola) {
   await i.deferUpdate();
-  const r = await team.usun(i.guild, id, i.user.id, ui.clean(ui.wartosc(i, 'powod')));
+  const r = await (rola === team.MM ? team.usunMiddlemana : team.usun)(i.guild, id, i.user.id, ui.clean(ui.wartosc(i, 'powod')));
   return i.editReply(ui.forEdit(ODP(r.blad || r.tekst, r.blad ? 'err' : 'ok')));
 }
 
 const SPRZEDAWCA = {
-  zwolnij: { tytul: 'Usuń developera', body: '**Z kim** kończysz __współpracę__?', ikona: 'usun_osobe', dopisek: () => '' },
+  zwolnij: { tytul: 'Usuń osobę z zespołu', body: '**Z kim** kończysz __współpracę__?', ikona: 'usun_osobe', dopisek: () => '' },
   limit: { tytul: 'Limit developera', body: '**Jaką** największą kwotę może mieć jedno __zamówienie__?', ikona: 'statystyki', dopisek: (s) => (s.limitGr ? ui.zl(s.limitGr) : 'Bez limitu') },
   zawies: { tytul: 'Zawieś developera', body: '**Zawieszona** osoba nie przejmie __nowych ticketów__.', ikona: 'zakaz', dopisek: (s) => (s.suspendedAt ? 'Zawieszenie' : '') },
 };
 async function widokSprzedawcow(i, co) {
   const W = SPRZEDAWCA[co];
-  const lista = (await sellers.aktywni(i.guildId)).filter((s) => !ids.swojeKonto(i.member, s.userId)).slice(0, 25);
-  if (!lista.length) return ODP(config.texts.settlements.empty, 'info');
-  const opcje = await Promise.all(lista.map(async (s) => ({ label: `${await nick(i.guild, s.userId)}${W.dopisek(s) ? ` (${W.dopisek(s)})` : ''}`, value: s.userId })));
+  const lista = (await sellers.aktywni(i.guildId)).filter((s) => !ids.swojeKonto(i.member, s.userId));
+  const mm = co === 'zwolnij' ? team.middlemani(i.guild) : []; // middleman nie ma limitu ani zawieszeń, więc jest tylko przy usuwaniu
+  if (!lista.length && !mm.length) return ODP(config.texts.settlements.empty, 'info');
+  const opcje = [
+    ...(await Promise.all(lista.map(async (s) => ({ label: `${await nick(i.guild, s.userId)}${W.dopisek(s) ? ` (${W.dopisek(s)})` : ''}`, value: s.userId })))),
+    ...mm.map((m) => ({ label: `${ui.tnij(sellers.czysty(m.displayName), 60)} (${team.nazwa(team.MM)})`, value: `${team.MM}:${m.id}` })),
+  ].slice(0, 25);
   return karteczka(W.tytul, [ui.zaczepka({ body: W.body, cta: '**Wybierz** osobę z listy **__poniżej__**!' }, W.ikona)], [ui.select(`ow:${co}`, 'Wybierz osobę', opcje)]);
 }
 // wybrana osoba: limit i usuwanie → okienko • zawieszenie → okienko z powodem albo (gdy już je ma) zdejmujemy
 async function wybranySprzedawca(i, co) {
   const [id] = i.values;
+  const powod = (cel) => i.showModal(ui.modal(`ow:zwolnijM:${cel}`, 'Usuń osobę z zespołu', [{ id: 'powod', label: 'Powód (opcjonalnie)', placeholder: 'np. rezygnacja', required: false, max: 200 }]));
+  if (co === 'zwolnij' && id.startsWith(`${team.MM}:`)) return powod(id.split(':').reverse().join(':')); // „ID:middleman”
   const s = await sellers.aktywny(i.guildId, id);
   if (!s || ids.swojeKonto(i.member, id)) return i.update(ui.forEdit(ODP(s ? config.texts.errors.self : '**Ta osoba** nie jest już __developerem__.', 'err')));
-  if (co === 'zwolnij') return i.showModal(ui.modal(`ow:zwolnijM:${id}`, 'Usuń developera', [{ id: 'powod', label: 'Powód (opcjonalnie)', placeholder: 'np. rezygnacja', required: false, max: 200 }]));
+  if (co === 'zwolnij') return powod(id);
   if (co === 'limit') return i.showModal(ui.modal(`ow:limitM:${id}`, 'Limit developera', [LIMIT(s.limitGr)]));
   if (!s.suspendedAt) return i.showModal(ui.modal(`ow:zawiesM:${id}`, 'Zawieś developera', [{ id: 'powod', label: 'Powód', placeholder: 'np. brak odpowiedzi w ticketach', max: 200 }]));
   await i.deferUpdate();
@@ -182,7 +192,7 @@ async function opcja(i, v) {
   return i.editReply(ui.forReply(await (SPRZEDAWCA[v] ? widokSprzedawcow(i, v) : przelacz(i))));
 }
 async function handle(i) {
-  const [, akcja, arg] = i.customId.split(':');
+  const [, akcja, arg, rola] = i.customId.split(':');
   if (!ids.isBoss(i.member)) return i.reply(ODP(config.texts.errors.noOwner, 'err'));
   if (akcja === 'opt') {
     await opcja(i, i.values[0]);
@@ -194,7 +204,7 @@ async function handle(i) {
   }
   if (akcja === 'metodaM') return zapiszMetode(i, arg);
   if (akcja === 'przyjmijM') return przyjmij(i);
-  if (akcja === 'zwolnijM') return zwolnij(i, arg);
+  if (akcja === 'zwolnijM') return zwolnij(i, arg, rola);
   if (SPRZEDAWCA[akcja]) return wybranySprzedawca(i, akcja);
   if (akcja === 'limitM' || akcja === 'zawiesM') return zapiszSprzedawce(i, akcja, arg);
   return null;

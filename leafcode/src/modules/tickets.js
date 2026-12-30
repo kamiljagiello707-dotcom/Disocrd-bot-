@@ -35,9 +35,10 @@ const H = 60 * MIN;
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
 
 // ───────────── typy ticketów ─────────────
-// publiczne z configu + rozszerzane przez moduły (zamowienie.js, recruit.js):
+// publiczne z configu + rozszerzane przez moduły (zamowienie.js, middleman.js, recruit.js):
 //   sprawdz(i) → powód odmowy • pokaz(i, pre) → własne okienko • wiersze(t) → dane w podsumowaniu (zamiast odpowiedzi z formularza)
 //   dodatek(guild, t) → osobny blok pod danymi • przyciski(t) → własny rząd nad „Zamknij ticketa”
+//   czeka(t) → true = cisza nie zamyka tego ticketa
 //   cena(t, gr) → kwota od developera na kwotę do zapłaty • dopisek(guild) → drugie zdanie po założeniu • poZamknieciu(guild, t) → sprzątanie, np. oddanie niewykorzystanego kodu
 const TYPY = new Map(T.types.map((t) => [t.id, { ...t }]));
 const rejestrujTyp = (id, def) => TYPY.set(id, { ...(TYPY.get(id) || {}), ...def, id });
@@ -980,7 +981,7 @@ async function tick(guild) {
         continue;
       }
       // cisza klienta (obsługa odpisała, klient nie) → przypomnienia → samo zamknięcie; po „Zgłoś wpłatę” bot nie zamyka sam (przelew mógł już wyjść)
-      if (t.payPingAt || !t.lastStaffAt || t.lastStaffAt <= t.lastUserAt) continue;
+      if (t.payPingAt || typ(t.type).czeka?.(t) || !t.lastStaffAt || t.lastStaffAt <= t.lastUserAt) continue;
       const cisza = teraz - t.lastStaffAt.getTime();
       // termin minął (także wtedy, gdy bot był wyłączony) → zamykamy; wcześniej jedno przypomnienie na każdy próg
       if (cisza >= T.autoCloseH * H) {
@@ -1010,5 +1011,5 @@ async function onReady() {
 
 module.exports = {
   name: 'tickety', prefix: 'tk', handle, tick, onReady, events: { messageCreate, channelDelete },
-  rejestrujTyp, punkt, przywroc, odswiezPodsumowanie, schowajPowiadomienie, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, wyslijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
+  rejestrujTyp, obsluga, punkt, przywroc, odswiezPodsumowanie, schowajPowiadomienie, zalozZFormularza, pokazFormularz, zaplanujZamkniecie, dosylijDane, wyslijDane, zKanalu, zKomendy, zwrotZKomendy, ZAKUPY,
 };

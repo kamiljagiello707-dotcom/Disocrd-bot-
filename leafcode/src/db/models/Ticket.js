@@ -38,6 +38,21 @@ const schema = new Schema(
       ),
       default: null,
     },
+    // transakcja z middlemanem (kopia z chwili założenia ticketa)
+    deal: {
+      type: new Schema(
+        {
+          item: { type: String, default: '', maxlength: 200 }, // co jest przedmiotem
+          sideId: id(), // druga strona
+          buyerId: id(), // kto kupuje i wpłaca środki middlemanowi
+          outGr: grosze(), // kwota dla sprzedającego
+          feeGr: grosze(), // prowizja middlemana
+          confirmedAt: { type: Date, default: null }, // druga strona potwierdziła warunki
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     product: { type: String, default: '', maxlength: 200 }, // nazwa usługi albo projektu – idzie do LC
     method: { type: String, default: '' },
     baseGr: grosze(), // cena usługi (bez prowizji metody płatności)

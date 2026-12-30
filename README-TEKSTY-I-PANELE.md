@@ -129,7 +129,7 @@ Jedno zdanie: **co ma kliknąć + po co**. Zaczyna się od `**Wybierz**` przy me
 
 | Gdzie | Ile |
 |---|---|
-| Panel | zaczepka + wezwanie, razem do ok. 25 słów |
+| Panel | zaczepka + wezwanie, razem do ok. 15 słów |
 | Odpowiedź prywatna, błąd, PV | 1 zdanie |
 | Mały komunikat na tickecie | 1–3 krótkie linie |
 | Karta osoby | 3–4 wiersze + lista 5 ostatnich |
@@ -559,7 +559,7 @@ Wszystko z Twoich uwag:
 - [ ] Kolejność: nagłówek → zaczepka → szare wezwanie → baner → **menu/przycisk pod banerem** → stopka
 - [ ] Zaczepka pyta o potrzebę klienta i ma słowo z klimatu sklepu
 - [ ] Wezwanie zaczyna się od „Wybierz” albo „Kliknij” i kończy `!`
-- [ ] Panel ma do ok. 25 słów, odpowiedź prywatna 1 zdanie
+- [ ] Panel ma do ok. 15 słów, odpowiedź prywatna 1 zdanie
 - [ ] Panel to tylko zaczepka i wezwanie, **bez tabelek z liczbami i dużej ikonki obok** (próbowaliśmy na BeachShop, nie przyjęło się)
 - [ ] Po `Zrealizowano` klient dostaje **auto ping na 1 sekundę** na legit checkach, opiniach, zaznacz reakcje i czy legit
 - [ ] `︲` po każdej ikonce, bez spacji
@@ -593,7 +593,7 @@ Dla firmy, studia albo usług bot pisze **grzeczniej**, bez „chapnąć” i �
 |---|---|---|
 | Brak uprawnień | Hola hola, to tylko dla ekipy! | To jest **tylko dla __naszego zespołu__**. |
 | Zwykły błąd | Ups, coś się wysypało! | **Coś poszło** __nie tak__! Spróbuj **za chwilę**. |
-| Powitanie | Siema, wpadaj na zakupy! | **Cześć @osoba**! Miło Cię widzieć na __naszym serwerze__! |
+| Powitanie | Siema, wpadaj na zakupy! | **Cześć @osoba**! Miło Cię __widzieć__! |
 | Projekt gotowy | Twoja kaska już leci! | @osoba, Twój projekt jest już **__gotowy__**! |
 | Koniec ticketa | Dzięki, że wpadasz! | Dziękujemy za __zaufanie__ i do zobaczenia! |
 | Handel na czacie | Czat to nie rynek! | **czat** to __nie rynek__! Zamówienia składasz na **tickecie**. |
@@ -642,7 +642,29 @@ Tak robimy cennik od teraz: **mało przycisków, emotki w `[ ]`, po nazwie dwukr
 
 ### Utwórz middlemana
 - **Kanał:** `🛡️ヽutwórz·mιddlεmɑnɑ`, zaraz pod ticketami.
-- **Zaczepka:** `**Kupujesz** coś od osoby, której __nie znasz__? A może **sprzedajesz** swój __projekt__? Nasz **middleman** **__dopilnuje__** całej transakcji!`
-- **Dół:** `**Kliknij** przycisk **__poniżej__** i wskaż __drugą osobę__!`, przycisk `Kliknij, aby utworzyć middlemana!`.
+- **Zaczepka:** `**Nie znasz** drugiej strony? **Middleman** __dopilnuje__ transakcji!`
+- **Dół:** `**Kliknij** przycisk **__poniżej__**!`, przycisk `Kliknij, aby utworzyć middlemana!`.
 - **Ticket:** Kupuje, Sprzedaje, Przedmiot, Kwota, Prowizja, Do Wpłaty. Pod nim mała karta `Warunki transakcji` z jednym przyciskiem dla drugiej strony.
 - **Kończy tylko middleman albo administracja**, nigdy żadna ze stron.
+
+### Mniej tekstu w panelach (poprawka właściciela, 30.12.2026)
+„Popraw panele mniej tekstu” – od teraz panel ma **ok. 10–15 słów**, a nie 25.
+
+- **Góra:** jedno pytanie, max ok. 10 słów. Bez drugiego zdania, które tłumaczy pierwsze.
+- **Dół:** 3–4 słowa: „**Wybierz** kategorię **__poniżej__**!”, „**Kliknij** przycisk **__poniżej__**!”. Bez „…i sprawdź swój projekt”, bo to jest już na przycisku.
+- **Środek** tylko wtedy, gdy bez niego panel nie ma sensu (prowizje, cennik, statystyki). Reszta idzie do **opisów w menu**: wymagania na rekrutacji, co daje który ping.
+- **Jeden wiersz = jedna rzecz.** „Projekty w realizacji: 0/12” wystarczy, „Wolne miejsca: 12” już nie.
+- **Powiadomienia i PV:** 1 zdanie + 2–3 wiersze.
+
+| Było | Jest |
+|---|---|
+| Masz pomysł na bota albo stronę? A może potrzebujesz pomocy z gotowym projektem? | **Masz pomysł** na __projekt__ albo potrzebujesz **pomocy**? |
+| Ciekawi Cię, ile już u nas wydajesz? A może chcesz zobaczyć topkę naszych najlepszych klientów? | **Ciekawi Cię**, ile już u nas __wydajesz__? |
+| Wybierz kategorię poniżej, a my zajmiemy się resztą! | **Wybierz** kategorię **__poniżej__**! |
+
+### Hosting (układ ze screenów właściciela, wygląd LeafCode)
+- **`🌐ヽhosting`:** `### Cennik Pakietów:` → wiersze `**1 Miesiąc:** \`10.00 PLN\` (30 dni)` → szare „**Wybierz** z listy **__poniżej__**!” → kreska → `Płatność LTC` z przyciskiem `Opłać` **po prawej** → baner → menu: Zakup, Przedłuż, Sprawdź.
+- **`⚠️ヽhosting·wygasa`:** ping, „**Hosting** niedługo się __skończy__!”, `### Szczegóły Serwera:` (Nazwa, Właściciel, Pozostały Czas, Wygasa), przycisk `Przedłuż Hosting`.
+- **`🚨ヽhosting·wygasł`:** „**Hosting** został __zawieszony__!”, te same szczegóły ze statusem, na dole „**Bez opłacenia** serwer i dane __znikną__ za 7 dni!”.
+- **`🗑️ヽhosting·usunięto`:** „**Serwer** i dane bota zostały __usunięte__.”, szczegóły z Server ID i UUID, bez przycisku.
+- Te trzy karty są **bez banera**. Na jeden hosting jest zawsze jedna karta: nowa zastępuje starą, a po przedłużeniu karta znika.

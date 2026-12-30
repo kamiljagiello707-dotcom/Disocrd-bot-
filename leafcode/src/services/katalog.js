@@ -41,6 +41,17 @@ function opis(info, nazwa = '') {
   const czas = kawalki.find((x) => CZAS.test(x)) || '';
   return { czas: String(nazwa).toLowerCase().includes(czas.toLowerCase()) ? '' : czas, zawiera: kawalki.filter((x) => x !== czas).join(', ') };
 }
+// pakiet hostingu → ile dni trwa („Hosting 3 Miesiące” → 90, „14 dni” → 14, 0 = to nie jest pakiet hostingu)
+const OKRES = [[/(\d+)\s*(?:dni|dzień)/i, 1], [/(\d*)\s*(?:tydz|tyg)/i, 7], [/(\d*)\s*(?:mies|msc)/i, 30], [/(\d*)\s*(?:rok|lat|rocz)/i, 365]];
+function dniHostingu(p) {
+  if (p?.oferta?.icon !== config.hosting.icon) return 0;
+  for (const tekst of [p.name, p.info])
+    for (const [wzor, dni] of OKRES) {
+      const m = wzor.exec(tekst || '');
+      if (m) return dni === 30 && Number(m[1]) % 12 === 0 && Number(m[1]) ? (Number(m[1]) / 12) * 365 : (Number(m[1]) || 1) * dni;
+    }
+  return 0;
+}
 async function produkty(guildId) {
   const lista = (await wszystko(guildId)).filter((x) => x.kind === 'produkt');
   return (await Promise.all(lista.map((x) => produkt(guildId, x.key)))).filter(Boolean);
@@ -204,4 +215,4 @@ async function szukaj(guildId, tekst) {
   return wynik.sort((a, b) => b.punkty - a.punkty).map((x) => x.p);
 }
 
-module.exports = { LIMIT, opis, kategorie, dzieci, jeden, produkt, produkty, cena, zajete, wolne, zajmij, sprawdzMiejsca, dodaj, zmien, usun, ustawZdjecia, zdjecia, zasiej, szukaj };
+module.exports = { LIMIT, opis, kategorie, dzieci, jeden, produkt, produkty, dniHostingu, cena, zajete, wolne, zajmij, sprawdzMiejsca, dodaj, zmien, usun, ustawZdjecia, zdjecia, zasiej, szukaj };

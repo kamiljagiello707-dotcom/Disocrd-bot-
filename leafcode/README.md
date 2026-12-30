@@ -4,7 +4,7 @@ Tickety, powitalnia, zaproszenia, cennik usług, wyceny, kalkulator kosztów, ko
 panel klienta, developera i ownera, rozliczenia LTC, rekrutacja, konkursy, promocje, ochrona serwera i logi.
 Wygląd i teksty są jak w BeachShop, tylko grzeczniej i pod studio kodu. **Menu i przyciski stoją pod banerem.** Dane siedzą w **MongoDB**.
 
-`/setup` stawia cały serwer sam: kategorie, **69 kanałów**, rangi, uprawnienia i **31 paneli**. Ustawia też nazwę `🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika`.
+`/setup` stawia cały serwer sam: kategorie, **74 kanały**, rangi, uprawnienia i **32 panele**. Ustawia też nazwę `🍂ヽLεɑfCodε™ヽBoty, Strony I Grafika`.
 
 ---
 
@@ -38,9 +38,30 @@ Ktoś na Twoim serwerze kupuje od kogoś i nie chce ryzykować? Transakcji pilnu
 
 **Prowizja:** 5% kwoty, ale nie mniej niż 5 PLN. Największa transakcja to 10 000 PLN. Zmienisz to w `src/config.js` → `middleman`.
 
+## 🌐 Hosting
+Klient kupuje, przedłuża i sprawdza hosting na `#hosting`. Dni i terminów pilnuje bot.
+
+**Zakup i przedłużenie** (menu na `#hosting`):
+- **Przez ticket:** klient wybiera pakiet i metodę płatności. Po `Zrealizowano` dni doliczają się same.
+- **LTC bez ticketa:** przycisk `Opłać` → klient dostaje kwotę i adres, wysyła i wkleja TXID. Bot sprawdza wpłatę sam. Przycisk widać dopiero, gdy ustawisz adres LTC (`#panel-rozliczeń` → `Zmień adres LTC` albo `.env`). To ten sam adres co przy rozliczeniach developerów.
+
+**Co się dzieje z terminem:**
+
+| Kiedy | Kanał | Co robi bot |
+|---|---|---|
+| 7, 3 i 1 dzień przed końcem | `#hosting-wygasa` | oznacza klienta, wysyła PV i daje przycisk `Przedłuż Hosting` |
+| koniec czasu | `#hosting-wygasł` | hosting jest zawieszony, klient ma jeszcze 7 dni na opłacenie |
+| 7 dni po terminie | `#hosting-usunięto` | hosting usunięty z listy |
+
+**Co robi Twój zespół:** bot nie ma dostępu do panelu hostingu. Gdy trzeba uruchomić, zawiesić, wznowić albo usunąć serwer, na `#hosting-zadania` wpada karta z pingiem administracji. Robisz to w panelu i klikasz `Zrobione`. Przy nowym serwerze wpisujesz też jego nazwę, Server ID i UUID, a czas klienta liczy się dopiero od tej chwili.
+
+**Zarządzanie:** `/hosting` albo `#panel-ownera` → `Hosting`. Zmienisz tam termin i dane serwera, dodasz hosting ręcznie albo go usuniesz.
+
+**Ceny:** `#panel-ownera` → `Cennik` → `Usługi Dodatkowe` → `Hosting`. Liczbę dni bot czyta z nazwy (`Hosting 6 Miesięcy`) albo opisu (`180 dni`).
+
 ## 🧮 Kalkulator, kolejka i portfolio
 - **`#kalkulator-kosztów`:** klient zaznacza kilka usług, widzi sumę i od razu może złożyć zamówienie.
-- **`#kolejka-projektów`:** ile projektów robicie i ile jest wolnych miejsc. Klient sprawdza tam też swoje miejsce. Limit (teraz **12**) i wstrzymanie zamówień: `#panel-ownera` → `Kolejka projektów`.
+- **`#kolejka-projektów`:** ile projektów robicie i czy są wolne terminy. Klient sprawdza tam też swoje miejsce. Limit (teraz **12**) i wstrzymanie zamówień: `#panel-ownera` → `Kolejka projektów`.
 - **`#portfolio`:** developer wrzuca realizację ze zdjęciami przez `#panel-developera` → `Dodaj realizację`. Pod każdą jest `Zamów podobny projekt`.
 
 ## 💰 Jak zmienić ceny i usługi
@@ -69,6 +90,7 @@ Kwotę, termin, adres LTC i osoby zmienisz na `#panel-rozliczeń`.
 | `#regulamin`, `#faq` | zasady serwera i zamówień, 13 gotowych odpowiedzi |
 | `#stwórz-ticket` | zamówienie, wycena, pomoc, poprawki, współpraca, odbiór nagrody, zgłoszenie oszustwa |
 | `#utwórz-middlemana` | bezpieczna transakcja dwóch osób pod okiem middlemana |
+| `#hosting` | zakup, przedłużenie i termin hostingu |
 | `#wolne-terminy` | ogłoszenie z `/termin` i ping dla chętnych |
 | `#panel-klienta` | wydatki i ranga, historia zamówień, ranking, ukrywanie rang, przeniesienie danych na nowe konto |
 | `#wylosuj-rabat` | raz na dobę losowanie rabatu od 3 do 15% |
@@ -115,7 +137,7 @@ Każdy widzi tylko to, czego może użyć. Listę dla swojej rangi pokazuje `/po
 | **Każdy** | `/klient` `/zaproszenia sprawdz` `/pomoc` |
 | **Zespół** | `/ticket` `/dane` `/termin` |
 | **Moderacja** | `/ticket zamknij` `/blacklista` `/oszust` `/zwrot` |
-| **Administracja** | `/awans` `/degradacja` `/developer` `/middleman` `/zawieszenie` `/zmiana` `/ogloszenie` `/konkurs` `/zaproszenia bonus` `/kwarantanna` |
+| **Administracja** | `/awans` `/degradacja` `/developer` `/middleman` `/hosting` `/zawieszenie` `/zmiana` `/ogloszenie` `/konkurs` `/zaproszenia bonus` `/kwarantanna` |
 | **Administrator serwera** | `/setup` `/panel` |
 
 ---
@@ -147,7 +169,7 @@ Skopiuj `.env.example` jako `.env` i wpisz:
 | `TOKEN` | token bota |
 | `GUILD_ID` | ID serwera (tryb dewelopera → przytrzymaj serwer → Kopiuj ID) |
 | `MONGODB_URI` | adres bazy |
-| `LTC_ADDRESS` | adres LTC, na który developerzy płacą rozliczenia |
+| `LTC_ADDRESS` | adres LTC, na który developerzy płacą rozliczenia, a klienci hosting |
 | `BLOCKCYPHER_TOKEN` | nie musisz, wpłaty sprawdzają się i bez tego |
 
 ### 5. Start (Node.js 20.19 albo nowszy)
@@ -187,6 +209,7 @@ Zmiana nazw zajmuje chwilę, bo Discord pilnuje tempa. Rola bota musi być **na 
 | Kolejka | 12 projektów naraz | `#panel-ownera` → `Kolejka projektów` |
 | Limit developera | największe zamówienie, jakie może wziąć, widać go w nicku: `[LIMIT 100]` | `#panel-ownera` → `Zmień limit developera` |
 | Prowizja middlemana | 5%, nie mniej niż 5 PLN | `src/config.js` → `middleman` |
+| Hosting | przypomnienia 7, 3 i 1 dzień przed końcem, 7 dni na opłacenie po terminie, zadania dostaje administracja | `src/config.js` → `hosting` |
 | Rozliczenia | 5 PLN co 7 dni | `#panel-rozliczeń` → `Zmień kwotę i termin` |
 | Rekrutacja | Developer i Grafik: 16 lat, konto 30 dni. Support: 15 lat, konto 14 dni | `#panel-ownera` → `Rekrutacja` |
 | Rabat za opinię | wyłączony | `#panel-ownera` → `Rabat za opinię` |

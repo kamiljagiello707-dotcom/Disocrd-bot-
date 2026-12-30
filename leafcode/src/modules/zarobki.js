@@ -25,19 +25,17 @@ const przyciskZamknij = () => [ui.buttons(ui.button('tk:close', 'Zamknij Ticketa
 
 const doKanalu = (t) => ids.channelMention(t.guildId, 'tickets', '#stwórz-ticket');
 
-// „Projekt zakończony”: co było zamówione, ile wyszło razem i jaka to ranga, zasady, a pod spodem przyciski klienta i zamykanie dla zespołu
+// „Projekt zakończony”: co było zamówione, ranga, zasady, a pod spodem przyciski klienta i zamykanie dla zespołu
 async function karta(t) {
   const klient = require('./client.js'); // dopiero tutaj, bo Panel klienta sam korzysta z ticketów
-  const [{ gr, n }, produkt] = await Promise.all([klient.wydane(t.guildId, t.userId), t.order?.itemKey ? katalog.produkt(t.guildId, t.order.itemKey) : null]);
-  const { obecna, nastepna } = klient.rangaDla(gr);
+  const [{ gr }, produkt] = await Promise.all([klient.wydane(t.guildId, t.userId), t.order?.itemKey ? katalog.produkt(t.guildId, t.order.itemKey) : null]);
+  const { obecna } = klient.rangaDla(gr);
   const { pct } = ustawienia.wez(t.guildId, 'nagroda');
   const zakupy = [
     ui.sekcja(e('koszyk'), TX.info),
     ui.row('Usługa', ui.code(t.product), e('pudelko')),
     ui.row('Kwota', `${ui.code(ui.zl(t.priceGr))} ${ui.code(ustawienia.nazwaMetody(t.method))}`, e('pieniadze')),
-    n > 1 ? ui.row('Suma zamówień', `${ui.code(ui.zl(gr))} ${ui.code(ui.odm(n, 'projekt', 'projekty', 'projektów'))}`, e('portfel')) : null,
     obecna ? ui.row('Ranga', klient.wzmianka(t.guildId, obecna.key), e('medal')) : null,
-    obecna && nastepna ? ui.row('Do następnej rangi', ui.code(ui.zl(nastepna.min * 100 - gr)), e('topka')) : null,
   ];
   const zasady = [ui.sekcja(e('info'), TX.know), ...TX.points.map((p) => ui.linia(e(p.icon), ui.fill(p.text, { channel: doKanalu(t) })))];
   return ui.panel({
@@ -158,7 +156,7 @@ async function widok(guildId, okres = 'miesiac') {
   const o = OKRESY.find((x) => x.id === okres) || OKRESY[2];
   const od = o.od();
   const lista = await Sale.aggregate([
-    { $match: { guildId, ...(od ? { createdAt: { $gte: od } } : {}) } },
+    { $match: { guildId, sellerId: { $ne: null }, ...(od ? { createdAt: { $gte: od } } : {}) } },
     { $group: { _id: '$sellerId', n: { $sum: 1 }, gr: { $sum: '$amountGr' }, profit: { $sum: '$profitGr' }, brak: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$profitGr', null] }, null] }, 1, 0] } } } },
     { $sort: { profit: -1, gr: -1 } },
   ]);

@@ -82,10 +82,10 @@ module.exports = {
     verify: baner('weryfikacja'), lobby: baner('powitania'), rules: baner('regulamin'), faq: baner('faq'), invites: baner('zaproszenia'), inviteTop: baner('topka-zaproszen'),
     news: baner('ogloszenia'), giveaway: baner('konkursy'), pings: baner('powiadomienia'), kadra: baner('zespol'), recruit: baner('rekrutacja'), partners: baner('partnerstwa'), backup: baner('serwer-zapasowy'),
     products: baner('cennik-uslug'), search: baner('wyszukaj-usluge'), portfolio: baner('portfolio'), queue: baner('kolejka-projektow'), calculator: baner('kalkulator'), payments: baner('metody-platnosci'), restock: baner('wolne-terminy'), promo: baner('promocje'),
-    tickets: baner('stworz-ticket'), middleman: baner('middleman'), transcript: baner('transkrypt'),
+    tickets: baner('stworz-ticket'), hosting: baner('hosting'), middleman: baner('middleman'), transcript: baner('transkrypt'),
     // podsumowanie w tickecie: tk_<id typu> (config.tickets.types)
     tk_zamowienie: baner('ticket-zamowienie'), tk_wycena: baner('ticket-wycena'), tk_pomoc: baner('ticket-pomoc'), tk_reklamacja: baner('ticket-reklamacja'), tk_wspolpraca: baner('ticket-wspolpraca'), tk_nagroda: baner('ticket-nagroda'),
-    tk_oszust: baner('ticket-zgloszenie'), tk_middleman: baner('ticket-middleman'), tk_odwolanie: baner('ticket-odwolanie'), tk_rekrutacja: baner('ticket-podanie'),
+    tk_oszust: baner('ticket-zgloszenie'), tk_middleman: baner('ticket-middleman'), tk_hosting: baner('ticket-hosting'), tk_odwolanie: baner('ticket-odwolanie'), tk_rekrutacja: baner('ticket-podanie'),
     lc: baner('legit-check'), reviews: baner('opinie'), legit: baner('zaznacz-reakcje'), trust: baner('zaufanie'), dzienne: baner('dzienne-statystyki'), stats: baner('statystyki'),
     client: baner('panel-klienta'), drop: baner('wylosuj-rabat'), proposals: baner('propozycje'), blacklist: baner('blacklista'), scam: baner('oszusci'),
     seller: baner('panel-developera'), settlements: baner('rozliczenia'), settlePanel: baner('panel-rozliczen'), owner: baner('panel-ownera'), changes: baner('zmiany'), promotions: baner('awanse'),
@@ -165,6 +165,12 @@ module.exports = {
       { key: 'restock', emoji: '📅', name: 'wolne terminy', type: 'public' },
       { key: 'deals', emoji: '🔥', name: 'promocje', type: 'public' },
     ] },
+    { key: 'catHosting', name: 'Hosting', type: 'public', channels: [
+      { key: 'hosting', emoji: '🌐', name: 'hosting', type: 'public' },
+      { key: 'hostingSoon', emoji: '⚠️', name: 'hosting wygasa', type: 'public' },
+      { key: 'hostingEnd', emoji: '🚨', name: 'hosting wygasł', type: 'public' },
+      { key: 'hostingGone', emoji: '🗑️', name: 'hosting usunięto', type: 'public' },
+    ] },
     { key: 'catTrust', name: 'Legitność', type: 'public', channels: [
       { key: 'lc', emoji: '✅', name: 'legit checki', type: 'public', counter: 'lc' },
       { key: 'reviews', emoji: '⭐', name: 'opinie klientów', type: 'public', counter: 'reviews' },
@@ -214,6 +220,7 @@ module.exports = {
     { key: 'catOwner', name: 'Zarząd', type: 'admin', channels: [
       { key: 'ownerPanel', emoji: '👑', name: 'panel ownera', type: 'owner' },
       { key: 'settlePanel', emoji: '🪙', name: 'panel rozliczeń', type: 'admin' },
+      { key: 'hostingTasks', emoji: '🖥️', name: 'hosting zadania', type: 'admin' }, // co zespół ma zrobić w panelu hostingu (uruchom, zawieś, wznów, usuń)
     ] },
     { key: 'catLogs', name: 'Logi', type: 'admin', channels: [
       { key: 'trOrder', emoji: '📦', name: 'transkrypty zamówień', type: 'admin' },
@@ -242,12 +249,12 @@ module.exports = {
     { key: 'tkClaimed', emoji: '🔒', name: 'Przejęte', roles: ['admin'] }, // przejęte przez resztę zespołu (developerzy mają swoje kategorie – tickets.ownCategory)
   ],
   // „Usuń stare kanały” (przycisk po /setup): te kanały zostają, jeśli coś już w nich jest – to historia, której nie da się odzyskać
-  oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'giveaways', 'settlements', 'proposals', 'portfolio', 'partners', 'trOrder', 'transcripts', 'proofs'] },
+  oldChannels: { keep: ['lc', 'reviews', 'legit', 'blacklist', 'scam', 'giveaways', 'settlements', 'proposals', 'portfolio', 'partners', 'trOrder', 'transcripts', 'proofs', 'hostingSoon', 'hostingEnd', 'hostingGone', 'hostingTasks'] },
 
   // jaki panel na jaki kanał (/setup i /panel)
   panels: {
     verify: 'verify', rules: 'rules', faq: 'faq', pings: 'pings', kadra: 'kadra', recruit: 'recruit', partners: 'partners', backup: 'backup', blacklist: 'blacklist', scam: 'scam',
-    tickets: 'tickets', middleman: 'middleman', products: 'products', search: 'search', portfolio: 'portfolio', queue: 'queue', calculator: 'calculator', payments: 'payments',
+    tickets: 'tickets', hosting: 'hosting', middleman: 'middleman', products: 'products', search: 'search', portfolio: 'portfolio', queue: 'queue', calculator: 'calculator', payments: 'payments',
     reviews: 'reviews', trust: 'trust', legit: 'legit', dailyStats: 'dailyStats', stats: 'stats', client: 'clientPanel', drop: 'drop', inviteTop: 'inviteTop', proposals: 'proposals',
     seller: 'sellerPanel', settlements: 'settlements', settlePanel: 'settlePanel', owner: 'ownerPanel',
   },
@@ -414,6 +421,8 @@ module.exports = {
         ] },
       // transakcja dwóch osób z #utwórz-middlemana (modules/middleman.js)
       { id: 'middleman', label: 'Middleman', short: 'middleman', emoji: 'tarcza', chEmoji: '🛡️', category: 'tkMiddleman', notify: ['middleman', 'admin'], own: true, hidden: true },
+      // zakup i przedłużenie hostingu z #hosting (modules/hosting.js)
+      { id: 'hosting', label: 'Hosting', short: 'hosting', emoji: 'p_hosting', chEmoji: '🌐', category: 'tkOrder', notify: ['seller'], order: true, own: true, hidden: true },
       { id: 'odwolanie', label: 'Odwołanie', short: 'odwolanie', emoji: 'pinezka', chEmoji: '⚖️', category: 'tkReport', notify: ['mod'], sellers: false, hidden: true,
         questions: [{ id: 'text', label: 'Uzasadnienie odwołania', style: 'paragraph', placeholder: 'np. wpis dotyczy innej osoby, załączam potwierdzenie', max: 900 }] },
       // podanie z #rekrutacja (modules/recruit.js) – pytania i wymagania są niżej, w „recruit”
@@ -424,6 +433,15 @@ module.exports = {
   // ───────────── MIDDLEMAN (#utwórz-middlemana) ─────────────
   // prowizja middlemana = pct % od kwoty, ale nie mniej niż min PLN; kupujący dopłaca ją do swojej wpłaty (0 i 0 = bez prowizji)
   middleman: { pct: 5, min: 5, max: 10000, closeAfterMin: 10 }, // max = największa transakcja w PLN • closeAfterMin = po tylu min od „Transakcja zakończona” ticket znika
+
+  // ───────────── HOSTING (#hosting) ─────────────
+  // Pakiety i ceny bierze z cennika: usługi z ofert, które mają ikonkę „icon”. Liczbę dni czyta z nazwy albo opisu usługi („Hosting 1 Miesiąc”, „90 dni”).
+  hosting: {
+    icon: 'p_hosting',
+    remindDays: [7, 3, 1], // tyle dni przed końcem leci przypomnienie na #hosting-wygasa i PV
+    graceDays: 7, // tyle dni po końcu klient może jeszcze przedłużyć, potem hosting jest usuwany
+    staff: ['admin'], // kogo oznacza zadanie na #hosting-zadania i kto (oprócz administracji) może je odhaczyć
+  },
 
   // ───────────── LEGIT CHECK ─────────────
   // Po „Zrealizowano” w tickecie ląduje „Potwierdź odbiór”. Klient klika → na #legit-checki leci karta „Odbiór potwierdzony przez klienta”.
@@ -668,10 +686,10 @@ module.exports = {
 
   // ───────────── POWIADOMIENIA (kolejność = kolejność na panelu i w menu; text = szare zdanie pod nazwą) ─────────────
   pings: [
-    { role: 'pingNews', label: 'Ogłoszenia', emoji: 'megafon', text: '**Nowości**, promocje i __zmiany__ w ofercie.' },
-    { role: 'pingRestock', label: 'Wolne terminy', emoji: 'kalendarz', text: '**Nowe miejsca** w __kolejce projektów__.' },
-    { role: 'pingPortfolio', label: 'Nowe realizacje', emoji: 'portfolio', text: '**Świeże projekty** w naszym __portfolio__.' },
-    { role: 'pingGiveaway', label: 'Konkursy', emoji: 'prezent', text: '**Usługi i rabaty** do __wygrania__.' },
+    { role: 'pingNews', label: 'Ogłoszenia', emoji: 'megafon', text: 'Nowości, promocje i zmiany' },
+    { role: 'pingRestock', label: 'Wolne terminy', emoji: 'kalendarz', text: 'Wolne miejsca w kolejce' },
+    { role: 'pingPortfolio', label: 'Nowe realizacje', emoji: 'portfolio', text: 'Świeże projekty w portfolio' },
+    { role: 'pingGiveaway', label: 'Konkursy', emoji: 'prezent', text: 'Usługi i rabaty do wygrania' },
   ],
 
   // ───────────── KONKURSY ─────────────
@@ -713,7 +731,7 @@ module.exports = {
     { id: 'platnosc', q: 'Jakie są metody płatności?', icon: 'karta', channel: 'payments', a: '**Metody i prowizje** mają swój __kanał__.\n**Dane do wpłaty** dostaniesz tylko na __tickecie__.' },
     { id: 'odbior', q: 'Jak potwierdzić odbiór projektu?', icon: 'tak', a: '**Sprawdź** projekt i kliknij __Potwierdzam odbiór projektu__.\n**Masz** na to {confirmH}.' },
     { id: 'poprawki', q: 'Jak zgłosić poprawki?', icon: 'gwarancja', channel: 'tickets', a: '**Otwórz** ticket __Poprawki i reklamacje__ i dodaj **zrzut ekranu**.' },
-    { id: 'hosting', q: 'Czy oferujecie hosting?', icon: 'p_hosting', channel: 'products', a: '**Tak!** Hosting botów i stron masz w __usługach dodatkowych__.' },
+    { id: 'hosting', q: 'Czy oferujecie hosting?', icon: 'p_hosting', channel: 'hosting', a: '**Tak!** Kupisz go i __przedłużysz__ na kanale hosting.' },
     { id: 'legit', q: 'Jak sprawdzić Waszą wiarygodność?', icon: 'legit', channel: 'trust', a: '**Zobacz** nasze __legit checki__ i **opinie** klientów.\n**Nigdy** nie bierzemy wpłat na __PV__.' },
     { id: 'rabat', q: 'Jak otrzymać rabat?', icon: 'procent', channel: 'drop', a: '**Rabat** wylosujesz raz na {dropH}, nawet __{dropMax}__.' },
     { id: 'ranga', q: 'Jak zdobyć wyższą rangę klienta?', icon: 'medal', channel: 'clientPanel', a: '**Rangi** dostajesz za __łączną kwotę__ zamówień.\n**Stały Klient** od {regular}, **Klient VIP** od {vip}.' },
@@ -755,61 +773,57 @@ module.exports = {
     },
     verify: {
       title: 'Weryfikacja',
-      body: '**Bot**, __strona__, a może **nowa grafika**? Cała oferta czeka już __w środku__, została Ci tylko **weryfikacja**!',
-      cta: '**Kliknij** przycisk **__poniżej__** i dołącz do nas!',
+      body: '**Bot**, __strona__ czy **grafika**? Cała oferta czeka **__w środku__**!',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby się zweryfikować!',
     },
     rules: {
       title: 'Regulamin',
-      body: '**Planujesz** u nas __zamówienie__? Poznaj wcześniej nasze **zasady** - to tylko __minuta__ czytania!',
-      cta: '**Wybierz** regulamin z listy **__poniżej__**!',
+      body: '**Planujesz** __zamówienie__? Poznaj nasze **zasady**!',
+      cta: '**Wybierz** regulamin **__poniżej__**!',
       placeholder: 'Wybierz Regulamin Z Listy!',
       prev: 'Poprzednia',
       next: 'Następna',
       // sekcja z przyciskiem na #powitalnia i #zaproszenia
       check: 'Sprawdź __nasz__ regulamin',
       open: 'Otwórz',
-      note: 'Zanim złożysz __zamówienie__ - przeczytaj __nasz__ **regulamin**.',
+      note: '**Przed zamówieniem** przeczytaj nasz __regulamin__!',
     },
     welcome: {
       title: 'Witamy',
-      body: '**Cześć {user}**! Miło Cię widzieć na __naszym serwerze__!',
-      body2: '**Szukasz** bota albo strony? Zajrzyj na {channel}!',
-      body3: '**Masz** już __pomysł__? Opisz go na {tickets}!',
-      remind: '**Tworzymy** boty, __strony__, **grafikę** i serwery Discord.',
+      body: '**Cześć {user}**! Miło Cię __widzieć__!',
+      body2: '**Oferta** czeka na {channel}!',
+      body3: '**Masz** __pomysł__? Opisz go na {tickets}!',
       count: 'Witamy w LeafCode! Osoba nr {n}', // wyłączony przycisk pod powitaniem
     },
     invites: {
       title: 'Zaproszenie',
-      known: '{user} **dołącza do nas** z __zaproszenia__ od **{inviter}**, a na koncie jest tam już {n}!',
-      unknown: '{user} **dołącza do nas**, ale __nie wiadomo__, z czyjego **zaproszenia**.',
-      fake: '{user} **dołącza do nas** od **{inviter}**, ale to __nowe konto__, więc **zaproszenie** się **__nie liczy__**.',
-      hope: '**Zapraszasz** znajomych? Swój wynik sprawdzisz na {channel}!',
+      known: '{user} **dołącza** z zaproszenia od **{inviter}** (łącznie {n})!',
+      unknown: '{user} **dołącza**, ale __nie wiadomo__, z czyjego zaproszenia.',
+      fake: '{user} **dołącza** od **{inviter}**, ale __nowe konta__ się nie liczą.',
+      hope: '**Swój wynik** sprawdzisz na {channel}!',
     },
     inviteTop: {
       title: 'Ranking zaproszeń',
-      body: '**Kto** zaprasza do nas __najwięcej osób__? Może to właśnie **Ty** jesteś teraz na __szczycie__?',
-      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź swoje __miejsce__!',
+      body: '**Kto** zaprasza __najwięcej osób__? Może właśnie **Ty**?',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby sprawdzić zaproszenia!',
       empty: '**Nie ma** tu jeszcze __żadnych zaproszeń__.',
     },
     products: {
       title: 'Cennik usług',
       offer: 'Oferta {name}', // nagłówek po wybraniu kategorii
-      body: '**Potrzebujesz** __bota__ na swój serwer? A może **strony** albo nowej __grafiki__? U nas **__zamówisz wszystko__**!',
-      cta: '**Wybierz** kategorię, która Cię **__interesuje__**!',
+      body: '**Potrzebujesz** __bota__, **strony** albo __grafiki__?',
+      cta: '**Wybierz** kategorię **__poniżej__**!',
       placeholder: 'Wybierz Kategorię Usług!',
       placeholderOffer: 'Wybierz Ofertę Dla Siebie!', // menu po wybraniu kategorii
       placeholderService: 'Wybierz Usługę Dla Siebie!', // menu z usługami
-      ctaOffer: '**Wybierz** ofertę z listy **__poniżej__**!',
-      ctaService: '**Wybierz** usługę z listy **__poniżej__**!',
-      ctaBuy: '**Kliknij** przycisk **__poniżej__** i złóż __zamówienie__!',
-      ctaQuote: '**Kliknij** przycisk **__poniżej__** i opisz __swój projekt__!',
-      ctaNotify: '**Kliknij** przycisk **__poniżej__**, a damy znać o __wolnym terminie__!',
-      under: { // dopisek pod panelem
-        search: '**Nie widzisz** czegoś w ofercie? Wpisz to na {channel}!',
-        restock: '**Nowe terminy** pojawiają się na {channel}!',
-      },
+      ctaOffer: '**Wybierz** ofertę **__poniżej__**!',
+      ctaService: '**Wybierz** usługę **__poniżej__**!',
+      ctaBuy: '**Kliknij** przycisk **__poniżej__**!',
+      ctaQuote: '**Kliknij** i opisz __swój projekt__!',
+      ctaNotify: '**Kliknij**, a damy znać o __wolnym terminie__!',
+      under: '**Nie widzisz** czegoś? Wpisz to na {channel}!', // dopisek pod panelem
       // widoki po kliknięciu (prywatne)
       buy: 'Zamów',
       quote: 'Poproś o wycenę',
@@ -822,17 +836,17 @@ module.exports = {
       otherCategory: 'Inna kategoria', // ostatnia opcja w menu
       otherOffer: 'Inne oferty',
       gone: '**Tej usługi** już __nie ma__ w ofercie.',
-      none: '**Ta oferta** jest jeszcze __w przygotowaniu__. Zajrzyj **niebawem**!',
-      soldLong: '**Wszystkie terminy** są teraz __zajęte__. Gdy zwolni się miejsce, napiszemy na {channel}.',
+      none: '**Ta oferta** jest jeszcze __w przygotowaniu__.',
+      soldLong: '**Brak** wolnych terminów. Nowe pojawią się na {channel}.',
     },
     search: {
       title: 'Wyszukaj usługę',
-      body: '**Nie chcesz** przeglądać __całej oferty__? **Wpisz** nazwę, a my od razu **__znajdziemy__** Twoją usługę!',
-      cta: '**Kliknij** przycisk **__poniżej__** i podaj, czego __szukasz__!',
+      body: '**Wiesz** już, czego __szukasz__?',
+      cta: '**Kliknij** i wpisz __nazwę__ usługi!',
       button: 'Kliknij, aby wyszukać usługę!',
       results: 'Wyniki wyszukiwania',
       again: 'Wyszukaj ponownie',
-      none: '**Nie mamy** w cenniku nic takiego jak {q}. **Zapytaj** o __wycenę__ - możliwe, że to dla Ciebie **zrobimy**!',
+      none: '**Nie mamy** w cenniku {q}. Zapytaj o __wycenę__!',
     },
     // zamówienie z cennika i wycena (modules/zamowienie.js)
     order: {
@@ -861,15 +875,15 @@ module.exports = {
     },
     portfolio: {
       title: 'Portfolio',
-      body: '**Chcesz zobaczyć**, co już dla innych __zrobiliśmy__? Sprawdź nasze **boty**, __strony__ i **grafiki**!',
-      cta: '**Wybierz** rodzaj projektu z listy **__poniżej__**!',
+      body: '**Chcesz zobaczyć**, co już __zrobiliśmy__?',
+      cta: '**Wybierz** rodzaj projektu **__poniżej__**!',
       placeholder: 'Wybierz Rodzaj Projektu!',
       card: 'Nowa realizacja',
       by: 'Wykonanie',
       kind: 'Rodzaj',
       open: 'Zobacz projekt', // przycisk z linkiem
       similar: 'Zamów podobny projekt',
-      none: '**Nie ma** tu jeszcze żadnych __realizacji__. Zajrzyj **niebawem**!',
+      none: '**Nie ma** tu jeszcze żadnych __realizacji__.',
       list: 'Najnowsze realizacje',
       sent: '**Realizacja** jest już na {channel}!',
       badLink: '**Link** musi zaczynać się od `https://`.',
@@ -878,11 +892,10 @@ module.exports = {
     },
     queue: {
       title: 'Kolejka projektów',
-      body: '**Ciekawi Cię**, ile __projektów__ mamy teraz na warsztacie? A może **sprawdzisz**, kiedy przyjdzie czas na __Twój__?',
-      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź swój __projekt__!',
+      body: '**Ciekawi Cię**, kiedy przyjdzie czas na __Twój projekt__?',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby sprawdzić swój projekt!',
       active: 'Projekty w realizacji',
-      free: 'Wolne miejsca',
       avg: 'Średni czas realizacji',
       state: 'Dostępność',
       states: { ok: 'Wolne terminy', low: 'Ograniczona', full: 'Brak terminów', closed: 'Zamówienia wstrzymane' },
@@ -894,12 +907,12 @@ module.exports = {
       maxHelp: '0 = bez limitu',
       bad: '**Liczbę projektów** wpisz od `0` do `500`.',
       saved: '**Gotowe!** Limit projektów: {n}.',
-      full: '**Wszystkie miejsca** w kolejce są zajęte. Zaczniemy w __pierwszym wolnym terminie__!',
+      full: '**Kolejka** jest pełna. Zaczniemy w __pierwszym wolnym terminie__!',
     },
     payments: {
       title: 'Metody płatności',
-      body: '**BLIK**, __PayPal__, a może **krypto**? Płacisz tak, jak Ci **__wygodnie__**, a prowizja dolicza się __sama__!',
-      cta: '**Dane** do wpłaty dostaniesz **tylko** na __tickecie__!',
+      body: '**Płacisz** tak, jak Ci __wygodnie__!',
+      cta: '**Dane** do wpłaty dostaniesz tylko na __tickecie__!',
       fees: 'Prowizje', // nagłówek listy metod
       min: '(min. {min})',
       calc: 'Policz Kwotę', // przycisk kalkulatora
@@ -911,8 +924,8 @@ module.exports = {
     },
     tickets: {
       title: 'Stwórz ticket',
-      body: '**Masz pomysł** na __bota__ albo **stronę**? A może **potrzebujesz** __pomocy__ z gotowym projektem?',
-      cta: '**Wybierz** kategorię **__poniżej__**, a my **zajmiemy się __resztą__**!',
+      body: '**Masz pomysł** na __projekt__ albo potrzebujesz **pomocy**?',
+      cta: '**Wybierz** kategorię **__poniżej__**!',
       placeholder: 'Wybierz Kategorię Ticketa!',
     },
     lc: {
@@ -921,47 +934,46 @@ module.exports = {
       no: 'Odbiór projektu nie został potwierdzony.',
       // „Potwierdź odbiór” w tickecie po „Zrealizowano”
       confirmTitle: 'Potwierdź odbiór',
-      done: '{user}, Twój projekt jest już **__gotowy__**!',
-      time: '**Sprawdź** go i kliknij przycisk **__poniżej__** do {time}.',
-      after: 'Bez tego **legit check** pojawi się jako __niepotwierdzony__.',
-      wrong: 'Coś **nie działa**? __Napisz tutaj__, zanim potwierdzisz!',
+      done: '{user}, Twój projekt jest **__gotowy__**!',
+      time: '**Potwierdź** odbiór do {time}.',
+      after: 'Bez tego **legit check** będzie __niepotwierdzony__.',
+      wrong: 'Coś **nie działa**? __Napisz tutaj__!',
       button: 'Potwierdzam odbiór projektu',
       clicked: 'Odbiór potwierdzony',
       onlyClient: 'Odbiór potwierdza **tylko __klient__**.',
       // po kliknięciu
       thanksTitle: 'Odbiór potwierdzony',
       thanks: 'Dziękujemy {user}! Odbiór **__potwierdzony__**.',
-      link: 'Twój **legit check** czeka tutaj: {channel}',
-      review: '**Zadowala** Cię efekt? Zostaw __opinię__ na {channel}!',
+      link: 'Twój **legit check**: {channel}',
+      review: '**Zostaw** nam __opinię__ na {channel}!',
       closing: 'Ticket **zamknie się** {when}.',
       // przypomnienie i PV
-      remind: '{user}, wszystko **działa**? Na __potwierdzenie__ masz jeszcze czas - do końca {when}!',
-      dm: '**Projekt** czeka na __odbiór__! Sprawdź go i **potwierdź** na tickecie do {time}!',
+      remind: '{user}, wszystko **działa**? Czas na __potwierdzenie__ mija {when}!',
+      dm: '**Potwierdź** odbiór __projektu__ na tickecie do {time}!',
       expired: '**Legit check** pojawił się jako __niepotwierdzony__.',
     },
     // „Projekt zakończony” (leci na ticket zaraz po „Zrealizowano”) i zamykanie przez developera
     settled: {
       title: 'Projekt zakończony',
-      body: '{user}, projekt **__zakończony__**. Dziękujemy za **współpracę** i do zobaczenia przy __następnym pomyśle__!',
+      body: '{user}, dziękujemy za **__współpracę__**!',
       info: 'Twoje Zamówienie',
       know: 'Warto Wiedzieć',
       points: [
-        { icon: 'zwrot', text: '**Cofnięta** wpłata = __blacklista__.' },
-        { icon: 'klodka', text: '**Token i hasła** z projektu są __tylko Twoje__. Nie wysyłaj ich **nikomu**.' },
-        { icon: 'support', text: '**Coś przestanie** działać? Zgłoś to na {channel}.' },
+        { icon: 'klodka', text: '**Tokena i haseł** nie wysyłaj __nikomu__!' },
+        { icon: 'support', text: '**Coś przestanie** działać? Pisz na {channel}!' },
       ],
-      reward: '**Za opinię** dostaniesz __rabat__ {pct} na następne zamówienie!', // tylko przy włączonym rabacie za opinię
-      cta: '**Oceń** projekt albo zgłoś __uwagi__ - przyciski masz **__poniżej__**!',
+      reward: '**Za opinię** dostaniesz __rabat__ {pct}!', // tylko przy włączonym rabacie za opinię
+      cta: '**Oceń** projekt albo zgłoś __uwagi__!',
       // przyciski klienta
       review: 'Wystaw opinię',
       again: 'Zamów ponownie',
       problem: 'Zgłoś uwagi',
       // „Zgłoś uwagi” → okienko → karta z pingiem do developera
       problemTitle: 'Uwagi do projektu',
-      problemCard: '{seller}, {user} zgłasza **__uwagi__** do projektu. Sprawdź, co trzeba **poprawić**!',
-      problemSent: '**Zgłoszenie** ma już {seller}. Ticket __zostaje otwarty__, dopóki tego **nie naprawimy**!',
-      problemTime: 'Na **potwierdzenie odbioru** masz teraz czas do {time}.',
-      problemWait: '**Zgłoszenie** już wysłane. Następne możesz wysłać {when}, a na razie __napisz tutaj__!',
+      problemCard: '{seller}, {user} zgłasza **__uwagi__** do projektu!',
+      problemSent: '**Gotowe!** {seller} już o tym __wie__.',
+      problemTime: 'Na **potwierdzenie** masz teraz czas do {time}.',
+      problemWait: '**Zgłoszenie** już wysłane. Następne {when}.',
       problemOnly: 'Uwagi zgłasza **tylko __klient__**.',
       problemClosing: 'Ten ticket już się __zamyka__. Zgłoś to **na nowym**: {channel}',
       problemDm: '**Klient** zgłasza __uwagi__ do projektu. Zajrzyj na **ticket**!',
@@ -971,20 +983,20 @@ module.exports = {
       first: '**Najpierw** oznacz zamówienie jako __zrealizowane__!',
       bad: '**Zarobek** wpisz jako liczbę, np. __12.50__.',
       tooMuch: '**Zarobek** nie może być większy niż kwota od klienta, czyli {amount}.',
-      saved: '**Zarobek zapisany:** {amount}. Ticket zamknie się __sam__ po **potwierdzeniu odbioru** albo gdy minie czas.',
-      waiting: '**Zarobek zapisany:** {amount}. Klient czeka na __odpowiedź__ - odpisz i zamknij ticket **jeszcze raz**.',
+      saved: '**Zarobek:** {amount}. Ticket zamknie się __sam__ po odbiorze.',
+      waiting: '**Zarobek:** {amount}. Odpisz klientowi i zamknij ticket **jeszcze raz**.',
     },
     reviews: {
       title: 'Opinie klientów',
-      body: '**Projekt** działa tak, jak miał __działać__? **Napisz** innym, czy **__warto__** z nami pracować!',
-      cta: '**Kliknij** przycisk **__poniżej__** i oceń naszą __pracę__!',
+      body: '**Podoba** Ci się nasza __praca__? Napisz o tym **innym**!',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby wystawić opinię!',
       none: '**Opinię** wystawisz po swoim __pierwszym zamówieniu__!',
       pick: '**Wybierz** osobę, która robiła Twój __projekt__!',
       placeholder: 'Wybierz Developera Z Listy!',
       thanks: '**Dziękujemy** za __opinię__!',
-      rewardInfo: '**Za opinię** po zamówieniu dostaniesz __rabat__ {pct}!', // na panelu, gdy nagroda jest włączona
-      reward: '**Dziękujemy** za __opinię__! Twój **rabat** na następne zamówienie: __-{pct}%__',
+      rewardInfo: '**Za opinię** dostaniesz __rabat__ {pct}!', // na panelu, gdy nagroda jest włączona
+      reward: '**Dziękujemy** za __opinię__! Twój rabat: __-{pct}%__',
       rewardTitle: 'Rabat za opinię',
       rewardOff: '**Wyłączone.** Za opinię __nie ma__ już rabatu.',
       rewardOn: '**Gotowe!** Za opinię po zamówieniu jest teraz __rabat__ {pct}, ważny {days}.',
@@ -992,21 +1004,21 @@ module.exports = {
     },
     kadra: {
       title: 'Nasz zespół',
-      body: '**Chcesz wiedzieć**, kto __zrobi__ Twój projekt? Sprawdź **specjalizacje**, __legit checki__ i **opinie** każdej osoby!',
-      cta: '**Kliknij** przycisk **__poniżej__** i wybierz osobę z __listy__!',
+      body: '**Chcesz wiedzieć**, kto __zrobi__ Twój projekt?',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby poznać nasz zespół!',
-      pick: '**Wybierz** osobę z listy **__poniżej__**!',
+      pick: '**Wybierz** osobę **__poniżej__**!',
       placeholder: 'Wybierz Osobę Z Listy!',
       gone: 'Ta osoba **już** z nami __nie pracuje__.',
-      fresh: '**Nowa** osoba w zespole, __pierwszy projekt__ jeszcze **przed nami**!',
+      fresh: '**Pierwszy projekt** jeszcze __przed nami__!',
       reviews: 'Opinie klientów',
       card: 'Profil developera',
       back: 'Cały zespół',
     },
     recruit: {
       title: 'Rekrutacja',
-      body: '**Programujesz**, robisz __grafiki__ albo **lubisz** __pomagać__ innym? Szukamy właśnie **__Ciebie__**!',
-      cta: '**Wybierz** stanowisko z listy **__poniżej__**!',
+      body: '**Programujesz**, tworzysz __grafiki__ albo lubisz **pomagać**?',
+      cta: '**Wybierz** stanowisko **__poniżej__**!',
       placeholder: 'Wybierz Stanowisko Dla Siebie!',
       open: 'Szukamy',
       closed: 'Mamy Komplet',
@@ -1029,28 +1041,28 @@ module.exports = {
     },
     restock: {
       title: 'Wolne terminy',
-      body: '**Zwolniło się** miejsce na __ten projekt__! Zamów, zanim ktoś Cię **__wyprzedzi__**!',
+      body: '**Zwolniło się** miejsce na __ten projekt__!',
       button: 'Złóż Zamówienie',
       pings: 'Otrzymuj Powiadomienia',
     },
     // Panel ownera → Auto ping
     autoPing: {
       title: 'Auto ping',
-      body: '**Po** „Zrealizowano” klient dostaje __ping__ na tych kanałach, a po {time} **znika**.',
-      cta: '**Zaznacz** kanały na liście **__poniżej__**!',
+      body: '**Ping** dla klienta po realizacji, __znika__ po {time}.',
+      cta: '**Zaznacz** kanały **__poniżej__**!',
       placeholder: 'Wybierz Kanały Do Pingu!',
       sent: '**Gotowe!** Ping był na {n}.',
       none: '**Nie udało się** wysłać pingu. Sprawdź, czy bot __widzi__ te kanały.',
     },
     promo: {
       title: 'Promocja',
-      body: '**Planujesz** nowy projekt? Właśnie teraz zrobisz go **__taniej__**!',
-      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź __nowe ceny__!',
+      body: '**Właśnie teraz** zamówisz **__taniej__**!',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       prices: 'Nowe Ceny',
       show: 'Zobacz ofertę',
       all: 'Cała oferta',
       ended: 'Promocja zakończona',
-      endedBody: '**Ta promocja** już się __skończyła__. Następna pojawi się na **tym kanale**!',
+      endedBody: '**Ta promocja** już się __skończyła__.',
       // Panel ownera → Promocje
       empty: '**Nie ma** teraz żadnej __promocji__.',
       double: '**Na to** trwa już __promocja__. Najpierw ją **zakończ**.',
@@ -1059,21 +1071,21 @@ module.exports = {
     // „Powiadom o terminie” przy zajętej usłudze
     notify: {
       title: 'Powiadom Mnie',
-      on: '**Gotowe!** Gdy zwolni się termin na {name}, napiszemy do Ciebie na **PV**.',
+      on: '**Gotowe!** O terminie na {name} napiszemy na **PV**.',
       off: '**Gotowe!** O {name} już __nie napiszemy__.',
       already: '**Dobra wiadomość!** {name} ma już __wolny termin__.',
       max: '**Czekasz** już na {n} usług. Wypisz się z którejś, żeby __dodać__ następną.',
       dmTitle: 'Wolny termin',
-      dm: '{name} ma znowu __wolny termin__. Zamów, zanim ktoś Cię **wyprzedzi**!',
-      dmCta: '**Kliknij** przycisk **__poniżej__** i złóż __zamówienie__!',
+      dm: '{name} ma znowu __wolny termin__!',
+      dmCta: '**Kliknij** przycisk **__poniżej__**!',
       dmButton: 'Zobacz usługę',
     },
     calculator: {
       title: 'Kalkulator kosztów',
-      body: '**Bot**, __hosting__ i jeszcze **grafika**? Zaznacz, czego potrzebujesz, a my **policzymy** __całość__!',
-      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź __koszt__ projektu!',
+      body: '**Ciekawi Cię** __koszt__ całego projektu?',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby policzyć koszt!',
-      pick: '**Zaznacz** usługi na listach **__poniżej__**!',
+      pick: '**Zaznacz** usługi **__poniżej__**!',
       placeholder: '{name}',
       sum: 'Koszt projektu',
       custom: 'Do wyceny',
@@ -1086,8 +1098,8 @@ module.exports = {
     raport: { title: 'Raport dnia' },
     client: {
       title: 'Panel klienta',
-      body: '**Ciekawi Cię**, ile już u nas __wydajesz__? A może **chcesz zobaczyć** topkę naszych __najlepszych__ **klientów**?',
-      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __sprawdzić__!',
+      body: '**Ciekawi Cię**, ile już u nas __wydajesz__?',
+      cta: '**Wybierz** opcję **__poniżej__**!',
       placeholder: 'Wybierz, Co Chcesz Sprawdzić!',
       pickOrder: 'Wybierz Zamówienie, Żeby Zobaczyć Więcej!',
       back: 'Wszystkie zamówienia',
@@ -1096,38 +1108,89 @@ module.exports = {
     },
     drop: {
       title: 'Wylosuj rabat',
-      body: '**Sprzyja** Ci dziś __szczęście__? Raz na **`{h}h`** losujesz **rabat** na __dowolną__ **usługę**!',
-      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź, co __wylosujesz__!',
+      body: '**Sprzyja** Ci dziś __szczęście__? Losujesz raz na `{h}h`!',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby wylosować rabat!',
       count: 'Losuje z nami już {n}!',
     },
     middleman: {
       title: 'Utwórz middlemana',
-      body: '**Kupujesz** coś od osoby, której __nie znasz__? A może **sprzedajesz** swój __projekt__? Nasz **middleman** **__dopilnuje__** całej transakcji!',
-      cta: '**Kliknij** przycisk **__poniżej__** i wskaż __drugą osobę__!',
+      body: '**Nie znasz** drugiej strony? **Middleman** __dopilnuje__ transakcji!',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby utworzyć middlemana!',
       terms: 'Warunki transakcji',
       ask: '**Czy wszystkie** dane transakcji __się zgadzają__?',
-      askCta: '**Druga strona** potwierdza warunki przyciskiem **__poniżej__**!',
+      askCta: '**Druga strona** potwierdza **__poniżej__**!',
       confirm: 'Potwierdzam warunki',
       confirmed: 'Warunki potwierdzone',
       agreed: '{user} **potwierdza** warunki __transakcji__!',
-      agreedCta: '**Środki** wpłacaj wyłącznie __middlemanowi__ na tym tickecie!',
+      agreedCta: '**Środki** wpłacaj tylko __middlemanowi__!',
       onlyOther: '**Warunki** potwierdza tylko __druga strona__.',
       notYet: '**Druga strona** nie potwierdziła jeszcze __warunków__.',
       done: 'Transakcja zakończona',
       start: '**Tickety** z kategorii __Middleman__ są teraz **dla Ciebie**!', // na PV nowego middlemana
     },
+    hosting: {
+      title: 'Hosting',
+      prices: 'Cennik Pakietów:',
+      cta: '**Wybierz** z listy **__poniżej__**!',
+      placeholder: 'Wybierz, Co Cię Interesuje!',
+      none: '**Pakiety** hostingu pojawią się __niebawem__!',
+      buy: 'Zakup Hosting',
+      extend: 'Przedłuż Hosting',
+      mine: 'Twój hosting',
+      empty: '**Nie masz** jeszcze __hostingu__.',
+      gone: '**Tego hostingu** już __nie ma__.',
+      notYours: 'Przedłuża go **tylko __właściciel__**.',
+      details: 'Szczegóły Serwera:',
+      suspended: 'Zawieszony',
+      form: {
+        plan: 'Pakiet',
+        host: 'Hosting do przedłużenia',
+        which: 'Który hosting?',
+        new: 'Nowy hosting',
+        name: 'Nazwa bota lub strony',
+        newName: 'Nazwa (tylko przy nowym hostingu)',
+        noName: '**Wpisz** __nazwę__ bota lub strony.',
+      },
+      ltc: {
+        title: 'Płatność LTC',
+        body: '**Bez ticketa** - wpłata sprawdza się __sama__!',
+        button: 'Opłać',
+        form: 'Opłać LTC', // tytuł okienka
+        other: 'Inny Pakiet',
+        none: '**Najpierw** kliknij __Opłać__ i wybierz pakiet.',
+        paid: 'Hosting opłacony LTC',
+      },
+      // PV do klienta
+      bought: { title: 'Hosting opłacony', body: '**Gotowe!** Damy znać, gdy serwer __ruszy__.' },
+      started: { title: 'Hosting działa', body: '**Twój serwer** już __działa__!' },
+      extended: { title: 'Hosting przedłużony', body: '**Gotowe!** Hosting jest __przedłużony__.' },
+      // karty na #hosting-wygasa, #hosting-wygasł i #hosting-usunięto
+      soon: { title: 'Hosting wygasa', body: '**Hosting** niedługo się __skończy__!', cta: '**Przedłuż** go przyciskiem **__poniżej__**!' },
+      ended: { title: 'Hosting wygasł', body: '**Hosting** został __zawieszony__!', cta: '**Bez opłacenia** serwer i dane __znikną__ {when}!' },
+      removed: { title: 'Hosting usunięty', body: '**Serwer** i dane bota zostały __usunięte__.' },
+      // dla zespołu
+      tasks: { uruchom: 'Uruchom hosting', zawies: 'Zawieś hosting', wznow: 'Wznów hosting', usun: 'Usuń hosting' },
+      done: 'Zrobione',
+      server: 'Dane serwera',
+      saved: '**Gotowe!** Dane są __zapisane__.',
+      manage: 'Hostingi klientów',
+      add: 'Dodaj hosting',
+      changed: 'Zmiana terminu hostingu',
+      badDays: '**Dni** wpisz jako liczbę, np. __30__.',
+      sure: '**Na pewno** usunąć ten __hosting__?',
+    },
     partners: {
       title: 'Partnerstwa',
-      body: '**Masz** swój serwer i chcesz, żeby __urósł__? **Zróbmy** to **__razem__**!',
-      cta: '**Kliknij** przycisk **__poniżej__** i opowiedz o __swoim serwerze__!',
+      body: '**Chcesz**, żeby Twój serwer __urósł__?',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby zgłosić partnerstwo!',
     },
     backup: {
       title: 'Serwer zapasowy',
-      body: '**A co**, jeśli ten serwer kiedyś __zniknie__? **Spokojnie**, mamy już gotowy **__drugi__**!',
-      cta: '**Kliknij** przycisk **__poniżej__** i dołącz __już teraz__!',
+      body: '**A co**, jeśli ten serwer __zniknie__? Mamy już **drugi**!',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Dołącz Na Serwer Zapasowy',
       soon: 'Link pojawi się niebawem!', // wyłączony przycisk, dopóki nie ma linku
       members: 'Jest tam już {n}!', // wyłączony licznik obok przycisku
@@ -1142,8 +1205,8 @@ module.exports = {
     },
     faq: {
       title: 'FAQ',
-      body: '**Masz** pytanie o __zamówienie__ albo **płatność**? Na te najczęstsze mamy już __gotowe odpowiedzi__!',
-      cta: '**Wybierz** pytanie z listy **__poniżej__**!',
+      body: '**Masz** pytanie? __Odpowiedź__ może już tu **czekać**!',
+      cta: '**Wybierz** pytanie **__poniżej__**!',
       placeholder: 'Wybierz Pytanie Z Listy!',
       other: 'Mam Inne Pytanie', // otwiera ticket „Pomoc”
       open: 'Zobacz Kanał',
@@ -1153,33 +1216,34 @@ module.exports = {
     },
     proposals: {
       title: 'Propozycje',
-      body: '**Brakuje** Ci u nas jakiejś __usługi__? **Napisz**, co dodać, a reszta serwera na to **__zagłosuje__**!',
-      cta: '**Kliknij** przycisk **__poniżej__** i opisz swój __pomysł__!',
+      body: '**Brakuje** Ci u nas jakiejś __usługi__?',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       button: 'Kliknij, aby dodać propozycję!',
     },
     pings: {
       title: 'Powiadomienia',
-      body: '**Nie chcesz** przegapić __promocji__ ani **wolnego terminu**? Wybierz swoje __powiadomienia__ **poniżej**!',
+      body: '**Nie chcesz** przegapić __promocji__ i wolnych **terminów**?',
+      cta: '**Wybierz** powiadomienia **__poniżej__**!',
       placeholder: 'Wybierz Swoje Powiadomienia!',
     },
     trust: {
       title: 'Czy legit',
-      body: '**Pierwszy raz** u nas i __nie wiesz__, czy można nam **zaufać**? Sprawdź, co mówią __inni klienci__!',
-      cta: '**Kliknij** przycisk **__poniżej__** i sprawdź __dowody__!',
+      body: '**Pierwszy raz** u nas? Sprawdź, co mówią __klienci__!',
+      cta: '**Kliknij** przycisk **__poniżej__**!',
       lc: 'Legit checki',
       reviews: 'Opinie klientów',
       votes: 'Reakcje',
     },
     legit: {
       title: 'Zaznacz reakcję',
-      yes: '**Uważasz**, że **jesteśmy __LEGIT__**? Zostaw reakcję {yes} __pod__ **tą wiadomością**!',
-      no: '**Twierdzisz**, że __nie__ **jesteśmy __LEGIT__**? Zareaguj {no} __pod__ **tą wiadomością**!',
-      rule: '**Reakcja** {no} __bez dowodu__ przez `{min} min` = **przerwa na {days}**!',
-      ruleSoft: '**Reakcja** {no} __bez dowodu__ po `{min} min` **sama zniknie**!', // gdy breakDays = 0
+      yes: '**Jesteśmy __LEGIT__**? Zostaw reakcję {yes}!',
+      no: '**Nie jesteśmy**? Zostaw reakcję {no}!',
+      rule: '**Reakcja** {no} bez __dowodu__ w `{min} min` = **przerwa na {days}**!',
+      ruleSoft: '**Reakcja** {no} bez __dowodu__ zniknie po `{min} min`!', // gdy breakDays = 0
       // wiadomość dla osoby, która zaznaczyła ✖
-      ask: '**Co** poszło __nie tak__? **Dodaj** dowód, a administracja to **sprawdzi**!',
-      askCta: '**Czas** mija {when} - bez dowodu dostaniesz __przerwę__!',
-      askCtaSoft: '**Czas** mija {when} - potem reakcja __zniknie__!',
+      ask: '**Co** poszło __nie tak__? Dodaj **dowód**!',
+      askCta: '**Bez dowodu** dostaniesz __przerwę__ {when}!',
+      askCtaSoft: '**Bez dowodu** reakcja __zniknie__ {when}!',
       button: 'Dodaj dowód',
     },
     stats: { title: 'Statystyki', thanks: '**Dziękujemy** za __zaufanie__!' },
@@ -1189,16 +1253,16 @@ module.exports = {
       title: 'Blacklista',
       panel: {
         title: 'Blacklista',
-        body: '**Ktoś** składa Ci __podejrzaną ofertę__? Sprawdź, czy nie ma tej osoby na **naszej liście**!',
-        cta: '**Kliknij** przycisk **__poniżej__** i sprawdź tę __osobę__!',
+        body: '**Ktoś** składa Ci __podejrzaną ofertę__?',
+        cta: '**Kliknij** i sprawdź tę __osobę__!',
       },
     },
     scam: {
       title: 'Oszust',
       panel: {
         title: 'Oszuści',
-        body: '**Ktoś** wziął __pieniądze__ i **zniknął**? Zgłoś to, zanim oszuka __następną__ **osobę**!',
-        cta: '**Kliknij** przycisk **__poniżej__** i sprawdź albo __zgłoś__ osobę!',
+        body: '**Ktoś** wziął __pieniądze__ i **zniknął**?',
+        cta: '**Kliknij** i sprawdź albo __zgłoś__ osobę!',
       },
     },
     check: {
@@ -1213,8 +1277,7 @@ module.exports = {
       title: 'Czat To Nie Rynek',
       body: '**Zamówienia i oferty __tylko na tickecie__ - nie na czacie**',
       points: [
-        '**Oferty kupna i sprzedaży** na czacie od razu __znikają__.',
-        '**Reklama** i podbieranie klientów kończy się __przerwą__ albo **banem**.',
+        '**Oferty** na czacie od razu __znikają__.',
         '__Chcesz__ **coś zamówić**? Zapraszamy na {channel}!',
       ],
     },
@@ -1320,8 +1383,8 @@ module.exports = {
     seller: {
       title: 'Panel developera',
       top: 'Ranking developerów',
-      body: '**Ciekawi Cię**, ile już __zarabiasz__? A może **czas dodać** nowy projekt do __portfolio__?',
-      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
+      body: '**Ciekawi Cię**, ile już __zarabiasz__?',
+      cta: '**Wybierz** opcję **__poniżej__**!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
       start: '**Dodaj** dane do płatności i __specjalizacje__ na {channel}!', // PV dla nowej osoby
     },
@@ -1333,13 +1396,13 @@ module.exports = {
     },
     settlePanel: {
       title: 'Panel rozliczeń',
-      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
+      cta: '**Wybierz** opcję **__poniżej__**!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
     owner: {
       title: 'Panel ownera',
-      body: '**Zmieniasz** __cennik__, dodajesz **developera** albo ustawiasz __ochronę__? Wszystko masz **__tutaj__**!',
-      cta: '**Wybierz** z listy **__poniżej__**, co chcesz __zrobić__!',
+      body: '**Co** dziś __zmieniamy__?',
+      cta: '**Wybierz** opcję **__poniżej__**!',
       placeholder: 'Wybierz, Co Chcesz Zrobić!',
     },
   },

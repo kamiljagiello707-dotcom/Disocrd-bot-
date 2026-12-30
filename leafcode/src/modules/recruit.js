@@ -28,18 +28,18 @@ const lat = (n) => ui.code(`${n} lat`);
 const dni = (n) => ui.code(ui.odm(n, 'dzień', 'dni', 'dni'));
 
 // ───────────── PANEL ─────────────
-// „🛟︲Support”, a pod spodem szare pigułki z wymaganiami (lista na panelu = otwarte stanowiska)
-const wymagania = (p) =>
-  [p.minAge && `${p.minAge}+ lat`, p.minLc && `${p.minLc}+ LC`, p.accountDays && `konto ${p.accountDays}+ dni`, p.slots && ui.odm(p.slots, 'miejsce', 'miejsca', 'miejsc')].filter(Boolean).map((x) => ui.code(x.replace(/ /g, '\u00a0'))).join(' . '); // twarda spacja: pigułka nie łamie się w połowie
+// „🛟︲Support”, a pod spodem szare pigułki z wymaganiami (Panel ownera → Rekrutacja); na #rekrutacja wymagania są w opisie opcji menu
+const lista = (p) =>
+  [p.minAge && `${p.minAge}+ lat`, p.minLc && `${p.minLc}+ LC`, p.accountDays && `konto ${p.accountDays}+ dni`, p.slots && ui.odm(p.slots, 'miejsce', 'miejsca', 'miejsc')].filter(Boolean);
+const wymagania = (p) => lista(p).map((x) => ui.code(x.replace(/ /g, '\u00a0'))).join(' . '); // twarda spacja: pigułka nie łamie się w połowie
 const wpis = (p, zStatusem) => [ui.linia(e(p.icon), `**${p.name}**${zStatusem ? ` - ${p.open ? TX.open : TX.closed}` : ''}`), wymagania(p) ? `> -# ${wymagania(p)}` : null].filter(Boolean).join('\n');
 
 registry.register('recruit', async (guild) => {
-  const lista = ustawienia.stanowiska(guild.id);
-  const otwarte = lista.filter((p) => p.open);
+  const otwarte = ustawienia.stanowiska(guild.id).filter((p) => p.open);
   return ui.panel({
     title: TX.title,
-    blocks: [ui.zaczepka(otwarte.length ? TX : { body: TX.body }, 'kadra', ...otwarte.map((p, n) => `${n ? '\n' : ''}${wpis(p, false)}`))],
-    rows: [otwarte.length ? ui.select('rk:pick', TX.placeholder, otwarte.map((p) => ({ label: p.name, description: p.text, value: p.id, emoji: e(p.icon) }))) : ui.buttons(ui.wynik('rk:none', TX.noneLabel, e('klodka')))],
+    blocks: [ui.zaczepka(otwarte.length ? TX : { body: TX.body }, 'kadra')],
+    rows: [otwarte.length ? ui.select('rk:pick', TX.placeholder, otwarte.map((p) => ({ label: p.name, description: lista(p).join(', ') || p.text, value: p.id, emoji: e(p.icon) }))) : ui.buttons(ui.wynik('rk:none', TX.noneLabel, e('klodka')))],
     banner: 'recruit',
     footer: TX.title,
   });

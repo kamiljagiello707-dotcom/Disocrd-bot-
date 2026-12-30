@@ -3,7 +3,6 @@
 //   Podaj TXID → bot sam sprawdza przelew w blockchainie (adres, kwota, data, potwierdzenia), a niepotwierdzony sprawdza dalej co X min
 // Zapłacone → ✔ na liście, PV i log, a zawieszenie za rozliczenia znika samo. Nowe rozliczenie i przypomnienia (config.settlements.remindDays) lecą na PV.
 // Wszystko liczy się od dat w bazie, więc działa też po restarcie. Kwotę, termin, adres i kto płaci ustawia Panel Rozliczeń (settlepanel.js).
-const { randomInt } = require('crypto');
 const config = require('../config.js');
 const ui = require('../style/ui.js');
 const ids = require('../ids.js');
@@ -11,6 +10,7 @@ const state = require('../state.js');
 const registry = require('../panels/registry.js');
 const sellers = require('../services/sellers.js');
 const ltc = require('../services/ltc.js');
+const wplaty = require('../services/wplaty.js');
 const ustawienia = require('../services/ustawienia.js');
 const zawieszenia = require('./suspensions.js');
 const { Guild, Sale, Period, Due, LtcPayment } = require('../db/models');
@@ -26,8 +26,9 @@ const DZIEN = 24 * H;
 const NA_LISCIE = 25; // tyle osób mieści się w jednej wiadomości
 const [RECZNIE, DAROWANE] = ['Ręcznie', 'Darowane'];
 const ODP = (tresc, rodzaj = 'ok', tytul) => ui.notice(tresc, rodzaj, tytul);
-const goly = (s) => s.replace(/[*_]+/g, ''); // zdanie bez pogrubień (do logów)
-const linkTx = (txid) => `[${ui.code(`${txid.slice(0, 10)}…${txid.slice(-6)}`)}](${C.explorer}${txid})`;
+const { goly, linkTx } = wplaty;
+const POWOD = { ...wplaty.POWOD, stary: '**Ten przelew** jest __starszy__ niż rozliczenie.' };
+const ROZL = 'rozliczenie'; // rodzaj wpłaty w LtcPayment
 
 // ───────────── DANE ─────────────
 const ustawieniaSerwera = async (guildId) => (await Guild.findOne({ guildId }, { ltcAddress: 1, settleNext: 1 }).lean()) || {};
@@ -194,75 +195,28 @@ async function cofnij(guild, sellerId, numery, byId) {
 }
 
 // ───────────── PŁATNOŚĆ LTC ─────────────
-const widokPlatnosci = (p) =>
-  ui.panel({
-    title: 'Płatność LTC',
-    blocks: [
-      [ui.row('Wyślij', `${ui.code(ltc.ltcTxt(p.litoshi))} (${ui.zl(p.amountGr)})`, e('ltc')), ui.row('Kwota ważna', ui.ts(p.expiresAt), e('zegar'))].join('\n'),
-      'sep',
-      `${ui.sekcja(e('kopiuj'), 'Adres LTC:')}\n\`\`\`${p.address}\`\`\``,
-      ui.cta(`**Po wysłaniu** przelewu kliknij __${TX.txid}__!`),
-    ],
-    rows: [ui.buttons(ui.button('st:txid', TX.txid, e('lupa')))],
-    ephemeral: true,
-    footer: TX.title,
-  });
-const swieze = (i, status) => ({ guildId: i.guildId, sellerId: i.user.id, status, createdAt: { $gte: new Date(Date.now() - C.maxWaitH * H) } });
+const widokPlatnosci = (p) => wplaty.widok(p, 'st:txid', TX.title);
+const swieze = (i, status) => wplaty.swieze(i.guildId, i.user.id, ROZL, status);
 const NIC = '**Nie masz** nic do __zapłaty__!';
-const W_TOKU = '**Sprawdzamy** Twój przelew. Wynik wyślemy na __PV__!';
-const BEZ_LTC = '**Wpłata LTC** jest teraz __niedostępna__. Napisz do administracji.';
-const BEZ_KURSU = '**Kurs LTC** się nie wczytał. Spróbuj __za minutę__.';
-// kwota za wszystkie zaległe opłaty; jej końcówka jest inna u każdej osoby, więc po przelewie widać, czyj jest
-async function wystaw(i, lista, adr) {
-  const { cena } = await ltc.kurs();
-  const nowa = () => ltc.naLitoshi(suma(lista), cena) + randomInt(1, 1000);
-  let litoshi = nowa();
-  while (await LtcPayment.exists({ guildId: i.guildId, litoshi })) litoshi = nowa();
-  return LtcPayment.create({
-    guildId: i.guildId, code: ui.kodDuzy(8), sellerId: i.user.id, amountGr: suma(lista), dueIds: lista.map((d) => d._id), litoshi, rate: cena, address: adr,
-    since: new Date(Math.min(...lista.map((d) => d.createdAt.getTime())) - DZIEN), expiresAt: new Date(Date.now() + C.paymentValidMin * MIN),
-  });
-}
+// kwota za wszystkie zaległe opłaty (null = nie ma kursu LTC)
+const wystaw = (i, lista, address) => wplaty.wystaw(i.guildId, i.user.id, ROZL, { amountGr: suma(lista), dueIds: lista.map((d) => d._id), address, since: new Date(Math.min(...lista.map((d) => d.createdAt.getTime())) - DZIEN) });
 async function zaplacLtc(i) {
   const lista = await niezaplacone(i.guildId, i.user.id);
   if (!lista.length) return ODP(NIC, 'info');
-  if (await LtcPayment.exists(swieze(i, 'checking'))) return ODP(W_TOKU, 'info');
+  if (await LtcPayment.exists(swieze(i, 'checking'))) return ODP(POWOD.wToku, 'info');
   const adr = await adres(i.guildId);
-  if (!ltc.czyAdres(adr)) return ODP(BEZ_LTC, 'err');
+  if (!ltc.czyAdres(adr)) return ODP(POWOD.bezLtc, 'err');
   const stara = await LtcPayment.findOne({ ...swieze(i, 'waiting'), expiresAt: { $gt: new Date() }, amountGr: suma(lista), address: adr }).sort({ createdAt: -1 });
-  const p = stara || (await wystaw(i, lista, adr).catch((err) => console.error('⚠️ Kurs LTC:', err.message)));
-  return p ? widokPlatnosci(p) : ODP(BEZ_KURSU, 'err');
+  const p = stara || (await wystaw(i, lista, adr));
+  return p ? widokPlatnosci(p) : ODP(POWOD.bezKursu, 'err');
 }
 
 // ───────────── TXID ─────────────
-const POWOD = {
-  adres: '**Ten przelew** poszedł na __inny adres__ LTC.',
-  malo: '**Kwota** z przelewu jest __za niska__. Napisz do administracji.',
-  stary: '**Ten przelew** jest __starszy__ niż rozliczenie.',
-  cudzy: '**Ten przelew** należy do __innej osoby__.',
-  uzyty: '**Ten TXID** był już __użyty__.',
-  brak: '**Nie widać** takiego przelewu. Sprawdź __TXID__ i spróbuj jeszcze raz.',
-  czas: '**Przelew** nie potwierdził się __na czas__. Napisz do administracji.',
-};
-// do której kwoty pasuje przelew (osoba mogła kliknąć „Zapłać LTC” kilka razy) → { wynik: 'ok' | 'czeka' | powód, p, wplynelo }
-async function ocen(platnosci, tx) {
-  const ile = (p) => ltc.naAdres(tx, p.address);
-  const wplynelo = Math.max(...platnosci.map(ile));
-  if (!wplynelo) return { wynik: 'adres', wplynelo };
-  const p = platnosci.find((x) => ile(x) >= Math.floor(x.litoshi * (1 - C.tolerancePct / 100)));
-  if (!p) return { wynik: 'malo', wplynelo };
-  if (tx.time && tx.time < p.since) return { wynik: 'stary', wplynelo };
-  if (await LtcPayment.exists({ guildId: p.guildId, sellerId: { $ne: p.sellerId }, litoshi: wplynelo })) return { wynik: 'cudzy', wplynelo };
-  return { wynik: tx.confirmations < C.minConfirmations ? 'czeka' : 'ok', p, wplynelo };
-}
-// zapłacone (atomowo – klik i automat naraz to dalej jedna wpłata); null = ktoś już użył tego TXID
+// zapłacone → opłaty tej osoby znikają z listy; null = ktoś już użył tego TXID
 async function przyjmij(guild, p, tx, wplynelo) {
-  const r = await LtcPayment.findOneAndUpdate({ _id: p._id, status: { $in: ['waiting', 'checking'] } }, { status: 'paid', txid: tx.txid.toLowerCase(), receivedLitoshi: wplynelo, confirmations: tx.confirmations, paidAt: new Date(), checkedAt: new Date() }, { returnDocument: 'after' }).catch((err) => {
-    if (err.code === 11000) return null;
-    throw err;
-  });
+  const r = await wplaty.oznacz(p, tx, wplynelo);
   if (!r) return null;
-  await LtcPayment.updateMany({ guildId: guild.id, sellerId: p.sellerId, status: 'waiting' }, { status: 'cancelled', note: 'Zapłacone inną kwotą' });
+  await LtcPayment.updateMany({ ...wplaty.swieze(guild.id, p.sellerId, ROZL, 'waiting') }, { status: 'cancelled', note: 'Zapłacone inną kwotą' });
   const { gr } = await oplac(guild, p.sellerId, { dueIds: p.dueIds, txid: r.txid, wplynelo });
   if (!gr) await LtcPayment.updateOne({ _id: r._id }, { note: 'Rozliczenie było już opłacone' });
   return r;
@@ -270,27 +224,23 @@ async function przyjmij(guild, p, tx, wplynelo) {
 const opisLogu = (sellerId, txid, wplynelo) => [ui.row('Developer', `<@${sellerId}>`, e('osoba')), wplynelo ? ui.row('Wpłynęło', ui.code(ltc.ltcTxt(wplynelo)), e('ltc')) : null, ui.row('TXID', linkTx(txid), e('lupa'))];
 
 async function podanyTxid(i) {
-  const txid = /(?<![a-f0-9])[a-f0-9]{64}(?![a-f0-9])/i.exec(ui.wartosc(i, 'txid'))?.[0].toLowerCase(); // można wkleić też cały link z przeglądarki bloków
-  if (!txid) return ODP('**Zły TXID** - powinien mieć __64 znaki__.', 'err');
+  const txid = wplaty.txidZ(i);
+  if (!txid) return ODP(POWOD.zly, 'err');
   const lista = await niezaplacone(i.guildId, i.user.id);
   if (!lista.length) return ODP(NIC, 'info');
-  if (await LtcPayment.exists({ txid, $or: [{ sellerId: { $ne: i.user.id } }, { status: 'paid' }] })) return ODP(POWOD.uzyty, 'err');
-  // TXID poprzednio podany przez tę osobę, a jeszcze niepotwierdzony → liczy się nowy
-  await LtcPayment.updateMany({ guildId: i.guildId, sellerId: i.user.id, status: 'checking' }, { $set: { status: 'waiting' }, $unset: { txid: 1 } });
+  if (await wplaty.uzyty(txid, i.user.id)) return ODP(POWOD.uzyty, 'err');
+  await wplaty.odNowa(i.guildId, i.user.id, ROZL); // liczy się ten TXID, a nie poprzedni
   let platnosci = await LtcPayment.find(swieze(i, 'waiting')).sort({ amountGr: -1, litoshi: 1 });
   if (!platnosci.length) {
     // przelew bez klikania „Zapłać LTC” – liczymy po kursie z teraz
     const adr = await adres(i.guildId);
-    if (!ltc.czyAdres(adr)) return ODP(BEZ_LTC, 'err');
-    const p = await wystaw(i, lista, adr).catch((err) => console.error('⚠️ Kurs LTC:', err.message));
-    if (!p) return ODP(BEZ_KURSU, 'err');
+    if (!ltc.czyAdres(adr)) return ODP(POWOD.bezLtc, 'err');
+    const p = await wystaw(i, lista, adr);
+    if (!p) return ODP(POWOD.bezKursu, 'err');
     platnosci = [p];
   }
   // zapamiętaj TXID i sprawdzaj dalej w tle
-  const dalej = async (p, dane = {}) => {
-    const ok = await LtcPayment.updateOne({ _id: p._id, status: 'waiting' }, { txid, txidAt: new Date(), status: 'checking', checkedAt: new Date(), ...dane }).then((r) => r.modifiedCount > 0, (err) => (err.code === 11000 ? false : Promise.reject(err)));
-    return ok ? ODP(W_TOKU, 'info') : ODP(POWOD.uzyty, 'err');
-  };
+  const dalej = async (p, dane) => ((await wplaty.zapamietaj(p, txid, dane)) ? ODP(POWOD.wToku, 'info') : ODP(POWOD.uzyty, 'err'));
   let tx;
   try {
     tx = await ltc.transakcja(txid);
@@ -298,7 +248,7 @@ async function podanyTxid(i) {
     if (!err.brak) console.error('⚠️ TXID:', err.message); // świeżego przelewu może jeszcze nie być widać, a blockchain chwilowo nie odpowiadać
     return dalej(platnosci[0]);
   }
-  const { wynik, p, wplynelo } = await ocen(platnosci, tx);
+  const { wynik, p, wplynelo } = await wplaty.ocen(platnosci, tx);
   if (wynik === 'ok') return (await przyjmij(i.guild, p, tx, wplynelo)) ? ODP(`Rozliczenie ${ui.code(ui.zl(p.amountGr))} zostało **opłacone**.`) : ODP(POWOD.uzyty, 'err');
   if (wynik === 'czeka') {
     await log(i.guild, 'finanse', 'Wpłata LTC', [...opisLogu(i.user.id, txid, wplynelo), ui.row('Status', ui.code('Czeka na potwierdzenie'), e('zegar'))], { user: i.user });
@@ -313,7 +263,7 @@ async function handle(i) {
   const [, akcja] = i.customId.split(':');
   if (akcja === 'txid') {
     if (!(await Due.exists({ guildId: i.guildId, sellerId: i.user.id, paidAt: null }))) return i.reply(ODP(NIC, 'info'));
-    return i.showModal(ui.modal('st:txidM', TX.txid, [{ id: 'txid', label: 'TXID (numer transakcji)', placeholder: '64 znaki z portfela', max: 200 }]));
+    return i.showModal(wplaty.okienkoTxid('st:txidM', TX.txid));
   }
   if (akcja !== 'ltc' && akcja !== 'txidM') return null;
   await i.deferReply({ flags: ui.EPH });
@@ -322,37 +272,19 @@ async function handle(i) {
 
 // ───────────── AUTOMAT (co minutę) ─────────────
 async function sprawdz(guild, p) {
-  const odrzuc = async (wynik, wplynelo) => {
-    await LtcPayment.updateOne({ _id: p._id, status: 'checking' }, { $set: { status: wynik === 'czas' ? 'expired' : 'waiting', note: goly(POWOD[wynik]) }, $unset: { txid: 1 } });
-    await pv(guild, p.sellerId, 'Wpłata LTC', ui.quote(POWOD[wynik], e('info')), doListy(guild));
-    await log(guild, 'finanse', 'Wpłata LTC odrzucona', [...opisLogu(p.sellerId, p.txid, wplynelo), ui.row('Powód', ui.code(goly(POWOD[wynik])), e('nie'))], { color: ui.KOLORY.err });
-  };
-  const minelo = Date.now() - p.txidAt.getTime();
-  if (minelo > C.maxWaitH * H) return odrzuc('czas');
-  const sprawdzone = (dane) => LtcPayment.updateOne({ _id: p._id, status: 'checking' }, { checkedAt: new Date(), ...dane });
-  let tx;
-  try {
-    tx = await ltc.transakcja(p.txid);
-  } catch (err) {
-    // blockchain milczy albo świeżego przelewu jeszcze nie widać → następnym razem
-    return err.brak && minelo > H ? odrzuc('brak') : sprawdzone();
-  }
-  const wszystkie = await LtcPayment.find({ guildId: guild.id, sellerId: p.sellerId, status: { $in: ['waiting', 'checking'] } }).sort({ amountGr: -1, litoshi: 1 });
-  const { wynik, p: pasuje, wplynelo } = await ocen(wszystkie, tx);
-  if (wynik === 'czeka') return sprawdzone({ receivedLitoshi: wplynelo, confirmations: tx.confirmations });
-  if (wynik !== 'ok') return odrzuc(wynik, wplynelo);
-  // poszła inna kwota niż ta, przy której zapisał się TXID (osoba klikała „Zapłać LTC” kilka razy)
-  if (String(pasuje._id) !== String(p._id)) await LtcPayment.updateOne({ _id: p._id }, { $set: { status: 'waiting' }, $unset: { txid: 1 } });
-  return przyjmij(guild, pasuje, tx, wplynelo);
+  const { wynik, p: pasuje, tx, wplynelo } = await wplaty.sprawdz(p);
+  if (wynik === 'czeka') return null;
+  if (wynik === 'ok') return przyjmij(guild, pasuje, tx, wplynelo);
+  await pv(guild, p.sellerId, 'Wpłata LTC', ui.quote(POWOD[wynik], e('info')), doListy(guild));
+  return log(guild, 'finanse', 'Wpłata LTC odrzucona', [...opisLogu(p.sellerId, p.txid, wplynelo), ui.row('Powód', ui.code(goly(POWOD[wynik])), e('nie'))], { color: ui.KOLORY.err });
 }
 async function tick(guild) {
   const dzis = ui.dzien();
   const kiedy = await nastepne(guild.id);
   if (kiedy && kiedy <= dzis) await nowe(guild, dzis);
   await wyslijListe(guild);
-  const teraz = Date.now();
-  for (const p of await LtcPayment.find({ guildId: guild.id, status: 'checking', checkedAt: { $lte: new Date(teraz - C.recheckMin * MIN) } }).limit(10)) await sprawdz(guild, p).catch((err) => console.error(`⚠️ LTC ${p.code}:`, err.message));
-  await LtcPayment.updateMany({ guildId: guild.id, status: 'waiting', createdAt: { $lt: new Date(teraz - C.maxWaitH * H) } }, { status: 'expired' });
+  for (const p of await wplaty.doSprawdzenia(guild.id, ROZL)) await sprawdz(guild, p).catch((err) => console.error(`⚠️ LTC ${p.code}:`, err.message));
+  await wplaty.przeterminuj(guild.id, ROZL);
   await przypomnij(guild);
 }
 

@@ -13,7 +13,6 @@ const karta = (member) =>
     title: TX.title,
     blocks: [
       { text: [ui.quote(ui.fill(TX.body, { user: `<@${member.id}>` }), e('osoba')), '', ui.linia(e('metka'), ui.fill(TX.body2, { channel: ids.channelMention(member.guild.id, 'products', '#cennik') })), ui.linia(e('ticket'), ui.fill(TX.body3, { tickets: ids.channelMention(member.guild.id, 'tickets', '#stwórz-ticket') }))].join('\n'), thumbnail: member.user.displayAvatarURL({ size: 256 }) },
-      ui.cta(TX.remind),
       ...sekcja(member.guild.id),
     ],
     rows: [ui.buttons(ui.button('x:osoba', ui.fill(TX.count, { n: member.guild.memberCount }), e('osoby'), 'gray', true))],

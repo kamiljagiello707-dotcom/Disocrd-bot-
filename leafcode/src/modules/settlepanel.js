@@ -167,7 +167,7 @@ async function zapiszLtc(i) {
   const bylo = await rozliczenia.adres(i.guildId);
   if (bylo === adres) return i.editReply(ui.forReply(ODP('**Nic** się __nie zmieniło__.', 'info')));
   await Guild.updateOne({ guildId: i.guildId }, { ltcAddress: adres }, { upsert: true });
-  registry.refreshSoon(i.guild, 'settlePanel', 1000);
+  for (const k of ['settlePanel', 'hosting']) registry.refreshSoon(i.guild, k, 1000);
   await log(i.guild, 'finanse', 'Nowy adres LTC', [bylo ? ui.row('Poprzedni', ui.code(bylo), e('minus')) : null, ui.row('Nowy', ui.code(adres), e('plus')), zmienia(i)], { user: i.user });
   return i.editReply(ui.forReply(ODP(`**Gotowe!** Nowy adres: ${ui.code(adres)}`)));
 }

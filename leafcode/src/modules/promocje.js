@@ -60,7 +60,7 @@ const kanal = async (guild) => {
   const id = ids.channelId(guild.id, 'deals') || ids.channelId(guild.id, 'news');
   return id ? guild.channels.fetch(id).catch(() => null) : null;
 };
-const odswiezOferte = (guild) => registry.refreshSoon(guild, 'products', 1000);
+const odswiezOferte = (guild) => ['products', 'hosting'].forEach((k) => registry.refreshSoon(guild, k, 1000));
 
 // ───────────── START I KONIEC ─────────────
 // → { x } albo { stop: dlaczego nie }

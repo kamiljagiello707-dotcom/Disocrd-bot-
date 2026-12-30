@@ -33,6 +33,9 @@ const schema = new Schema(
           codePct: { type: Number, default: 0, min: 0, max: 100 },
           promo: { type: String, default: '', maxlength: 60 }, // promocja z chwili zakupu (unitGr jest już po niej)
           promoPct: { type: Number, default: 0, min: 0, max: 100 },
+          days: { type: Number, default: 0, min: 0 }, // hosting: na ile dni (0 = zwykła usługa)
+          hostId: { type: String, default: '' }, // przedłużany hosting (Hosting.code; puste = nowy)
+          hostName: { type: String, default: '', maxlength: 60 },
         },
         { _id: false },
       ),

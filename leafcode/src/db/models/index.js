@@ -17,4 +17,5 @@ module.exports = {
   Application: require('./Application.js'),
   Strike: require('./Strike.js'),
   Project: require('./Project.js'),
+  Hosting: require('./Hosting.js'),
 };

@@ -25,7 +25,7 @@ async function sprzedaz(guildId, od, doKiedy) {
 }
 // developerzy od największego obrotu → [{ _id, n, gr }]
 const ranking = (guildId, od, doKiedy, limit = 10) =>
-  Sale.aggregate([{ $match: { guildId, createdAt: { $gte: od, ...(doKiedy ? { $lt: doKiedy } : {}) } } }, { $group: { _id: '$sellerId', n: { $sum: 1 }, gr: { $sum: '$amountGr' } } }, { $sort: { gr: -1, n: -1, _id: 1 } }, { $limit: limit }]);
+  Sale.aggregate([{ $match: { guildId, sellerId: { $ne: null }, createdAt: { $gte: od, ...(doKiedy ? { $lt: doKiedy } : {}) } } }, { $group: { _id: '$sellerId', n: { $sum: 1 }, gr: { $sum: '$amountGr' } } }, { $sort: { gr: -1, n: -1, _id: 1 } }, { $limit: limit }]);
 // najczęściej zamawiane usługi z ostatnich 30 dni, które dalej są w ofercie → [{ p, n }]
 const bestsellery = (guildId, ile = 5) =>
   naChwile(guildId, `bestsellery${ile}`, async () => {

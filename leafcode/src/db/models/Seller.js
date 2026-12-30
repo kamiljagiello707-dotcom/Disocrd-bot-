@@ -28,7 +28,7 @@ seller.index({ guildId: 1, userId: 1 }, { unique: true });
 const sale = new Schema(
   {
     guildId: id(),
-    sellerId: id(),
+    sellerId: id(false), // brak = hosting opłacony LTC bez udziału developera
     ticketCode: { type: String, required: true },
     product: { type: String, default: '' },
     clientId: id(false),
@@ -79,14 +79,22 @@ due.index({ guildId: 1, number: 1, sellerId: 1 }, { unique: true });
 due.index({ guildId: 1, sellerId: 1, paidAt: 1 });
 due.index({ guildId: 1, paidAt: 1 });
 
-// płatność LTC developera: kwota w LTC zamrożona po kursie z chwili kliknięcia
+// wpłata LTC: rozliczenie developera albo hosting klienta; kwota w LTC zamrożona po kursie z chwili kliknięcia (services/wplaty.js)
 const ltcPayment = new Schema(
   {
     guildId: id(),
     code: { type: String, required: true, match: /^[A-Z0-9]{8}$/ },
-    sellerId: id(),
+    sellerId: id(), // kto płaci
+    kind: { type: String, enum: ['rozliczenie', 'hosting'], default: 'rozliczenie' },
     amountGr: grosze(1), // ile pokrywa
-    dueIds: [{ type: Schema.Types.ObjectId }],
+    dueIds: [{ type: Schema.Types.ObjectId }], // za co (rozliczenie)
+    // za co (hosting): pakiet z chwili płatności i serwer do przedłużenia (hostId puste = nowy hosting o nazwie name)
+    hosting: {
+      type: new Schema({ itemKey: { type: String, default: '' }, name: { type: String, default: '', maxlength: 80 }, contents: { type: String, default: '', maxlength: 200 }, unitGr: grosze(), promo: { type: String, default: '', maxlength: 60 }, promoPct: { type: Number, default: 0 }, days: { type: Number, default: 0, min: 0 }, hostId: { type: String, default: '' }, hostName: { type: String, default: '', maxlength: 60 } }, { _id: false }),
+      default: null,
+    },
+    ref: { type: String, default: '' }, // ID kliknięcia (numer zamówienia bez ticketa)
+    doneAt: { type: Date, default: null }, // hosting włączony albo przedłużony (null po wpłacie = bot dokończy przy następnym sprawdzeniu)
     litoshi: { type: Number, required: true, min: 1, validate: { validator: Number.isInteger, message: 'litoshi musi być liczbą całkowitą' } },
     rate: { type: Number, required: true, min: 0 }, // 1 LTC = X (config.currency)
     address: { type: String, required: true },

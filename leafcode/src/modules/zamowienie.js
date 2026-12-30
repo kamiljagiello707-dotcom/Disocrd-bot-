@@ -60,6 +60,8 @@ async function wyborKategorii(guildId, uslugi) {
 }
 // key = usługa wybrana już w cenniku, kat = kategoria z wyborKategorii
 async function pokazZamowienie(i, { key, kat } = {}) {
+  // pakiet hostingu wybrany w cenniku ma swoje okienko (nazwa bota zamiast opisu projektu)
+  if (key && katalog.dniHostingu(await katalog.produkt(i.guildId, key))) return tickets.pokazFormularz(i, 'hosting', { key });
   let uslugi = await wolneUslugi(i.guildId);
   const p = uslugi.find((x) => x.key === key);
   if (!uslugi.length || (key && !p)) return i.reply(ui.notice(key && !(await katalog.produkt(i.guildId, key)) ? TX.gone : zajete(i.guildId), 'err'));
@@ -109,13 +111,18 @@ async function przygotuj(i) {
   if (!p) return { stop: TX.gone };
   const wpis = { usluga: key, method: tekst(i, 'method'), code: kody.zapis(tekst(i, 'code')) };
   zapamietaj(i, OKNO, { ...wpis, ...Object.fromEntries(K.pytania.map((q) => [q.id, tekst(i, q.id)])) });
-  const popraw = (tresc) => ({ stop: doPoprawy(tresc, OKNO) });
+  const w = await rozlicz(i, p, wpis, OKNO);
+  return w.stop ? w : { ...w, answers: odpowiedzi(i, K.pytania) };
+}
+// usługa z cennika → cena z promocją, rabatem i prowizją metody albo { stop } (wspólne z hostingiem: modules/hosting.js)
+async function rozlicz(i, p, wpis, okno) {
+  const popraw = (tresc) => ({ stop: doPoprawy(tresc, okno) });
   const m = ustawienia.wlaczone(i.guildId).find((x) => x.id === wpis.method); // brak = właściciel właśnie ją wyłączył
   if (!m) return popraw(OR.noMethod);
   const { promo, gr: unitGr } = await promocje.wycen(i.guildId, p); // cena z trwającej promocji
   if (promo && wpis.code && !config.promo.withCodes) return popraw(config.texts.promo.code);
   if (unitGr && m.minGr > unitGr) return popraw(ui.fill(OR.minMethod, { method: m.name, min: ui.code(ui.zl(m.minGr)) }));
-  const zwolnij = await katalog.zajmij(i.guildId, key);
+  const zwolnij = await katalog.zajmij(i.guildId, p.key);
   if (!zwolnij) return { stop: `${OR.taken} ${zajete(i.guildId)}` };
   // kod na samym końcu – użyty przepada, więc cała reszta musi już się zgadzać
   const k = wpis.code ? await kody.uzyj(i.guildId, i.user.id, wpis.code).catch((err) => (zwolnij(), Promise.reject(err))) : { pct: 0 };
@@ -125,8 +132,8 @@ async function przygotuj(i) {
   }
   const baseGr = unitGr ? kody.poKodzie(unitGr, k.pct) : 0;
   return {
-    order: { itemKey: p.key, name: p.name, contents: p.info, unitGr, code: k.code || '', codePct: k.pct, promo: promo?.name || '', promoPct: promo?.pct || 0 },
-    answers: odpowiedzi(i, K.pytania), product: p.name, method: m.id, baseGr, priceGr: ustawienia.zProwizja(baseGr, m),
+    order: { itemKey: p.key, name: p.name, contents: p.info, unitGr, code: k.code || '', codePct: k.pct, promo: promo?.name || '', promoPct: promo?.pct || 0, days: katalog.dniHostingu(p) },
+    product: p.name, method: m.id, baseGr, priceGr: ustawienia.zProwizja(baseGr, m),
     zwolnij,
     cofnij: k.code ? () => kody.zwolnij(i.guildId, i.user.id, k.code) : null,
   };
@@ -164,14 +171,15 @@ const cena = (t, gr) => {
   t.order.fullGr = gr;
   return kody.poKodzie(gr, t.order.codePct);
 };
+// ticket zamknięty bez realizacji → kod rabatowy wraca do klienta
+const oddajKod = (guild, t) => (t.order?.code && !t.realizedAt ? kody.zwolnij(guild.id, t.userId, t.order.code) : null);
 tickets.rejestrujTyp('zamowienie', {
   sprawdz: async (i) => otwarte(i.guildId) || ((await katalog.produkty(i.guildId)).length ? null : TX.none),
   pokaz: pokazZamowienie,
   cena,
   dopisek: (guild) => kolejka.dopisek(guild),
   wiersze: (t) => [wiersz('Usługa', t.order?.name), ...opis(t), ...t.answers, ...znizki(t), metodaTicketa(t)],
-  // ticket zamknięty bez realizacji → kod rabatowy wraca do klienta
-  poZamknieciu: (guild, t) => (t.order?.code && !t.realizedAt ? kody.zwolnij(guild.id, t.userId, t.order.code) : null),
+  poZamknieciu: oddajKod,
 });
 tickets.rejestrujTyp('wycena', {
   sprawdz: (i) => otwarte(i.guildId),
@@ -223,7 +231,7 @@ async function wybranaMetoda(i) {
 
 async function handle(i) {
   const [, akcja, co] = i.customId.split(':');
-  if (akcja === 'fix') return tickets.pokazFormularz(i, co === 'wycena' ? 'wycena' : OKNO);
+  if (akcja === 'fix') return tickets.pokazFormularz(i, ['wycena', 'hosting'].includes(co) ? co : OKNO);
   if (akcja === 'kat') return tickets.pokazFormularz(i, OKNO, { kat: i.values[0] });
   if (akcja === 'form') return zaloz(i, OKNO, OKNO, () => przygotuj(i));
   if (akcja === 'wycena') return zaloz(i, 'wycena', 'wycena', () => przygotujWycene(i));
@@ -231,4 +239,4 @@ async function handle(i) {
   return null;
 }
 
-module.exports = { name: 'zamówienia', prefix: 'zm', handle, wyslijWycene };
+module.exports = { name: 'zamówienia', prefix: 'zm', handle, wyslijWycene, wiersz, metodaTicketa, znizki, oddajKod, poleMetody, rozlicz, zaloz, zapamietaj, poprzednie };

@@ -21,7 +21,7 @@ const WSTAWKI = {
   vip: od('vip'),
 };
 // kanały, do których może prowadzić przycisk pod odpowiedzią
-const KANALY = ['tickets', 'products', 'search', 'portfolio', 'queue', 'calculator', 'payments', 'restock', 'deals', 'rules', 'lc', 'reviews', 'trust', 'clientPanel', 'drop', 'inviteTop', 'news', 'giveaways', 'pings', 'kadra', 'recruit', 'partners', 'proposals', 'backup', 'chat'];
+const KANALY = ['tickets', 'products', 'hosting', 'search', 'portfolio', 'queue', 'calculator', 'payments', 'restock', 'deals', 'rules', 'lc', 'reviews', 'trust', 'clientPanel', 'drop', 'inviteTop', 'news', 'giveaways', 'pings', 'kadra', 'recruit', 'partners', 'proposals', 'backup', 'chat'];
 const nazwaKanalu = (klucz) => config.categories.flatMap((k) => k.channels).find((c) => c.key === klucz)?.name || klucz;
 
 const lista = (guildId) => ustawienia.wez(guildId, 'faq') || config.faq;

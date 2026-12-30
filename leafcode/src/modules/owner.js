@@ -32,6 +32,7 @@ registry.register('owner', async (guild) => {
         { label: 'Promocje', description: 'Rabat na całą ofertę, kategorię lub pakiet', value: 'promocje', emoji: e('ogien') },
         { label: 'Rabat za opinię', description: 'Kod dla klienta po wystawieniu opinii', value: 'nagroda', emoji: e('procent') },
         { label: 'Metody płatności', description: 'Dostępność, prowizje i kwoty minimalne', value: 'metody', emoji: e('portfel') },
+        { label: 'Hosting', description: 'Hostingi klientów i ich terminy', value: 'hosting', emoji: e('p_hosting') },
         { label: 'Kolejka projektów', description: 'Liczba projektów prowadzonych jednocześnie', value: 'kolejka', emoji: e('zegar') },
         { label: 'Dodaj osobę do zespołu', description: 'Developer lub middleman', value: 'przyjmij', emoji: e('plus') },
         { label: 'Usuń osobę z zespołu', description: 'Zakończenie współpracy', value: 'zwolnij', emoji: e('usun_osobe') },
@@ -182,6 +183,7 @@ async function opcja(i, v) {
   if (v === 'metody') return i.reply(widokMetod(i.guildId));
   if (v === 'rekrutacja') return i.reply(require('./recruit.js').widokOwnera(i.guildId));
   if (v === 'ochrona') return i.reply(await require('./ochrona.js').widok(i.guild));
+  if (v === 'hosting') return i.reply(await require('./hosting.js').zarzadzanie(i.guildId));
   if (v === 'kolejka') return i.showModal(require('./kolejka.js').okienko(i.guildId));
   if (v === 'promocje') return i.reply(await require('./promocje.js').widok(i.guildId));
   if (v === 'nagroda') return i.showModal(require('./reviews.js').okienkoNagrody(i.guildId));

@@ -277,25 +277,25 @@ function kartaTranskryptu(t, ty, plik, pv) {
     ui.sekcja(e('info'), 'Szczegóły ticketa'),
     punkt('ID ticketa', ui.code(t.code)),
     pv ? null : punkt('Klient', `<@${t.userId}> ${ui.code(t.userTag)}`),
-    punkt('Zamknięcie', ui.ts(t.closedAt, 'F')),
+    pv ? null : punkt('Zamknięcie', ui.ts(t.closedAt, 'F')),
     punkt('Kategoria', ui.code(ty.label)),
     t.claimedBy ? punkt('Obsługa', `<@${t.claimedBy}>`) : null,
     t.closeReason && !t.realizedAt ? punkt('Powód', ui.code(t.closeReason)) : null, // po zrealizowanym zamówieniu powód jest oczywisty
-    punkt('Czas trwania', ui.code(ui.trwanie(t.closedAt - t.createdAt))),
+    pv ? null : punkt('Czas trwania', ui.code(ui.trwanie(t.closedAt - t.createdAt))),
   ];
   const zakup = [
     ui.sekcja(e('koszyk'), 'Szczegóły zamówienia'),
     punkt('Usługa', ui.code(t.product || ty.label)),
     punkt(t.refundedAt ? 'Zwrócono' : 'Kwota', ui.code(ui.zl(t.priceGr))),
-    punkt('Metoda płatności', ui.code(ustawienia.nazwaMetody(t.method))),
+    pv ? null : punkt('Metoda płatności', ui.code(ustawienia.nazwaMetody(t.method))),
   ];
   const nazwa = pv ? 'Ticket zamknięty' : 'Transkrypt';
   return ui.panel({
     title: nazwa,
     blocks: [
-      ...(pv ? [ui.quote(`<@${t.userId}>, Twój ticket jest **zamknięty**. Dziękujemy za __zaufanie__ i do zobaczenia!`, e('serce')), 'sep'] : []),
+      ...(pv ? [ui.quote(`<@${t.userId}>, dziękujemy za **__zaufanie__**!`, e('serce')), 'sep'] : []),
       ticket.filter(Boolean).join('\n'),
-      ...(t.realizedAt && ty.order ? ['sep', zakup.join('\n')] : []),
+      ...(t.realizedAt && ty.order ? ['sep', zakup.filter(Boolean).join('\n')] : []),
       ...(plik ? ['sep', { file: plik }] : []),
     ],
     banner: 'transcript',
@@ -446,6 +446,7 @@ async function zakoncz(i, t, { priceGr, method, pliki }) {
   await sellers.zapiszSprzedaz(guild.id, sellerId, t).catch((err) => console.error('⚠️ Sprzedaż:', err.message)); // klient i tak dostaje „Potwierdź odbiór”
   await require('./client.js').poZakupie(guild, t.userId).catch((err) => console.error('⚠️ Rangi klienta:', err.message));
   await zarobki.karta(t).then((k) => i.channel.send(k)).catch((err) => console.error('⚠️ Projekt zakończony:', err.message));
+  await require('./hosting.js').poRealizacji(guild, t).catch((err) => console.error('⚠️ Hosting:', err.message));
   await lc.popros(guild, i.channel, t);
   autoping.poZakupie(guild, t.userId).catch((err) => console.error('⚠️ Auto ping:', err.message)); // na bok – nie wstrzymuje reszty
   await log(guild, 'finanse', 'Nowa sprzedaż', [ui.row('Usługa', ui.code(t.product), e('koszyk')), ui.row('Kwota', ui.code(ui.zl(priceGr)), e('pieniadze')), ui.row('Metoda', ui.code(ustawienia.nazwaMetody(method)), e('karta')), ui.row('Developer', `<@${sellerId}>`, e('osoba')), ui.row('Klient', `<@${t.userId}>`, e('konto')), sellerId === i.user.id ? null : ui.row('Oznacza', `<@${i.user.id}>`, e('tarcza')), proofs.length ? ui.row('Załączniki', proofy.linki(proofs), e('obraz')) : null, ui.row('ID ticketa', ui.code(t.code), e('ticket'))], { user: sprzedawca });
@@ -465,6 +466,7 @@ async function zwrot(guild, t, { by, powod, pliki = [] }) {
   await Sale.deleteOne({ guildId: guild.id, ticketCode: r.code });
   await lc.usunPoZwrocie(guild, r);
   await require('./client.js').nadajRangi(guild, r.userId);
+  await require('./hosting.js').poZwrocie(guild, r).catch((err) => console.error('⚠️ Hosting:', err.message));
   const wiersze = [ui.row('Zamówienie', ui.code(r.product), e('koszyk')), ui.row('Kwota zwrotu', ui.code(ui.zl(r.priceGr)), e('zwrot')), ui.row('Powód', ui.code(powod), e('info'))];
   const klient = await guild.client.users.fetch(r.userId).catch(() => null);
   const proofs = await proofy.zapisz(guild, 'Potwierdzenie zwrotu', [ui.row('Klient', `<@${r.userId}>`, e('osoba')), ...wiersze, ui.row('ID ticketa', ui.code(r.code), e('ticket'))], pliki, { user: by });

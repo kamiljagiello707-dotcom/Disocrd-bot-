@@ -8,7 +8,7 @@ const kody = require('../services/kody.js');
 const katalog = require('../services/katalog.js');
 const ustawienia = require('../services/ustawienia.js');
 const { ZAKUPY } = require('./tickets.js');
-const { Ticket, LegitCheck, Review, Sale, InviteJoin, InviteBonus, Transfer, ClientPref, DiscountCode } = require('../db/models');
+const { Ticket, LegitCheck, Review, Sale, InviteJoin, InviteBonus, Transfer, ClientPref, DiscountCode, Hosting, LtcPayment } = require('../db/models');
 const { log, kto } = require('../logs.js');
 
 const { e } = ui;
@@ -190,6 +190,8 @@ async function przeniesDane(guild, staryId, user) {
     Sale.updateMany({ guildId: gid, clientId: staryId }, { clientId: user.id }),
     InviteJoin.updateMany({ guildId: gid, inviterId: staryId }, { inviterId: user.id }),
     DiscountCode.updateMany({ guildId: gid, ownerId: staryId, usedAt: null }, { ownerId: user.id }),
+    Hosting.updateMany({ guildId: gid, userId: staryId }, { userId: user.id }),
+    LtcPayment.updateMany({ guildId: gid, sellerId: staryId, kind: 'hosting' }, { sellerId: user.id }),
   ]);
   const bonus = await InviteBonus.findOneAndDelete({ guildId: gid, userId: staryId });
   if (bonus?.bonus) await InviteBonus.updateOne({ guildId: gid, userId: user.id }, { $inc: { bonus: bonus.bonus } }, { upsert: true });

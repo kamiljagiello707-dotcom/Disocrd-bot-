@@ -145,6 +145,7 @@ async function zapiszZdjecia(i, key) {
 async function ogloszenie(i, tytul, wiersze) {
   registry.refreshSoon(i.guild, 'products', 1000);
   registry.refreshSoon(i.guild, 'calculator', 1000);
+  registry.refreshSoon(i.guild, 'hosting', 1000);
   await team.karta(i.guild, 'changes', { tytul, wiersze, banner: 'products' });
   await log(i.guild, 'serwer', tytul, wiersze, { user: i.user });
 }
@@ -186,7 +187,7 @@ async function zapiszZmiane(i, key) {
     fotki ? ui.row('Nowe zdjęcia', ui.code(fotki), e('obraz')) : null,
   ].filter(Boolean);
   if (!wiersze.length && stary.icon === nowy.icon) return null; // nic się nie zmieniło
-  if (!wiersze.length) return registry.refreshSoon(i.guild, 'products', 1000); // sama ikonka
+  if (!wiersze.length) return ['products', 'hosting'].forEach((k) => registry.refreshSoon(i.guild, k, 1000)); // sama ikonka
   return ogloszenie(i, stary.priceGr === nowy.priceGr ? 'Zmiana w cenniku' : 'Zmiana ceny', [ui.row(NAZWY[x.kind], ui.code(nowy.name), e(x.icon || 'metka')), ...wiersze, kto(i, 'Zmienia')]);
 }
 // „1. Bot Shop = 100.00” – liczy się numer linii i kwota po „=”

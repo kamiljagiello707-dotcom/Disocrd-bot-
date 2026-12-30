@@ -1,0 +1,19 @@
+{
+  "name": "jungleexchange-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jungle Exchange – bot Discord do wymiany walut: weryfikacja, zaproszenia, regulamin, tickety, prowizje i kalkulator, middleman, legit checki, zaznacz reakcje, opinie, zgłoś oszusta, blacklista, panel klienta, rozliczenia, konkursy, promocje i ochrona serwera. Dane w MongoDB.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "mongoose": "^9.13.6"
+  }
+}
